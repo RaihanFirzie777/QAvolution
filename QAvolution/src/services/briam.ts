@@ -49,37 +49,80 @@ function endpoint(): string {
   return `${BRIAM_BASE_URL}${BRIAM_REALM_PATH}${q}`;
 }
 
+/** Batas waktu satu request ke BRIAM (termasuk membaca body respons). */
+export const REQUEST_TIMEOUT_MS = 15000;
+
+const TIMEOUT_MESSAGE = 'Koneksi ke BRIAM timeout. Periksa koneksi/VPN Anda.';
+
 async function post(body?: unknown): Promise<any> {
-  let res: Response;
-  try {
-    res = await fetch(endpoint(), {
-      method: 'POST',
-      headers: HEADERS,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new BriamError('Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.');
-  }
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Promise.race memastikan request berhenti walau fetch tidak menghormati AbortSignal.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new BriamError(TIMEOUT_MESSAGE));
+    }, REQUEST_TIMEOUT_MS);
+  });
+  timeout.catch(() => {}); // cegah unhandled rejection jika tidak sedang di-await
 
-  let json: any = null;
   try {
-    json = await res.json();
-  } catch {
-    /* body kosong */
-  }
+    let res: Response;
+    try {
+      res = await Promise.race([
+        fetch(endpoint(), {
+          method: 'POST',
+          headers: HEADERS,
+          body: body ? JSON.stringify(body) : undefined,
+          signal: controller.signal,
+        }),
+        timeout,
+      ]);
+    } catch (e) {
+      if (e instanceof BriamError || controller.signal.aborted) throw new BriamError(TIMEOUT_MESSAGE);
+      throw new BriamError('Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.');
+    }
 
-  if (!res.ok) {
-    if (res.status === 401) throw new BriamError('Personal Number, Password, atau OTP salah.', 401);
-    throw new BriamError(json?.message ?? `Permintaan gagal (${res.status}).`, res.status);
+    let json: any = null;
+    try {
+      json = await Promise.race([res.json(), timeout]);
+    } catch (e) {
+      if (e instanceof BriamError || controller.signal.aborted) throw new BriamError(TIMEOUT_MESSAGE);
+      /* body kosong */
+    }
+
+    if (!res.ok) {
+      if (res.status === 401) throw new BriamError('Personal Number, Password, atau OTP salah.', 401);
+      throw new BriamError(json?.message ?? `Permintaan gagal (${res.status}).`, res.status);
+    }
+    return json;
+  } finally {
+    clearTimeout(timer);
   }
-  return json;
+}
+
+const INPUT_CALLBACK_TYPES = ['NameCallback', 'PasswordCallback', 'StringAttributeInputCallback'];
+
+const isInputCallback = (cb: Callback) => INPUT_CALLBACK_TYPES.includes(cb.type);
+
+function hasNameCallback(step: { callbacks?: Callback[] }): boolean {
+  return Array.isArray(step?.callbacks) && step.callbacks.some((c) => c.type === 'NameCallback');
+}
+
+/**
+ * Langkah OTP: ada callback input, tetapi tidak meminta nama pengguna lagi.
+ * Respons yang masih berisi NameCallback berarti BRIAM meminta kredensial ulang.
+ * TODO: konfirmasi bentuk callback OTP dengan respons BRIAM asli.
+ */
+function hasOtpCallback(step: { callbacks?: Callback[] }): boolean {
+  return Array.isArray(step?.callbacks) && step.callbacks.some(isInputCallback) && !hasNameCallback(step);
 }
 
 function fillCallbacks(step: AuthStep, values: string[]): AuthStep {
   // Isi setiap callback input (NameCallback / PasswordCallback / dst.) berurutan.
   let i = 0;
   const callbacks = step.callbacks.map((cb) => {
-    const isInput = cb.type === 'NameCallback' || cb.type === 'PasswordCallback' || cb.type === 'StringAttributeInputCallback';
+    const isInput = isInputCallback(cb);
     if (isInput && i < values.length) {
       return { ...cb, input: [{ name: cb.input[0].name, value: values[i++] }] };
     }
@@ -92,8 +135,11 @@ function interpret(json: any): LoginStepResult {
   if (json?.tokenId) {
     return { status: 'success', result: { tokenId: json.tokenId, successUrl: json.successUrl, realm: json.realm } };
   }
-  if (json?.authId && Array.isArray(json.callbacks)) {
+  if (json?.authId && hasOtpCallback(json)) {
     return { status: 'otp_required', session: json as AuthStep };
+  }
+  if (json?.authId && hasNameCallback(json)) {
+    throw new BriamError('Login ditolak BRIAM. Periksa Personal Number dan Password, lalu coba lagi.');
   }
   throw new BriamError('Respons BRIAM tidak dikenali.');
 }
@@ -126,11 +172,12 @@ async function mockOtp(otp: string): Promise<AuthSuccess> {
 export async function submitCredentials(personalNumber: string, password: string): Promise<LoginStepResult> {
   if (USE_MOCK_BRIAM) return mockCredentials(personalNumber, password);
   const first: AuthStep = await post(); // minta callback awal
-  if (first.callbacks?.some((c) => c.type === 'NameCallback')) {
-    const filled = fillCallbacks(first, [personalNumber, password]);
-    return interpret(await post(filled));
+  if (!first?.authId || !hasNameCallback(first)) {
+    // Kredensial belum terkirim, jadi jangan lompat ke langkah OTP.
+    throw new BriamError('Respons BRIAM tidak dikenali.');
   }
-  return interpret(first);
+  const filled = fillCallbacks(first, [personalNumber, password]);
+  return interpret(await post(filled));
 }
 
 /** Langkah 2: OTP dari authenticator. */

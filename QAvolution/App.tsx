@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import LoginScreen from './src/screens/LoginScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
-import { clearSession, loadSession, Session } from './src/services/storage';
+import { clearSessionQuietly, loadSession, Session } from './src/services/storage';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -19,8 +19,11 @@ export default function App() {
   }, []);
 
   const logout = async () => {
-    await clearSession();
-    setSession(null);
+    try {
+      await clearSessionQuietly();
+    } finally {
+      setSession(null);
+    }
   };
 
   if (!ready) {

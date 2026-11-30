@@ -20,17 +20,21 @@ import {
 
 const SRC = path.resolve(__dirname, '..');
 
-// SHA-256 of the raw file bytes (fs.readFileSync, no newline normalization),
-// recorded on the unfixed code.
+// SHA-256 of the file content with line endings normalized to LF, recorded on
+// the unfixed code. Normalizing keeps the hash stable when git checks files out
+// with CRLF (core.autocrlf=true on Windows).
 const PHASE1_FILE_HASHES: Record<string, string> = {
   'screens/LoginScreen.tsx': 'bc9e14373b418b1249afb5051fec97ef9b45830d5a60ba6cd70a4f5aeef79c1f',
-  'services/briam.ts': '991a27c3c44dc7247df5d209da7f2bda6ee0e19f88dfa4862a42d72cc51658a6',
-  'services/storage.ts': '5fd7e948f217b85c389bc6c058109d5446d1a325f4dcd59c568ffbb6a5859400',
+  // briam.ts dan storage.ts di-rebaseline setelah bug fix A/B/C/E
+  // (spec qavolution-code-review-bugfix); perilakunya diuji di sessionAndBriam.test.ts.
+  'services/briam.ts': '51b77540a269fe01b57b9672c0e7ecd42ad2982277d57ac61918a27b19e2fe34',
+  'services/storage.ts': '1f98d66cb604b1da24d464fd65d590a930930696b77dfb10eebe864636ea6ce1',
   'theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };
 
 function sha256(rel: string): string {
-  return crypto.createHash('sha256').update(fs.readFileSync(path.join(SRC, rel))).digest('hex');
+  const content = fs.readFileSync(path.join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
 describe('Preservation: Phase 1 config constants', () => {
