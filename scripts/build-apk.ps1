@@ -4,6 +4,8 @@ param([switch]$Install, [switch]$Clean)
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 $log = Join-Path $root 'build-apk.log'
+$glog = Join-Path $root 'build-apk-gradle.log'
+Set-Content $glog '' -Encoding UTF8
 Start-Transcript -Path $log -Force | Out-Null
 
 $sdk = "$env:LOCALAPPDATA\Android\Sdk"
@@ -20,7 +22,7 @@ try {
   Write-Host '1) expo prebuild...' -ForegroundColor Cyan
   $pre = @('expo', 'prebuild', '--platform', 'android', '--no-install')
   if ($Clean) { $pre += '--clean' }
-  & npx.cmd @pre
+  & npx.cmd @pre 2>&1 | Tee-Object -FilePath $glog -Append
   if ($LASTEXITCODE -ne 0) { throw "prebuild gagal ($LASTEXITCODE)" }
 
   $lp = Join-Path $app 'android\local.properties'
@@ -28,7 +30,7 @@ try {
 
   Write-Host '2) gradle assembleRelease (pertama kali bisa 20-40+ menit)...' -ForegroundColor Cyan
   Push-Location (Join-Path $app 'android')
-  & .\gradlew.bat assembleRelease --console=plain
+  & .\gradlew.bat assembleRelease --console=plain 2>&1 | Tee-Object -FilePath $glog -Append
   $g = $LASTEXITCODE
   Pop-Location
   if ($g -ne 0) { throw "gradle gagal ($g)" }

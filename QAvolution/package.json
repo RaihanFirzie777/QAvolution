@@ -14,10 +14,14 @@
     "preset": "jest-expo",
     "testMatch": [
       "**/src/**/__tests__/**/*.test.ts"
+    ],
+    "setupFiles": [
+      "./jest.setup.ts"
     ]
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "^58.1.0",
     "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",

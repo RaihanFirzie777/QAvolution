@@ -38,7 +38,8 @@ describe('Preservation: Phase 1 config constants', () => {
     expect(BRIAM_BASE_URL).toBe('https://am.bri.co.id/openam');
     expect(BRIAM_REALM_PATH).toBe('/json/realms/root/authenticate');
     expect(BRIAM_AUTH_SERVICE).toBeNull();
-    expect(USE_MOCK_BRIAM).toBe(true);
+    // Intentional change requested by the user: real BRIAM login (demo mode off).
+    expect(USE_MOCK_BRIAM).toBe(false);
     expect(MOCK_CREDENTIALS).toEqual({
       personalNumber: '12345678',
       password: 'qavolution123',

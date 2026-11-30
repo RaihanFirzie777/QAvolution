@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import LoginScreen from './src/screens/LoginScreen';
-import DashboardScreen from './src/screens/DashboardScreen';
+import MainMenuScreen from './src/screens/MainMenuScreen';
 import { clearSession, loadSession, Session } from './src/services/storage';
 import { colors } from './src/theme';
 
@@ -34,7 +34,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      {session ? <DashboardScreen session={session} onLogout={logout} /> : <LoginScreen onLoggedIn={setSession} />}
+      {session ? <MainMenuScreen session={session} onLogout={logout} /> : <LoginScreen onLoggedIn={setSession} />}
     </SafeAreaProvider>
   );
 }

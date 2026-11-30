@@ -1,4 +1,4 @@
-﻿# Setup sekali: JDK 17 portable + Android cmdline-tools + SDK packages untuk build APK (tanpa admin, tanpa Android Studio).
+# Setup sekali: JDK 17 portable + Android cmdline-tools + SDK packages untuk build APK (tanpa admin, tanpa Android Studio).
 # Idempotent. Log: setup-android-build.log
 # Versi (dari react-native 0.88.1 libs.versions.toml): compileSdk 37, buildTools 37.0.0, NDK 27.1.12297006, AGP 9.2.1 (butuh JDK 17+).
 $ErrorActionPreference = 'Continue'
@@ -68,5 +68,6 @@ Write-Host 'Memasang paket SDK (android sdk install)...'
 & $android --no-metrics --sdk="$sdk" sdk install $Platform $BuildTools $Ndk 2>&1 | Write-Host
 & $android --no-metrics --sdk="$sdk" sdk list 2>&1 | Write-Host
 Write-Host "Licenses dir: $(Test-Path "$sdk\licenses") -> $(if (Test-Path "$sdk\licenses") { (Get-ChildItem "$sdk\licenses").Name -join ', ' })"
+if (Test-Path "$env:LOCALAPPDATA\Android\Sdk\cmake\3.22.1\bin\ninja.exe") { & "$PSScriptRoot\fix-ninja.ps1" }
 Write-Host '=== DONE ==='
 Stop-Transcript | Out-Null
