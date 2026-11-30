@@ -1,0 +1,16 @@
+{
+  "name": "briam-mcp",
+  "version": "1.0.0",
+  "description": "MCP server lokal untuk autentikasi BRIAM (ForgeRock OpenAM)",
+  "type": "module",
+  "main": "index.js",
+  "bin": { "briam-mcp": "index.js" },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.23.8"
+  },
+  "private": true
+}

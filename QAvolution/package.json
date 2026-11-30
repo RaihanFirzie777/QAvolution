@@ -1,0 +1,43 @@
+{
+  "name": "qavolution",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "android:device": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/start-android.ps1",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --watchAll=false"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/src/**/__tests__/**/*.test.ts"
+    ]
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "expo": "^58.1.0",
+    "expo-asset": "~58.0.21",
+    "expo-build-properties": "~58.0.12",
+    "expo-font": "~58.0.12",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-secure-store": "~58.0.3",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@types/jest": "30.0.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.3.0",
+    "fast-check": "^4.11.0",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16",
+    "typescript": "~6.0.3"
+  },
+  "private": true
+}

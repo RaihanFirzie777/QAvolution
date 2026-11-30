@@ -1,0 +1,125 @@
+﻿{
+    "version":  "2.0.0",
+    "tasks":  [
+                  {
+                      "label":  "QAvolution: Run di Android (USB)",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\start-android.ps1",
+                      "options":  {
+                                      "cwd":  "${workspaceFolder}\\QAvolution"
+                                  },
+                      "group":  {
+                                    "kind":  "build",
+                                    "isDefault":  true
+                                },
+                      "problemMatcher":  [
+
+                                         ],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: Jalankan tes",
+                      "type":  "shell",
+                      "command":  "npx.cmd jest --watchAll=false",
+                      "options":  {
+                                      "cwd":  "${workspaceFolder}\\QAvolution",
+                                      "env":  {
+                                                  "PATH":  "C:\\Users\\90187245\\nodejs\\node-v22.23.4-win-x64;${env:PATH}"
+                                              }
+                                  },
+                      "group":  "test",
+                      "problemMatcher":  [
+
+                                         ]
+                  },
+                  {
+                      "label":  "QAvolution: Type-check",
+                      "type":  "shell",
+                      "command":  "npx.cmd tsc --noEmit",
+                      "options":  {
+                                      "cwd":  "${workspaceFolder}\\QAvolution",
+                                      "env":  {
+                                                  "PATH":  "C:\\Users\\90187245\\nodejs\\node-v22.23.4-win-x64;${env:PATH}"
+                                              }
+                                  },
+                      "problemMatcher":  "$tsc"
+                  },
+                  {
+                      "label":  "QAvolution: Setup build Android (sekali)",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\setup-android-build.ps1",
+                      "problemMatcher":  [
+
+                                         ],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: Build APK",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\build-apk.ps1",
+                      "problemMatcher":  [
+
+                                         ],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: Build APK + install ke HP",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\build-apk.ps1 -Install",
+                      "problemMatcher":  [
+
+                                         ],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: EAS login (sekali)",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\eas-login.ps1",
+                      "problemMatcher":  [],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: EAS build APK",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\eas-build-apk.ps1",
+                      "problemMatcher":  [],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  },
+                  {
+                      "label":  "QAvolution: Install APK EAS terbaru ke HP",
+                      "type":  "shell",
+                      "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\eas-install-latest.ps1",
+                      "problemMatcher":  [],
+                      "presentation":  {
+                                           "reveal":  "always",
+                                           "panel":  "dedicated",
+                                           "focus":  true
+                                       }
+                  }
+              ]
+}
+

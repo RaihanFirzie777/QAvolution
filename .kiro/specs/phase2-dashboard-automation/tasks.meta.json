@@ -1,0 +1,219 @@
+{
+  "pbtResults": {
+    "3. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795969124330
+    },
+    "4.6 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795969587218
+    },
+    "4.5 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795969652255
+    }
+  },
+  "executionHistory": {
+    "1. Set up test tooling": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777363
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968789580
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968959313
+      }
+    ],
+    "2. Write bug condition exploration test": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777437
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968965033
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969143097
+      }
+    ],
+    "3. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777486
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968965610
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969143535
+      }
+    ],
+    "4.1 Add product catalog to config": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777533
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969149729
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969179478
+      }
+    ],
+    "4.2 Create open-app service": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777607
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969187760
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969256072
+      }
+    ],
+    "4.3 Create Dashboard UI": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777656
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969261824
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969352484
+      }
+    ],
+    "4.4 Wire Dashboard into App and platform config": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777709
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969357464
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969527935
+      }
+    ],
+    "4.5 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777763
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969533929
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969666002
+      }
+    ],
+    "4.6 Verify preservation tests still pass": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777812
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969534492
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969666331
+      }
+    ],
+    "5. Run static and project health checks": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777863
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969673168
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969842543
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777919
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969851420
+      },
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969897160
+      }
+    ],
+    "7. Manual device verification (user)": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795968777997
+      }
+    ],
+    "4. Fix for missing post-login Dashboard, product catalog and open-app logic": [
+      {
+        "executionId": "5e43ad7e-b499-4cb5-a0d2-14f0a99142cc",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1795969666396
+      }
+    ]
+  }
+}

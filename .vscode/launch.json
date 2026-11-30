@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "QAvolution: Run di Android (USB)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}\\scripts\\start-android.ps1\"",
+      "cwd": "${workspaceFolder}\\QAvolution"
+    }
+  ]
+}
