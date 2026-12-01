@@ -68,8 +68,10 @@ export function createEvidenceStorage(
       }
     },
 
+    // Hanya menghapus uri di folder evidence (D6). Uri lain dilewati tanpa error.
     async remove(uri) {
       try {
+        if (!isEvidencePath(uri, fs.documentDirectory)) return;
         await fs.delete(uri);
       } catch {
         // tidak pernah melempar

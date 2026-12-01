@@ -144,7 +144,7 @@ describe('buildConfluenceStorageBody examples', () => {
       ROW(
         'Screen Capture (Fold)',
         EXPAND(
-          '<p><ac:image ac:height="250"><ri:attachment ri:filename="TC01_Fold_1.png"/></ac:image></p>' +
+          '<p><ac:image ac:height="225"><ri:attachment ri:filename="TC01_Fold_1.png"/></ac:image></p>' +
             '<p><ac:link><ri:attachment ri:filename="TC01_Fold_2.mov"/></ac:link></p>',
         ),
       ),
@@ -158,7 +158,7 @@ describe('buildConfluenceStorageBody examples', () => {
       ROW(
         'Screen Capture (Huawei)',
         EXPAND(
-          '<p>(Samsung)</p><p><ac:image ac:height="250"><ri:attachment ri:filename="TC01_Samsung_1.jpg"/></ac:image></p>',
+          '<p>(Samsung)</p><p><ac:image ac:height="225"><ri:attachment ri:filename="TC01_Samsung_1.jpg"/></ac:image></p>',
         ),
       ),
     );
@@ -226,12 +226,14 @@ describe('attachmentPlan content types', () => {
     expect(plan('file:///a/x.JPEG', 'image')).toMatchObject({ filename: 'TC01_Huawei_1.jpeg', contentType: 'image/jpeg' });
     expect(plan('file:///a/x.png', 'image').contentType).toBe('image/png');
     expect(plan('file:///a/x.heic', 'image').contentType).toBe('image/heic');
+    expect(plan('file:///a/x.webp', 'image')).toMatchObject({ filename: 'TC01_Huawei_1.webp', contentType: 'image/webp' });
+    expect(plan('file:///a/x.gif', 'image').contentType).toBe('image/gif');
+    expect(plan('file:///a/x.bmp', 'image').contentType).toBe('image/bmp');
     expect(plan('file:///a/x.mp4', 'video').contentType).toBe('video/mp4');
     expect(plan('file:///a/x.mov', 'video').contentType).toBe('video/quicktime');
   });
 
   it('falls back by kind for unknown or missing extensions', () => {
-    expect(plan('file:///a/x.webp', 'image')).toMatchObject({ filename: 'TC01_Huawei_1.webp', contentType: 'image/jpeg' });
     expect(plan('file:///a/x.mkv', 'video').contentType).toBe('video/mp4');
     expect(plan('file:///a/noext', 'image')).toMatchObject({ filename: 'TC01_Huawei_1.jpg', contentType: 'image/jpeg' });
     expect(plan('file:///a/noext', 'video')).toMatchObject({ filename: 'TC01_Huawei_1.mp4', contentType: 'video/mp4' });

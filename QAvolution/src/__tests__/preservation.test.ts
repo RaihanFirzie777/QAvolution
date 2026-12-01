@@ -18,7 +18,7 @@ import {
   USE_MOCK_BRIAM,
 } from '../constants/config';
 const SRC = path.resolve(__dirname, '..');
-// SHA-256 of the raw file bytes (fs.readFileSync, no newline normalization),
+// SHA-256 of the file bytes with LF line endings (CRLF is normalized to LF in sha256 below),
 // recorded on the unfixed code.
 // Intentional change requested by the user: folder restructure (src/ reorganized into
 // screens/navigation/services/types/utils/constants/store). Paths below point at the new
@@ -34,8 +34,12 @@ const PHASE1_FILE_HASHES: Record<string, string> = {
   // Folder restructure: moved from theme.ts; bytes unchanged.
   'constants/theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };
+// Akhir baris CRLF dinormalkan ke LF sebelum di-hash. Git dengan core.autocrlf=true menulis ulang
+// file sebagai CRLF saat checkout; isinya sama, jadi hash tidak boleh bergantung pada setelan itu.
 function sha256(rel: string): string {
-  return crypto.createHash('sha256').update(fs.readFileSync(path.join(SRC, rel))).digest('hex');
+  const raw = fs.readFileSync(path.join(SRC, rel));
+  const normalized = Buffer.from(raw.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  return crypto.createHash('sha256').update(normalized).digest('hex');
 }
 describe('Preservation: Phase 1 config constants', () => {
   it('keeps the BRIAM and demo-mode constants', () => {

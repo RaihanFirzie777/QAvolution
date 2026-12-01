@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/theme';
 import { Session } from '../utils/tokenStorage';
@@ -61,7 +70,17 @@ export default function ProfileScreen({ session, onLogout }: ProfileScreenProps)
   const initials = initialsOf(displayName);
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <KeyboardAvoidingView
+      style={styles.fill}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+    >
+    <ScrollView
+      style={styles.fill}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.sectionTitle}>Profil & Akun</Text>
 
       <View style={styles.card}>
@@ -124,6 +143,7 @@ export default function ProfileScreen({ session, onLogout }: ProfileScreenProps)
 
       <ConfluenceSettingsCard session={session} />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

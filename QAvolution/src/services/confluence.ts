@@ -68,7 +68,8 @@ export const SHORT_LINK_MESSAGES = {
   noFinalUrl: 'Tidak dapat membaca tujuan link Confluence',
   notPage: 'Link tidak mengarah ke halaman Confluence yang valid',
 } as const;
-export const CONFLUENCE_TIMEOUTS = { requestMs: 20_000, videoUploadMs: 120_000 } as const;
+// Upload gambar dari kamera/galeri bisa beberapa MB lewat VPN, jadi diberi batas sendiri (bukan 20 s).
+export const CONFLUENCE_TIMEOUTS = { requestMs: 20_000, imageUploadMs: 90_000, videoUploadMs: 120_000 } as const;
 
 const SSO_COOKIE_NAME = 'iPlanetDirectoryPro';
 
@@ -147,7 +148,7 @@ type RawOk = { status: number; text: string };
 export function createConfluenceClient(
   config: ConfluenceConfig,
   fetchImpl: FetchLike = (url, init) => fetch(url, init),
-  timeouts: { requestMs: number; videoUploadMs: number } = CONFLUENCE_TIMEOUTS,
+  timeouts: { requestMs: number; videoUploadMs: number; imageUploadMs?: number } = CONFLUENCE_TIMEOUTS,
 ): ConfluenceClient {
   /** Cek allowlist, kirim request, klasifikasikan respons. Tidak pernah throw. */
   async function send(
@@ -386,7 +387,7 @@ export function createConfluenceClient(
         path: `/rest/api/content/${encodeURIComponent(pageId)}/child/attachment`,
         write: true,
         body: form,
-        timeoutMs: file.kind === 'video' ? timeouts.videoUploadMs : timeouts.requestMs,
+        timeoutMs: file.kind === 'video' ? timeouts.videoUploadMs : (timeouts.imageUploadMs ?? timeouts.requestMs),
       });
       return r.ok ? { ok: true, value: null } : r;
     },

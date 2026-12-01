@@ -6,7 +6,17 @@
 // with confirmRun, then publishes it with publishRun in the same tap.
 
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import ConfluenceBadge from '../../components/ConfluenceBadge';
 import EvidenceThumb from '../../components/EvidenceThumb';
@@ -162,7 +172,17 @@ export default function RunConfirmationScreen({
   }
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+    >
+    <ScrollView
+      style={styles.flex}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.heading}>Konfirmasi Hasil</Text>
       <Text style={styles.subheading}>{project.title}</Text>
 
@@ -310,6 +330,7 @@ export default function RunConfirmationScreen({
         </View>
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

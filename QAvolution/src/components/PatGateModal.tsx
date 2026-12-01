@@ -26,6 +26,7 @@ import {
   emptyAttempts,
 } from '../utils/verifyAttempts';
 import { attemptsKey } from '../utils/patLock';
+import { useBackClosable } from '../navigation/OverlayStack';
 
 // Gerbang password + OTP sebelum PAT Confluence diganti atau dihapus (Phase 5, Requirement 3, 4, 8).
 // Modal hanya memanggil onVerified setelah verifikasi BRIAM berhasil. Password dan OTP
@@ -123,6 +124,10 @@ export default function PatGateModal({
     resetAll();
     onCancel();
   }
+
+  // Back Android menutup gerbang ini lebih dulu (Req 8.2). Memakai handleCancel yang sama
+  // dengan onRequestClose, sehingga input password dan OTP tetap dibersihkan.
+  useBackClosable(visible, handleCancel);
 
   async function markVerified(run: number) {
     // Verifikasi berhasil: hitungan gagal direset. Kegagalan simpan tidak membatalkan hasil.
@@ -222,7 +227,7 @@ export default function PatGateModal({
       onRequestClose={handleCancel}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <View style={styles.sheet} accessibilityViewIsModal>
