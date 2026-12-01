@@ -342,6 +342,7 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
         deviceLabels: DEVICE_LABELS,
         session: { tokenId: session.tokenId },
         loadToken: () => confluenceCredentials.load(session.personalNumber),
+        onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),
         fileExists: evidenceExists,
         save: store,
         now: () => new Date(),

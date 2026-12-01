@@ -187,7 +187,7 @@ describe('read endpoints', () => {
   it('testConnection returns displayName or null and connected messages', async () => {
     const a = await clientWith([jsonRes({ displayName: 'Budi' })]).client.testConnection(BASE, SSO);
     expect(a).toEqual({ ok: true, value: { displayName: 'Budi' } });
-    const b = await clientWith([jsonRes({ displayName: '  ' })]).client.testConnection(BASE, PAT);
+    const b = await clientWith([jsonRes({ type: 'known', username: 'x', displayName: '  ' })]).client.testConnection(BASE, PAT);
     expect(b).toEqual({ ok: true, value: { displayName: null } });
     expect(CONFLUENCE_MESSAGES.connectedAs('Budi')).toBe('Terhubung sebagai Budi');
     expect(CONFLUENCE_MESSAGES.connectedAs(null)).toBe('Terhubung ke Confluence');

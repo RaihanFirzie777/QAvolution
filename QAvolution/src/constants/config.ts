@@ -57,3 +57,7 @@ export const DEVICE_LABELS: readonly string[] = ['Huawei', 'Fold', 'iOS'];
 // Phase 4: sufiks host yang boleh menerima sesi BRIAM / token Confluence.
 // Entri dengan titik di depan cocok untuk subdomain, dan host persis tanpa titik (bri.co.id).
 export const CONFLUENCE_ALLOWED_HOST_SUFFIXES: readonly string[] = ['.bri.co.id'];
+
+// Phase 5: alamat backend gateway (log FE). Ubah ke IP LAN komputer bila memakai perangkat fisik.
+// Emulator Android memakai 10.0.2.2 untuk localhost mesin host.
+export const BACKEND_URL = 'http://localhost:3000';

@@ -1,0 +1,244 @@
+import { createConfluenceClient, type FetchLike } from '../confluence';
+import {
+  createConfluenceCredentials,
+  credentialKey,
+  type ConfluenceCredentials,
+  type MetaStoreLike,
+  type SecureStoreLike,
+} from '../../utils/confluenceCredentials';
+import { patMetaKey } from '../../utils/patLock';
+import { validateAndStorePat, type PatValidatorDeps } from '../patValidator';
+
+// Semua request lewat fake fetch. Tidak ada panggilan ke Confluence sungguhan.
+const BASE = 'https://confluence.bri.co.id';
+const PN = 'PN.001';
+const OLD_PAT = 'old-pat-9Zk4xQ';
+const NEW_PAT = 'new-pat-7Hq2wR';
+const NOW = 1_700_000_000_000;
+
+type Reply = {
+  status?: number;
+  contentType?: string;
+  body?: string;
+  location?: string;
+  throws?: 'network' | 'timeout';
+};
+
+type Call = { url: string; init: RequestInit };
+
+function makeFetch(reply: Reply) {
+  const calls: Call[] = [];
+  const fetchImpl: FetchLike = (url, init) => {
+    calls.push({ url, init: init ?? {} });
+    if (reply.throws === 'network') {
+      return Promise.reject(new TypeError('Network request failed'));
+    }
+    if (reply.throws === 'timeout') {
+      // Respons tidak pernah datang; hanya abort dari timer timeout yang menyelesaikannya.
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })),
+        );
+      });
+    }
+    const headers: Record<string, string> = {};
+    if (reply.contentType) headers['content-type'] = reply.contentType;
+    if (reply.location) headers['location'] = reply.location;
+    return Promise.resolve({
+      status: reply.status ?? 200,
+      type: 'basic',
+      headers: { get: (n: string) => headers[n.toLowerCase()] ?? null },
+      text: async () => reply.body ?? '',
+    } as unknown as Response);
+  };
+  return { calls, fetchImpl };
+}
+
+function memorySecureStore(failSet = false) {
+  const data = new Map<string, string>();
+  const store: SecureStoreLike = {
+    async getItemAsync(key) {
+      return data.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      if (failSet) throw new Error('keystore unavailable');
+      data.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      data.delete(key);
+    },
+  };
+  return { data, store };
+}
+
+function memoryMetaStore() {
+  const data = new Map<string, string>();
+  const meta: MetaStoreLike = {
+    async getItem(key) {
+      return data.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      data.set(key, value);
+    },
+    async removeItem(key) {
+      data.delete(key);
+    },
+  };
+  return { data, meta };
+}
+
+const OLD_META = JSON.stringify({ lockedAt: 1, lastVerifiedAt: 1, expired: false });
+
+function setup(reply: Reply, opts: { failSet?: boolean; seedOld?: boolean } = {}) {
+  const secure = memorySecureStore(opts.failSet);
+  const metaStore = memoryMetaStore();
+  if (opts.seedOld) {
+    secure.data.set(credentialKey(PN)!, JSON.stringify({ token: OLD_PAT }));
+    metaStore.data.set(patMetaKey(PN)!, OLD_META);
+  }
+  const real = createConfluenceCredentials(secure.store, metaStore.meta);
+  const save = jest.fn(real.save);
+  const markLocked = jest.fn(real.markLocked);
+  const credentials: ConfluenceCredentials = { ...real, save, markLocked };
+  const f = makeFetch(reply);
+  const client = createConfluenceClient(
+    { allowedHostSuffixes: ['.bri.co.id'] },
+    f.fetchImpl,
+    { requestMs: 20, videoUploadMs: 20 },
+  );
+  const deps: PatValidatorDeps = { client, credentials, now: () => NOW };
+  return { deps, ...f, secure, metaStore, save, markLocked };
+}
+
+function run(deps: PatValidatorDeps, token: string, pn = PN) {
+  return validateAndStorePat(deps, pn, BASE, token);
+}
+
+describe('validateAndStorePat: accepted PAT', () => {
+  it('stores and locks the PAT when Confluence returns a named user', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', displayName: 'Budi Santoso' }),
+    });
+    const result = await run(t.deps, NEW_PAT);
+
+    expect(result).toEqual({
+      ok: true,
+      displayName: 'Budi Santoso',
+      message: 'Terhubung sebagai Budi Santoso',
+    });
+    expect(JSON.parse(t.secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
+    expect(JSON.parse(t.metaStore.data.get(patMetaKey(PN)!)!)).toEqual({
+      lockedAt: NOW,
+      lastVerifiedAt: NOW,
+      expired: false,
+    });
+  });
+
+  it('accepts a non-anonymous user without a name and uses the anonymous-free message', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', username: 'budi' }),
+    });
+    const result = await run(t.deps, NEW_PAT);
+
+    expect(result).toEqual({ ok: true, displayName: null, message: 'Terhubung ke Confluence' });
+    expect(t.save).toHaveBeenCalledTimes(1);
+    expect(t.markLocked).toHaveBeenCalledWith(PN, NOW);
+  });
+
+  it('sends GET /rest/api/user/current with Bearer only, no cookie, redirect manual, before writing', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', displayName: 'Budi' }),
+    });
+    await run(t.deps, NEW_PAT);
+
+    expect(t.calls).toHaveLength(1);
+    const [call] = t.calls;
+    expect(call.url).toBe(`${BASE}/rest/api/user/current`);
+    expect(call.init.method).toBe('GET');
+    expect(call.init.redirect).toBe('manual');
+    const headers = call.init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe(`Bearer ${NEW_PAT}`);
+    expect(headers.Cookie).toBeUndefined();
+  });
+});
+
+describe('validateAndStorePat: rejected PAT writes nothing', () => {
+  const cases: Array<[string, Reply, string]> = [
+    ['401', { status: 401, contentType: 'application/json', body: '{"message":"denied"}' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['403', { status: 403, contentType: 'application/json', body: '{"message":"denied"}' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['anonymous user', { contentType: 'application/json', body: '{"type":"anonymous"}' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['redirect', { status: 302, location: 'https://sso.bri.co.id/login' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['HTML page', { contentType: 'text/html; charset=utf-8', body: '<html><body>Login</body></html>' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['malformed JSON', { contentType: 'application/json', body: 'not json' }, 'PAT tidak valid atau ditolak Confluence'],
+    ['network error', { throws: 'network' }, 'Tidak dapat menghubungi Confluence. Periksa koneksi/VPN Anda.'],
+    ['timeout', { throws: 'timeout' }, 'Tidak dapat menghubungi Confluence. Periksa koneksi/VPN Anda.'],
+  ];
+
+  it.each(cases)('%s does not save, lock or touch storage', async (_label, reply, message) => {
+    const t = setup(reply);
+    const result = await run(t.deps, NEW_PAT);
+
+    expect(result).toEqual({ ok: false, message });
+    expect(t.save).not.toHaveBeenCalled();
+    expect(t.markLocked).not.toHaveBeenCalled();
+    expect(t.secure.data.size).toBe(0);
+    expect(t.metaStore.data.size).toBe(0);
+    expect(message).not.toContain(NEW_PAT);
+  });
+
+  it('keeps the old PAT and its metadata unchanged when a replacement is rejected', async () => {
+    const t = setup(
+      { status: 401, contentType: 'application/json', body: '{"message":"denied"}' },
+      { seedOld: true },
+    );
+    const result = await run(t.deps, NEW_PAT);
+
+    expect(result).toEqual({ ok: false, message: 'PAT tidak valid atau ditolak Confluence' });
+    expect(t.secure.data.get(credentialKey(PN)!)).toBe(JSON.stringify({ token: OLD_PAT }));
+    expect(t.metaStore.data.get(patMetaKey(PN)!)).toBe(OLD_META);
+    expect(t.save).not.toHaveBeenCalled();
+    expect(t.markLocked).not.toHaveBeenCalled();
+  });
+});
+
+describe('validateAndStorePat: save failure', () => {
+  it('reports the save failure and does not call markLocked', async () => {
+    const t = setup(
+      { contentType: 'application/json', body: JSON.stringify({ type: 'known', displayName: 'Budi' }) },
+      { failSet: true },
+    );
+    const result = await run(t.deps, NEW_PAT);
+
+    expect(t.save).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, message: 'Token Confluence gagal disimpan' });
+    expect(t.markLocked).not.toHaveBeenCalled();
+    expect(t.metaStore.data.size).toBe(0);
+    expect(t.secure.data.size).toBe(0);
+  });
+});
+
+describe('validateAndStorePat: input checks before any request', () => {
+  it.each(['', '   ', '\t\n'])('blank token %j is rejected without a request', async (token) => {
+    const t = setup({ contentType: 'application/json', body: '{}' });
+    const result = await run(t.deps, token);
+
+    expect(result).toEqual({ ok: false, message: 'Token Confluence wajib diisi' });
+    expect(t.calls).toHaveLength(0);
+    expect(t.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects a Personal Number with characters outside A-Z a-z 0-9 . - _ without a request', async () => {
+    const t = setup({ contentType: 'application/json', body: '{}' });
+    const result = await run(t.deps, NEW_PAT, 'PN 001');
+
+    expect(result).toEqual({
+      ok: false,
+      message: 'Personal Number tidak valid untuk penyimpanan token',
+    });
+    expect(t.calls).toHaveLength(0);
+    expect(t.secure.data.size).toBe(0);
+  });
+});

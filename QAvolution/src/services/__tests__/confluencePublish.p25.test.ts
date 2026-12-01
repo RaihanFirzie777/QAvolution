@@ -116,8 +116,9 @@ function depsFor(client: ConfluenceClient, rec: Rec, saved: ConfluenceState[]): 
     allowedHostSuffixes: ['.bri.co.id'],
     deviceLabels: LABELS,
     session: { tokenId: 'SESS' },
+    // PAT tersimpan (Phase 5): publish memakai PAT, tanpa PAT resolveAuth mengembalikan pat_missing.
     async loadToken() {
-      return null;
+      return { token: 'pat-fixture-token' };
     },
     async fileExists() {
       return true;

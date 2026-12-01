@@ -21,6 +21,8 @@ export type PublishDeps = {
   deviceLabels: readonly string[];
   session: { tokenId: string } | null;
   loadToken(): Promise<ConfluenceCredential | null>;
+  /** Dipanggil saat Confluence menolak PAT tersimpan (401/403). Dihubungkan ke markExpired. */
+  onPatRejected?: () => Promise<void>;
   fileExists(uri: string): Promise<boolean>;
   save(next: ConfluenceState): void;
   now(): Date;
@@ -37,10 +39,12 @@ export type PublishOutcome = { confluence: ConfluenceState; message: string };
 
 export type AuthResult =
   | { ok: true; auth: ConfluenceAuth; displayName: string | null }
-  | { ok: false; reason: 'sso_rejected' | 'error'; message: string };
+  | { ok: false; reason: 'sso_rejected' | 'pat_missing' | 'pat_rejected' | 'error'; message: string };
 
 export const PUBLISH_MESSAGES = {
   ssoRejectedHint: 'SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.',
+  patMissing: 'PAT Confluence belum ada. Tambahkan di halaman Profil.',
+  patRejected: 'PAT Confluence ditolak atau kedaluwarsa. Ganti di halaman Profil.',
   folderMissing: 'Link folder Confluence belum diisi',
   folderNotFound: 'Space atau parent page tidak ditemukan',
   sent: 'Hasil terkirim ke Confluence',
@@ -50,31 +54,36 @@ export const PUBLISH_MESSAGES = {
 } as const;
 
 /**
- * Cek sesi BRIAM dulu. Token cadangan hanya dipakai bila sesi ditolak atau tidak ada.
- * Kedua kredensial tidak pernah dikirim dalam satu request.
+ * PAT dulu. Cookie sesi BRIAM tidak pernah dipakai untuk tulis (D4), sehingga parameter
+ * session dibiarkan demi kompatibilitas pemanggil dan tidak dibaca.
+ * PAT yang ditolak Confluence (401/403) memanggil onPatRejected, dan PAT tidak dihapus.
+ * Kegagalan jaringan tidak menandai PAT sebagai kedaluwarsa.
  */
 export async function resolveAuth(
   client: ConfluenceClient,
   baseUrl: string,
-  session: { tokenId: string } | null,
+  _session: { tokenId: string } | null,
   loadToken: PublishDeps['loadToken'],
+  onPatRejected?: () => Promise<void>,
 ): Promise<AuthResult> {
   try {
-    if (session && session.tokenId !== '') {
-      const auth: ConfluenceAuth = { kind: 'sso', tokenId: session.tokenId };
-      const r = await client.testConnection(baseUrl, auth);
-      if (r.ok) return { ok: true, auth, displayName: r.value.displayName };
-      if (r.error.kind !== 'sso_rejected') {
-        return { ok: false, reason: 'error', message: r.message };
-      }
-    }
     const cred = await loadToken();
     if (!cred || cred.token.trim() === '') {
-      return { ok: false, reason: 'sso_rejected', message: CONFLUENCE_MESSAGES.ssoRejected };
+      return { ok: false, reason: 'pat_missing', message: PUBLISH_MESSAGES.patMissing };
     }
     const auth: ConfluenceAuth = { kind: 'pat', token: cred.token };
     const r = await client.testConnection(baseUrl, auth);
     if (r.ok) return { ok: true, auth, displayName: r.value.displayName };
+    if (r.error.kind === 'http' && (r.error.status === 401 || r.error.status === 403)) {
+      if (onPatRejected) {
+        try {
+          await onPatRejected();
+        } catch {
+          // penandaan gagal tidak boleh mengubah hasil; PAT tetap tersimpan
+        }
+      }
+      return { ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected };
+    }
     return { ok: false, reason: 'error', message: r.message };
   } catch {
     return { ok: false, reason: 'error', message: CONFLUENCE_MESSAGES.network };
@@ -170,12 +179,13 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   const base = link.baseUrl;
 
   // 3. Autentikasi.
-  const authRes = await resolveAuth(client, base, deps.session, deps.loadToken);
+  const authRes = await resolveAuth(client, base, deps.session, deps.loadToken, deps.onPatRejected);
   if (!authRes.ok) {
-    if (authRes.reason === 'sso_rejected') {
+    if (authRes.reason === 'pat_missing' || authRes.reason === 'pat_rejected') {
+      // Halaman belum dibuat, jadi tidak ada yang terkirim.
       return {
-        confluence: { status: 'not_sent', lastError: CONFLUENCE_MESSAGES.ssoRejected },
-        message: PUBLISH_MESSAGES.ssoRejectedHint,
+        confluence: { status: 'not_sent', lastError: authRes.message },
+        message: authRes.message,
       };
     }
     return failedState(authRes.message);
@@ -287,9 +297,9 @@ export async function retryPublish(input: PublishInput, deps: PublishDeps): Prom
     if (!parsed.ok) return keep(parsed.message);
     const base = parsed.link.baseUrl;
 
-    const authRes = await resolveAuth(deps.client, base, deps.session, deps.loadToken);
+    const authRes = await resolveAuth(deps.client, base, deps.session, deps.loadToken, deps.onPatRejected);
     if (!authRes.ok) {
-      return keep(authRes.reason === 'sso_rejected' ? PUBLISH_MESSAGES.ssoRejectedHint : authRes.message);
+      return keep(authRes.message);
     }
 
     const plan = attachmentPlan(input.run);

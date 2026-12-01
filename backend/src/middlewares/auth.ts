@@ -19,11 +19,12 @@ declare global {
 /** Wajib Authorization: Bearer <JWT>; sesinya harus masih aktif. */
 export const requireAuth =
   (auth: AuthService): RequestHandler =>
-  async (req, _res, next) => {
+  async (req, res, next) => {
     try {
       const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '');
       if (!m) throw Errors.sessionInvalid();
       req.auth = await auth.authenticate(m[1]);
+      res.locals.sessionId = req.auth.sessionId;
       next();
     } catch (e) {
       next(e);

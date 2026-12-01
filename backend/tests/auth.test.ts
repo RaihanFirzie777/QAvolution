@@ -69,7 +69,11 @@ describe('auth flow', () => {
   it('wrong password gives 401', async () => {
     const r = await login(ctx.app, 'salah');
     expect(r.status).toBe(401);
-    expect(r.body.error).toEqual({ code: 'INVALID_CREDENTIALS', message: 'Personal Number, Password, atau OTP salah.' });
+    expect(r.body.error).toEqual({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Personal Number, Password, atau OTP salah.',
+      requestId: expect.any(String),
+    });
   });
 
   it('wrong OTP gives 401 and the challenge cannot be retried', async () => {
@@ -106,7 +110,11 @@ describe('auth flow', () => {
   it('profile without token or with bad token gives 401', async () => {
     const none = await request(ctx.app).get('/api/profile');
     expect(none.status).toBe(401);
-    expect(none.body.error).toEqual({ code: 'SESSION_INVALID', message: 'Sesi tidak valid, silakan login ulang.' });
+    expect(none.body.error).toEqual({
+      code: 'SESSION_INVALID',
+      message: 'Sesi tidak valid, silakan login ulang.',
+      requestId: expect.any(String),
+    });
     const bad = await request(ctx.app).get('/api/profile').set('Authorization', 'Bearer not.a.jwt');
     expect(bad.status).toBe(401);
   });
