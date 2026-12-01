@@ -8,8 +8,8 @@ export const BRIAM_REALM_PATH = '/json/realms/root/authenticate';
 export const BRIAM_AUTH_SERVICE: string | null = null;
 
 // MODE DEMO: true = login memakai data dummy, tanpa koneksi ke BRIAM.
-// Ubah ke false untuk login ke BRIAM asli.
-export const USE_MOCK_BRIAM = true;
+// false = login ke BRIAM asli (dipilih pengguna).
+export const USE_MOCK_BRIAM = false;
 
 // Data dummy untuk mode demo
 export const MOCK_CREDENTIALS = {
@@ -46,3 +46,13 @@ export const PRODUCT_APPS: ProductApp[] = [
     appStoreUrl: null, // TODO: konfirmasi
   },
 ];
+
+// Daftar libur kantor (waktu lokal perangkat), format YYYY-MM-DD.
+// Placeholder: daftar ini dikelola pengguna. Tambahkan tanggal libur kantor di sini.
+// Entri yang tidak valid diabaikan oleh kalkulator sprint.
+export const OFFICE_HOLIDAYS: string[] = [
+  // '2025-01-01',
+];
+
+// Panjang sprint dalam hari kerja (Senin-Jumat, di luar OFFICE_HOLIDAYS)
+export const SPRINT_WORKING_DAYS = 14;
