@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["id.co.bri.qavolution.overlay.QaOverlayModule"]
+  }
+}

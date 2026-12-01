@@ -67,6 +67,11 @@ export default function EvidenceThumb({ item, exists, onPress, onRemove, onChang
           </View>
         )}
       </Pressable>
+      {item.partial === true ? (
+        <Text style={s.partial} accessibilityLabel={t('cmp.ev.partialA11y')}>
+          {t('cmp.ev.partial')}
+        </Text>
+      ) : null}
       <Text style={s.device} numberOfLines={1}>
         {item.device}
       </Text>
@@ -100,4 +105,5 @@ const useStyles = makeStyles((c) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 6, gap: 2 },
   missing: { color: c.danger, fontFamily: font.regular, fontSize: 11, textAlign: 'center' },
   device: { color: c.ink, fontFamily: font.medium, fontSize: 12, marginTop: 4 },
+  partial: { color: c.danger, fontFamily: font.semibold, fontSize: 11, marginTop: 4 },
 }));

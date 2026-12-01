@@ -1,0 +1,61 @@
+{
+  "description": "Shared fixture for src/services/overlay/progress.ts and OverlayProgress.kt. Each step applies one action and lists the expected index and done afterwards.",
+  "cases": [
+    {
+      "name": "single test case stays at index 0",
+      "testCaseIds": ["a"],
+      "initial": { "index": 0, "done": [] },
+      "steps": [
+        { "action": "DONE", "index": 0, "done": ["a"] },
+        { "action": "DONE", "index": 0, "done": ["a"] },
+        { "action": "BACK", "index": 0, "done": ["a"] }
+      ]
+    },
+    {
+      "name": "forward to the end then back to the start",
+      "testCaseIds": ["a", "b", "c"],
+      "initial": { "index": 0, "done": [] },
+      "steps": [
+        { "action": "DONE", "index": 1, "done": ["a"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b", "c"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b", "c"] },
+        { "action": "BACK", "index": 1, "done": ["a", "b", "c"] },
+        { "action": "BACK", "index": 0, "done": ["a", "b", "c"] },
+        { "action": "BACK", "index": 0, "done": ["a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "BACK at 0 is a no-op and re-DONE is idempotent",
+      "testCaseIds": ["a", "b", "c"],
+      "initial": { "index": 0, "done": [] },
+      "steps": [
+        { "action": "BACK", "index": 0, "done": [] },
+        { "action": "DONE", "index": 1, "done": ["a"] },
+        { "action": "BACK", "index": 0, "done": ["a"] },
+        { "action": "DONE", "index": 1, "done": ["a"] }
+      ]
+    },
+    {
+      "name": "done list is kept in test case order",
+      "testCaseIds": ["a", "b", "c"],
+      "initial": { "index": 0, "done": ["b"] },
+      "steps": [
+        { "action": "DONE", "index": 1, "done": ["a", "b"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "resume from a stored snapshot",
+      "testCaseIds": ["a", "b", "c", "d"],
+      "initial": { "index": 2, "done": ["a", "b"] },
+      "steps": [
+        { "action": "BACK", "index": 1, "done": ["a", "b"] },
+        { "action": "DONE", "index": 2, "done": ["a", "b"] },
+        { "action": "DONE", "index": 3, "done": ["a", "b", "c"] },
+        { "action": "DONE", "index": 3, "done": ["a", "b", "c", "d"] }
+      ]
+    }
+  ]
+}

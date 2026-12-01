@@ -84,6 +84,23 @@ const EXACT: Record<string, string> = {
   'Hasil tidak dapat disimpan': 'Results could not be saved',
   'Aplikasi produk tidak ditemukan.': 'Product app not found.',
   'Terjadi kesalahan. Coba lagi.': 'Something went wrong. Try again.',
+  // services/overlay/messages.ts (Phase 6)
+  'QAvolution memerlukan izin tampil di atas aplikasi lain untuk menampilkan kontrol pengujian.':
+    'QAvolution needs permission to display over other apps to show the test controls.',
+  'Izin overlay ditolak. Run dilanjutkan tanpa kontrol melayang.': 'Overlay permission denied. The run continues without floating controls.',
+  Rekam: 'Record',
+  Stop: 'Stop',
+  Merekam: 'Recording',
+  'Perekaman terhenti. Video tersimpan sebagian.': 'Recording stopped. The video was partly saved.',
+  'Ruang penyimpanan hampir penuh.': 'Storage is almost full.',
+  'Pastikan tidak ada data sensitif yang terekam': 'Make sure no sensitive data is recorded',
+  'Izin perekaman layar ditolak.': 'Screen recording permission denied.',
+  'Perekaman layar gagal dimulai.': 'Screen recording failed to start.',
+  'Screenshot gagal diambil.': 'Screenshot could not be taken.',
+  'Fitur overlay dan perekaman hanya tersedia di APK.': 'Overlay and recording are only available in the APK.',
+  'Fitur overlay hanya tersedia di Android.': 'Overlay is only available on Android.',
+  'Fitur overlay belum tersedia di build ini.': 'Overlay is not available in this build.',
+  'Notifikasi diperlukan untuk merekam layar.': 'Notifications are required to record the screen.',
   // Nilai data (types/workspace.ts, seed)
   Draft: 'Draft',
   Aktif: 'Active',

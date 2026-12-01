@@ -8,13 +8,17 @@
 // - Mengambil nama tampilan BRIAM sekali saat masuk confirm (fetchDisplayName).
 // - BackHandler Android: melangkah satu layar mundur, atau menutup alur.
 
+import Constants from 'expo-constants';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, View } from 'react-native';
+import { Alert, BackHandler, Platform, View } from 'react-native';
 
 import { Button, Screen, Txt } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useRunOverlay } from '../../hooks/useRunOverlay';
+import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
+import { removeEvidenceFromDraft } from '../../services/overlay/draftEvidence';
 import { fetchDisplayName } from '../../services/profile';
-import { SCENARIO_MESSAGES } from '../../store/scenario';
+import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
 import type { Session } from '../../types/session';
 import GuidedRunScreen, { type RunDraft } from './GuidedRunScreen';
@@ -50,6 +54,37 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   const displayNameRequested = useRef(false);
   const mountedRef = useRef(true);
 
+  // Phase 6: mode overlay diputuskan sekali. Hook dipanggil tanpa syarat (aturan hooks), tetapi
+  // di luar mode native ia memakai bridge tanpa port, sehingga tidak ada pemanggilan native.
+  // Di luar mode native, overlay juga tidak dioper ke GuidedRunScreen (perilaku Phase 4).
+  const [overlaySetup] = useState(() => {
+    const decision = resolveOverlayMode({
+      platform: Platform.OS,
+      executionEnvironment: Constants.executionEnvironment,
+    });
+    const native = decision.mode === 'native';
+    return {
+      native,
+      skipMessage: decision.mode === 'skip' ? decision.message : null,
+      bridge: native ? createDefaultOverlayBridge() : createOverlayBridge(null),
+    };
+  });
+  const overlayTestCases = scenarioTestCasesForProject(state, projectId ?? '').map((tc) => ({
+    id: tc.id,
+    name: tc.name,
+  }));
+  const overlay = useRunOverlay({
+    projectId: projectId ?? '',
+    projectTitle: state.projects.find((p) => p.id === projectId)?.title ?? '',
+    testCases: overlayTestCases,
+    results,
+    onResultsChange: setResults,
+    bridge: overlaySetup.bridge,
+  });
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
+  const finishingRef = useRef(false);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -79,15 +114,38 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   const project = projectId ? state.projects.find((p) => p.id === projectId) : undefined;
   const hasDraft = Object.values(results).some((r) => r.result !== null || r.evidence.length > 0);
 
+  // Keluar dari run: overlay dihentikan tanpa menunggu rekaman (R1.4). No-op bila tidak aktif.
+  const closeRun = () => {
+    overlayRef.current.stopOverlay().catch(() => undefined);
+    onClose();
+  };
+
   const leaveRun = () => {
     if (!hasDraft) {
-      onClose();
+      closeRun();
       return;
     }
     Alert.alert(t('sc.flow.discardTitle'), t('sc.flow.discardBody'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('sc.flow.leave'), style: 'destructive', onPress: onClose },
+      { text: t('sc.flow.leave'), style: 'destructive', onPress: closeRun },
     ]);
+  };
+
+  // Urutan berhenti: rekaman dihentikan dan event terakhir diterapkan, overlay disembunyikan,
+  // baru lanjut ke konfirmasi.
+  const finishRun = async (at: Date) => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+    try {
+      await overlayRef.current.finishRun();
+    } catch {
+      // finishRun tidak melempar; tetap lanjut ke konfirmasi.
+    } finally {
+      finishingRef.current = false;
+    }
+    if (!mountedRef.current) return;
+    setFinishedAt(at);
+    onChange({ step: 'confirm', projectId });
   };
 
   /** Satu langkah mundur untuk tombol back Android. */
@@ -175,10 +233,11 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
           results={results}
           onResultsChange={setResults}
           onFinish={(at) => {
-            setFinishedAt(at);
-            onChange({ step: 'confirm', projectId });
+            void finishRun(at);
           }}
           initialMessage={openMessage}
+          overlay={overlaySetup.native ? overlay : undefined}
+          overlaySkipMessage={overlaySetup.skipMessage ?? undefined}
         />
       </View>
     );
@@ -195,6 +254,9 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
         session={session}
         testerDisplayName={testerDisplayName}
         onBackToRun={() => stepBack()}
+        onRemoveEvidence={(testCaseId, evidenceId) =>
+          setResults((prev) => removeEvidenceFromDraft(prev, testCaseId, evidenceId))
+        }
         onConfirmed={(runId) => setConfirmedRunId(runId)}
         onClose={onClose}
       />

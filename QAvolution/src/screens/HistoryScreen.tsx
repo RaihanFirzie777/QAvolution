@@ -27,6 +27,7 @@ import {
 import { PRODUCT_APPS } from '../constants/config';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
 import { evidenceExists } from '../services/evidenceFiles';
+import { groupEvidence } from '../services/overlay/historyEvidence';
 import { projectRunsNewestFirst } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { globalHistory } from '../store/selectors';
@@ -164,16 +165,37 @@ function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
                 {r.evidence.length === 0 ? (
                   <Txt variant="sub">{t('hist.tc.noEvidence')}</Txt>
                 ) : (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
-                    {r.evidence.map((e) => (
-                      <EvidenceThumb
-                        key={e.id}
-                        item={e}
-                        exists={evidenceExists}
-                        onPress={() => onOpenEvidence(e)}
-                      />
-                    ))}
-                  </View>
+                  (() => {
+                    const groups = groupEvidence(r.evidence);
+                    const row = (list: EvidenceItem[]) => (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+                        {list.map((e) => (
+                          <EvidenceThumb
+                            key={e.id}
+                            item={e}
+                            exists={evidenceExists}
+                            onPress={() => onOpenEvidence(e)}
+                          />
+                        ))}
+                      </View>
+                    );
+                    return (
+                      <>
+                        {groups.screenshots.length > 0 ? (
+                          <>
+                            <Txt variant="label">{t('hist.tc.screenshots')}</Txt>
+                            {row(groups.screenshots)}
+                          </>
+                        ) : null}
+                        {groups.videos.length > 0 ? (
+                          <>
+                            <Txt variant="label">{t('hist.tc.videos')}</Txt>
+                            {row(groups.videos)}
+                          </>
+                        ) : null}
+                      </>
+                    );
+                  })()
                 )}
               </View>
             );

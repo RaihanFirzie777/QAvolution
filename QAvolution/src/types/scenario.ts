@@ -37,6 +37,8 @@ export type EvidenceItem = {
   uri: string; // file in documentDirectory/evidence/
   device: string; // a label of DEVICE_LABELS, re-taggable before confirmation
   capturedAt: string; // ISO 8601
+  source?: 'manual' | 'overlay'; // kosong dianggap manual (Phase 4)
+  partial?: boolean; // true hanya untuk video parsial dari overlay
 };
 
 export type RunTestCaseResult = {

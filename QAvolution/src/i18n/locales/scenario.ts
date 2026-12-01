@@ -92,6 +92,11 @@ export default {
     'sc.run.replaceGallery': 'Ganti: galeri',
     'sc.run.replaceCameraA11y': 'Ganti evidence dengan kamera',
     'sc.run.replaceGalleryA11y': 'Ganti evidence dengan galeri',
+    'sc.run.overlayPermTitle': 'Izin overlay',
+    'sc.run.runDevice': 'Perangkat run (untuk evidence dari overlay)',
+    'sc.run.dismissMessage': 'Tutup pesan',
+    'sc.run.dismissWarning': 'Tutup peringatan',
+    'sc.confirm.overlayEvidence': 'Evidence dari overlay: {n}',
 
     // Konfirmasi
     'sc.confirm.title': 'Konfirmasi Hasil',
@@ -201,6 +206,11 @@ export default {
     'sc.run.replaceGallery': 'Replace: gallery',
     'sc.run.replaceCameraA11y': 'Replace evidence with camera',
     'sc.run.replaceGalleryA11y': 'Replace evidence with gallery',
+    'sc.run.overlayPermTitle': 'Overlay permission',
+    'sc.run.runDevice': 'Run device (for overlay evidence)',
+    'sc.run.dismissMessage': 'Dismiss message',
+    'sc.run.dismissWarning': 'Dismiss warning',
+    'sc.confirm.overlayEvidence': 'Overlay evidence: {n}',
 
     // Confirmation
     'sc.confirm.title': 'Confirm Results',

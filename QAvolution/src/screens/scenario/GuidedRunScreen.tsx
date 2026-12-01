@@ -2,8 +2,9 @@
 // melampirkan evidence per test case. Draft hanya disimpan di memori (dimiliki
 // ScenarioFlow); layar ini tidak menulis apa pun ke store.
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import Constants from 'expo-constants';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
 
 import DeviceChips from '../../components/DeviceChips';
 import EvidenceThumb from '../../components/EvidenceThumb';
@@ -23,6 +24,10 @@ import {
 } from '../../components/ui';
 import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
+import type { UseRunOverlay } from '../../hooks/useRunOverlay';
+import type { OverlayModeDecision } from '../../services/overlay/availability';
+import { resolveOverlayMode } from '../../services/overlay/bridge';
+import { OverlayMessages } from '../../services/overlay/messages';
 import { evidenceExists, importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMedia, type PickSource } from '../../services/mediaPicker';
@@ -35,6 +40,23 @@ import { nextId } from '../../utils/ids';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
+/**
+ * Bagian dari useRunOverlay yang dipakai layar ini. Hook dimiliki ScenarioFlow (task 3.4),
+ * yang juga memegang urutan berhenti (finishRun/stopOverlay) dan stop saat leaveRun.
+ */
+export type GuidedRunOverlay = Pick<
+  UseRunOverlay,
+  | 'active'
+  | 'progress'
+  | 'message'
+  | 'dismissMessage'
+  | 'sensitiveWarning'
+  | 'dismissSensitiveWarning'
+  | 'canDrawOverlays'
+  | 'startOverlay'
+  | 'setRunDevice'
+>;
+
 type Props = {
   projectId: string;
   /** Draft hasil yang dimiliki ScenarioFlow (kunci: id test case). */
@@ -44,6 +66,17 @@ type Props = {
   onFinish: (finishedAt: Date) => void;
   /** Pesan dari langkah review bila aplikasi produk gagal dibuka. */
   initialMessage?: string | null;
+  /**
+   * Phase 6, opsional. Tidak diberikan = perilaku Phase 4 persis (tanpa overlay, tanpa
+   * pilihan perangkat run, tanpa pemanggilan bridge/modul native; R12.1, R12.2).
+   * Bila diberikan, layar memanggil resolveOverlayMode lalu menjalankan alur overlay
+   * saat mode native.
+   */
+  overlay?: GuidedRunOverlay;
+  /** Override keputusan mode (untuk tes); default resolveOverlayMode(Platform.OS, expo-constants). */
+  overlayMode?: OverlayModeDecision;
+  /** Phase 6: pesan skip (Expo Go, iOS, build tanpa modul). Satu baris info; tidak memblokir run (R2.2, R12.2). */
+  overlaySkipMessage?: string;
 };
 
 /** Pesan layar: kunci i18n milik layar ini, atau teks dari service (diterjemahkan lewat tm). */
@@ -57,6 +90,9 @@ export default function GuidedRunScreen({
   onResultsChange,
   onFinish,
   initialMessage = null,
+  overlay,
+  overlayMode,
+  overlaySkipMessage,
 }: Props) {
   const { state } = useStore();
   const { t, tm } = useI18n();
@@ -77,12 +113,78 @@ export default function GuidedRunScreen({
   const [topMessage, setTopMessage] = useState<Msg | null>(initialMessage ? { raw: initialMessage } : null);
   const mountedRef = useRef(true);
 
+  // Phase 6: keputusan mode hanya dihitung bila overlay diberikan (jalur Phase 4 tidak tersentuh).
+  const mode = useMemo<OverlayModeDecision | null>(() => {
+    if (!overlay) return null;
+    return (
+      overlayMode ??
+      resolveOverlayMode({
+        platform: Platform.OS,
+        executionEnvironment: Constants.executionEnvironment,
+      })
+    );
+  }, [overlay, overlayMode]);
+  const nativeMode = mode?.mode === 'native';
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
+  const startedRef = useRef(false);
+  const [runDevice, setRunDeviceState] = useState<string | null>(overlay?.progress?.runDevice ?? null);
+  const runDeviceRef = useRef<string | null>(runDevice);
+  runDeviceRef.current = runDevice;
+  const [overlayStartMessage, setOverlayStartMessage] = useState<string | null>(null);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
   }, []);
+
+  // R1.1, R1.2, R2.1: dijalankan sekali. BRImo sudah dibuka pada langkah review sebelum layar ini.
+  useEffect(() => {
+    if (!nativeMode || startedRef.current) return;
+    startedRef.current = true;
+    const current = overlayRef.current;
+    if (!current) return;
+
+    const start = async () => {
+      const result = await current.startOverlay({ runDevice: runDeviceRef.current });
+      if (mountedRef.current) setOverlayStartMessage(result.ok ? null : result.message);
+    };
+    const begin = async () => {
+      let granted = false;
+      try {
+        granted = await current.canDrawOverlays();
+      } catch {
+        granted = false;
+      }
+      if (!mountedRef.current) return;
+      if (granted) {
+        await start();
+        return;
+      }
+      // R1.2: penjelasan sebelum izin diminta.
+      Alert.alert(t('sc.run.overlayPermTitle'), tm(OverlayMessages.overlayPermissionExplanation), [
+        {
+          text: t('common.cancel'),
+          style: 'cancel',
+          onPress: () => {
+            // R2.1: run dilanjutkan tanpa overlay.
+            if (mountedRef.current) setOverlayStartMessage(OverlayMessages.overlayPermissionDenied);
+          },
+        },
+        { text: t('common.continue'), onPress: () => void start() },
+      ]);
+    };
+    void begin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeMode]);
+
+  function selectRunDevice(label: string) {
+    setRunDeviceState(label);
+    runDeviceRef.current = label;
+    void overlayRef.current?.setRunDevice(label);
+  }
 
   const showMsg = (m: Msg) => ('key' in m ? t(m.key) : tm(m.raw));
 
@@ -243,6 +345,32 @@ export default function GuidedRunScreen({
         </View>
         <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
         {topMessage ? <Notice text={showMsg(topMessage)} tone="danger" icon="alert-circle-outline" /> : null}
+        {!nativeMode && overlaySkipMessage ? <Txt variant="small">{tm(overlaySkipMessage)}</Txt> : null}
+        {nativeMode && overlay ? (
+          <View style={s.kv}>
+            <Txt variant="label">{t('sc.run.runDevice')}</Txt>
+            <DeviceChips selected={runDevice} labels={DEVICE_LABELS} onSelect={selectRunDevice} />
+            {overlayStartMessage ? <ErrorText text={tm(overlayStartMessage)} /> : null}
+            {overlay.message && overlay.message !== overlayStartMessage ? (
+              <Pressable
+                onPress={overlay.dismissMessage}
+                accessibilityRole="button"
+                accessibilityLabel={t('sc.run.dismissMessage')}
+              >
+                <Notice text={tm(overlay.message)} tone="danger" icon="alert-circle-outline" />
+              </Pressable>
+            ) : null}
+            {overlay.sensitiveWarning ? (
+              <Pressable
+                onPress={overlay.dismissSensitiveWarning}
+                accessibilityRole="button"
+                accessibilityLabel={t('sc.run.dismissWarning')}
+              >
+                <Notice text={tm(overlay.sensitiveWarning)} tone="warn" icon="warning-outline" />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       <Content>

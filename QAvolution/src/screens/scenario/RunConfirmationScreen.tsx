@@ -9,7 +9,9 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import ConfluenceBadge from '../../components/ConfluenceBadge';
+import EvidenceThumb from '../../components/EvidenceThumb';
 import ResultChip from '../../components/ResultChip';
+import { evidenceExists } from '../../services/evidenceFiles';
 import { AppBar, Button, Card, Content, Field, Input, Notice, Screen, Stats, Txt } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
@@ -33,6 +35,11 @@ export type RunConfirmationScreenProps = {
   testerDisplayName: string | null;
   /** "Ubah hasil": kembali ke langkah run tanpa menyimpan apa pun (Req 7.5). */
   onBackToRun: () => void;
+  /**
+   * Opsional. Dipanggil saat tester menghapus evidence overlay. ScenarioFlow memperbarui draft,
+   * sehingga penghapusan bertahan setelah "Ubah hasil". Tanpa prop ini penghapusan hanya lokal.
+   */
+  onRemoveEvidence?: (testCaseId: string, evidenceId: string) => void;
   /** Dipanggil setelah run tersimpan, sebelum publikasi selesai (opsional). */
   onConfirmed?: (runId: string) => void;
   /** "Tutup" setelah publikasi selesai, atau keluar bila project tidak ditemukan. */
@@ -51,6 +58,7 @@ export default function RunConfirmationScreen({
   session,
   testerDisplayName,
   onBackToRun,
+  onRemoveEvidence,
   onConfirmed,
   onClose,
 }: RunConfirmationScreenProps) {
@@ -69,12 +77,19 @@ export default function RunConfirmationScreen({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // Blocks a second tap before the re-render disables the button.
   const submittingRef = useRef(false);
+  // Overlay evidence the tester removed here before confirming (O-3, R10.3).
+  // Hanya dipakai bila onRemoveEvidence tidak diberikan; selain itu draft di ScenarioFlow yang berubah.
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const removeOverlayEvidence = (testCaseId: string, evidenceId: string) => {
+    if (onRemoveEvidence) onRemoveEvidence(testCaseId, evidenceId);
+    else setRemovedIds((prev) => [...prev, evidenceId]);
+  };
 
   // One entry per test case in order; a test case without a draft entry is "not run".
   const runResults: RunTestCaseResult[] = testCases.map((tc) => ({
     scenarioTestCaseId: tc.id,
     result: results[tc.id]?.result ?? null,
-    evidence: results[tc.id]?.evidence ?? [],
+    evidence: (results[tc.id]?.evidence ?? []).filter((e) => !removedIds.includes(e.id)),
   }));
   const passed = runResults.filter((r) => r.result === 'Pass').length;
   const failed = runResults.filter((r) => r.result === 'Fail').length;
@@ -153,6 +168,7 @@ export default function RunConfirmationScreen({
         {runResults.map((r, index) => {
           const tc = testCases[index];
           const evidenceCount = r.evidence.length;
+          const overlayEvidence = r.evidence.filter((e) => e.source === 'overlay');
           const dataLines = tc.testData.split(/\r?\n/).filter((line) => line.trim() !== '');
           return (
             <Card key={tc.id} style={{ gap: 12 }}>
@@ -199,6 +215,22 @@ export default function RunConfirmationScreen({
                 <ResultChip result={r.result} readOnly />
                 <Txt variant="small">{t('sc.confirm.evidence', { n: evidenceCount })}</Txt>
               </View>
+
+              {overlayEvidence.length > 0 && (
+                <View style={s.kv}>
+                  <Txt variant="label">{t('sc.confirm.overlayEvidence', { n: overlayEvidence.length })}</Txt>
+                  <View style={s.thumbRow}>
+                    {overlayEvidence.map((item) => (
+                      <EvidenceThumb
+                        key={item.id}
+                        item={item}
+                        exists={evidenceExists}
+                        onRemove={phase === 'review' ? () => removeOverlayEvidence(tc.id, item.id) : undefined}
+                      />
+                    ))}
+                  </View>
+                </View>
+              )}
             </Card>
           );
         })}
@@ -271,4 +303,5 @@ const useStyles = makeStyles(() => ({
   kv: { gap: 4 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   statusRowFlat: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumbRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
 }));
