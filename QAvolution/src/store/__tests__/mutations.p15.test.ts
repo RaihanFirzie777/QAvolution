@@ -1,8 +1,8 @@
 import fc from 'fast-check';
-import { nextId } from '../ids';
+import { nextId } from '../../utils/ids';
 import { recordEvidence } from '../mutations';
 import { evidenceForTestCase } from '../selectors';
-import type { AppState, Evidence, EvidenceStatus, TestCase } from '../types';
+import type { AppState, Evidence, EvidenceStatus, TestCase } from '../../types/workspace';
 
 const PRODUCT_IDS = ['brimo', 'qita', 'lainnya'];
 const STATUSES: EvidenceStatus[] = ['Pass', 'Fail', 'Blocked'];
@@ -62,12 +62,16 @@ const scenarioArb = idSeedArb.chain((idSeed) =>
         };
       });
       const state: AppState = {
-        version: 1,
+        version: 2,
         activeProductId: null,
         requirements: [],
         testCases: tcs,
         evidence: ev,
         activities: [],
+        projects: [],
+        scenarioTestCases: [],
+        projectRuns: [],
+        lastFolderUrlByProduct: {},
       };
       return { state, testCase: tcs[pickIndex % tcs.length], input, now: new Date(nowT), idSeed };
     }),

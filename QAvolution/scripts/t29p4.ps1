@@ -1,0 +1,1 @@
+$env:PATH = "C:\Users\90187245\nodejs\node-v22.23.4-win-x64;$env:PATH"; $env:CI='1'; Set-Location c:\Project_Hackathon_Kiro\QAvolution; & { npx.cmd jest --watchAll=false src/store/__tests__/scenario.p2; "JEST EXIT $LASTEXITCODE" } *> c:\Project_Hackathon_Kiro\t29p4.log

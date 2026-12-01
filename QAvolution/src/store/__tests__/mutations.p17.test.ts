@@ -3,7 +3,7 @@
 
 import fc from 'fast-check';
 import { archiveActivity } from '../mutations';
-import type { Activity, ActivityType, AppState } from '../types';
+import type { Activity, ActivityType, AppState } from '../../types/workspace';
 
 const PRODUCT_IDS = ['brimo', 'qita', 'other'];
 const ACTIVITY_TYPES: ActivityType[] = [
@@ -33,12 +33,16 @@ const activitiesArb: fc.Arbitrary<Activity[]> = fc
   .chain((n) => fc.tuple(...Array.from({ length: n }, (_, i) => activityArb(`ACT-${i + 1}`))));
 
 const stateArb: fc.Arbitrary<AppState> = fc.record({
-  version: fc.constant(1),
+  version: fc.constant(2),
   activeProductId: fc.option(fc.constantFrom(...PRODUCT_IDS), { nil: null }),
   requirements: fc.constant([]),
   testCases: fc.constant([]),
   evidence: fc.constant([]),
   activities: activitiesArb,
+  projects: fc.constant([]),
+  scenarioTestCases: fc.constant([]),
+  projectRuns: fc.constant([]),
+  lastFolderUrlByProduct: fc.constant({}),
 });
 
 // A state plus the id of one of its Activities.

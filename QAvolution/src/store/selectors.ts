@@ -6,7 +6,7 @@
 // comparison, independent of locale), so the order is fully deterministic.
 // Selectors never mutate the state they receive.
 
-import { isInSprintWindow, type SprintWindow } from './sprint';
+import { isInSprintWindow, type SprintWindow } from '../utils/sprint';
 import type {
   Activity,
   AnalysisSummary,
@@ -16,7 +16,7 @@ import type {
   Requirement,
   SprintCounts,
   TestCase,
-} from './types';
+} from '../types/workspace';
 
 const QUICK_HISTORY_LIMIT = 5;
 

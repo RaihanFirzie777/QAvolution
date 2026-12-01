@@ -2,7 +2,7 @@
 // **Validates: Requirements 4.3, 4.4**
 import fc from 'fast-check';
 import { sprintSummary } from '../selectors';
-import { computeSprintWindow, isInSprintWindow, type SprintWindow } from '../sprint';
+import { computeSprintWindow, isInSprintWindow, type SprintWindow } from '../../utils/sprint';
 import type {
   AppState,
   Evidence,
@@ -10,7 +10,7 @@ import type {
   Requirement,
   SprintCounts,
   TestCase,
-} from '../types';
+} from '../../types/workspace';
 
 const PRODUCTS = ['brimo', 'qita', 'lainnya'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -122,12 +122,16 @@ function buildState(
     createdAt: resolveTime(s.time, w),
   }));
   return {
-    version: 1,
+    version: 2,
     activeProductId,
     requirements,
     testCases,
     evidence,
     activities: [],
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   };
 }
 

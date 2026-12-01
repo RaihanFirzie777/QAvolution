@@ -4,7 +4,7 @@ import {
   BRIAM_REALM_PATH,
   MOCK_CREDENTIALS,
   USE_MOCK_BRIAM,
-} from '../config';
+} from '../constants/config';
 
 /**
  * Klien autentikasi OpenAM (BRIAM) via REST /json/authenticate.
@@ -74,6 +74,8 @@ async function post(body?: unknown): Promise<any> {
           method: 'POST',
           headers: HEADERS,
           body: body ? JSON.stringify(body) : undefined,
+          // Jangan kirim/simpan cookie SSO (iPlanetDirectoryPro) dari cookie jar native.
+          credentials: 'omit',
           signal: controller.signal,
         }),
         timeout,
@@ -171,13 +173,42 @@ async function mockOtp(otp: string): Promise<AuthSuccess> {
 /** Langkah 1: Personal Number + Password. */
 export async function submitCredentials(personalNumber: string, password: string): Promise<LoginStepResult> {
   if (USE_MOCK_BRIAM) return mockCredentials(personalNumber, password);
-  const first: AuthStep = await post(); // minta callback awal
+  let first: any = await post(); // minta callback awal
+  if (first?.tokenId) {
+    // Sesi SSO lama masih aktif: akhiri, lalu mulai ulang. Jangan pernah dianggap login sukses.
+    await logoutBriam(first.tokenId);
+    first = await post();
+  }
   if (!first?.authId || !hasNameCallback(first)) {
     // Kredensial belum terkirim, jadi jangan lompat ke langkah OTP.
-    throw new BriamError('Respons BRIAM tidak dikenali.');
+    throw new BriamError('Sesi BRIAM sebelumnya masih aktif. Silakan coba lagi.');
   }
-  const filled = fillCallbacks(first, [personalNumber, password]);
+  const filled = fillCallbacks(first as AuthStep, [personalNumber, password]);
   return interpret(await post(filled));
+}
+
+/** Akhiri sesi SSO di server BRIAM. Tidak pernah melempar error dan tidak mencatat token. */
+export async function logoutBriam(tokenId: string): Promise<void> {
+  if (USE_MOCK_BRIAM || !tokenId || tokenId.startsWith('mock-')) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    await fetch(`${BRIAM_BASE_URL}${BRIAM_REALM_PATH.replace(/\/authenticate$/, '/sessions')}?_action=logout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept-API-Version': 'resource=3.1, protocol=1.0',
+        iPlanetDirectoryPro: tokenId,
+      },
+      body: '{}',
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+  } catch {
+    /* abaikan: logout lokal tetap dilakukan */
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Langkah 2: OTP dari authenticator. */

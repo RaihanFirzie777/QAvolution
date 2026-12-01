@@ -17,9 +17,9 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 // Uji jalur BRIAM asli, bukan mode demo.
-jest.mock('../config', () => ({ ...jest.requireActual('../config'), USE_MOCK_BRIAM: false }));
+jest.mock('../constants/config', () => ({ ...jest.requireActual('../constants/config'), USE_MOCK_BRIAM: false }));
 
-import { clearSessionQuietly, loadSession, Session } from '../services/storage';
+import { clearSessionQuietly, loadSession, Session } from '../utils/tokenStorage';
 import { BriamError, REQUEST_TIMEOUT_MS, submitCredentials, submitOtp } from '../services/briam';
 
 const store = SecureStore as jest.Mocked<typeof SecureStore>;

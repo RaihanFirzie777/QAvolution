@@ -1,4 +1,4 @@
-import { BRIAM_BASE_URL } from '../../config';
+import { BRIAM_BASE_URL } from '../../constants/config';
 import { fetchDisplayName, type FetchLike } from '../profile';
 
 // Unit tests for fetchDisplayName with a fake fetch (no real network call).

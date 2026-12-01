@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { summaryReport } from '../selectors';
-import type { AppState, Evidence, EvidenceStatus } from '../types';
+import type { AppState, Evidence, EvidenceStatus } from '../../types/workspace';
 
 // Sebagian kecil id produk, termasuk produk dari PRODUCT_APPS dan satu produk lain,
 // supaya Evidence produk aktif bercampur dengan Evidence produk lain.
@@ -20,12 +20,16 @@ const evidenceArb: fc.Arbitrary<Omit<Evidence, 'id'>> = fc.record({
 const stateArb: fc.Arbitrary<AppState> = fc
   .array(evidenceArb, { maxLength: 40 })
   .map((items) => ({
-    version: 1,
+    version: 2,
     activeProductId: null,
     requirements: [],
     testCases: [],
     evidence: items.map((e, i) => ({ ...e, id: `ev-${i + 1}` })),
     activities: [],
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   }));
 
 describe('summaryReport', () => {

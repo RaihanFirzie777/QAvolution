@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { createTestCase } from '../mutations';
 import { testCasesForProduct } from '../selectors';
-import type { AppState, Requirement, TestCase, TestCaseInput } from '../types';
+import type { AppState, Requirement, TestCase, TestCaseInput } from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 11: Creating a test case round-trips
 // For any valid create-form input, creating a Test_Case and then reading the Test_Cases of the
@@ -58,12 +58,16 @@ const scenarioArb = fc
     return fc.record({
       state: fc.array(testCaseArb(requirements.map((r) => r.id)), { maxLength: 8 }).map(
         (tcs): AppState => ({
-          version: 1,
+          version: 2,
           activeProductId,
           requirements,
           testCases: tcs.map((tc, i) => ({ ...tc, id: `TC-${i}` })),
           evidence: [],
           activities: [],
+          projects: [],
+          scenarioTestCases: [],
+          projectRuns: [],
+          lastFolderUrlByProduct: {},
         }),
       ),
       input: fc.record({

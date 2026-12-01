@@ -5,13 +5,13 @@
 // receives. When a call changes nothing (validation failure, unknown id), the
 // returned state is the input state itself.
 //
-// Ids come from nextId (src/store/ids.ts) with the caller-supplied IdSeed, so
+// Ids come from nextId (src/utils/ids.ts) with the caller-supplied IdSeed, so
 // results are deterministic in tests. Starting at idSeed.counter, the counter
 // is advanced past every id that already exists in the state (or was already
 // handed out in the same call), so a new id never collides with an existing
 // one, even when the caller reuses a seed.
 
-import { nextId, type IdSeed } from './ids';
+import { nextId, type IdSeed } from '../utils/ids';
 import type {
   Activity,
   AppState,
@@ -20,7 +20,7 @@ import type {
   EvidenceStatus,
   TestCase,
   TestCaseInput,
-} from './types';
+} from '../types/workspace';
 
 export type Validated<T> =
   | { ok: true; value: T }

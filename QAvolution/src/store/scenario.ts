@@ -1,0 +1,503 @@
+// src/store/scenario.ts
+// Phase 4: pure project and scenario test-case commands (Req 1, 2).
+//
+// No React and no native import. Every function returns a new AppState and
+// never mutates its inputs. When nothing changes (validation failure, locked
+// project, unknown id) the returned state is the input state itself.
+
+import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
+import type { ConfluenceState } from '../types/confluence';
+import type {
+  Project,
+  ProjectInput,
+  ProjectRun,
+  ProjectStatus,
+  RunTestCaseResult,
+  RunTester,
+  ScenarioTestCase,
+  ScenarioTestCaseInput,
+} from '../types/scenario';
+import type { Activity, AppState } from '../types/workspace';
+import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
+import { nextId, type IdSeed } from '../utils/ids';
+import type { Validated } from './mutations';
+
+export const SCENARIO_MESSAGES = {
+  titleBlank: 'Judul project wajib diisi',
+  productUnknown: 'Produk tidak ditemukan',
+  modeMissing: 'Pilih cara membuat scenario',
+  frdBlank: 'Dokumen FRD wajib diisi',
+  functionBlank: 'Function wajib diisi',
+  nameBlank: 'Nama test case wajib diisi',
+  stepsBlank: 'Minimal satu test step wajib diisi',
+  expectedBlank: 'Expected result wajib diisi',
+  projectNotFound: 'Project tidak ditemukan',
+  locked: 'Test case tidak dapat diubah setelah project disetujui',
+  badTransition: 'Perubahan status tidak diizinkan',
+  notApproved: 'Project belum disetujui',
+  testCaseNotFound: 'Test case tidak ditemukan',
+  jiraInvalid: 'Format Jira key tidak valid, contoh SQABRIMO26-7385',
+} as const;
+
+export type Out<T> = { state: AppState; result: Validated<T> };
+
+const JIRA_KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
+
+function isBlank(value: string | null | undefined): boolean {
+  return typeof value !== 'string' || value.trim().length === 0;
+}
+
+/** Every id in use, Phase 3 and Phase 4. */
+function allIds(state: AppState): Set<string> {
+  const ids = new Set<string>();
+  for (const r of state.requirements) ids.add(r.id);
+  for (const tc of state.testCases) ids.add(tc.id);
+  for (const e of state.evidence) ids.add(e.id);
+  for (const a of state.activities) ids.add(a.id);
+  for (const p of state.projects) ids.add(p.id);
+  for (const stc of state.scenarioTestCases) ids.add(stc.id);
+  for (const run of state.projectRuns) {
+    ids.add(run.id);
+    for (const result of run.results) {
+      for (const item of result.evidence) ids.add(item.id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Returns one id per prefix, each absent from `taken` and from the others.
+ * Same algorithm as freshIds in mutations.ts (kept local so mutations.ts stays
+ * untouched in this task).
+ */
+function freshIds(prefixes: string[], idSeed: IdSeed, taken: Set<string>): string[] {
+  const used = new Set(taken);
+  const result: string[] = [];
+  let counter = idSeed.counter;
+  for (const prefix of prefixes) {
+    let id = nextId(prefix, { counter, now: idSeed.now });
+    while (used.has(id)) {
+      counter += 1;
+      id = nextId(prefix, { counter, now: idSeed.now });
+    }
+    used.add(id);
+    result.push(id);
+    counter += 1;
+  }
+  return result;
+}
+
+/**
+ * Validates and creates a Project with status Draft (Req 1.5-1.9, 1.11-1.13, 1.16).
+ * Validation order: title, product, mode, FRD (ai only), folder link (non-blank).
+ */
+export function createProject(
+  state: AppState,
+  input: ProjectInput,
+  now: Date,
+  seed: IdSeed,
+): Out<Project> {
+  const errors: Record<string, string> = {};
+
+  if (isBlank(input.title)) errors.title = SCENARIO_MESSAGES.titleBlank;
+  if (!PRODUCT_APPS.some((p) => p.id === input.productId)) {
+    errors.productId = SCENARIO_MESSAGES.productUnknown;
+  }
+  if (input.mode !== 'manual' && input.mode !== 'ai') {
+    errors.mode = SCENARIO_MESSAGES.modeMissing;
+  } else if (input.mode === 'ai' && isBlank(input.frdText)) {
+    errors.frdText = SCENARIO_MESSAGES.frdBlank;
+  }
+
+  const folderUrl = typeof input.confluenceFolderUrl === 'string' ? input.confluenceFolderUrl.trim() : '';
+  if (folderUrl.length > 0) {
+    const parsed = parseConfluenceFolderUrl(folderUrl);
+    if (!parsed.ok) errors.confluenceFolderUrl = parsed.message;
+  }
+
+  if (Object.keys(errors).length > 0 || (input.mode !== 'manual' && input.mode !== 'ai')) {
+    return { state, result: { ok: false, errors } };
+  }
+
+  const [id] = freshIds(['PRJ'], seed, allIds(state));
+  const isAi = input.mode === 'ai';
+  const trd = typeof input.trdText === 'string' ? input.trdText.trim() : '';
+
+  const project: Project = {
+    id,
+    title: input.title.trim(),
+    productId: input.productId,
+    mode: input.mode,
+    frdText: isAi ? input.frdText.trim() : null,
+    trdText: isAi && trd.length > 0 ? trd : null,
+    confluenceFolderUrl: folderUrl.length > 0 ? folderUrl : null,
+    status: 'Draft',
+    createdAt: now.toISOString(),
+  };
+
+  return {
+    state: { ...state, projects: [...state.projects, project] },
+    result: { ok: true, value: project },
+  };
+}
+
+const ALLOWED_TRANSITIONS: Record<ProjectStatus, ProjectStatus | null> = {
+  Draft: 'Approved',
+  Approved: 'Completed',
+  Completed: null,
+};
+
+/** Only Draft -> Approved and Approved -> Completed are allowed (Req 1.14). */
+export function setProjectStatus(state: AppState, projectId: string, next: ProjectStatus): Out<Project> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (ALLOWED_TRANSITIONS[project.status] !== next) {
+    return { state, result: { ok: false, errors: { status: SCENARIO_MESSAGES.badTransition } } };
+  }
+  const updated: Project = { ...project, status: next };
+  return {
+    state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
+    result: { ok: true, value: updated },
+  };
+}
+
+type NormalizedTestCase = Omit<ScenarioTestCase, 'id' | 'projectId' | 'order'>;
+
+/** Validates and normalizes a test case input (Req 2.4-2.8, 2.13, 2.14). */
+function normalizeTestCase(
+  input: ScenarioTestCaseInput,
+): { ok: true; value: NormalizedTestCase } | { ok: false; errors: Record<string, string> } {
+  const errors: Record<string, string> = {};
+
+  const jiraKey = typeof input.jiraKey === 'string' ? input.jiraKey.trim().toUpperCase() : '';
+  if (jiraKey.length > 0 && !JIRA_KEY_PATTERN.test(jiraKey)) errors.jiraKey = SCENARIO_MESSAGES.jiraInvalid;
+
+  if (isBlank(input.functionName)) errors.functionName = SCENARIO_MESSAGES.functionBlank;
+  if (isBlank(input.name)) errors.name = SCENARIO_MESSAGES.nameBlank;
+
+  const steps = (Array.isArray(input.steps) ? input.steps : [])
+    .filter((s): s is string => typeof s === 'string')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  if (steps.length === 0) errors.steps = SCENARIO_MESSAGES.stepsBlank;
+
+  if (isBlank(input.expectedResult)) errors.expectedResult = SCENARIO_MESSAGES.expectedBlank;
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  const value: NormalizedTestCase = {
+    functionName: input.functionName.trim(),
+    name: input.name.trim(),
+    testData: typeof input.testData === 'string' ? input.testData.trim() : '',
+    steps,
+    expectedResult: input.expectedResult.trim(),
+  };
+  if (jiraKey.length > 0) value.jiraKey = jiraKey; // omitted, never undefined
+  return { ok: true, value };
+}
+
+/** Adds a test case at the end of a Draft project (Req 2.1, 2.2, 2.10). */
+export function addScenarioTestCase(
+  state: AppState,
+  projectId: string,
+  input: ScenarioTestCaseInput,
+  seed: IdSeed,
+): Out<ScenarioTestCase> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.locked } } };
+  }
+  const normalized = normalizeTestCase(input);
+  if (!normalized.ok) return { state, result: { ok: false, errors: normalized.errors } };
+
+  const count = state.scenarioTestCases.filter((t) => t.projectId === projectId).length;
+  const [id] = freshIds(['STC'], seed, allIds(state));
+  const testCase: ScenarioTestCase = { id, projectId, order: count + 1, ...normalized.value };
+
+  return {
+    state: { ...state, scenarioTestCases: [...state.scenarioTestCases, testCase] },
+    result: { ok: true, value: testCase },
+  };
+}
+
+/** Updates a test case of a Draft project; keeps id, projectId and order (Req 2.9, 2.10). */
+export function updateScenarioTestCase(
+  state: AppState,
+  testCaseId: string,
+  input: ScenarioTestCaseInput,
+): Out<ScenarioTestCase> {
+  const existing = state.scenarioTestCases.find((t) => t.id === testCaseId);
+  if (!existing) {
+    return { state, result: { ok: false, errors: { testCaseId: SCENARIO_MESSAGES.testCaseNotFound } } };
+  }
+  const project = state.projects.find((p) => p.id === existing.projectId);
+  if (!project || project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { testCaseId: SCENARIO_MESSAGES.locked } } };
+  }
+  const normalized = normalizeTestCase(input);
+  if (!normalized.ok) return { state, result: { ok: false, errors: normalized.errors } };
+
+  const updated: ScenarioTestCase = {
+    id: existing.id,
+    projectId: existing.projectId,
+    order: existing.order,
+    ...normalized.value,
+  };
+  return {
+    state: {
+      ...state,
+      scenarioTestCases: state.scenarioTestCases.map((t) => (t.id === testCaseId ? updated : t)),
+    },
+    result: { ok: true, value: updated },
+  };
+}
+
+/** Deletes a test case of a Draft project and renumbers the rest to 1..N (Req 2.9, 2.10). */
+export function deleteScenarioTestCase(state: AppState, testCaseId: string): Out<null> {
+  const existing = state.scenarioTestCases.find((t) => t.id === testCaseId);
+  if (!existing) {
+    return { state, result: { ok: false, errors: { testCaseId: SCENARIO_MESSAGES.testCaseNotFound } } };
+  }
+  const project = state.projects.find((p) => p.id === existing.projectId);
+  if (!project || project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { testCaseId: SCENARIO_MESSAGES.locked } } };
+  }
+
+  const siblings = state.scenarioTestCases
+    .filter((t) => t.projectId === existing.projectId && t.id !== testCaseId)
+    .sort((a, b) => a.order - b.order);
+  const newOrder = new Map<string, number>();
+  siblings.forEach((t, i) => newOrder.set(t.id, i + 1));
+
+  const scenarioTestCases = state.scenarioTestCases
+    .filter((t) => t.id !== testCaseId)
+    .map((t) => {
+      const order = newOrder.get(t.id);
+      return order === undefined || order === t.order ? t : { ...t, order };
+    });
+
+  return { state: { ...state, scenarioTestCases }, result: { ok: true, value: null } };
+}
+
+// ---------------------------------------------------------------------------
+// Approval, run building, confirmation and selectors (task 2.2)
+// ---------------------------------------------------------------------------
+
+function byOrder(a: ScenarioTestCase, b: ScenarioTestCase): number {
+  return a.order - b.order;
+}
+
+/** A project may be approved only with a title and at least one complete test case (Req 4.2). */
+export function validateReadyForApproval(
+  state: AppState,
+  projectId: string,
+): { ok: true } | { ok: false; message: string } {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return { ok: false, message: SCENARIO_MESSAGES.projectNotFound };
+  if (isBlank(project.title)) return { ok: false, message: SCENARIO_MESSAGES.titleBlank };
+  const testCases = state.scenarioTestCases.filter((t) => t.projectId === projectId);
+  if (testCases.length === 0) return { ok: false, message: 'Tambahkan minimal satu test case sebelum menyetujui' };
+  for (const t of [...testCases].sort(byOrder)) {
+    if (isBlank(t.functionName)) return { ok: false, message: `Test case ${t.order}: ${SCENARIO_MESSAGES.functionBlank}` };
+    if (isBlank(t.name)) return { ok: false, message: `Test case ${t.order}: ${SCENARIO_MESSAGES.nameBlank}` };
+    if (!Array.isArray(t.steps) || !t.steps.some((s) => typeof s === 'string' && s.trim().length > 0)) {
+      return { ok: false, message: `Test case ${t.order}: ${SCENARIO_MESSAGES.stepsBlank}` };
+    }
+    if (isBlank(t.expectedResult)) return { ok: false, message: `Test case ${t.order}: ${SCENARIO_MESSAGES.expectedBlank}` };
+  }
+  return { ok: true };
+}
+
+/** Number of results without a Pass, Fail or Blocked value. */
+export function countUnfinished(results: RunTestCaseResult[]): number {
+  return results.filter((r) => r.result === null || r.result === undefined).length;
+}
+
+/**
+ * Builds a ProjectRun. The only place that computes counts (Req 7.6, 7.9, 7.10).
+ * One result per test case sorted by order; a missing entry is "not run";
+ * an entry for an unknown test case id is ignored.
+ */
+export function buildProjectRun(
+  project: Project,
+  testCases: ScenarioTestCase[],
+  results: RunTestCaseResult[],
+  finishedAt: Date,
+  confirmedAt: Date,
+  tester: RunTester,
+  runId: string,
+): ProjectRun {
+  const byId = new Map<string, RunTestCaseResult>();
+  for (const r of results) if (!byId.has(r.scenarioTestCaseId)) byId.set(r.scenarioTestCaseId, r);
+
+  const ordered = [...testCases].sort(byOrder);
+  const runResults: RunTestCaseResult[] = ordered.map((t) => {
+    const found = byId.get(t.id);
+    return found
+      ? { scenarioTestCaseId: t.id, result: found.result ?? null, evidence: [...found.evidence] }
+      : { scenarioTestCaseId: t.id, result: null, evidence: [] };
+  });
+
+  return {
+    id: runId,
+    projectId: project.id,
+    title: project.title,
+    productId: project.productId,
+    finishedAt: finishedAt.toISOString(),
+    confirmedAt: confirmedAt.toISOString(),
+    testerPersonalNumber: tester.personalNumber,
+    testerDisplayName: tester.displayName,
+    results: runResults,
+    pass: runResults.filter((r) => r.result === 'Pass').length,
+    fail: runResults.filter((r) => r.result === 'Fail').length,
+    blocked: runResults.filter((r) => r.result === 'Blocked').length,
+    total: ordered.length,
+    confluence: { status: 'not_sent' },
+  };
+}
+
+/**
+ * Persists a confirmed run in one state: appends the run, completes the project,
+ * remembers the folder link per product and appends one Activity (Req 7.6, 7.13, 7.14, 10.10).
+ */
+export function confirmProjectRun(
+  state: AppState,
+  projectId: string,
+  results: RunTestCaseResult[],
+  finishedAt: Date,
+  confirmedAt: Date,
+  tester: RunTester,
+  folderUrl: string,
+  seed: IdSeed,
+): Out<ProjectRun> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (project.status !== 'Approved') {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.notApproved } } };
+  }
+  const link = typeof folderUrl === 'string' ? folderUrl.trim() : '';
+  const parsed = parseConfluenceFolderUrl(link);
+  if (!parsed.ok) {
+    return { state, result: { ok: false, errors: { confluenceFolderUrl: parsed.message } } };
+  }
+
+  const taken = allIds(state);
+  for (const r of results) for (const item of r.evidence) taken.add(item.id);
+  const [runId, activityId] = freshIds(['RUN', 'ACT'], seed, taken);
+
+  const testCases = state.scenarioTestCases.filter((t) => t.projectId === projectId);
+  const run = buildProjectRun(project, testCases, results, finishedAt, confirmedAt, tester, runId);
+
+  const activity: Activity = {
+    id: activityId,
+    productId: project.productId,
+    type: 'Evidence dicatat',
+    description: `Scenario "${project.title}": ${run.pass} Pass, ${run.fail} Fail, ${run.blocked} Blocked dari ${run.total} test case`,
+    createdAt: confirmedAt.toISOString(),
+    archived: false,
+  };
+
+  const completed: Project = { ...project, status: 'Completed', confluenceFolderUrl: link };
+  return {
+    state: {
+      ...state,
+      projects: state.projects.map((p) => (p.id === projectId ? completed : p)),
+      projectRuns: [...state.projectRuns, run],
+      activities: [...state.activities, activity],
+      lastFolderUrlByProduct: { ...state.lastFolderUrlByProduct, [project.productId]: link },
+    },
+    result: { ok: true, value: run },
+  };
+}
+
+/** Replaces the Confluence state of one run; the input state for an unknown run. */
+export function setRunConfluence(state: AppState, runId: string, confluence: ConfluenceState): AppState {
+  if (!state.projectRuns.some((r) => r.id === runId)) return state;
+  return {
+    ...state,
+    projectRuns: state.projectRuns.map((r) => (r.id === runId ? { ...r, confluence } : r)),
+  };
+}
+
+/**
+ * Moves one evidence item to another device label. Returns a new array, or the
+ * input array when the label is not allowed or the item is not found (Req 6.13, 6.14).
+ */
+export function retagEvidenceDevice(
+  results: RunTestCaseResult[],
+  testCaseId: string,
+  evidenceId: string,
+  device: string,
+  labels: readonly string[] = DEVICE_LABELS,
+): RunTestCaseResult[] {
+  if (!labels.includes(device)) return results;
+  const exists = results.some(
+    (r) => r.scenarioTestCaseId === testCaseId && r.evidence.some((e) => e.id === evidenceId),
+  );
+  if (!exists) return results;
+  return results.map((r) =>
+    r.scenarioTestCaseId === testCaseId
+      ? { ...r, evidence: r.evidence.map((e) => (e.id === evidenceId ? { ...e, device } : e)) }
+      : r,
+  );
+}
+
+/** Folder link shown on the confirmation screen (Req 13.2). */
+export function folderUrlPrefill(state: AppState, project: Project): string {
+  return project.confluenceFolderUrl ?? state.lastFolderUrlByProduct[project.productId] ?? '';
+}
+
+/** Test cases of one project, ascending by order. */
+export function scenarioTestCasesForProject(state: AppState, projectId: string): ScenarioTestCase[] {
+  return state.scenarioTestCases.filter((t) => t.projectId === projectId).sort(byOrder);
+}
+
+function timeOf(iso: string): number {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+}
+
+function compareStampsNewestFirst(a: { id: string; at: string }, b: { id: string; at: string }): number {
+  const ta = timeOf(a.at);
+  const tb = timeOf(b.at);
+  if (ta !== tb) return ta > tb ? -1 : 1;
+  if (a.id === b.id) return 0;
+  return a.id > b.id ? -1 : 1;
+}
+
+/** Draft and Approved projects of a product, newest first. */
+export function projectsForResume(state: AppState, productId: string): Project[] {
+  return state.projects
+    .filter((p) => p.productId === productId && (p.status === 'Draft' || p.status === 'Approved'))
+    .sort((a, b) => compareStampsNewestFirst({ id: a.id, at: a.createdAt }, { id: b.id, at: b.createdAt }));
+}
+
+/** Runs by non-increasing finishedAt, ties by id descending. */
+export function projectRunsNewestFirst(state: AppState): ProjectRun[] {
+  return [...state.projectRuns].sort((a, b) =>
+    compareStampsNewestFirst({ id: a.id, at: a.finishedAt }, { id: b.id, at: b.finishedAt }),
+  );
+}
+
+export function projectRunCounts(run: ProjectRun): {
+  pass: number;
+  fail: number;
+  blocked: number;
+  notRun: number;
+  total: number;
+} {
+  return {
+    pass: run.pass,
+    fail: run.fail,
+    blocked: run.blocked,
+    notRun: run.total - run.pass - run.fail - run.blocked,
+    total: run.total,
+  };
+}

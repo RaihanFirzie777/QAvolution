@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { createTestCase } from '../mutations';
 import { testCasesForProduct } from '../selectors';
-import type { AppState, Priority, Requirement, RequirementStatus, TestCase } from '../types';
+import type { AppState, Priority, Requirement, RequirementStatus, TestCase } from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 12: Creating a test case increases only the active product's count by one
 // For any set of Test_Cases, a valid creation increases the Active_Product's Test_Case count
@@ -92,12 +92,16 @@ const scenarioArb = fc
       };
     });
     const state: AppState = {
-      version: 1,
+      version: 2,
       activeProductId: s.active,
       requirements,
       testCases,
       evidence: [],
       activities: [],
+      projects: [],
+      scenarioTestCases: [],
+      projectRuns: [],
+      lastFolderUrlByProduct: {},
     };
     const activeReqs = requirements.filter((r) => r.productId === s.active);
     const requirementId = activeReqs[s.reqPick % activeReqs.length].id;

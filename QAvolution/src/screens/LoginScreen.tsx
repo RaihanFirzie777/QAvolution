@@ -13,10 +13,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { colors } from '../constants/theme';
 import { AuthStep, BriamError, submitCredentials, submitOtp } from '../services/briam';
-import { saveSession, Session } from '../services/storage';
-import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../config';
+import { saveSession, Session } from '../utils/tokenStorage';
+import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../constants/config';
 
 type Props = { onLoggedIn: (s: Session) => void };
 

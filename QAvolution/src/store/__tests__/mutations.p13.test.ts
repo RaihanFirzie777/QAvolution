@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { createTestCase, VALIDATION_MESSAGES } from '../mutations';
-import type { AppState, Requirement, TestCaseInput } from '../types';
+import type { AppState, Requirement, TestCaseInput } from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 13: Invalid create-form input is rejected
 // For any create-form input missing a linked Requirement, with a blank title, no non-blank step,
@@ -48,9 +48,13 @@ const stateArb: fc.Arbitrary<AppState> = fc
     }),
   )
   .map(({ requirements, testCaseCount, activeProductId }) => ({
-    version: 1,
+    version: 2,
     activeProductId,
     requirements,
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
     testCases: Array.from({ length: testCaseCount }, (_, i) => {
       const req = requirements[i % requirements.length];
       return {

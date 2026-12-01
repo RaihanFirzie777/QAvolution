@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { analysisSummary } from '../selectors';
-import type { AppState, Priority, Requirement, RequirementStatus, TestCase } from '../types';
+import type { AppState, Priority, Requirement, RequirementStatus, TestCase } from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 9: Analysis counts sum to the requirement total
 // For any set of Requirements, the sum of the per-status counts equals the total number of
@@ -62,12 +62,16 @@ function buildState(
     createdAt: new Date(MIN_TIME).toISOString(),
   }));
   return {
-    version: 1,
+    version: 2,
     activeProductId,
     requirements,
     testCases,
     evidence: [],
     activities: [],
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   };
 }
 

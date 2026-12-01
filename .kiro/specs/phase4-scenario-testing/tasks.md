@@ -1,0 +1,296 @@
+# Implementation Plan: Phase 4 Scenario Testing
+## Overview
+The plan builds Phase 4 bottom-up in TypeScript. It starts by installing the three Expo modules and adding the types and configuration: the project modes (`mode`, `frdText`, `trdText`, `confluenceFolderUrl`), the test case `functionName` and optional `jiraKey`, the evidence `device`, the run confirmation and Confluence state, `lastFolderUrlByProduct` and the new exports `DEVICE_LABELS` and `CONFLUENCE_ALLOWED_HOST_SUFFIXES`. It then bumps `STATE_VERSION` to 2 with a migration so existing Phase 3 data survives, and adds the pure folder link parser with its host allowlist. Next come the pure scenario logic (`src/store/scenario.ts`), the evidence and media services, and the Confluence modules: the per-PN token store, the pure per-test-case storage-body builder, the REST client that authenticates with the BRIAM session cookie (token as fallback) and detects redirects and HTML login pages, and the publish orchestrator that resolves the folder, space and title collision, each with injected fakes and tests, including the design's property-based tests. A mid checkpoint follows. After that the plan wires the store actions (`confirmRun`, `publishRun`, `retryPublish`), builds the components (including the device chooser) and the six scenario screens including "Konfirmasi Hasil" with the folder link field, rewrites the "Integrasi Confluence" card in Profile, mounts the flow from the Dashboard, and adds "Hasil Scenario" with the Confluence badge to History. A final checkpoint runs the type check, `expo-doctor`, the full test suite and a Metro export sanity check. The last task is manual device verification, including one real publish to BRI Confluence with the BRIAM session, which decides whether the cookie approach works.
+All test tasks, including property-based tests, are required. None is marked optional.
+## Conventions (apply to every task)
+- App root: `c:\Project_Hackathon_Kiro\QAvolution`. Every script starts with `$env:PATH = "C:\Users\90187245\nodejs\node-v22.23.4-win-x64;$env:PATH"`.
+- Use `npx.cmd` / `npm.cmd`, because PowerShell blocks the `.ps1` shims. Install Expo packages only with `npx.cmd expo install <pkg>`. Never hand-edit versions.
+- The terminal is unreliable. Run commands through a `.ps1` script with `powershell -NoProfile -ExecutionPolicy Bypass -File <script>`, in the foreground with cwd `c:\Project_Hackathon_Kiro` (this worked best). Redirect output to a log file in `c:\Project_Hackathon_Kiro` and read the log, which can appear minutes later. Put helper scripts under `QAvolution/scripts`.
+- Run Jest once only: `npx.cmd jest --watchAll=false <path>`. Never use watch mode. Do not start the Expo dev server.
+- Tests are `.ts` files under `src/**/__tests__` (Jest `testMatch` is `**/src/**/__tests__/**/*.test.ts`). Do not use `.tsx` test files.
+- Tests must never call a real Confluence or BRIAM endpoint. Network code is tested only through an injected fake `fetch` or a fake `ConfluenceClient`; SecureStore only through an in-memory fake (`jest.mock('expo-secure-store', ...)` where the module is imported). Never call the `confluenceClient` instance bound to the global `fetch` from a test.
+- Do NOT modify `src/screens/LoginScreen.tsx`, `src/services/briam.ts`, `src/utils/tokenStorage.ts` or `src/constants/theme.ts`. `src/__tests__/preservation.test.ts` hashes them. `tokenStorage.ts` may be read but never changed. Do not change `USE_MOCK_BRIAM` or any other existing constant in `src/constants/config.ts`; only add the new exports `DEVICE_LABELS` and `CONFLUENCE_ALLOWED_HOST_SUFFIXES`. Do not add a field to `ProductApp`.
+- Never log, persist (outside SecureStore for the optional token), or put into an error message the BRIAM session token, the `Cookie` value or the Confluence token. Send the session only to a host that passed the `CONFLUENCE_ALLOWED_HOST_SUFFIXES` allowlist, and never send the cookie and a token in the same request.
+- The existing suite (previously 29 suites / 105 tests, including the preservation and bugCondition tests) must stay green. When the state shape or `STATE_VERSION` changes, update existing fixtures to add the new empty arrays and `lastFolderUrlByProduct: {}` and bump the version. Do not weaken any assertion.
+- Pure modules (`scenario.ts`, `confluenceBody.ts`, `evidenceStorage.ts`, `mediaPicker.ts`, `confluence.ts`, `confluencePublish.ts`, `confluenceFolderUrl.ts`) import no React. Side effects go through injected interfaces, so their tests need no Expo runtime.
+- Property tests use `fast-check` with `fc.assert(fc.property(...), { numRuns: 100 })` or more. Each carries the tag comment `// Feature: phase4-scenario-testing, Property {n}: {property text}`, using the numbering of the design's Correctness Properties. Each property gets its own test file, except Property 28, which has a parser half (task 1.5) and a client half (task 4.6).
+- All new user-facing text is Indonesian and styled with `colors` from `src/constants/theme.ts`.
+## Notes
+- Every test task is required. No task carries the `*` optional marker, because the user expects the tests to run as part of the plan.
+- Each property-test task names its design property number and the requirement clauses it validates.
+- Tasks in the same wave touch different files, so they can run in parallel.
+- Not covered by automated tests (stated in the design): React rendering, `BackHandler`, `Alert`, `Linking`, `expo-video` playback, `src/services/expoAdapters.ts`, the real-`fetch` `confluenceClient` instance, React Native `FormData` uploads, cookie-jar and redirect behavior of React Native `fetch` on a device, and the real Confluence server. The `Metro export` step in the final checkpoint catches import errors that `tsc` misses; task 9 covers the real Confluence publish.
+- Open Questions in the requirements (BRI Confluence base URL and whether it accepts the BRIAM cookie, fixed or per-project device labels, Blocked/Not run display, Jira key rules and the Jira macro, title collision, the "--copy begin--" line, AI endpoint, re-run, Phase 3 overlap) stay with the user. "Generate" stays disabled. No Confluence base URL is configured in code: the tester pastes a folder link, and only `*.bri.co.id` hosts are used.
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1", "1.2", "3.1", "3.3"] },
+    { "id": 1, "tasks": ["1.3", "1.4", "3.2", "3.4", "3.5", "4.1", "4.3", "7.1"] },
+    { "id": 2, "tasks": ["1.5", "2.1", "3.6", "4.2", "4.4", "4.5"] },
+    { "id": 3, "tasks": ["2.2", "2.4", "2.5", "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12", "2.13", "2.19", "4.6", "4.7"] },
+    { "id": 4, "tasks": ["2.3", "2.14", "2.15", "2.16", "2.17", "2.18", "4.8", "4.9"] },
+    { "id": 5, "tasks": ["5"] },
+    { "id": 6, "tasks": ["6.1", "7.10"] },
+    { "id": 7, "tasks": ["6.2", "7.2", "7.3", "7.4", "7.5"] },
+    { "id": 8, "tasks": ["7.6", "7.9"] },
+    { "id": 9, "tasks": ["7.7"] },
+    { "id": 10, "tasks": ["7.8"] },
+    { "id": 11, "tasks": ["8"] },
+    { "id": 12, "tasks": ["9"] }
+  ]
+}
+```
+## Tasks
+- [x] 1. Install dependencies and add the shared foundation
+  - [x] 1.1 Install the Expo modules and configure `app.json`
+    - Create `QAvolution/scripts/phase4-install.ps1`. It runs `npx.cmd expo install expo-image-picker expo-video expo-file-system` in the app root and logs to `c:\Project_Hackathon_Kiro\phase4-install.log`. Confirm from the log and from `package.json` that all three were added at SDK 58 ranges. `expo-secure-store` is already installed (`~58.0.3`); do not reinstall it
+    - Add the `expo-image-picker` config plugin to `app.json` `plugins` with the Indonesian `cameraPermission`, `photosPermission` and `microphonePermission` strings from the design. Keep every existing plugin and field unchanged
+    - Run `npx.cmd expo-doctor` through a script and confirm the log reports no issues
+    - _Requirements: 6.3, 6.7, 12.7_
+  - [x] 1.2 Add the Phase 4 types and the configuration
+    - Create `src/types/confluence.ts` with `ConfluenceCredential` (`{ token }`), `ConfluenceAuth`, `ConfluenceStatus` and `ConfluenceState`, and `src/types/scenario.ts` with `ProjectMode`, `ProjectStatus`, `RunResult`, `Project` (`mode`, `frdText`, `trdText`, `confluenceFolderUrl`), `ScenarioTestCase` (`functionName`, optional `jiraKey`), `EvidenceItem` (required `device`), `RunTestCaseResult`, `RunTester`, `ProjectRun` (`confirmedAt`, `testerPersonalNumber`, `testerDisplayName`, `confluence`), `ProjectInput` (`confluenceFolderUrl`) and `ScenarioTestCaseInput` (`jiraKey`), exactly as in the design Data Models section. Re-export both from `src/types/index.ts`
+    - Extend `AppState` in `src/types/workspace.ts` with `projects`, `scenarioTestCases`, `projectRuns` and `lastFolderUrlByProduct: Record<string, string>`. Leave the Phase 3 `TestCase` and `Evidence` types unchanged. Do not change `ProductApp` in `src/types/product.ts`
+    - In `src/constants/config.ts` add only the new exports `DEVICE_LABELS = ['Huawei', 'Fold', 'iOS']` and `CONFLUENCE_ALLOWED_HOST_SUFFIXES = ['.bri.co.id']` with Indonesian comments. Add no `CONFLUENCE_BASE_URL`, no `CONFLUENCE_DEPLOYMENT` and no per-product Confluence target. Leave every existing constant value unchanged
+    - Run `tsc --noEmit` through a script. Errors in files that later tasks change (store, fixtures) are expected here; confirm the new type files themselves compile
+    - _Requirements: 1.6, 2.2, 6.4, 6.11, 7.6, 8.1, 9.13, 11.1, 12.5, 13.1, 13.2_
+  - [x] 1.3 Bump `STATE_VERSION`, seed, migrate and validate
+    - In `src/store/seed.ts` set `STATE_VERSION = 2` and seed `projects`, `scenarioTestCases` and `projectRuns` as empty arrays and `lastFolderUrlByProduct` as `{}`
+    - In `src/services/workspaceStorage.ts` move the Phase 3 array checks into `hasPhase3Shape` and add the guards `isProject` (mode rules for `frdText`/`trdText`, `confluenceFolderUrl` string or null), `isScenarioTestCase` (`functionName`, optional `jiraKey` matching the Jira key format), `isEvidenceItem` (non-blank `device`), `isRunTestCaseResult`, `isConfluenceState` and `isProjectRun` (`confirmedAt`, tester fields, counts, `confluence`) as the design specifies. Extend `validateState` with the three arrays and the `lastFolderUrlByProduct` record of strings, and add a pure exported `migrateState(parsed)` that turns a valid version-1 state into version 2 by keeping all Phase 3 fields and adding the empty collections
+    - `deserialize(raw)` returns the parsed value when `validateState` passes, otherwise tries `migrateState` and re-validates, otherwise `null`. Keep `loadState` unchanged so `null` still means seed and overwrite
+    - Update every existing fixture and test that builds a state or uses a `version: 1` literal so the existing suite stays green without weakening assertions. Add `projects: [], scenarioTestCases: [], projectRuns: [], lastFolderUrlByProduct: {}` to `EMPTY_STATE` in `src/store/StoreProvider.tsx` so it type-checks. Run the full test suite and read the log
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.9, 11.10_
+  - [x] 1.4 Implement the folder link parser and allowlist in `src/utils/confluenceFolderUrl.ts`
+    - Create a NEW pure file (no React, no native import, no `URL` global). Export `FolderLink`, `ParseResult`, `FOLDER_URL_MESSAGES` (the five Indonesian messages from the design), `isAllowedHost(host, suffixes)` and `parseConfluenceFolderUrl(url, allowedSuffixes = CONFLUENCE_ALLOWED_HOST_SUFFIXES)`
+    - Order of checks: blank, `https://` prefix, credentials in the authority (`@`), IP literal unless it equals an allowlist entry, host allowlist, then the four forms (`viewpage.action?pageId=`, `/spaces/SPACE/pages/ID[/Title]`, Cloud `/wiki/spaces/...`, `/display/SPACE/Title`). Keep a context path such as `/confluence` or `/wiki` in `baseUrl`; drop the trailing slash, query and fragment; decode `titleHint` (`+` and `%20` to a space); the `display` form returns `spaceKey` and `titleHint` without `pageId`. The parser makes no request
+    - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.7, 13.8, 13.9_
+  - [x] 1.5 Write tests in `src/utils/__tests__/confluenceFolderUrl.test.ts` and property tests `confluenceFolderUrl.p27.test.ts`, `confluenceFolderUrl.p28.test.ts`
+    - Examples: each of the four URL forms, a `/confluence` context path kept, a trailing slash and a fragment dropped, `+` and `%20` in a display title, a blank link, `http://`, `user:pass@host`, an IPv4 and an IPv6 literal, `evilbri.co.id`, `bri.co.id.evil.com`, and the exact host `bri.co.id` accepted
+    - **Property 27: Folder link parser round-trip**
+    - **Property 28: Allowlist safety** (parser half): any URL with a non-allowlisted host returns an error. The client half is in task 4.6
+    - **Validates: Requirements 13.1, 13.3, 13.4, 13.5, 13.8, 13.9, 13.13, 13.14**
+    - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.7, 13.8, 13.9, 13.13, 13.14_
+- [x] 2. Implement the pure scenario logic and its tests
+  - [x] 2.1 Implement the project and test-case commands in `src/store/scenario.ts`
+    - Export `SCENARIO_MESSAGES` with the exact Indonesian strings from the design (including `jiraInvalid`), and `Out<T>`. Export `freshIds` from `src/store/mutations.ts` without any behavior change and add a local `allIds(state)` that unions the Phase 3 and Phase 4 ids
+    - Implement `createProject`: validation order title, product, mode, then FRD for `'ai'`, then the optional folder link (non-blank must pass `parseConfluenceFolderUrl`, stored trimmed, blank stored as `null`); `'manual'` stores `frdText = trdText = null` whatever the input; `'ai'` stores the trimmed FRD and the trimmed TRD or `null` when blank; status `Draft`; id prefix `PRJ`. Implement `setProjectStatus` (only `Draft→Approved` and `Approved→Completed`, otherwise the identical input state)
+    - Implement `addScenarioTestCase`, `updateScenarioTestCase` and `deleteScenarioTestCase` for both modes. They require status `Draft` and otherwise return `locked` with the unchanged state. Validation order is Jira key, Function, name, steps, expected result. The Jira key is uppercased and trimmed, must match `/^[A-Z][A-Z0-9_]+-\d+$/` when non-blank and is omitted from the stored test case when blank. On success trim `functionName`, `name`, `testData`, `expectedResult` and every step, and drop blank steps. `add` sets `order` to the count plus one, `delete` renumbers the remaining test cases of that project to `1..N`, `update` keeps `id`, `projectId` and `order`
+    - _Requirements: 1.5, 1.6, 1.7, 1.8, 1.9, 1.11, 1.12, 1.13, 1.14, 1.16, 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14_
+  - [x] 2.2 Implement approval, run building, confirmation and selectors in `src/store/scenario.ts`
+    - Implement `validateReadyForApproval` (blank title or no valid test case, including a blank Function, returns an Indonesian message naming the missing item), `countUnfinished` and `buildProjectRun` (sorts by `order`, one `RunTestCaseResult` per test case, a missing result becomes `{ result: null, evidence: [] }`, unknown ids are ignored, sets `finishedAt`, `confirmedAt`, the tester fields and `confluence: { status: 'not_sent' }`, the only place that computes counts)
+    - Implement `confirmProjectRun(state, projectId, results, finishedAt, confirmedAt, tester, folderUrl, seed)`. It requires status `Approved` and a folder link that passes `parseConfluenceFolderUrl`, and returns one new state that appends exactly one `ProjectRun`, sets the project to `Completed` with `confluenceFolderUrl`, sets `lastFolderUrlByProduct[productId]`, and appends one `Activity` of type `'Evidence dicatat'` as the design specifies, leaving all other Phase 3 arrays unchanged. A blank or invalid link returns `errors.confluenceFolderUrl` with the unchanged state. Implement `setRunConfluence(state, runId, confluence)`, which returns the input state for an unknown run
+    - Implement `retagEvidenceDevice(results, testCaseId, evidenceId, device, labels = DEVICE_LABELS)` (a label outside `labels` or an unknown item returns the input array) and the selectors `scenarioTestCasesForProject`, `projectsForResume`, `projectRunsNewestFirst` (non-increasing `finishedAt`, ties by `id` descending, same rule as `compareNewestFirst`), `projectRunCounts` (with `notRun`) and `folderUrlPrefill`
+    - _Requirements: 4.2, 4.3, 6.13, 6.14, 7.3, 7.6, 7.9, 7.10, 7.12, 7.13, 7.14, 9.13, 10.1, 10.2, 10.10, 13.2, 13.12_
+  - [x] 2.3 Write unit examples in `src/store/__tests__/scenario.examples.test.ts`
+    - Cover the exact messages for a blank title, no mode, a blank FRD in AI mode, a blank Function, blank name, no step and blank expected result; an invalid Jira key (`sqabrimo26-7385` is accepted and uppercased, `ABC` and `A-1x` are rejected) and a blank one omitted; a manual project ignoring FRD/TRD input; an AI project with a blank TRD stored as `null`; `createProject` with a blank folder link (`null`), a valid link and a rejected link; the `Draft→Approved→Completed` path; a rejected `Draft→Completed`; step trimming and blank-step dropping; renumbering after deleting the middle test case; `validateReadyForApproval` without test cases; `buildProjectRun` with a missing result; `confirmProjectRun` on a Draft project and with a bad link; `retagEvidenceDevice` with a valid, an unknown label and an unknown evidence id; `folderUrlPrefill` (project link, else the last link of the product, else empty); and `setRunConfluence` for an unknown run
+    - _Requirements: 1.7, 1.8, 1.9, 1.11, 1.12, 1.14, 1.16, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.13, 2.14, 4.2, 6.13, 6.14, 7.6, 7.9, 7.13, 7.14_
+  - [x] 2.4 Write property test in `src/store/__tests__/scenario.p1.test.ts`
+    - **Property 1: Project round-trip per mode**, with arbitraries for both `'manual'` and `'ai'` projects
+    - **Validates: Requirements 1.6, 1.15, 11.1, 11.7**
+    - _Requirements: 1.6, 1.15, 11.1, 11.7_
+  - [x] 2.5 Write property test in `src/store/__tests__/scenario.p7.test.ts`
+    - **Property 7: Test-case round-trip**, including `functionName` and `jiraKey` (present and absent)
+    - **Validates: Requirements 2.12, 11.1, 11.7**
+    - _Requirements: 2.12, 11.1, 11.7_
+  - [x] 2.6 Write property test in `src/store/__tests__/scenario.p10.test.ts`
+    - **Property 10: Run round-trip with confirmation and Confluence state**, including evidence items with `device`, `result: null` entries, all four Confluence statuses and every combination of the optional Confluence fields (omitted, never `undefined`)
+    - **Validates: Requirements 6.4, 7.6, 9.13, 11.2, 11.5, 11.7**
+    - _Requirements: 6.4, 7.6, 9.13, 11.2, 11.5, 11.7_
+  - [x] 2.7 Write property test in `src/services/__tests__/migration.p12.test.ts`
+    - **Property 12: Migration keeps Phase 3 data**, with `lastFolderUrlByProduct` equal to `{}` after migration
+    - **Validates: Requirements 11.3, 11.9**
+    - _Requirements: 11.3, 11.9_
+  - [x] 2.8 Write property test in `src/services/__tests__/migration.p13.test.ts`
+    - **Property 13: Corrupt-state fallback unchanged**, including a manual project with a non-null `frdText`, a project with a non-string `confluenceFolderUrl`, a test case without `functionName` or with an invalid `jiraKey`, an evidence item without `device`, a non-record `lastFolderUrlByProduct`, a run without `confirmedAt` and an unknown Confluence status
+    - Also assert `loadState` with an in-memory `StorageLike` still reseeds and overwrites on a null `deserialize`
+    - **Validates: Requirements 11.2, 11.4**
+    - _Requirements: 11.2, 11.4_
+  - [x] 2.9 Write property test in `src/store/__tests__/scenario.p2.test.ts`
+    - **Property 2: Project validation per mode**, including the optional folder link (invalid or non-allowlisted rejected with the parser message, blank stored as `null`)
+    - **Validates: Requirements 1.5, 1.7, 1.8, 1.9, 1.11, 1.12, 1.13, 1.16**
+    - _Requirements: 1.5, 1.7, 1.8, 1.9, 1.11, 1.12, 1.13, 1.16_
+  - [x] 2.10 Write property test in `src/store/__tests__/scenario.p3.test.ts`
+    - **Property 3: Status-transition guard**, over all `(from, to)` pairs
+    - **Validates: Requirements 1.14, 4.3**
+    - _Requirements: 1.14, 4.3_
+  - [x] 2.11 Write property test in `src/store/__tests__/scenario.p4.test.ts`
+    - **Property 4: Test-case normalization and validation**, including the Function field and the Jira key (uppercased and trimmed, invalid rejected with the exact message, blank omitted)
+    - **Validates: Requirements 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.13, 2.14**
+    - _Requirements: 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.13, 2.14_
+  - [x] 2.12 Write property test in `src/store/__tests__/scenario.p5.test.ts`
+    - **Property 5: Contiguous order invariant** over random add and delete sequences across several projects of both modes
+    - **Validates: Requirements 2.1, 2.9**
+    - _Requirements: 2.1, 2.9_
+  - [x] 2.13 Write property test in `src/store/__tests__/scenario.p6.test.ts`
+    - **Property 6: Lock after approval**
+    - **Validates: Requirements 2.10**
+    - _Requirements: 2.10_
+  - [x] 2.14 Write property test in `src/store/__tests__/scenario.p8.test.ts`
+    - **Property 8: Run-count invariant**, including `notRun` and the initial `'not_sent'` status
+    - **Validates: Requirements 7.3, 7.6, 7.9**
+    - _Requirements: 7.3, 7.6, 7.9_
+  - [x] 2.15 Write property test in `src/store/__tests__/scenario.p9.test.ts`
+    - **Property 9: Model-based tally** against a reference `Map` after random set, change and clear sequences
+    - **Validates: Requirements 6.2, 7.10**
+    - _Requirements: 6.2, 7.10_
+  - [x] 2.16 Write property test in `src/store/__tests__/scenario.p11.test.ts`
+    - **Property 11: Confirmation atomicity**, including the stored folder link, `lastFolderUrlByProduct` and the unchanged state for a blank, malformed or non-allowlisted link
+    - **Validates: Requirements 7.6, 7.13, 7.14, 10.10**
+    - _Requirements: 7.6, 7.13, 7.14, 10.10_
+  - [x] 2.17 Write property test in `src/store/__tests__/scenario.p14.test.ts`
+    - **Property 14: Id uniqueness** across all Phase 3 and Phase 4 ids with arbitrary, even repeated, seeds
+    - **Validates: Requirements 1.6, 2.2, 7.6**
+    - _Requirements: 1.6, 2.2, 7.6_
+  - [x] 2.18 Write property test in `src/store/__tests__/scenario.p15.test.ts`
+    - **Property 15: Selector ordering** for `projectRunsNewestFirst` and `projectRunCounts`
+    - **Validates: Requirements 10.1, 10.2**
+    - _Requirements: 10.1, 10.2_
+  - [x] 2.19 Write property test in `src/store/__tests__/scenario.p18.test.ts`
+    - **Property 18: Preservation of Phase 3 behavior**. Phase 3 mutations and selectors give the same results whether the Phase 4 arrays are empty or filled
+    - **Validates: Requirements 12.4**
+    - _Requirements: 12.4_
+- [x] 3. Implement the evidence and media services and their tests
+  - [x] 3.1 Implement `src/services/evidenceStorage.ts`
+    - Define the `EvidenceFs` interface and `CopyResult`, and implement `createEvidenceStorage(fs, idFor)` with `importMedia`, `remove` and `exists` exactly as in the design. No expo import
+    - `importMedia` fails with "Penyimpanan perangkat tidak tersedia." when `documentDirectory` is null, ensures `${documentDirectory}evidence/` exists, copies to `evidence/<id>.<ext>` and returns an Indonesian message when `makeDirectory` or `copy` throws. `remove` and `exists` never throw
+    - _Requirements: 6.4, 6.5, 6.6, 6.10, 11.5_
+  - [x] 3.2 Write tests in `src/services/__tests__/evidenceStorage.test.ts` and property test `evidenceStorage.p16.test.ts`
+    - Use a fake in-memory `EvidenceFs`. Examples: successful copy, null `documentDirectory`, a throwing `copy` stores nothing, `remove` of a missing file does not throw, `exists` returns false on error
+    - **Property 16: Evidence storage with a fake file system**
+    - **Validates: Requirements 6.5, 6.6, 6.10, 10.6**
+    - _Requirements: 6.5, 6.6, 6.10, 10.6_
+  - [x] 3.3 Implement `src/services/mediaPicker.ts`
+    - Define `PickSource`, `PickResult`, `PickerPort` and `pickMedia(port, source)` as in the design. No expo import
+    - Request the permission first. On denial return `denied` with the exact message "Izin kamera/galeri ditolak. Aktifkan di Pengaturan untuk melampirkan evidence." and never call `launch`. Return `cancelled` when the port reports `canceled` or no asset. Map the asset type to `image` or `video`. Return `error` with an Indonesian message when the port throws
+    - _Requirements: 6.3, 6.7, 6.8, 6.9_
+  - [x] 3.4 Write tests in `src/services/__tests__/mediaPicker.test.ts` and property test `mediaPicker.p17.test.ts`
+    - Use a fake `PickerPort`. Examples: denied camera, denied gallery, cancel, no asset, image asset, video asset, thrown error
+    - **Property 17: Media picker with a fake port**
+    - **Validates: Requirements 6.7, 6.8, 6.9**
+    - _Requirements: 6.7, 6.8, 6.9_
+  - [x] 3.5 Implement `src/services/expoAdapters.ts`
+    - Bind `EvidenceFs` to `expo-file-system/legacy` (`documentDirectory`, `makeDirectoryAsync` with `intermediates`, `copyAsync`, `deleteAsync` with `idempotent`, `getInfoAsync(uri).exists`) and `PickerPort` to `expo-image-picker` (camera and library permission requests, `launchCameraAsync` and `launchImageLibraryAsync` with images and videos). Keep it thin and without logic. It is not unit tested
+    - _Requirements: 6.3, 6.5, 6.7, 12.7_
+  - [x] 3.6 Add the evidence file helper in `src/services/evidenceFiles.ts`
+    - Create one shared `createEvidenceStorage(expoEvidenceFs, idFor)` instance from `expoAdapters.ts` and export `importMedia`, `removeEvidenceFile` and `evidenceExists` for the UI and the store. Use `src/utils/ids.ts` for `idFor`
+    - Removing or replacing an evidence item calls `removeEvidenceFile` for its copied file. A confirmed run's files are never deleted by the store
+    - Run `tsc --noEmit` through a script and confirm it exits 0 for these files
+    - _Requirements: 6.5, 6.6, 11.8_
+- [x] 4. Implement the Confluence modules and their tests
+  - [x] 4.1 Implement `src/utils/confluenceCredentials.ts`
+    - Create a NEW file; do not touch `src/utils/tokenStorage.ts`. It holds only the optional fallback Personal Access Token; the BRIAM session is never stored here. Export `SecureStoreLike`, `CONFLUENCE_KEY_PREFIX = 'qavolution.confluence.token.'`, `CREDENTIAL_MESSAGES` (`pnInvalid`, `tokenBlank`, `saveFailed`), `credentialKey(pn)` (returns `null` unless the PN matches `^[A-Za-z0-9._-]+$`), `createConfluenceCredentials(store)` with `save`, `load` and `clear`, and the default instance bound to `expo-secure-store`
+    - `save` trims and rejects a blank token before touching the store, and stores `JSON.stringify({ token })`. `load` returns `null` for an invalid PN, a missing key, bad JSON, a wrong shape or a store error. `clear` deletes only that PN's key and swallows errors. No logging; no message contains the token
+    - _Requirements: 8.9, 8.10, 8.11, 8.13, 8.15, 8.16_
+  - [x] 4.2 Write tests in `src/utils/__tests__/confluenceCredentials.test.ts` and property test `confluenceCredentials.p19.test.ts`
+    - Use an in-memory fake `SecureStoreLike` (a `Map` with call recording) and `jest.mock('expo-secure-store', ...)` so the native module is never loaded. Examples: exact key for a PN, the blank-token message, a PN with `/`, a space or `@` rejected with no store call, bad JSON loads as `null`, a store error on `setItemAsync` returns `saveFailed`, `clear` of one PN keeps another
+    - **Property 19: Credential round-trip and isolation per Personal Number**
+    - **Validates: Requirements 8.9, 8.10, 8.15, 8.16, 8.19**
+    - _Requirements: 8.9, 8.10, 8.15, 8.16, 8.19_
+  - [x] 4.3 Rewrite the pure builder `src/utils/confluenceBody.ts`
+    - Implement `stripInvalidXmlChars`, `escapeXml` (`&`, `<`, `>`, `"`, `'` to the five XML entities), `unescapeXml`, `textToStorage` (strip, escape, newlines to `<br/>`), `tcNumber` (`TC` plus the number zero-padded to two digits), `sanitizeDevice` (`[A-Za-z0-9]` only, `Device` when empty), `resultCell` (the four strikethrough texts, with a comment that Blocked and Not run are an assumption), `attachmentPlan` (`TC{NN}_{device}_{k}.{ext}` and content types), `formatPageDate` (fixed Indonesian month table, no `Intl`), `pageTitle` ("SC - <title>"), `datedPageTitle` and `buildConfluenceStorageBody({ run, testCases, deviceLabels })`
+    - `buildConfluenceStorageBody` outputs the "TEST SCENARIO DETAIL &amp; SCREEN CAPTURE" paragraph and the italic "--copy begin--" paragraph, then one two-column table per test case in order (label cell `<td><strong>`), with the rows No. Test Case (Jira macro when `jiraKey`), Function, Scenario, Input Data (`<ul>` or `-`), Steps (`<ol>`), Expected Result, Result and one "Screen Capture (<label>)" row per device label, each with the `expand` macro holding the evidence of that device (`ac:image` with `ac:height="250"` or `ac:link`, `<p>-</p>` when none). No Produk, Tester, Tanggal or totals header, no italic "*) coret..." line and no wide table. No React, no native import
+    - _Requirements: 9.2, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11_
+  - [x] 4.4 Write tests for the builder in `src/utils/__tests__/confluenceBody.examples.test.ts` and five property tests
+    - Examples: the design's example XML for a fixed test case with and without `jiraKey`, `-` for empty Input Data and a device without evidence (`<p>-</p>`), a multi-line Input Data, Blocked and Not run Result cells, an evidence item whose device is not in the labels, TC99 and TC100 numbering, CRLF and CR newlines, a missing test case, `formatPageDate`, `pageTitle` and `datedPageTitle` for a fixed local date independent of the machine time zone, and the content-type mapping
+    - `confluenceBody.p20.test.ts`: **Property 20: XML escaping** (**Validates: Requirements 9.4, 9.7, 9.10, 9.26**)
+    - `confluenceBody.p21.test.ts`: **Property 21: Template invariants** (**Validates: Requirements 9.4, 9.5, 9.6, 9.7, 9.22**)
+    - `confluenceBody.p22.test.ts`: **Property 22: Result strikethrough mapping is total** (**Validates: Requirements 9.8, 9.23**)
+    - `confluenceBody.p23.test.ts`: **Property 23: Evidence placement** (**Validates: Requirements 9.9, 9.24**)
+    - `confluenceBody.p24.test.ts`: **Property 24: Attachment filenames are unique and deterministic** (**Validates: Requirements 9.11, 9.25**)
+    - _Requirements: 9.2, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.22, 9.23, 9.24, 9.25, 9.26_
+  - [x] 4.5 Rewrite the client `src/services/confluence.ts` (BRIAM cookie or token, redirect and HTML detection)
+    - Export `FetchLike`, `ConfluenceConfig` (`allowedHostSuffixes`), `ConfluenceError` (`host_not_allowed`, `sso_rejected`, `http`, `network`, `timeout`, `bad_response`), `ClientResult`, `PageRef`, the `ConfluenceClient` interface (`testConnection`, `getPage`, `findPageByTitle`, `createPage`, `uploadAttachment`, each taking `baseUrl` and a `ConfluenceAuth`), `CONFLUENCE_MESSAGES`, `CONFLUENCE_TIMEOUTS` (20 s, 120 s for video uploads), `isSafeTokenId`, `authHeaders` (`Cookie: iPlanetDirectoryPro=<tokenId>` for `sso`, `Authorization: Bearer` for `pat`, never both), `mapConfluenceError`, `createConfluenceClient(config, fetchImpl, timeouts)` and the default `confluenceClient` bound to `CONFLUENCE_ALLOWED_HOST_SUFFIXES` and global `fetch`. There is no Basic or email path (Cloud is out of scope)
+    - Every method rechecks the allowlist with `isAllowedHost` and returns `host_not_allowed` without calling `fetch`. Every request uses `credentials: 'omit'` and `redirect: 'manual'`. A redirect, an `opaqueredirect` response or a `text/html` response is `sso_rejected` for the session and `bad_response` for a token; 401 for the session on any call and 403 on `testConnection` are `sso_rejected`; an anonymous user is `sso_rejected` (session) or HTTP 401 (token)
+    - Implement `testConnection` (`GET /rest/api/user/current`), `getPage` (`GET /rest/api/content/{id}?expand=space`), `findPageByTitle` (`GET /rest/api/content?spaceKey=&title=&type=page&expand=space`, `null` when empty), `createPage` (`POST /rest/api/content`, `ancestors` always present, `pageUrl` from `_links.base + _links.webui` with the `viewpage.action` fallback, duplicate-title detection on HTTP 400 `/already exists/i`) and `uploadAttachment` (`POST /rest/api/content/{id}/child/attachment`, `FormData` part `file` = `{ uri, name, type }`, no explicit `Content-Type`). Both writes send `X-Atlassian-Token: no-check`. One `AbortController` per request. Never throws, never logs, and builds messages only from constants and the status number
+    - _Requirements: 8.2, 8.3, 8.5, 8.6, 8.7, 8.8, 8.12, 8.13, 8.18, 9.1, 9.3, 9.12, 9.13, 9.19, 9.20, 9.21, 13.5, 13.6, 13.10_
+  - [x] 4.6 Write client tests in `src/services/__tests__/confluence.test.ts` and property test `confluence.p28.test.ts`
+    - Use a fake `fetch` that records URL, method, headers, `credentials`, `redirect` and body, and returns scripted responses. Cover: `Cookie` only for the session and `Authorization` only for a token, `credentials: 'omit'` and `redirect: 'manual'` on every call, the five endpoint URLs with and without a trailing slash on the base and with encoded title and space key, the create-page JSON with `ancestors`, the multipart `file` part and `X-Atlassian-Token: no-check` without a `Content-Type` header, `pageUrl` from `_links` and the fallback, the 401/403/404/duplicate/500/network/bad-response mappings, the SSO-rejected cases (401, 403 on `testConnection`, anonymous user, a 302, a 200 `text/html`), the token 401 message, a `tokenId` with whitespace or `;` making no call, and timeouts with fake timers (abort at 20 s for JSON and images; a video upload still running at 20 s and aborted at 120 s)
+    - **Property 28: Allowlist safety** (client half): for any `baseUrl` whose host is not allowlisted, every client method returns `host_not_allowed` and the fake `fetch` is never called
+    - **Validates: Requirements 13.1, 13.10, 13.14**
+    - _Requirements: 8.2, 8.5, 8.6, 8.7, 8.8, 8.12, 9.1, 9.3, 9.12, 9.13, 9.19, 9.20, 13.1, 13.5, 13.6, 13.10, 13.14_
+  - [x] 4.7 Rewrite the orchestrator `src/services/confluencePublish.ts` (resolve folder, space and title collision)
+    - Export `PublishDeps`, `PublishInput`, `PublishOutcome`, `AuthResult`, `PUBLISH_MESSAGES`, `resolveAuth`, `publishRun` and `retryPublish` exactly as in the design. `resolveAuth`: SSO check first, then the token only when the session is rejected or absent, never both in one request. `publishRun`: delegate to `retryPublish` when a `pageId` exists; parse the folder link and return `'not_sent'` with the parser message when it is invalid; return `'not_sent'` with the SSO hint when no credential is accepted; resolve the `display` form with `findPageByTitle`, then `getPage` for the space key; use "SC - <title>", or the dated title when the title exists or HTTP 400 "already exists" came back (once); call `deps.save` with `'partial'` and all filenames before the first upload; upload sequentially, treating a missing file as a failed upload without a request; return `'sent'` or `'partial'`
+    - `retryPublish`: `'sent'` makes no call; `'partial'` uploads only `failedAttachments` to the existing page and never calls `createPage`; `'failed'` and `'not_sent'` run the full publish. Never throws, never logs
+    - _Requirements: 7.7, 7.8, 8.3, 8.8, 9.1, 9.2, 9.3, 9.12, 9.14, 9.15, 9.16, 9.17, 9.18, 11.6, 13.5, 13.6, 13.8_
+  - [x] 4.8 Write orchestrator tests in `src/services/__tests__/confluencePublish.test.ts` and property test `confluencePublish.p25.test.ts`
+    - Use a fake `ConfluenceClient`, fake `fileExists`, a recording `save` and a fixed `now`. Examples: happy path to `'sent'` with `publishedAt`; a blank, malformed or non-allowlisted folder link, and a rejected session without a token, each giving `'not_sent'` with no create or upload call; a rejected session with a working token publishing with the token only; the `display` form resolved through `findPageByTitle`; a folder page that cannot be found giving `'failed'`; the title already in the space then success with the dated title; HTTP 400 duplicate then success with the dated title; the dated title also failing giving `'failed'`; create failure giving `'failed'` without `pageId`; a missing evidence file giving `'partial'` without an upload for it; a run without evidence going straight to `'sent'`; retry of `'sent'` making no call; `publishRun` on a run that already has a `pageId` not creating a page
+    - **Property 25: Partial retry uploads only the failed set**
+    - **Validates: Requirements 9.3, 9.14, 9.15, 9.16, 9.17, 9.18, 9.27, 11.6**
+    - _Requirements: 7.8, 9.3, 9.14, 9.15, 9.16, 9.17, 9.18, 9.27, 11.6, 13.5, 13.6, 13.8_
+  - [x] 4.9 Write property test in `src/services/__tests__/confluenceSecrets.p26.test.ts`
+    - **Property 26: Credentials never leak**, across `createConfluenceClient` with a fake `fetch` (error statuses, a 302, an HTML 200, a response body echoing the request headers, a rejected promise whose message contains the credential, a timeout) and `publishRun` / `retryPublish` with that client, with all `console` methods spied and the saved Confluence states and an `AppState` checked with `JSON.stringify`. Also assert that no request carries both `Cookie` and `Authorization`
+    - **Validates: Requirements 8.8, 8.13, 8.20, 9.19, 11.10**
+    - _Requirements: 8.8, 8.13, 8.20, 9.19, 11.10_
+- [x] 5. Mid checkpoint - Pure logic, services and Confluence modules
+  - Run `QAvolution/scripts/phase4-checks.ps1` (create it if missing) in the foreground with cwd `c:\Project_Hackathon_Kiro`. It runs `tsc --noEmit` and the single-run test command jest --watchAll=false, writes `phase4-checks.log` with `... EXIT $LASTEXITCODE` markers and accepts an optional test path filter
+  - Required result: `tsc --noEmit` exits 0 and the full test suite passes, including the preservation and bugCondition tests. Confirm from the log that no test made a real network request. Ensure all tests pass, ask the user if questions arise
+  - _Requirements: 8.13, 11.3, 11.4, 12.2, 12.4_
+- [x] 6. Wire the store
+  - [x] 6.1 Add the scenario actions to `src/store/StoreProvider.tsx`
+    - Add `createProject`, `approveProject`, `addScenarioTestCase`, `updateScenarioTestCase`, `deleteScenarioTestCase` and `confirmRun(projectId, results, finishedAt, tester, folderUrl)` to `StoreContextValue`, in the style of the existing `createTestCase` and `recordEvidence` wrappers. Add `lastFolderUrlByProduct: {}` to `EMPTY_STATE`
+    - Each wrapper reads `stateRef.current`, takes a seed from `takeSeed()`, calls the pure command, advances `counterRef` by the number of ids consumed (project 1, test case 1, confirmed run 2) and calls `commit`. `confirmRun` passes `confirmedAt = new Date()` and the folder link to `confirmProjectRun`, which validates the link, persists the run as `'not_sent'`, sets the project to `Completed` with its `confluenceFolderUrl`, updates `lastFolderUrlByProduct` and adds one Activity in one commit. An invalid link returns `errors.confluenceFolderUrl` and persists nothing
+    - Do not change any existing Phase 3 action
+    - _Requirements: 1.13, 4.3, 7.6, 7.13, 7.14, 10.10, 11.1_
+  - [x] 6.2 Add the Confluence actions to `src/store/StoreProvider.tsx`
+    - Add `publishRun(runId, session)` and `retryPublish(runId, session)`. Each looks up the run, the project (title and `confluenceFolderUrl`) and the test cases from `stateRef.current`, builds `PublishDeps` (`confluenceClient`, `CONFLUENCE_ALLOWED_HOST_SUFFIXES`, `DEVICE_LABELS`, `session: { tokenId: session.tokenId }`, `loadToken` from `confluenceCredentials.load(session.personalNumber)`, `evidenceExists`, `save` committing `setRunConfluence` on the latest state, `now`), calls the orchestrator and commits the final Confluence state. The store does not read SecureStore for the BRIAM session
+    - Keep an in-flight `Set<string>` ref so a second call for the same run while one is running returns "Sedang mengirim ke Confluence" without starting another publish. An unknown run returns a not-found message without a request
+    - _Requirements: 7.7, 7.8, 8.9, 9.14, 9.15, 9.16, 9.17, 9.18, 10.9, 11.6_
+- [x] 7. Build the UI
+  - [x] 7.1 Add reusable components in `src/components`
+    - `ResultChip` (Pass, Fail, Blocked and the "Belum ada hasil" state, selectable and read-only), `EvidenceThumb` (image thumbnail or video tile; shows "Evidence tidak ditemukan" when its injected `exists(uri)` prop resolves false or `Image.onError` fires; optional remove action), `EvidenceViewer` (full-view image modal; video via `expo-video` with a `Linking.openURL` fallback and "Video tidak dapat diputar.") and `ConfluenceBadge` ("Terkirim", "Sebagian terkirim", "Gagal", "Belum dikirim") and `DeviceChips` (selectable chips built from `DEVICE_LABELS`). `EvidenceThumb` also shows its device label and an optional "Ubah perangkat" action
+    - Style with `colors` from `src/constants/theme.ts`. Use Indonesian text
+    - _Requirements: 6.2, 6.12, 6.13, 10.3, 10.4, 10.5, 10.6, 10.7, 12.6_
+  - [x] 7.2 Implement `src/screens/scenario/NewProjectScreen.tsx`
+    - Show the product read-only from the active product, a title input, an optional "Link folder Confluence" input (shown in both modes; an invalid or non-allowlisted link shows the parser message under the field) and the mode choice "Buat manual" / "Generate via AI". Manual mode shows no FRD or TRD field. AI mode shows a multiline "FRD" input, a multiline "TRD (opsional)" input and the disabled "Generate" action with `accessibilityState={{ disabled: true }}`, `onPress` undefined and the note "Fitur AI perlu konfigurasi (endpoint belum tersedia)"
+    - "Simpan" ("Simpan sebagai Draft" in AI mode) calls `createProject`. Show field errors ("Judul project wajib diisi", "Pilih cara membuat scenario", "Dokumen FRD wajib diisi") under the inputs and go to the `editor` step on success
+    - _Requirements: 1.2, 1.5, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.16, 3.1, 3.2, 3.3, 3.4, 12.6, 13.11_
+  - [x] 7.3 Implement `src/screens/scenario/ScenarioEditorScreen.tsx`
+    - For an AI-mode project show a read-only "Dokumen sumber" block with the FRD and, when present, the TRD, and the disabled "Generate" action with its note and accessibility state; show no "Generate" action for a manual project
+    - List "Test case N" cards with Jira key (when present), Function and name, with edit and delete. Provide a form in the order Jira key (opsional, shown uppercased, with the field error "Format Jira key tidak valid, contoh SQABRIMO26-7385"), Function, Nama test case (Scenario), Data test, a dynamic step list (add and remove rows) and Expected result, with the field errors from the store. Show the list read-only when the project is not Draft. Provide a "Tinjau" action
+    - _Requirements: 2.1, 2.2, 2.3, 2.13, 2.14, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 3.1, 3.2, 3.3, 3.4, 3.5, 12.6_
+  - [x] 7.4 Implement `src/screens/scenario/ScenarioReviewScreen.tsx`
+    - Show a read-only list of title, product, mode and each "Test case N" with Function, name, test data, steps and expected result. Provide a back action to editing while the project is `Draft`
+    - "Setuju & lanjutkan automation" is disabled with the missing item named (`validateReadyForApproval`). On press it calls `approveProject`, then `openProductApp` for the project product. If `openProductApp` returns `{ ok: false, message }`, show that message and still go to the `run` step
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3_
+  - [x] 7.5 Implement `src/screens/scenario/GuidedRunScreen.tsx`
+    - List every test case with its Function, steps and expected result. Per test case, show `ResultChip` choices to set, change or clear one result, and a `DeviceChips` row (from `DEVICE_LABELS`) to choose the device. With no device chosen, "Kamera" and "Galeri" show "Pilih perangkat terlebih dahulu" and do not open the picker. Attach evidence through `pickMedia` and `importMedia`, store only the returned URI and the chosen `device`. Show the denial message from `pickMedia` and keep the run usable. A cancelled pick changes nothing. A copy failure shows its message and stores nothing
+    - Each `EvidenceThumb` shows its device label and an "Ubah perangkat" action that calls `retagEvidenceDevice` on the draft (a label outside `DEVICE_LABELS` changes nothing). Removing or replacing an evidence item calls `removeEvidenceFile`
+    - Add "Buka aplikasi lagi", which calls `openProductApp`. "Selesai" uses `countUnfinished` and asks "Belum semua test case memiliki hasil. Selesai sekarang?" when test cases have no result, then asks the parent to go to the `confirm` step with `finishedAt`. It writes nothing to the store
+    - _Requirements: 5.3, 5.4, 6.1, 6.2, 6.3, 6.6, 6.7, 6.8, 6.9, 6.10, 6.12, 6.13, 6.14, 7.1, 7.2_
+  - [x] 7.6 Implement `src/screens/scenario/RunConfirmationScreen.tsx`
+    - Title "Konfirmasi Hasil". Show read-only "Test case 1..N" cards with Function, Scenario, Data test, numbered steps, Expected result, the status (read-only `ResultChip` or "Belum ada hasil") and "Evidence: <n>", plus the totals Passed, Failed, Blocked, Not run and Total
+    - Add a required "Link folder Confluence" input above the actions, prefilled with `folderUrlPrefill(state, project)` (the project link, else the last link of the product). While it is blank, "Hasil sesuai & kirim ke Confluence" is disabled and "Link folder Confluence wajib diisi" is shown. An invalid or non-allowlisted link shows the parser message under the field and persists nothing
+    - "Ubah hasil" returns to the `run` step with the draft unchanged and persists nothing. "Hasil sesuai & kirim ke Confluence" disables both actions, calls `confirmRun(..., folderUrl)`, then immediately `publishRun(run.id, session)`, shows "Mengirim ke Confluence..." and then the outcome message (including "SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.") with a "Tutup" action. If `confirmRun` fails, show its message and enable the actions again
+    - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.11, 7.12, 7.13, 7.14, 12.6, 13.11, 13.12_
+  - [x] 7.7 Implement `src/screens/scenario/ScenarioFlow.tsx`
+    - Switch on `flow.step` (`new`, `editor`, `review`, `run`, `confirm`) with the active `projectId`. Own the in-memory run draft and `finishedAt`, take the `session` prop, and start `fetchDisplayName(session.tokenId)` once when entering `confirm` (its result or `null` becomes the tester display name)
+    - Own a `BackHandler` that steps back or closes the flow as the design specifies (`confirm` → `run` until the run is confirmed, then close). Call `onChange` and `onClose` as the design specifies
+    - _Requirements: 1.2, 4.4, 5.2, 5.3, 6.1, 7.2, 7.5, 7.6_
+  - [x] 7.8 Add the Dashboard entry and mount the flow
+    - In `src/screens/DashboardScreen.tsx` add the optional props `onStartScenario(productId)` and `onResumeScenario(projectId, step)`. Add the "Buat Scenario Baru" button. With an active product it calls `onStartScenario`. Without one it shows "Pilih produk terlebih dahulu" inline and creates nothing. Selecting a product in the picker after that prompt sets it active and opens the new-project form
+    - Add the "Scenario Saya" list from `projectsForResume`, shown only when it is not empty. A Draft project opens `editor`, an Approved project opens `run`. Keep the product picker and "Buka aplikasi" behavior unchanged
+    - In `src/navigation/MainTabNavigator.tsx` hold `flow: ScenarioFlowState | null` in `MainTabContent`, render `ScenarioFlow` with `session` as an overlay when it is not null, and pass `session={session}` to `HistoryScreen`. Do not change `MainTab`, `MainTabBar` or `RootNavigator`
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 8.3, 12.1, 12.3, 12.4_
+  - [x] 7.9 Add "Hasil Scenario" with the Confluence badge to `src/screens/HistoryScreen.tsx`
+    - Add the optional prop `session?: Session`. Show a "Hasil Scenario" section above the existing Activity list, with every `ProjectRun` from `projectRunsNewestFirst` titled by its project title, with product, finish time, Pass / Fail / Blocked / total counts and a `ConfluenceBadge` with `lastError` when present. Expanding a run lists "Test case 1" to "Test case N" with Function, name, result (or "Belum ada hasil") and `EvidenceThumb` items that open `EvidenceViewer`
+    - Actions per status: `'sent'` "Buka di Confluence" (`Linking.openURL(pageUrl)`, on failure "Tidak dapat membuka tautan Confluence"); `'partial'` and `'failed'` "Kirim ulang" (`retryPublish`); `'not_sent'` "Kirim ke Confluence" (`publishRun`). Show a spinner and disable the button while a call runs, and show the outcome message on the card. Without `session` show "Sesi login tidak tersedia". The retry actions call `retryPublish(run.id, session)` and `publishRun(run.id, session)` Leave the Activity list, its Aktif / Arsip filter and archive / restore actions unchanged
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.8, 12.4_
+  - [x] 7.10 Rewrite the "Integrasi Confluence" card in Profile
+    - Create `src/components/ConfluenceSettingsCard.tsx` with the prop `session`, and render it in `src/screens/ProfileScreen.tsx` below the identity card with `session={session}`. Change nothing else in `ProfileScreen`
+    - Show the status "Belum diuji", then "Terhubung via BRIAM", "SSO ditolak" or "Token cadangan tersimpan" as the design specifies. Provide a "Link folder Confluence" input prefilled with the last link used for the active product (`lastFolderUrlByProduct`) and a "Tes koneksi" action. It parses the link with `parseConfluenceFolderUrl` (an error shows the parser message and makes no request), then calls `resolveAuth` with `confluenceClient` and shows "Terhubung sebagai <displayName>", "SSO BRIAM tidak diterima Confluence" or the mapped Indonesian error. There is no email or Cloud input and no Basic auth path
+    - Add a collapsible "Gunakan Personal Access Token (cadangan)" section, closed by default, with a token input (`secureTextEntry`, `autoCapitalize="none"`, `autoCorrect={false}`, never pre-filled with the stored token, cleared after "Simpan"), "Simpan" (`confluenceCredentials.save`, showing "Token Confluence tersimpan" or the returned message) and "Hapus" (clears only the current PN, then "Token Confluence dihapus")
+    - _Requirements: 8.3, 8.5, 8.6, 8.8, 8.13, 8.14, 8.15, 8.16, 8.17, 8.18, 12.6, 13.12_
+- [x] 8. Final checkpoint - Ensure all tests pass
+  - Run `QAvolution/scripts/phase4-checks.ps1` in the foreground with cwd `c:\Project_Hackathon_Kiro` and read `phase4-checks.log`. Required result: `tsc --noEmit` exits 0, `expo-doctor` reports no issues, and the full Jest suite passes, including the preservation and bugCondition tests
+  - Run a Metro export sanity check: `npx.cmd expo export --platform android --output-dir .export-check` from the app root, confirm it exits 0 in the log, then delete `.export-check`. This catches import errors that `tsc` misses
+  - Confirm with `git status` and `git diff` that `LoginScreen.tsx`, `briam.ts`, `tokenStorage.ts`, `theme.ts` and `RootNavigator.tsx` are unchanged (so logout still ends the BRIAM session and keeps the stored token), that `config.ts` only gained `DEVICE_LABELS` and `CONFLUENCE_ALLOWED_HOST_SUFFIXES`, that `ProductApp` gained no field, and that `USE_MOCK_BRIAM` is untouched. Search the new sources for `console.` and confirm none logs a session token, cookie or token. Search for `CONFLUENCE_BASE_URL`, `CONFLUENCE_DEPLOYMENT` and `Basic ` and confirm there are none. Ensure all tests pass, ask the user if questions arise
+  - _Requirements: 8.1, 8.4, 8.11, 8.13, 11.7, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
+- [~] 9. Manual device verification (the user runs this, not the agent)
+  - Verify in Expo Go 58 or the local APK: create a "Buat manual" project (no FRD/TRD fields) and a "Generate via AI" project (FRD required, "TRD (opsional)", disabled "Generate" with its note, saved as Draft); in the AI project confirm the FRD/TRD are shown read-only in the editor and test cases can be written by hand; author test cases with a Jira key (also an invalid one, which must be rejected) and Function, review and approve, and confirm the BRImo app opens (or the failure message appears and the run still opens)
+  - Run the scenario with Pass, Fail and Blocked results, attach photos and a video with the device chooser (Huawei, Fold, iOS), re-tag one item, tap "Selesai" (also with an unfinished test case), check the "Konfirmasi Hasil" summary and totals, use "Ubah hasil" and confirm nothing was saved, try a link outside `*.bri.co.id` and an `http://` link and confirm both are rejected with no request, then confirm with a valid folder link and confirm the run is saved
+  - Confluence access from the BRIAM session (needs the real BRI Confluence folder link): in Profil run "Tes koneksi" and confirm the status shows "Terhubung via BRIAM". If it shows "SSO ditolak", store a Personal Access Token under "Gunakan Personal Access Token (cadangan)" and confirm the test then succeeds. Record which of the two works, and on both iOS and Android confirm the manually set `Cookie` header is accepted (the native cookie jar must not override it) and that a redirect to a login page is reported as "SSO BRIAM tidak diterima Confluence". Log out and in again and confirm the BRIAM session is renewed and Confluence works again
+  - Publish and check the page in Confluence: a page titled "SC - <project>" is created under the pasted folder; the layout matches the user's screenshot (the "TEST SCENARIO DETAIL & SCREEN CAPTURE" and "--copy begin--" lines, one two-column table per test case with the rows No. Test Case, Function, Scenario, Input Data, Steps, Expected Result, Result and one "Screen Capture (<device>)" row per device); the Jira macro renders when a Jira key is set; the Result row strikes through the result that did not happen; each device expand shows its images and video links. Publish a second run of the same project and confirm the dated title is used. Tap "Buka di Confluence"
+  - Force a failure (for example drop the VPN during a video upload), then tap "Kirim ulang" and confirm no second page is created and only the failed attachments are uploaded
+  - Log out and in with the same PN and confirm the stored token is still there; log in with a different PN and confirm it is not. Restart the app and confirm evidence, device labels and Confluence status persist. Delete an evidence file by hand and confirm the "Evidence tidak ditemukan" placeholder. Confirm the permission strings from `app.json` in the APK only
+  - Confirm Phase 1 to 3 still work: login, logout, the four tabs, product picker, "Buka aplikasi", the Workspace modules and the archive / restore of activities
+  - _Requirements: 1.2, 1.3, 1.9, 1.10, 1.13, 1.16, 2.3, 2.11, 3.1, 4.3, 5.1, 5.2, 6.3, 6.8, 6.12, 6.13, 7.3, 7.5, 7.8, 7.11, 7.13, 8.2, 8.4, 8.5, 8.6, 8.7, 8.8, 8.11, 8.14, 9.1, 9.3, 9.5, 9.8, 9.9, 9.17, 10.6, 10.8, 10.9, 11.8, 12.1, 12.3, 12.4, 13.8_
