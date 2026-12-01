@@ -61,6 +61,11 @@ export default function EvidenceThumb({ item, exists, onPress, onRemove, onChang
           </View>
         )}
       </Pressable>
+      {item.partial === true ? (
+        <Text style={styles.partial} accessibilityLabel="Video parsial">
+          Parsial
+        </Text>
+      ) : null}
       <Text style={styles.device} numberOfLines={1}>
         {item.device}
       </Text>
@@ -104,5 +109,6 @@ const styles = StyleSheet.create({
   missing: { color: colors.danger, fontSize: 11, textAlign: 'center', marginTop: 4 },
   videoLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
   device: { color: colors.text, fontSize: 12, fontWeight: '700', marginTop: 4 },
+  partial: { color: colors.danger, fontSize: 11, fontWeight: '700', marginTop: 4 },
   action: { color: colors.accent2, fontSize: 12, marginTop: 2 },
 });

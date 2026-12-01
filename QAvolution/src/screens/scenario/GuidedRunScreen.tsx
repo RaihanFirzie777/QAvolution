@@ -2,8 +2,9 @@
 // melampirkan evidence per test case. Draft hanya disimpan di memori (dimiliki
 // ScenarioFlow); layar ini tidak menulis apa pun ke store.
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import DeviceChips from '../../components/DeviceChips';
 import EvidenceThumb from '../../components/EvidenceThumb';
@@ -11,6 +12,10 @@ import EvidenceViewer from '../../components/EvidenceViewer';
 import ResultChip from '../../components/ResultChip';
 import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
 import { colors } from '../../constants/theme';
+import type { UseRunOverlay } from '../../hooks/useRunOverlay';
+import type { OverlayModeDecision } from '../../services/overlay/availability';
+import { resolveOverlayMode } from '../../services/overlay/bridge';
+import { OverlayMessages } from '../../services/overlay/messages';
 import { evidenceExists, importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMedia, type PickSource } from '../../services/mediaPicker';
@@ -22,6 +27,23 @@ import { nextId } from '../../utils/ids';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
+/**
+ * Bagian dari useRunOverlay yang dipakai layar ini. Hook dimiliki ScenarioFlow (task 3.4),
+ * yang juga memegang urutan berhenti (finishRun/stopOverlay) dan stop saat leaveRun.
+ */
+export type GuidedRunOverlay = Pick<
+  UseRunOverlay,
+  | 'active'
+  | 'progress'
+  | 'message'
+  | 'dismissMessage'
+  | 'sensitiveWarning'
+  | 'dismissSensitiveWarning'
+  | 'canDrawOverlays'
+  | 'startOverlay'
+  | 'setRunDevice'
+>;
+
 type Props = {
   projectId: string;
   /** Draft hasil yang dimiliki ScenarioFlow (kunci: id test case). */
@@ -31,6 +53,18 @@ type Props = {
   onFinish: (finishedAt: Date) => void;
   /** Pesan dari langkah review bila aplikasi produk gagal dibuka. */
   initialMessage?: string | null;
+  /**
+   * Phase 6, opsional. Tidak diberikan = perilaku Phase 4 persis (tanpa overlay, tanpa
+   * pilihan perangkat run, tanpa pemanggilan bridge/modul native; R12.1, R12.2).
+   * Bila diberikan, layar memanggil resolveOverlayMode lalu menjalankan alur overlay
+   * saat mode 
+ative.
+   */
+  overlay?: GuidedRunOverlay;
+  /** Override keputusan mode (untuk tes); default resolveOverlayMode(Platform.OS, expo-constants). */
+  overlayMode?: OverlayModeDecision;
+  /** Phase 6: pesan skip (Expo Go, iOS, build tanpa modul). Satu baris info; tidak memblokir run (R2.2, R12.2). */
+  overlaySkipMessage?: string;
 };
 
 const RESULT_OPTIONS: RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -43,6 +77,9 @@ export default function GuidedRunScreen({
   onResultsChange,
   onFinish,
   initialMessage = null,
+  overlay,
+  overlayMode,
+  overlaySkipMessage,
 }: Props) {
   const { state } = useStore();
   const testCases = scenarioTestCasesForProject(state, projectId);
@@ -61,12 +98,77 @@ export default function GuidedRunScreen({
   const [topMessage, setTopMessage] = useState<string | null>(initialMessage);
   const mountedRef = useRef(true);
 
+  // Phase 6: keputusan mode hanya dihitung bila overlay diberikan (jalur Phase 4 tidak tersentuh).
+  const mode = useMemo<OverlayModeDecision | null>(() => {
+    if (!overlay) return null;
+    return (
+      overlayMode ??
+      resolveOverlayMode({
+        platform: Platform.OS,
+        executionEnvironment: Constants.executionEnvironment,
+      })
+    );
+  }, [overlay, overlayMode]);
+  const nativeMode = mode?.mode === 'native';
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
+  const startedRef = useRef(false);
+  const [runDevice, setRunDeviceState] = useState<string | null>(overlay?.progress?.runDevice ?? null);
+  const runDeviceRef = useRef<string | null>(runDevice);
+  runDeviceRef.current = runDevice;
+  const [overlayStartMessage, setOverlayStartMessage] = useState<string | null>(null);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
   }, []);
+
+  // R1.1, R1.2, R2.1: dijalankan sekali. BRImo sudah dibuka pada langkah review sebelum layar ini.
+  useEffect(() => {
+    if (!nativeMode || startedRef.current) return;
+    startedRef.current = true;
+    const current = overlayRef.current;
+    if (!current) return;
+
+    const start = async () => {
+      const result = await current.startOverlay({ runDevice: runDeviceRef.current });
+      if (mountedRef.current) setOverlayStartMessage(result.ok ? null : result.message);
+    };
+    const begin = async () => {
+      let granted = false;
+      try {
+        granted = await current.canDrawOverlays();
+      } catch {
+        granted = false;
+      }
+      if (!mountedRef.current) return;
+      if (granted) {
+        await start();
+        return;
+      }
+      // R1.2: penjelasan sebelum izin diminta.
+      Alert.alert('Izin overlay', OverlayMessages.overlayPermissionExplanation, [
+        {
+          text: 'Batal',
+          style: 'cancel',
+          onPress: () => {
+            // R2.1: run dilanjutkan tanpa overlay.
+            if (mountedRef.current) setOverlayStartMessage(OverlayMessages.overlayPermissionDenied);
+          },
+        },
+        { text: 'Lanjutkan', onPress: () => void start() },
+      ]);
+    };
+    void begin();
+  }, [nativeMode]);
+
+  function selectRunDevice(label: string) {
+    setRunDeviceState(label);
+    runDeviceRef.current = label;
+    void overlayRef.current?.setRunDevice(label);
+  }
 
   function entryFor(tcId: string): RunTestCaseResult {
     return resultsRef.current[tcId] ?? { scenarioTestCaseId: tcId, result: null, evidence: [] };
@@ -225,6 +327,28 @@ export default function GuidedRunScreen({
           </Pressable>
         </View>
         {topMessage ? <Text style={styles.error}>{topMessage}</Text> : null}
+        {!nativeMode && overlaySkipMessage ? <Text style={styles.muted}>{overlaySkipMessage}</Text> : null}
+        {nativeMode && overlay ? (
+          <View>
+            <Text style={styles.label}>Perangkat run (untuk evidence dari overlay)</Text>
+            <DeviceChips selected={runDevice} labels={DEVICE_LABELS} onSelect={selectRunDevice} />
+            {overlayStartMessage ? <Text style={styles.error}>{overlayStartMessage}</Text> : null}
+            {overlay.message && overlay.message !== overlayStartMessage ? (
+              <Pressable onPress={overlay.dismissMessage} accessibilityRole="button" accessibilityLabel="Tutup pesan">
+                <Text style={styles.error}>{overlay.message}</Text>
+              </Pressable>
+            ) : null}
+            {overlay.sensitiveWarning ? (
+              <Pressable
+                onPress={overlay.dismissSensitiveWarning}
+                accessibilityRole="button"
+                accessibilityLabel="Tutup peringatan"
+              >
+                <Text style={styles.warning}>{overlay.sensitiveWarning}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -389,6 +513,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.text, fontWeight: '700', fontSize: 14 },
   disabled: { opacity: 0.5 },
   error: { color: colors.danger, fontSize: 13, marginTop: 8 },
+  warning: { color: colors.accent2, fontSize: 13, marginTop: 8 },
   muted: { color: colors.muted, fontSize: 13, marginTop: 10 },
   link: { color: colors.accent2, fontSize: 12, marginTop: 2 },
   replaceRow: { flexDirection: 'row', gap: 10, width: 104, flexWrap: 'wrap' },

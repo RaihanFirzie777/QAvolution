@@ -3,7 +3,8 @@
 // Tanpa console, tanpa throw; pesan hanya dari konstanta dan nomor status.
 import { CONFLUENCE_ALLOWED_HOST_SUFFIXES } from '../constants/config';
 import type { ConfluenceAuth } from '../types/confluence';
-import { isAllowedHost } from '../utils/confluenceFolderUrl';
+import { isAllowedHost, parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
+import type { FolderLink } from '../utils/confluenceFolderUrl';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -24,6 +25,8 @@ export type ClientResult<T> =
 export type PageRef = { id: string; spaceKey: string };
 
 export interface ConfluenceClient {
+  /** Ikuti redirect link Share (/x/<token>) dan kembalikan link halaman tujuan (pageId atau spaces/display). */
+  resolveShortLink(baseUrl: string, token: string, auth: ConfluenceAuth): Promise<ClientResult<FolderLink>>;
   testConnection(
     baseUrl: string,
     auth: ConfluenceAuth,
@@ -61,6 +64,10 @@ export const CONFLUENCE_MESSAGES = {
     name ? `Terhubung sebagai ${name}` : 'Terhubung ke Confluence',
 } as const;
 
+export const SHORT_LINK_MESSAGES = {
+  noFinalUrl: 'Tidak dapat membaca tujuan link Confluence',
+  notPage: 'Link tidak mengarah ke halaman Confluence yang valid',
+} as const;
 export const CONFLUENCE_TIMEOUTS = { requestMs: 20_000, videoUploadMs: 120_000 } as const;
 
 const SSO_COOKIE_NAME = 'iPlanetDirectoryPro';
@@ -236,7 +243,55 @@ export function createConfluenceClient(
   }
 
   return {
-    async testConnection(baseUrl, auth) {
+    async resolveShortLink(baseUrl, token, auth) {
+      const host = hostOf(baseUrl);
+      if (host === null || !isAllowedHost(host, config.allowedHostSuffixes)) {
+        return fail({ kind: 'host_not_allowed' }, auth.kind);
+      }
+      const bad = (message: string): ClientResult<FolderLink> => ({
+        ok: false,
+        error: { kind: 'bad_response' },
+        message,
+      });
+      if (!/^[A-Za-z0-9]{4,16}$/.test(token)) return bad(SHORT_LINK_MESSAGES.notPage);
+      if (auth.kind === 'sso' && !isSafeTokenId(auth.tokenId)) return fail({ kind: 'sso_rejected' }, auth.kind);
+      if (auth.kind === 'pat' && !isSafeTokenId(auth.token)) {
+        return fail({ kind: 'http', status: 401, duplicateTitle: false }, auth.kind);
+      }
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeouts.requestMs);
+      try {
+        // Redirect diikuti normal; hanya URL akhir yang dipakai, tubuh respons tidak dibaca.
+        const res = await fetchImpl(cleanBase(baseUrl) + '/x/' + token, {
+          method: 'GET',
+          headers: { Accept: 'text/html,*/*', ...authHeaders(auth) },
+          credentials: 'omit',
+          redirect: 'follow',
+          signal: controller.signal,
+        });
+        const status = res.status;
+        if (status < 200 || status >= 300) {
+          return fail({ kind: 'http', status, duplicateTitle: false }, auth.kind);
+        }
+        const finalUrl = typeof res.url === 'string' ? res.url.trim() : '';
+        if (finalUrl === '') return bad(SHORT_LINK_MESSAGES.noFinalUrl);
+        const finalHost = hostOf(finalUrl);
+        if (finalHost === null || !isAllowedHost(finalHost, config.allowedHostSuffixes)) {
+          return fail({ kind: 'host_not_allowed' }, auth.kind);
+        }
+        const parsed = parseConfluenceFolderUrl(finalUrl, config.allowedHostSuffixes);
+        if (!parsed.ok || parsed.link.kind === 'short') return bad(SHORT_LINK_MESSAGES.notPage);
+        return { ok: true, value: parsed.link };
+      } catch {
+        return fail({ kind: timedOut ? 'timeout' : 'network' }, auth.kind);
+      } finally {
+        clearTimeout(timer);
+      }
+    },    async testConnection(baseUrl, auth) {
       const r = await send(baseUrl, auth, {
         method: 'GET',
         path: '/rest/api/user/current',

@@ -8,6 +8,9 @@ export type FolderLink = {
   pageId?: string;
   spaceKey?: string;
   titleHint?: string;
+  /** 'short' = link Share Confluence (/x/<token>), belum punya pageId; harus di-resolve lewat klien. */
+  kind?: 'short';
+  token?: string;
 };
 
 export type ParseResult =
@@ -121,5 +124,7 @@ export function parseConfluenceFolderUrl(
     };
   }
 
+  const short = /^(.*)\/x\/([A-Za-z0-9]{4,16})\/?$/.exec(path);
+  if (short) return { ok: true, link: { kind: 'short', baseUrl: origin + short[1], token: short[2] } };
   return fail(FOLDER_URL_MESSAGES.unrecognized);
 }

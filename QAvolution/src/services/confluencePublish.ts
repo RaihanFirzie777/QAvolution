@@ -158,6 +158,23 @@ function finishUploads(
   };
 }
 
+/**
+ * Link Share (/x/<token>) di-resolve lewat klien (butuh auth), lalu alur lanjut dengan
+ * baseUrl dan pageId hasil resolusi. Auth dipakai ulang bila baseUrl tidak berubah.
+ */
+async function resolveShort(
+  link: FolderLink,
+  auth: ConfluenceAuth,
+  deps: PublishDeps,
+): Promise<{ ok: true; link: FolderLink; auth: ConfluenceAuth } | { ok: false; message: string }> {
+  const r = await deps.client.resolveShortLink(link.baseUrl, link.token ?? '', auth);
+  if (!r.ok) return { ok: false, message: r.message };
+  if (r.value.baseUrl === link.baseUrl) return { ok: true, link: r.value, auth };
+  const again = await resolveAuth(deps.client, r.value.baseUrl, deps.session, deps.loadToken, deps.onPatRejected);
+  if (!again.ok) return { ok: false, message: again.message };
+  return { ok: true, link: r.value, auth: again.auth };
+}
+
 type Ctx = { pageId?: string; pageUrl?: string; planNames?: string[] };
 
 async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Promise<PublishOutcome> {
@@ -175,8 +192,8 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   if (!parsed.ok) {
     return { confluence: { status: 'not_sent', lastError: parsed.message }, message: parsed.message };
   }
-  const link: FolderLink = parsed.link;
-  const base = link.baseUrl;
+  let link: FolderLink = parsed.link;
+  let base = link.baseUrl;
 
   // 3. Autentikasi.
   const authRes = await resolveAuth(client, base, deps.session, deps.loadToken, deps.onPatRejected);
@@ -190,7 +207,14 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
     }
     return failedState(authRes.message);
   }
-  const auth = authRes.auth;
+  let auth = authRes.auth;
+  if (link.kind === 'short') {
+    const res = await resolveShort(link, auth, deps);
+    if (!res.ok) return failedState(res.message);
+    link = res.link;
+    auth = res.auth;
+    base = link.baseUrl;
+  }
 
   // 4. Folder induk dan space.
   let folderId = link.pageId;
@@ -295,17 +319,24 @@ export async function retryPublish(input: PublishInput, deps: PublishDeps): Prom
     }
     const parsed = parseConfluenceFolderUrl(input.folderUrl, deps.allowedHostSuffixes);
     if (!parsed.ok) return keep(parsed.message);
-    const base = parsed.link.baseUrl;
+    let base = parsed.link.baseUrl;
 
     const authRes = await resolveAuth(deps.client, base, deps.session, deps.loadToken, deps.onPatRejected);
     if (!authRes.ok) {
       return keep(authRes.message);
     }
+    let auth = authRes.auth;
+    if (parsed.link.kind === 'short') {
+      const res = await resolveShort(parsed.link, auth, deps);
+      if (!res.ok) return keep(res.message);
+      base = res.link.baseUrl;
+      auth = res.auth;
+    }
 
     const plan = attachmentPlan(input.run);
     const wanted = current.failedAttachments ? new Set(current.failedAttachments) : null;
     const items = wanted ? plan.filter((p) => wanted.has(p.filename)) : plan;
-    const result = await uploadItems(items, deps, base, authRes.auth, pageId);
+    const result = await uploadItems(items, deps, base, auth, pageId);
     return finishUploads(pageId, pageUrl, result, deps);
   } catch {
     return {

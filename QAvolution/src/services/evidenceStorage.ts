@@ -14,9 +14,20 @@ export type CopyResult = { ok: true; uri: string } | { ok: false; message: strin
 export const EVIDENCE_MESSAGES = {
   storageUnavailable: 'Penyimpanan perangkat tidak tersedia.',
   saveFailed: 'Gagal menyimpan evidence. Coba lagi.',
+  invalidPath: 'Lokasi evidence tidak valid.',
+  notFound: 'Evidence tidak ditemukan.',
 } as const;
 
 const EVIDENCE_DIR = 'evidence/';
+
+// True hanya bila uri berada di `<documentDirectory>/evidence/` dan tidak memuat segmen "..".
+// Fungsi murni: tidak menyentuh file system.
+export function isEvidencePath(uri: string, documentDirectory: string | null): boolean {
+  if (documentDirectory === null) return false;
+  const root = documentDirectory.endsWith('/') ? documentDirectory : `${documentDirectory}/`;
+  if (!uri.startsWith(`${root}${EVIDENCE_DIR}`)) return false;
+  return !uri.split(/[\\/]/).includes('..');
+}
 
 // Ekstensi dari uri sumber bila pendek dan alfanumerik (1-5 karakter), jika tidak jpg/mp4.
 function extensionFor(sourceUri: string, type: 'image' | 'video'): string {
@@ -37,6 +48,7 @@ export function createEvidenceStorage(
   importMedia(sourceUri: string, type: 'image' | 'video'): Promise<CopyResult>;
   remove(uri: string): Promise<void>;
   exists(uri: string): Promise<boolean>;
+  registerExisting(uri: string): Promise<CopyResult>;
 } {
   return {
     async importMedia(sourceUri, type) {
@@ -69,6 +81,20 @@ export function createEvidenceStorage(
         return await fs.exists(uri);
       } catch {
         return false;
+      }
+    },
+
+    // Mendaftarkan file yang sudah ditulis native di folder evidence. Tidak menyalin file.
+    async registerExisting(uri) {
+      if (!isEvidencePath(uri, fs.documentDirectory)) {
+        return { ok: false, message: EVIDENCE_MESSAGES.invalidPath };
+      }
+      try {
+        return (await fs.exists(uri))
+          ? { ok: true, uri }
+          : { ok: false, message: EVIDENCE_MESSAGES.notFound };
+      } catch {
+        return { ok: false, message: EVIDENCE_MESSAGES.notFound };
       }
     },
   };

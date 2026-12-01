@@ -31,6 +31,13 @@ const outcomesArb = fc.array(fc.constantFrom<Outcome>('resolve', 'reject', 'thro
 
 function makeLinking(outcomes: Outcome[]) {
   const calls: string[] = [];
+  const launcher = {
+    openApplication: (pkg: string) => {
+      const o = outcomes[calls.length] ?? 'reject';
+      calls.push(`launch:${pkg}`);
+      if (o !== 'resolve') throw new Error('not installed');
+    },
+  };
   const canOpenURL = jest.fn(() => {
     throw new Error('canOpenURL must not be called');
   });
@@ -43,14 +50,14 @@ function makeLinking(outcomes: Outcome[]) {
       return o === 'resolve' ? Promise.resolve(true) : Promise.reject(new Error('fail'));
     },
   };
-  return { calls, linking, canOpenURL };
+  return { calls, linking, canOpenURL, launcher };
 }
 
 function expectedTargets(app: ProductApp, platform: string): string[] {
   const t: (string | null)[] =
     platform === 'android'
       ? [
-          app.androidPackage ? `intent://#Intent;package=${app.androidPackage};end` : null,
+          app.androidPackage ? `launch:${app.androidPackage}` : null,
           app.androidPackage ? `market://details?id=${app.androidPackage}` : null,
           app.playStoreUrl,
         ]
@@ -60,7 +67,7 @@ function expectedTargets(app: ProductApp, platform: string): string[] {
 
 const run = (app: ProductApp, platform: string, outcomes: Outcome[]) => {
   const m = makeLinking(outcomes);
-  return { m, p: openProductApp(app, platform as any, m.linking as any) };
+  return { m, p: openProductApp(app, platform as any, m.linking as any, () => m.launcher) };
 };
 
 describe('PRODUCT_APPS catalog', () => {

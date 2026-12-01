@@ -22,6 +22,7 @@ import { PRODUCT_APPS } from '../constants/config';
 import { colors } from '../constants/theme';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
 import { evidenceExists } from '../services/evidenceFiles';
+import { groupEvidence } from '../services/overlay/historyEvidence';
 import { projectRunsNewestFirst } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { globalHistory } from '../store/selectors';
@@ -203,16 +204,43 @@ function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
                 {r.evidence.length === 0 ? (
                   <Text style={styles.tcLine}>Tidak ada evidence</Text>
                 ) : (
-                  <View style={styles.thumbRow}>
-                    {r.evidence.map((e) => (
-                      <EvidenceThumb
-                        key={e.id}
-                        item={e}
-                        exists={evidenceExists}
-                        onPress={() => onOpenEvidence(e)}
-                      />
-                    ))}
-                  </View>
+                  (() => {
+                    const groups = groupEvidence(r.evidence);
+                    return (
+                      <>
+                        {groups.screenshots.length > 0 ? (
+                          <>
+                            <Text style={styles.tcLabel}>Screenshot</Text>
+                            <View style={styles.thumbRow}>
+                              {groups.screenshots.map((e) => (
+                                <EvidenceThumb
+                                  key={e.id}
+                                  item={e}
+                                  exists={evidenceExists}
+                                  onPress={() => onOpenEvidence(e)}
+                                />
+                              ))}
+                            </View>
+                          </>
+                        ) : null}
+                        {groups.videos.length > 0 ? (
+                          <>
+                            <Text style={styles.tcLabel}>Video</Text>
+                            <View style={styles.thumbRow}>
+                              {groups.videos.map((e) => (
+                                <EvidenceThumb
+                                  key={e.id}
+                                  item={e}
+                                  exists={evidenceExists}
+                                  onPress={() => onOpenEvidence(e)}
+                                />
+                              ))}
+                            </View>
+                          </>
+                        ) : null}
+                      </>
+                    );
+                  })()
                 )}
               </View>
             );

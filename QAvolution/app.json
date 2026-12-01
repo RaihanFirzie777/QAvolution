@@ -36,6 +36,7 @@
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 26,
             "manifestQueries": {
               "package": [
                 "id.co.bri.brimo"
@@ -44,7 +45,8 @@
           }
         }
       ],
-      "expo-video"
+      "expo-video",
+      "./plugins/with-qa-overlay"
     ]
   }
 }
