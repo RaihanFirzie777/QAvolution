@@ -20,7 +20,7 @@ export const MOCK_CREDENTIALS = {
 };
 
 // Logout otomatis bila tidak ada sentuhan selama durasi ini (ms).
-export const INACTIVITY_TIMEOUT_MS = 60_000;
+export const INACTIVITY_TIMEOUT_MS = 600_000;
 
 // Katalog aplikasi produk (menu Produk)
 export type { ProductApp } from '../types/product';
