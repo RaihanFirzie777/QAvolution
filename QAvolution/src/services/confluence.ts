@@ -246,7 +246,12 @@ export function createConfluenceClient(
       if (!r.ok) return r;
       const json = parseJson(r.value);
       if (!json) return fail({ kind: 'bad_response' }, auth.kind);
-      if (json.type === 'anonymous') {
+      // Pengguna valid harus punya minimal satu field identitas berisi string non-kosong.
+      const hasIdentity = ['username', 'userKey', 'displayName', 'name'].some((field) => {
+        const v = json[field];
+        return typeof v === 'string' && v.trim() !== '';
+      });
+      if (json.type === 'anonymous' || !hasIdentity) {
         return auth.kind === 'sso'
           ? fail({ kind: 'sso_rejected' }, auth.kind)
           : fail({ kind: 'http', status: 401, duplicateTitle: false }, auth.kind);

@@ -20,6 +20,8 @@ const LABELS = ['Huawei', 'Fold', 'iOS'] as const;
 const NOW = new Date('2025-03-04T05:06:07.000Z');
 const FOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/SC+-+Fast+Onboarding+Qita+dari+Feature+QRIS+BRImo';
 const TITLE = 'Fast Onboarding BRImo';
+// PAT tersimpan (Phase 5). Default makeDeps memakainya; token: null berarti belum ada PAT.
+const PAT_FIXTURE = 'pat-fixture-token';
 
 type Call = { method: string; auth: ConfluenceAuth; args: unknown[] };
 
@@ -144,7 +146,8 @@ function makeDeps(
     deviceLabels: LABELS,
     session,
     async loadToken() {
-      return extra.token ? { token: extra.token } : null;
+      const token = extra.token === undefined ? PAT_FIXTURE : extra.token;
+      return token ? { token } : null;
     },
     async fileExists(uri) {
       return !(extra.missing && extra.missing.has(uri));
@@ -217,29 +220,46 @@ describe('publishRun', () => {
     expect(f.calls).toHaveLength(0);
   });
 
-  it('rejected session without a token gives not_sent with the SSO hint and no create', async () => {
-    const f = makeClient({ ssoOk: false });
+  it('no stored PAT gives not_sent with the PAT-missing message and makes no Confluence request', async () => {
+    const f = makeClient();
     const { run, testCases } = makeRun(TWO_EVIDENCE);
     const { deps } = makeDeps(f.client, { token: null });
     const out = await publishRun(input(run, testCases), deps);
     expect(out.confluence.status).toBe('not_sent');
-    expect(out.message).toBe(PUBLISH_MESSAGES.ssoRejectedHint);
+    expect(out.confluence.lastError).toBe(PUBLISH_MESSAGES.patMissing);
+    expect(out.message).toBe(PUBLISH_MESSAGES.patMissing);
+    expect(f.calls).toHaveLength(0);
     expect(f.count('createPage')).toBe(0);
     expect(f.count('uploadAttachment')).toBe(0);
   });
 
-  it('rejected session with a working token publishes with the token only after the SSO check', async () => {
+  it('publishes with the stored PAT only and never runs the SSO check', async () => {
     const f = makeClient({ ssoOk: false });
     const { run, testCases } = makeRun(TWO_EVIDENCE);
     const { deps } = makeDeps(f.client, { token: 'PATVALUE' });
     const out = await publishRun(input(run, testCases), deps);
     expect(out.confluence.status).toBe('sent');
-    const writes = f.calls.filter((c) => c.method !== 'testConnection');
-    expect(writes.length).toBeGreaterThan(0);
-    for (const c of writes) expect(c.auth).toEqual({ kind: 'pat', token: 'PATVALUE' });
-    expect(f.calls[0]).toMatchObject({ method: 'testConnection', auth: { kind: 'sso' } });
+    expect(f.calls[0]).toMatchObject({ method: 'testConnection', auth: { kind: 'pat', token: 'PATVALUE' } });
+    expect(f.calls.some((c) => c.auth.kind === 'sso')).toBe(false);
+    expect(f.calls.every((c) => c.auth.kind === 'pat' && c.auth.token === 'PATVALUE')).toBe(true);
     expect(JSON.stringify(out)).not.toContain('PATVALUE');
     expect(JSON.stringify(out)).not.toContain('SESS');
+  });
+
+  it('a stored PAT rejected with 401 gives not_sent, calls onPatRejected once and creates no page', async () => {
+    const f = makeClient({ patOk: false });
+    const { run, testCases } = makeRun(TWO_EVIDENCE);
+    const { deps } = makeDeps(f.client);
+    let marks = 0;
+    deps.onPatRejected = async () => {
+      marks += 1;
+    };
+    const out = await publishRun(input(run, testCases), deps);
+    expect(out.confluence.status).toBe('not_sent');
+    expect(out.message).toBe(PUBLISH_MESSAGES.patRejected);
+    expect(marks).toBe(1);
+    expect(f.count('createPage')).toBe(0);
+    expect(f.calls.every((c) => c.auth.kind === 'pat')).toBe(true);
   });
 
   it('resolves the display form through findPageByTitle then getPage', async () => {
@@ -412,25 +432,55 @@ describe('retryPublish', () => {
   });
 });
 
-describe('resolveAuth', () => {
-  it('uses the session when accepted and does not touch the token', async () => {
+describe('resolveAuth (PAT first, Phase 5)', () => {
+  const BASE = 'https://confluence.bri.co.id';
+
+  it('uses the stored PAT first and never calls the SSO path', async () => {
     const f = makeClient();
     let tokenLoads = 0;
-    const r = await resolveAuth(f.client, 'https://confluence.bri.co.id', { tokenId: 'S' }, async () => {
+    const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => {
       tokenLoads += 1;
       return { token: 'T' };
     });
-    expect(r.ok).toBe(true);
-    expect(tokenLoads).toBe(0);
-    expect(f.calls.every((c) => c.auth.kind === 'sso')).toBe(true);
+    expect(r).toEqual({ ok: true, auth: { kind: 'pat', token: 'T' }, displayName: 'Tester' });
+    expect(tokenLoads).toBe(1);
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls.every((c) => c.auth.kind === 'pat')).toBe(true);
   });
 
-  it('a non-SSO error (network) does not fall back to the token', async () => {
+  it('no stored PAT gives pat_missing and makes no request', async () => {
+    const f = makeClient();
+    const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => null);
+    expect(r).toEqual({ ok: false, reason: 'pat_missing', message: PUBLISH_MESSAGES.patMissing });
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it('a blank stored PAT gives pat_missing and makes no request', async () => {
+    const f = makeClient();
+    const r = await resolveAuth(f.client, BASE, null, async () => ({ token: '   ' }));
+    expect(r).toEqual({ ok: false, reason: 'pat_missing', message: PUBLISH_MESSAGES.patMissing });
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it.each([401, 403])('PAT rejected with HTTP %i gives pat_rejected and calls onPatRejected once', async (status) => {
+    const f = makeClient();
+    f.client.testConnection = async () => errR({ kind: 'http', status, duplicateTitle: false }, 'ditolak');
+    let marks = 0;
+    const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => ({ token: 'T' }), async () => {
+      marks += 1;
+    });
+    expect(r).toEqual({ ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected });
+    expect(marks).toBe(1);
+  });
+
+  it('a network error gives reason error and does not mark the PAT expired', async () => {
     const f = makeClient();
     f.client.testConnection = async () => errR({ kind: 'network' }, 'jaringan');
-    const r = await resolveAuth(f.client, 'https://confluence.bri.co.id', { tokenId: 'S' }, async () => ({
-      token: 'T',
-    }));
-    expect(r).toMatchObject({ ok: false, reason: 'error', message: 'jaringan' });
+    let marks = 0;
+    const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => ({ token: 'T' }), async () => {
+      marks += 1;
+    });
+    expect(r).toEqual({ ok: false, reason: 'error', message: 'jaringan' });
+    expect(marks).toBe(0);
   });
 });

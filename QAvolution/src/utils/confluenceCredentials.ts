@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ConfluenceCredential } from '../types/confluence';
+import { patMetaKey } from './patLock';
 
 // Hanya menyimpan Personal Access Token Confluence opsional (cadangan).
 // Sesi BRIAM tidak pernah disimpan di sini. Tidak ada fungsi yang mencatat
@@ -10,6 +12,20 @@ export interface SecureStoreLike {
   setItemAsync(key: string, value: string): Promise<void>;
   deleteItemAsync(key: string): Promise<void>;
 }
+
+// Penyimpanan metadata (AsyncStorage). Bentuknya sama dengan MetaStoreLike di verifyAttempts.ts.
+export interface MetaStoreLike {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}
+
+// Metadata kunci PAT. Tidak memuat token, password, atau hint token.
+export type PatMetadata = {
+  lockedAt: number;              // epoch ms
+  lastVerifiedAt: number | null; // epoch ms, terakhir kali PAT lolos validasi
+  expired: boolean;
+};
 
 export const CONFLUENCE_KEY_PREFIX = 'qavolution.confluence.token.';
 
@@ -35,9 +51,51 @@ export interface ConfluenceCredentials {
   save(personalNumber: string, cred: { token: string }): Promise<SaveResult>;
   load(personalNumber: string): Promise<ConfluenceCredential | null>;
   clear(personalNumber: string): Promise<void>;
+  loadMeta(personalNumber: string): Promise<PatMetadata | null>;
+  markLocked(personalNumber: string, now: number): Promise<void>;
+  markVerified(personalNumber: string, now: number): Promise<void>;
+  // Tanpa parameter waktu. Bila metadata belum ada, lockedAt diisi 0 (waktu kunci tidak diketahui).
+  markExpired(personalNumber: string): Promise<void>;
 }
 
-export function createConfluenceCredentials(store: SecureStoreLike): ConfluenceCredentials {
+function isPatMetadata(value: unknown): value is PatMetadata {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as { lockedAt?: unknown; lastVerifiedAt?: unknown; expired?: unknown };
+  if (typeof v.lockedAt !== 'number' || !Number.isFinite(v.lockedAt)) return false;
+  if (v.lastVerifiedAt !== null && (typeof v.lastVerifiedAt !== 'number' || !Number.isFinite(v.lastVerifiedAt))) {
+    return false;
+  }
+  return typeof v.expired === 'boolean';
+}
+
+// meta opsional. Tanpa meta, metode metadata menjadi no-op dan loadMeta mengembalikan null,
+// sehingga pemanggil lama (Fase 4) tetap berjalan seperti sebelumnya.
+export function createConfluenceCredentials(store: SecureStoreLike, meta?: MetaStoreLike): ConfluenceCredentials {
+  async function readMeta(personalNumber: string): Promise<PatMetadata | null> {
+    if (!meta) return null;
+    const key = patMetaKey(personalNumber);
+    if (key === null) return null;
+    try {
+      const raw = await meta.getItem(key);
+      if (raw === null || raw === undefined) return null;
+      const parsed: unknown = JSON.parse(raw);
+      return isPatMetadata(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function writeMeta(personalNumber: string, value: PatMetadata): Promise<void> {
+    if (!meta) return;
+    const key = patMetaKey(personalNumber);
+    if (key === null) return;
+    try {
+      await meta.setItem(key, JSON.stringify(value));
+    } catch {
+      // diabaikan: metadata tanpa PAT tidak mengubah keamanan token
+    }
+  }
+
   return {
     async save(personalNumber, cred) {
       const key = credentialKey(personalNumber);
@@ -81,8 +139,44 @@ export function createConfluenceCredentials(store: SecureStoreLike): ConfluenceC
       } catch {
         // diabaikan
       }
+      if (meta) {
+        const metaKey = patMetaKey(personalNumber);
+        if (metaKey !== null) {
+          try {
+            await meta.removeItem(metaKey);
+          } catch {
+            // diabaikan
+          }
+        }
+      }
+    },
+
+    loadMeta: readMeta,
+
+    async markLocked(personalNumber, now) {
+      await writeMeta(personalNumber, { lockedAt: now, lastVerifiedAt: now, expired: false });
+    },
+
+    async markVerified(personalNumber, now) {
+      if (!meta) return;
+      const current = await readMeta(personalNumber);
+      await writeMeta(personalNumber, {
+        lockedAt: current?.lockedAt ?? now,
+        lastVerifiedAt: now,
+        expired: current?.expired ?? false,
+      });
+    },
+
+    async markExpired(personalNumber) {
+      if (!meta) return;
+      const current = await readMeta(personalNumber);
+      await writeMeta(personalNumber, {
+        lockedAt: current?.lockedAt ?? 0,
+        lastVerifiedAt: current?.lastVerifiedAt ?? null,
+        expired: true,
+      });
     },
   };
 }
 
-export const confluenceCredentials = createConfluenceCredentials(SecureStore);
+export const confluenceCredentials = createConfluenceCredentials(SecureStore, AsyncStorage);
