@@ -5,8 +5,8 @@
  * Expected to FAIL on unfixed code (module/export missing).
  */
 import * as fc from 'fast-check';
-import { PRODUCT_APPS } from '../config';
-import type { ProductApp } from '../config';
+import { PRODUCT_APPS } from '../constants/config';
+import type { ProductApp } from '../constants/config';
 import { openProductApp } from '../services/openApp';
 
 type Outcome = 'resolve' | 'reject' | 'throw';

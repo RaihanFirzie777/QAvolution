@@ -7,17 +7,17 @@
 // days (inside the current 14-working-day sprint), others are weeks older.
 //
 // Seed ids use the fixed format `<PREFIX>-<PRODUCT>-<NNN>` with a zero-padded
-// three-digit number, e.g. REQ-BRIMO-001. nextId (src/store/ids.ts) produces
+// three-digit number, e.g. REQ-BRIMO-001. nextId (src/utils/ids.ts) produces
 // `<prefix>-<base36 now>-<base36 counter>`, and Number#toString(36) never emits
 // a leading zero, so the last segment of a nextId result can never be "001".
 // Seed ids therefore can never collide with ids generated later by nextId.
 
-import type { Activity, AppState, Evidence, Requirement, TestCase } from './types';
+import type { Activity, AppState, Evidence, Requirement, TestCase } from '../types/workspace';
 
-// Keep equal to STATE_VERSION in src/store/persistence.ts. It is declared here
-// so seed.ts has no import cycle with persistence.ts (which imports the seed);
-// persistence.ts may re-export it with `export { STATE_VERSION } from './seed'`.
-export const STATE_VERSION = 1;
+// Keep equal to STATE_VERSION in src/services/workspaceStorage.ts. It is declared here
+// so seed.ts has no import cycle with workspaceStorage.ts (which imports the seed);
+// workspaceStorage.ts may re-export it with `export { STATE_VERSION } from '../store/seed'`.
+export const STATE_VERSION = 2;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -305,5 +305,9 @@ export function createSeedData(now: Date): AppState {
     testCases,
     evidence,
     activities,
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   };
 }

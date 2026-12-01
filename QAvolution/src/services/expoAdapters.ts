@@ -1,0 +1,47 @@
+// Adapter Expo untuk port EvidenceFs dan PickerPort. Tipis, tanpa logika, tidak diuji unit.
+// Satu-satunya modul yang mengimpor expo-file-system/legacy dan expo-image-picker.
+import * as FileSystem from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
+
+import type { EvidenceFs } from './evidenceStorage';
+import type { PickerPort } from './mediaPicker';
+
+export const expoEvidenceFs: EvidenceFs = {
+  documentDirectory: FileSystem.documentDirectory,
+  async makeDirectory(uri) {
+    await FileSystem.makeDirectoryAsync(uri, { intermediates: true });
+  },
+  async copy(from, to) {
+    await FileSystem.copyAsync({ from, to });
+  },
+  async delete(uri) {
+    await FileSystem.deleteAsync(uri, { idempotent: true });
+  },
+  async exists(uri) {
+    const info = await FileSystem.getInfoAsync(uri);
+    return info.exists;
+  },
+};
+
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ['images', 'videos'],
+  quality: 0.7,
+};
+
+export const expoPickerPort: PickerPort = {
+  async requestPermission(source) {
+    const response =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    return response.granted;
+  },
+  async launch(source) {
+    const result =
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
+        : await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
+    // Hasil dibatalkan membawa assets: null; port mengharapkan undefined.
+    return { canceled: result.canceled, assets: result.assets ?? undefined };
+  },
+};

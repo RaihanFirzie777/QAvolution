@@ -15,7 +15,7 @@ import type {
   Requirement,
   RequirementStatus,
   TestCase,
-} from '../types';
+} from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 8: Workspace data belongs to the active product
 // For any set of records and any Active_Product, every Requirement, Test_Case and Evidence
@@ -92,12 +92,16 @@ const stateArb: fc.Arbitrary<AppState> = fc
             };
           });
     return {
-      version: 1,
+      version: 2,
       activeProductId,
       requirements,
       testCases,
       evidence,
       activities: [],
+      projects: [],
+      scenarioTestCases: [],
+      projectRuns: [],
+      lastFolderUrlByProduct: {},
     };
   });
 

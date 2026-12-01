@@ -1,5 +1,5 @@
 import { Linking, Platform } from 'react-native';
-import type { ProductApp } from '../config';
+import type { ProductApp } from '../constants/config';
 
 export type OpenResult = { ok: true } | { ok: false; message: string };
 

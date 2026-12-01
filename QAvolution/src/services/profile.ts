@@ -1,4 +1,4 @@
-import { BRIAM_BASE_URL } from '../config';
+import { BRIAM_BASE_URL } from '../constants/config';
 
 /**
  * Profile_Service: mengambil nama tampilan (Display_Name) pengguna dari BRIAM

@@ -3,7 +3,7 @@
 
 import fc from 'fast-check';
 import { archiveActivity, restoreActivity } from '../mutations';
-import type { Activity, ActivityType, AppState } from '../types';
+import type { Activity, ActivityType, AppState } from '../../types/workspace';
 
 const PRODUCT_IDS = ['brimo', 'qita', 'other'];
 const ACTIVITY_TYPES: ActivityType[] = [
@@ -45,12 +45,16 @@ const scenarioArb: fc.Arbitrary<{ state: AppState; targetId: string }> = fc
     fc.nat({ max: activities.length - 1 }).map((index) => {
       const forced = activities.map((a, i) => (i === index ? { ...a, archived: false } : a));
       const state: AppState = {
-        version: 1,
+        version: 2,
         activeProductId,
         requirements: [],
         testCases: [],
         evidence: [],
         activities: forced,
+        projects: [],
+        scenarioTestCases: [],
+        projectRuns: [],
+        lastFolderUrlByProduct: {},
       };
       return { state, targetId: forced[index].id };
     }),

@@ -7,7 +7,7 @@ import {
   setActiveProduct,
 } from '../mutations';
 import { createSeedData } from '../seed';
-import type { AppState, TestCaseInput } from '../types';
+import type { AppState, TestCaseInput } from '../../types/workspace';
 
 const NOW = new Date('2026-03-10T09:30:00.000Z');
 const SEED = { counter: 1, now: NOW.getTime() };

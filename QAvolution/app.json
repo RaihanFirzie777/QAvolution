@@ -9,7 +9,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "id.co.bri.qavolution",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["brimo"]
+        "LSApplicationQueriesSchemes": [
+          "brimo"
+        ]
       }
     },
     "android": {
@@ -23,15 +25,26 @@
       "expo-asset",
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "QAvolution memerlukan akses kamera untuk mengambil foto/video evidence pengujian.",
+          "photosPermission": "QAvolution memerlukan akses galeri untuk melampirkan foto/video evidence pengujian.",
+          "microphonePermission": "QAvolution memerlukan akses mikrofon untuk merekam video evidence pengujian."
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
             "manifestQueries": {
-              "package": ["id.co.bri.brimo"]
+              "package": [
+                "id.co.bri.brimo"
+              ]
             }
           }
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

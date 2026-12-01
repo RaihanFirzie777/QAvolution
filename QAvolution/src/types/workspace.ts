@@ -1,0 +1,87 @@
+// src/types/workspace.ts
+// Shared data model for the Phase 3 workspace store.
+import type { Project, ProjectRun, ScenarioTestCase } from './scenario';
+
+export type RequirementStatus = 'Draft' | 'Aktif' | 'Selesai';
+export type Priority = 'Tinggi' | 'Sedang' | 'Rendah';
+export type EvidenceStatus = 'Pass' | 'Fail' | 'Blocked';
+export type ActivityType = 'Requirement ditambahkan' | 'Test case dibuat' | 'Evidence dicatat';
+
+export type Requirement = {
+  id: string;
+  productId: string;
+  title: string;
+  description: string;
+  status: RequirementStatus;
+  priority: Priority;
+  createdAt: string; // ISO 8601
+};
+
+export type TestCase = {
+  id: string;
+  productId: string;
+  requirementId: string;
+  title: string;
+  steps: string[];          // at least one non-blank step
+  expectedResult: string;
+  createdAt: string;        // ISO 8601
+};
+
+export type Evidence = {
+  id: string;
+  productId: string;
+  testCaseId: string;
+  status: EvidenceStatus;
+  note: string;
+  createdAt: string;        // ISO 8601
+};
+
+export type Activity = {
+  id: string;
+  productId: string;
+  type: ActivityType;
+  description: string;
+  createdAt: string;        // ISO 8601
+  archived: boolean;
+};
+
+export type AppState = {
+  version: number;          // STATE_VERSION
+  activeProductId: string | null;
+  requirements: Requirement[];
+  testCases: TestCase[];
+  evidence: Evidence[];
+  activities: Activity[];
+  // Phase 4
+  projects: Project[];
+  scenarioTestCases: ScenarioTestCase[];
+  projectRuns: ProjectRun[];
+  lastFolderUrlByProduct: Record<string, string>; // productId -> last Confluence folder link
+};
+
+export type SprintCounts = {
+  requirements: number;
+  testCases: number;
+  passEvidence: number;
+  failEvidence: number;
+};
+
+export type AnalysisSummary = {
+  byStatus: Record<RequirementStatus, number>;
+  byPriority: Record<Priority, number>;
+  withoutTestCases: Requirement[];
+};
+
+export type EvidenceCounts = Record<EvidenceStatus, number>;
+
+export type TestCaseInput = {
+  requirementId: string;
+  title: string;
+  steps: string[];
+  expectedResult: string;
+};
+
+export type EvidenceInput = {
+  status: EvidenceStatus | null;
+  note: string;
+};

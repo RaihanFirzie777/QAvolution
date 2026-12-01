@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { globalHistory, quickHistory } from '../selectors';
-import type { Activity, ActivityType, AppState } from '../types';
+import type { Activity, ActivityType, AppState } from '../../types/workspace';
 
 const PRODUCT_IDS = ['brimo', 'qita', 'other'];
 const ACTIVITY_TYPES: ActivityType[] = [
@@ -39,12 +39,16 @@ const activitiesArb: fc.Arbitrary<Activity[]> = fc
 
 function stateWith(activities: Activity[]): AppState {
   return {
-    version: 1,
+    version: 2,
     activeProductId: null,
     requirements: [],
     testCases: [],
     evidence: [],
     activities,
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   };
 }
 

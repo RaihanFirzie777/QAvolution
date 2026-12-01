@@ -1,0 +1,263 @@
+// src/utils/confluenceBody.ts
+// Phase 4: pure builder for the Confluence storage-format body (one two-column table per test case).
+// Tanpa React dan tanpa modul native.
+import type { ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
+
+// ---------- Teks dan escaping ----------
+
+// Membuang karakter yang tidak boleh ada di XML 1.0 (termasuk surrogate yatim).
+export function stripInvalidXmlChars(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    const cp = ch.codePointAt(0) as number;
+    const ok =
+      cp === 0x9 ||
+      cp === 0xa ||
+      cp === 0xd ||
+      (cp >= 0x20 && cp <= 0xd7ff) ||
+      (cp >= 0xe000 && cp <= 0xfffd) ||
+      (cp >= 0x10000 && cp <= 0x10ffff);
+    if (ok) out += ch;
+  }
+  return out;
+}
+
+export function escapeXml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+// Kebalikan persis dari escapeXml (satu lintasan agar "&amp;lt;" kembali menjadi "&lt;").
+export function unescapeXml(s: string): string {
+  return s.replace(/&(amp|lt|gt|quot|apos);/g, (_m, name: string) => {
+    switch (name) {
+      case 'amp':
+        return '&';
+      case 'lt':
+        return '<';
+      case 'gt':
+        return '>';
+      case 'quot':
+        return '"';
+      default:
+        return "'";
+    }
+  });
+}
+
+// Buang karakter ilegal, escape, lalu newline menjadi <br/>.
+export function textToStorage(s: string): string {
+  return escapeXml(stripInvalidXmlChars(s)).replace(/\r\n|\r|\n/g, '<br/>');
+}
+
+// ---------- Penomoran, nama, hasil ----------
+
+export function tcNumber(n: number): string {
+  return 'TC' + String(n).padStart(2, '0');
+}
+
+export function sanitizeDevice(device: string): string {
+  const cleaned = device.replace(/[^A-Za-z0-9]/g, '');
+  return cleaned === '' ? 'Device' : cleaned;
+}
+
+// Asumsi (Open Question 3 di requirements): tampilan Blocked dan Not run belum dikonfirmasi pengguna.
+export function resultCell(result: RunResult | null): string {
+  switch (result) {
+    case 'Pass':
+      return 'PASS | <s>FAILED</s>';
+    case 'Fail':
+      return '<s>PASS</s> | FAILED';
+    case 'Blocked':
+      return '<s>PASS</s> | <s>FAILED</s> \u2014 BLOCKED';
+    default:
+      return '<s>PASS</s> | <s>FAILED</s> \u2014 NOT RUN';
+  }
+}
+
+// ---------- Rencana lampiran ----------
+
+export type AttachmentPlanItem = {
+  testCaseNo: number;
+  evidenceId: string;
+  uri: string;
+  device: string;
+  kind: 'image' | 'video';
+  filename: string;
+  contentType: string;
+};
+
+function extensionFor(uri: string, kind: 'image' | 'video'): string {
+  const lastSegment = uri.split(/[\\/]/).pop() ?? '';
+  const dot = lastSegment.lastIndexOf('.');
+  if (dot >= 0) {
+    const ext = lastSegment.slice(dot + 1).toLowerCase();
+    if (/^[a-z0-9]{1,5}$/.test(ext)) return ext;
+  }
+  return kind === 'image' ? 'jpg' : 'mp4';
+}
+
+function contentTypeFor(ext: string, kind: 'image' | 'video'): string {
+  switch (ext) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'png':
+      return 'image/png';
+    case 'heic':
+      return 'image/heic';
+    case 'mp4':
+      return 'video/mp4';
+    case 'mov':
+      return 'video/quicktime';
+    default:
+      return kind === 'image' ? 'image/jpeg' : 'video/mp4';
+  }
+}
+
+// Satu sumber nama berkas, dipakai attachmentPlan dan builder body.
+function planFor(run: ProjectRun): AttachmentPlanItem[][] {
+  return run.results.map((r, i) =>
+    r.evidence.map((e, idx) => {
+      const ext = extensionFor(e.uri, e.type);
+      return {
+        testCaseNo: i + 1,
+        evidenceId: e.id,
+        uri: e.uri,
+        device: e.device,
+        kind: e.type,
+        filename: `${tcNumber(i + 1)}_${sanitizeDevice(e.device)}_${idx + 1}.${ext}`,
+        contentType: contentTypeFor(ext, e.type),
+      };
+    }),
+  );
+}
+
+export function attachmentPlan(run: ProjectRun): AttachmentPlanItem[] {
+  return planFor(run).flat();
+}
+
+// ---------- Judul dan tanggal halaman ----------
+
+const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+// 'dd MMM yyyy HH:mm', waktu lokal perangkat, tanpa Intl.
+export function formatPageDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${pad2(d.getDate())} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function pageTitle(projectTitle: string): string {
+  return 'SC - ' + projectTitle.trim();
+}
+
+export function datedPageTitle(projectTitle: string, confirmedAt: string): string {
+  return `${pageTitle(projectTitle)} (${formatPageDate(confirmedAt)})`;
+}
+
+// ---------- Body ----------
+
+export type BodyInput = {
+  run: ProjectRun;
+  testCases: ScenarioTestCase[];
+  deviceLabels: readonly string[];
+};
+
+const MISSING_TEST_CASE = '(test case tidak ditemukan)';
+const EXPAND_OPEN =
+  '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>';
+const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
+
+function row(label: string, value: string): string {
+  return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
+}
+
+function jiraMacro(key: string): string {
+  return `<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">${escapeXml(
+    stripInvalidXmlChars(key),
+  )}</ac:parameter></ac:structured-macro>`;
+}
+
+function evidenceParagraph(item: AttachmentPlanItem): string {
+  const name = escapeXml(item.filename);
+  return item.kind === 'image'
+    ? `<p><ac:image ac:height="250"><ri:attachment ri:filename="${name}"/></ac:image></p>`
+    : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
+}
+
+function expandBody(items: string[]): string {
+  return EXPAND_OPEN + (items.length === 0 ? '<p>-</p>' : items.join('')) + EXPAND_CLOSE;
+}
+
+export function buildConfluenceStorageBody(input: BodyInput): string {
+  const { run, testCases, deviceLabels } = input;
+  const byId = new Map<string, ScenarioTestCase>();
+  for (const tc of testCases) byId.set(tc.id, tc);
+  const plans = planFor(run);
+
+  const parts: string[] = [
+    '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>',
+    '<p><em>--copy begin--</em></p>',
+  ];
+
+  run.results.forEach((res, i) => {
+    const tc = byId.get(res.scenarioTestCaseId);
+    const no = tcNumber(i + 1);
+
+    let noValue: string;
+    let fn: string;
+    let scenario: string;
+    let inputData: string;
+    let steps: string;
+    let expected: string;
+    if (tc) {
+      noValue = tc.jiraKey
+        ? `${no} : ${jiraMacro(tc.jiraKey)} - ${textToStorage(tc.name)}`
+        : `${no} - ${textToStorage(tc.name)}`;
+      fn = textToStorage(tc.functionName);
+      scenario = textToStorage(tc.name);
+      const lines = tc.testData.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
+      inputData =
+        lines.length === 0 ? '-' : `<ul>${lines.map((l) => `<li>${textToStorage(l)}</li>`).join('')}</ul>`;
+      steps = `<ol>${tc.steps.map((s) => `<li>${textToStorage(s)}</li>`).join('')}</ol>`;
+      expected = textToStorage(tc.expectedResult);
+    } else {
+      noValue = `${no} - ${MISSING_TEST_CASE}`;
+      fn = scenario = inputData = steps = expected = MISSING_TEST_CASE;
+    }
+
+    // Evidence per baris perangkat; label yang tidak dikenal masuk ke baris pertama dengan keterangan.
+    const perDevice: string[][] = deviceLabels.map(() => []);
+    for (const item of plans[i]) {
+      const idx = deviceLabels.indexOf(item.device);
+      if (idx >= 0) {
+        perDevice[idx].push(evidenceParagraph(item));
+      } else if (perDevice.length > 0) {
+        perDevice[0].push(`<p>(${textToStorage(item.device)})</p>`, evidenceParagraph(item));
+      }
+    }
+
+    const rows = [
+      row('No. Test Case', noValue),
+      row('Function', fn),
+      row('Scenario', scenario),
+      row('Input Data', inputData),
+      row('Steps', steps),
+      row('Expected Result', expected),
+      row('Result', resultCell(res.result)),
+      ...deviceLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
+    ];
+    parts.push(`<table><tbody>${rows.join('')}</tbody></table>`, '<p><br/></p>');
+  });
+
+  return parts.join('');
+}

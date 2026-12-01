@@ -3,7 +3,7 @@
 
 import fc from 'fast-check';
 import { globalHistory } from '../selectors';
-import type { Activity, ActivityType, AppState } from '../types';
+import type { Activity, ActivityType, AppState } from '../../types/workspace';
 
 const PRODUCT_IDS = ['brimo', 'qita', 'other'];
 const ACTIVITY_TYPES: ActivityType[] = [
@@ -37,12 +37,16 @@ const activitiesArb: fc.Arbitrary<Activity[]> = fc
   );
 
 const stateArb: fc.Arbitrary<AppState> = fc.record({
-  version: fc.constant(1),
+  version: fc.constant(2),
   activeProductId: fc.option(fc.constantFrom(...PRODUCT_IDS), { nil: null }),
   requirements: fc.constant([]),
   testCases: fc.constant([]),
   evidence: fc.constant([]),
   activities: activitiesArb,
+  projects: fc.constant([]),
+  scenarioTestCases: fc.constant([]),
+  projectRuns: fc.constant([]),
+  lastFolderUrlByProduct: fc.constant({}),
 });
 
 describe('Property 18: Aktif and Arsip partition all activities', () => {

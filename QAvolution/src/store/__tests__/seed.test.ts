@@ -1,5 +1,5 @@
 // Unit tests for the Seed_Data (Requirement 11.1).
-import { PRODUCT_APPS } from '../../config';
+import { PRODUCT_APPS } from '../../constants/config';
 import { createSeedData } from '../seed';
 
 const NOW = new Date(2025, 0, 15, 10, 0); // fixed local time

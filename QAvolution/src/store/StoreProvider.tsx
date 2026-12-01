@@ -15,7 +15,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { IdSeed } from './ids';
+import type { IdSeed } from '../utils/ids';
 import {
   archiveActivity,
   createTestCase as createTestCaseMutation,
@@ -24,8 +24,38 @@ import {
   setActiveProduct as setActiveProductMutation,
   type Validated,
 } from './mutations';
-import { loadState, saveState, STATE_VERSION, type StorageLike } from './persistence';
-import type { AppState, Evidence, EvidenceInput, TestCase, TestCaseInput } from './types';
+import {
+  addScenarioTestCase as addScenarioTestCaseCommand,
+  confirmProjectRun,
+  createProject as createProjectCommand,
+  deleteScenarioTestCase as deleteScenarioTestCaseCommand,
+  setProjectStatus,
+  setRunConfluence,
+  updateScenarioTestCase as updateScenarioTestCaseCommand,
+  validateReadyForApproval,
+} from './scenario';
+import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/config';
+import { confluenceClient } from '../services/confluence';
+import {
+  publishRun as publishRunOrchestrator,
+  retryPublish as retryPublishOrchestrator,
+  type PublishDeps,
+  type PublishOutcome,
+} from '../services/confluencePublish';
+import { evidenceExists } from '../services/evidenceFiles';
+import { confluenceCredentials } from '../utils/confluenceCredentials';
+import type { Session } from '../types/session';
+import { loadState, saveState, STATE_VERSION, type StorageLike } from '../services/workspaceStorage';
+import type { AppState, Evidence, EvidenceInput, TestCase, TestCaseInput } from '../types/workspace';
+import type {
+  Project,
+  ProjectInput,
+  ProjectRun,
+  RunTestCaseResult,
+  RunTester,
+  ScenarioTestCase,
+  ScenarioTestCaseInput,
+} from '../types/scenario';
 
 /** Indonesian message shown when a save fails (Req 11.6). */
 export const SAVE_ERROR_MESSAGE = 'Data gagal disimpan.';
@@ -40,7 +70,28 @@ export type StoreContextValue = {
   recordEvidence: (testCaseId: string, input: EvidenceInput) => Validated<Evidence>;
   archive: (activityId: string) => void;
   restore: (activityId: string) => void;
+  // Phase 4 scenario actions
+  createProject: (input: ProjectInput) => Validated<Project>;
+  approveProject: (projectId: string) => Validated<Project>;
+  addScenarioTestCase: (projectId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
+  updateScenarioTestCase: (testCaseId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
+  deleteScenarioTestCase: (testCaseId: string) => Validated<null>;
+  confirmRun: (
+    projectId: string,
+    results: RunTestCaseResult[],
+    finishedAt: Date,
+    tester: RunTester,
+    folderUrl: string,
+  ) => Validated<ProjectRun>;
+  // Phase 4 Confluence actions (session comes from the caller)
+  publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
+  retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
 };
+
+export const PUBLISH_BUSY_MESSAGE = 'Sedang mengirim ke Confluence';
+export const PUBLISH_RUN_NOT_FOUND_MESSAGE = 'Hasil run tidak ditemukan';
+
+const LOADING_RESULT = { ok: false, errors: { form: 'Data masih dimuat' } } as const;
 
 const EMPTY_STATE: AppState = {
   version: STATE_VERSION,
@@ -49,6 +100,10 @@ const EMPTY_STATE: AppState = {
   testCases: [],
   evidence: [],
   activities: [],
+  projects: [],
+  scenarioTestCases: [],
+  projectRuns: [],
+  lastFolderUrlByProduct: {},
 };
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -69,6 +124,7 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
   const mountedRef = useRef(true);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
   const counterRef = useRef(0);
+  const publishingRef = useRef<Set<string>>(new Set());
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
 
@@ -173,6 +229,153 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
     [dispatch],
   );
 
+  const createProject = useCallback(
+    (input: ProjectInput): Validated<Project> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = createProjectCommand(stateRef.current, input, new Date(), takeSeed());
+      if (out.result.ok) {
+        counterRef.current += 1; // one Project id
+        commit(out.state);
+      }
+      return out.result;
+    },
+    [commit, takeSeed],
+  );
+
+  const approveProject = useCallback(
+    (projectId: string): Validated<Project> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const ready = validateReadyForApproval(stateRef.current, projectId);
+      if (!ready.ok) return { ok: false, errors: { form: ready.message } };
+      const out = setProjectStatus(stateRef.current, projectId, 'Approved');
+      if (out.result.ok) commit(out.state);
+      return out.result;
+    },
+    [commit],
+  );
+
+  const addScenarioTestCase = useCallback(
+    (projectId: string, input: ScenarioTestCaseInput): Validated<ScenarioTestCase> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = addScenarioTestCaseCommand(stateRef.current, projectId, input, takeSeed());
+      if (out.result.ok) {
+        counterRef.current += 1; // one test case id
+        commit(out.state);
+      }
+      return out.result;
+    },
+    [commit, takeSeed],
+  );
+
+  const updateScenarioTestCase = useCallback(
+    (testCaseId: string, input: ScenarioTestCaseInput): Validated<ScenarioTestCase> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = updateScenarioTestCaseCommand(stateRef.current, testCaseId, input);
+      if (out.result.ok) commit(out.state);
+      return out.result;
+    },
+    [commit],
+  );
+
+  const deleteScenarioTestCase = useCallback(
+    (testCaseId: string): Validated<null> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = deleteScenarioTestCaseCommand(stateRef.current, testCaseId);
+      if (out.result.ok) commit(out.state);
+      return out.result;
+    },
+    [commit],
+  );
+
+  const confirmRun = useCallback(
+    (
+      projectId: string,
+      results: RunTestCaseResult[],
+      finishedAt: Date,
+      tester: RunTester,
+      folderUrl: string,
+    ): Validated<ProjectRun> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = confirmProjectRun(
+        stateRef.current,
+        projectId,
+        results,
+        finishedAt,
+        new Date(),
+        tester,
+        folderUrl,
+        takeSeed(),
+      );
+      if (out.result.ok) {
+        counterRef.current += 2; // one run id + one Activity id
+        commit(out.state);
+      }
+      return out.result;
+    },
+    [commit, takeSeed],
+  );
+
+  /**
+   * Runs one Confluence publish for a run. The in-flight guard keeps a double tap
+   * from starting a second publish (and a second page). The session comes from the
+   * caller; the BRIAM session is never read from storage here.
+   */
+  const runPublish = useCallback(
+    async (
+      runId: string,
+      session: Session,
+      orchestrator: typeof publishRunOrchestrator,
+    ): Promise<PublishOutcome> => {
+      const run = stateRef.current.projectRuns.find((r) => r.id === runId);
+      if (!run) {
+        return { confluence: { status: 'not_sent' }, message: PUBLISH_RUN_NOT_FOUND_MESSAGE };
+      }
+      if (publishingRef.current.has(runId)) {
+        return { confluence: run.confluence, message: PUBLISH_BUSY_MESSAGE };
+      }
+      const project = stateRef.current.projects.find((p) => p.id === run.projectId);
+      const testCases = stateRef.current.scenarioTestCases.filter((t) => t.projectId === run.projectId);
+      const store = (c: PublishOutcome['confluence']) => commit(setRunConfluence(stateRef.current, runId, c));
+      const deps: PublishDeps = {
+        client: confluenceClient,
+        allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
+        deviceLabels: DEVICE_LABELS,
+        session: { tokenId: session.tokenId },
+        loadToken: () => confluenceCredentials.load(session.personalNumber),
+        fileExists: evidenceExists,
+        save: store,
+        now: () => new Date(),
+      };
+      publishingRef.current.add(runId);
+      try {
+        const outcome = await orchestrator(
+          {
+            run,
+            testCases,
+            projectTitle: project?.title ?? '',
+            folderUrl: project?.confluenceFolderUrl ?? null,
+          },
+          deps,
+        );
+        store(outcome.confluence);
+        return outcome;
+      } finally {
+        publishingRef.current.delete(runId);
+      }
+    },
+    [commit],
+  );
+
+  const publishRun = useCallback(
+    (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),
+    [runPublish],
+  );
+
+  const retryPublish = useCallback(
+    (runId: string, session: Session) => runPublish(runId, session, retryPublishOrchestrator),
+    [runPublish],
+  );
+
   const value = useMemo<StoreContextValue>(
     () => ({
       state,
@@ -184,8 +387,34 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
       recordEvidence,
       archive,
       restore,
+      createProject,
+      approveProject,
+      addScenarioTestCase,
+      updateScenarioTestCase,
+      deleteScenarioTestCase,
+      confirmRun,
+      publishRun,
+      retryPublish,
     }),
-    [state, loading, saveError, dispatch, setActiveProduct, createTestCase, recordEvidence, archive, restore],
+    [
+      state,
+      loading,
+      saveError,
+      dispatch,
+      setActiveProduct,
+      createTestCase,
+      recordEvidence,
+      archive,
+      restore,
+      createProject,
+      approveProject,
+      addScenarioTestCase,
+      updateScenarioTestCase,
+      deleteScenarioTestCase,
+      confirmRun,
+      publishRun,
+      retryPublish,
+    ],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

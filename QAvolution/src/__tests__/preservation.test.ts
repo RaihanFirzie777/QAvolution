@@ -16,23 +16,27 @@ import {
   BRIAM_REALM_PATH,
   MOCK_CREDENTIALS,
   USE_MOCK_BRIAM,
-} from '../config';
-
+} from '../constants/config';
 const SRC = path.resolve(__dirname, '..');
-
 // SHA-256 of the raw file bytes (fs.readFileSync, no newline normalization),
 // recorded on the unfixed code.
+// Intentional change requested by the user: folder restructure (src/ reorganized into
+// screens/navigation/services/types/utils/constants/store). Paths below point at the new
+// locations; hashes were recomputed only where import-path edits changed the bytes.
 const PHASE1_FILE_HASHES: Record<string, string> = {
-  'screens/LoginScreen.tsx': 'bc9e14373b418b1249afb5051fec97ef9b45830d5a60ba6cd70a4f5aeef79c1f',
-  'services/briam.ts': '991a27c3c44dc7247df5d209da7f2bda6ee0e19f88dfa4862a42d72cc51658a6',
-  'services/storage.ts': '5fd7e948f217b85c389bc6c058109d5446d1a325f4dcd59c568ffbb6a5859400',
-  'theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
+  // Folder restructure: import paths updated (../constants/theme, ../utils/tokenStorage, ../constants/config).
+  'screens/LoginScreen.tsx': '1283c6aed7e5c0e24716c7ec7cf45731fc8842aa3476e54d8a9e08632fca5027',
+  // Intentional change requested by the user: BRIAM logout fix (end SSO session, reject stale session).
+  // Folder restructure: import path updated (../constants/config).
+  'services/briam.ts': '511fcf21b43c88037d5f234f11eb2593f622df6f6733cb17bc93efcdda9ac595',
+  // Folder restructure: moved from services/storage.ts; Session type now imported from types/session.ts.
+  'utils/tokenStorage.ts': '24d7052b8bf13fdf49914927ec53828f558c6446c11ed4d6e8d0c9fed9f79646',
+  // Folder restructure: moved from theme.ts; bytes unchanged.
+  'constants/theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };
-
 function sha256(rel: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(path.join(SRC, rel))).digest('hex');
 }
-
 describe('Preservation: Phase 1 config constants', () => {
   it('keeps the BRIAM and demo-mode constants', () => {
     expect(BRIAM_BASE_URL).toBe('https://am.bri.co.id/openam');
@@ -47,19 +51,16 @@ describe('Preservation: Phase 1 config constants', () => {
     });
   });
 });
-
 describe('Preservation: Phase 1 files unchanged', () => {
   it.each(Object.entries(PHASE1_FILE_HASHES))('%s keeps its SHA-256', (rel, expected) => {
     expect(sha256(rel)).toBe(expected);
   });
 });
-
 describe('Preservation: demo credentials are not widened', () => {
   const isDemo = (c: { personalNumber: string; password: string; otp: string }) =>
     c.personalNumber === MOCK_CREDENTIALS.personalNumber &&
     c.password === MOCK_CREDENTIALS.password &&
     c.otp === MOCK_CREDENTIALS.otp;
-
   it('any credentials differing from MOCK_CREDENTIALS are not the demo credentials', () => {
     const creds = fc.record({
       personalNumber: fc.oneof(fc.constant(MOCK_CREDENTIALS.personalNumber), fc.string()),
@@ -79,12 +80,18 @@ describe('Preservation: demo credentials are not widened', () => {
     );
   });
 });
-
 describe('Preservation: session never stores the password', () => {
-  const source = fs.readFileSync(path.join(SRC, 'services/storage.ts'), 'utf8');
-
+  // Folder restructure: the Session type now lives in types/session.ts and the
+  // SecureStore code in utils/tokenStorage.ts (was services/storage.ts).
+  const typeSource = fs.readFileSync(path.join(SRC, 'types/session.ts'), 'utf8');
+  const storageSource = fs.readFileSync(path.join(SRC, 'utils/tokenStorage.ts'), 'utf8');
+  const codeOnly = (source: string) =>
+    source
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('//'))
+      .join('\n');
   it('Session type has only personalNumber, tokenId and loginAt', () => {
-    const match = source.match(/export type Session = \{([\s\S]*?)\};/);
+    const match = typeSource.match(/export type Session = \{([\s\S]*?)\};/);
     expect(match).not.toBeNull();
     const fields = match![1]
       .split(/[;\n]/)
@@ -93,12 +100,8 @@ describe('Preservation: session never stores the password', () => {
       .map((l) => l.split(':')[0].trim());
     expect(fields).toEqual(['personalNumber', 'tokenId', 'loginAt']);
   });
-
-  it('storage.ts code does not reference a password', () => {
-    const code = source
-      .split('\n')
-      .filter((l) => !l.trim().startsWith('//'))
-      .join('\n');
-    expect(code.toLowerCase()).not.toContain('password');
+  it('tokenStorage.ts code does not reference a password', () => {
+    expect(codeOnly(storageSource).toLowerCase()).not.toContain('password');
+    expect(codeOnly(typeSource).toLowerCase()).not.toContain('password');
   });
 });

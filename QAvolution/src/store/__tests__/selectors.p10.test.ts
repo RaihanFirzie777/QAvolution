@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { analysisSummary, requirementsWithoutTestCases } from '../selectors';
-import type { AppState, Requirement, TestCase } from '../types';
+import type { AppState, Requirement, TestCase } from '../../types/workspace';
 
 // Feature: phase3-workspace-navigation, Property 10: Uncovered-requirement list is exactly the untested requirements
 // For any sets of Requirements and Test_Cases, a Requirement appears in the "without test cases"
@@ -42,12 +42,16 @@ const stateArb: fc.Arbitrary<AppState> = fc
     activeProductId: fc.constantFrom<string | null>(null, ...PRODUCTS),
   })
   .map(({ requirements, testCases, activeProductId }) => ({
-    version: 1,
+    version: 2,
     activeProductId,
     requirements,
     testCases: testCases.map((tc, i) => ({ ...tc, id: `TC-${i}` })),
     evidence: [],
     activities: [],
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
   }));
 
 describe('Property 10: Uncovered-requirement list is exactly the untested requirements', () => {
