@@ -116,8 +116,22 @@ function hasNameCallback(step: { callbacks?: Callback[] }): boolean {
  * Respons yang masih berisi NameCallback berarti BRIAM meminta kredensial ulang.
  * TODO: konfirmasi bentuk callback OTP dengan respons BRIAM asli.
  */
-function hasOtpCallback(step: { callbacks?: Callback[] }): boolean {
-  return Array.isArray(step?.callbacks) && step.callbacks.some(isInputCallback) && !hasNameCallback(step);
+// BRIAM menampilkan langkah TOTP dengan header "Verifikasi TOTP" dan NameCallback
+// berprompt "Enter verification code" (respons asli yang teramati).
+const OTP_HINT = /totp|otp|verification code|kode verifikasi|one[- ]?time/i;
+
+function promptOf(cb: Callback): string {
+  return String(cb.output?.find((o) => o.name === 'prompt')?.value ?? '');
+}
+
+function hasOtpCallback(step: { callbacks?: Callback[]; header?: string }): boolean {
+  if (!Array.isArray(step?.callbacks) || !step.callbacks.some(isInputCallback)) return false;
+  if (!hasNameCallback(step)) return true;
+  // Ada NameCallback: OTP hanya jika header atau prompt-nya jelas meminta kode verifikasi.
+  return (
+    OTP_HINT.test(step.header ?? '') ||
+    step.callbacks.some((c) => c.type === 'NameCallback' && OTP_HINT.test(promptOf(c)))
+  );
 }
 
 function fillCallbacks(step: AuthStep, values: string[]): AuthStep {

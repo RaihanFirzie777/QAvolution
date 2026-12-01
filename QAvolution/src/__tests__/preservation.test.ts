@@ -26,7 +26,7 @@ const SRC = path.resolve(__dirname, '..');
 // credentials: omit, stale SSO session logout); behavior is tested in sessionAndBriam.test.ts.
 const PHASE1_FILE_HASHES: Record<string, string> = {
   'screens/LoginScreen.tsx': '1283c6aed7e5c0e24716c7ec7cf45731fc8842aa3476e54d8a9e08632fca5027',
-  'services/briam.ts': '276dea40801234b045b46f39c3b5bf0a3a45a3f61343ff3d73889c1746e5ee04',
+  'services/briam.ts': '6595d689dc92f50afea0ef95238b81780ff7c4d169daa23c67dfbc3b74d719b1',
   'utils/tokenStorage.ts': '8151f8380addf2f1d937be7524e7f2759c423eb57d406ae9a33a3631de346d20',
   'constants/theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };

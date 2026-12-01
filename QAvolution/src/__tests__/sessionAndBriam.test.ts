@@ -144,6 +144,27 @@ describe('Bug C: hanya callback OTP yang membuka langkah OTP', () => {
     await expect(submitOtp(res.session, '123456')).resolves.toMatchObject({ tokenId: 'sso-token' });
   });
 
+  it('langkah TOTP asli BRIAM (header "Verifikasi TOTP", NameCallback "Enter verification code") membuka langkah OTP', async () => {
+    const totpStep = {
+      authId: 'auth-3',
+      header: 'Verifikasi TOTP',
+      callbacks: [
+        cb('NameCallback', 'Enter verification code'),
+        { type: 'ConfirmationCallback', output: [{ name: 'prompt', value: '' }], input: [{ name: 'IDToken2', value: 0 }] },
+      ],
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, credentialStep()));
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, totpStep));
+    const res = await submitCredentials('12345678', 'pw');
+    expect(res.status).toBe('otp_required');
+    if (res.status !== 'otp_required') throw new Error('unreachable');
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { tokenId: 'sso-token' }));
+    await expect(submitOtp(res.session, '123456')).resolves.toMatchObject({ tokenId: 'sso-token' });
+    const sent = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(sent.callbacks[0].input[0].value).toBe('123456');
+  });
+
   it('preservation 3.3: OTP salah yang diminta ulang tetap memberi pesan lama', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, otpStep()));
     await expect(submitOtp(otpStep() as any, '000000')).rejects.toThrow('OTP tidak valid atau diminta ulang.');
