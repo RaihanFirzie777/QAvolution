@@ -3,31 +3,38 @@
 // and an archive / restore action per row (Req 9.1 - 9.6, 9.10).
 
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  ListRenderItem,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Linking, ListRenderItem, View } from 'react-native';
 
 import ConfluenceBadge from '../components/ConfluenceBadge';
 import EvidenceThumb from '../components/EvidenceThumb';
 import EvidenceViewer from '../components/EvidenceViewer';
-import ResultChip, { RESULT_COLORS } from '../components/ResultChip';
+import ResultChip from '../components/ResultChip';
+import {
+  AppBar,
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  ErrorText,
+  Screen,
+  SectionLabel,
+  Segmented,
+  Stats,
+  Tag,
+  TextButton,
+  Txt,
+} from '../components/ui';
 import { PRODUCT_APPS } from '../constants/config';
-import { colors } from '../constants/theme';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
 import { evidenceExists } from '../services/evidenceFiles';
 import { projectRunsNewestFirst } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { globalHistory } from '../store/selectors';
+import { useI18n } from '../i18n/I18nProvider';
+import { haptic } from '../utils/haptics';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ProjectRun, ScenarioTestCase } from '../types/scenario';
-import type { Activity, ActivityType } from '../types/workspace';
+import type { Activity } from '../types/workspace';
 
 export type HistoryFilter = 'aktif' | 'arsip';
 
@@ -36,71 +43,19 @@ type Props = {
   session?: Session;
 };
 
-const OPEN_LINK_FAILED = 'Tidak dapat membuka tautan Confluence';
-const NO_SESSION = 'Sesi login tidak tersedia';
-
-const FILTERS: { key: HistoryFilter; label: string }[] = [
-  { key: 'aktif', label: 'Aktif' },
-  { key: 'arsip', label: 'Arsip' },
-];
-
-const TYPE_ICON: Record<ActivityType, string> = {
-  'Requirement ditambahkan': '📋',
-  'Test case dibuat': '🧪',
-  'Evidence dicatat': '📸',
-};
-
 /** Product name for an id; falls back to the raw id if the product is unknown. */
 function productName(productId: string): string {
   return PRODUCT_APPS.find((p) => p.id === productId)?.name ?? productId;
 }
 
-/** Indonesian date + time; returns the raw value if it is not a valid date. */
-function formatTimestamp(iso: string): string {
+/** Localized date + time; returns the raw value if it is not a valid date. */
+function formatTimestamp(iso: string, locale: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('id-ID');
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale);
 }
 
-function CountChip({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <View style={[styles.countChip, { borderColor: color }]}>
-      <Text style={[styles.countChipText, { color }]}>
-        {label} {value}
-      </Text>
-    </View>
-  );
-}
-
-function ActionButton({
-  label,
-  onPress,
-  busy = false,
-}: {
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.actionBtn,
-        styles.archiveBtn,
-        busy && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.actionInner}>
-        {busy ? <ActivityIndicator size="small" color={colors.accent2} /> : null}
-        <Text style={styles.actionText}>{label}</Text>
-      </View>
-    </Pressable>
-  );
-}
+/** Pesan lokal (key i18n) atau pesan dari service (diterjemahkan lewat tm). */
+type Msg = { text: string; local: boolean };
 
 type RunCardProps = {
   run: ProjectRun;
@@ -112,19 +67,24 @@ type RunCardProps = {
 /** One confirmed Project Run: summary, Confluence badge, action and expandable test cases. */
 function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
   const { publishRun, retryPublish } = useStore();
+  const { t, tm, locale } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Msg | null>(null);
   const status = run.confluence.status;
 
   const openPage = () => {
     const url = run.confluence.pageUrl;
     setMessage(null);
     if (!url) {
-      setMessage(OPEN_LINK_FAILED);
+      haptic.error();
+      setMessage({ text: 'hist.openLinkFailed', local: true });
       return;
     }
-    Linking.openURL(url).catch(() => setMessage(OPEN_LINK_FAILED));
+    Linking.openURL(url).catch(() => {
+      haptic.error();
+      setMessage({ text: 'hist.openLinkFailed', local: true });
+    });
   };
 
   const send = async (kind: 'publish' | 'retry') => {
@@ -134,9 +94,12 @@ function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
     try {
       const outcome =
         kind === 'publish' ? await publishRun(run.id, session) : await retryPublish(run.id, session);
-      setMessage(outcome.message);
+      if (outcome.confluence.status === 'sent') haptic.success();
+      else haptic.error();
+      setMessage({ text: outcome.message, local: false });
     } catch {
-      setMessage(CONFLUENCE_MESSAGES.network);
+      haptic.error();
+      setMessage({ text: CONFLUENCE_MESSAGES.network, local: false });
     } finally {
       setBusy(false);
     }
@@ -144,66 +107,64 @@ function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
 
   let action: React.ReactNode;
   if (status === 'sent') {
-    action = <ActionButton label="Buka di Confluence" onPress={openPage} />;
+    action = <Button variant="secondary" size="sm" label={t('hist.open')} onPress={openPage} />;
   } else if (!session) {
-    action = <Text style={styles.noSession}>{NO_SESSION}</Text>;
+    action = <Txt variant="small">{t('hist.noSession')}</Txt>;
   } else if (status === 'not_sent') {
-    action = <ActionButton label="Kirim ke Confluence" busy={busy} onPress={() => send('publish')} />;
+    action = <Button size="sm" label={t('hist.send')} loading={busy} onPress={() => send('publish')} />;
   } else {
-    action = <ActionButton label="Kirim ulang" busy={busy} onPress={() => send('retry')} />;
+    action = <Button size="sm" label={t('hist.resend')} loading={busy} onPress={() => send('retry')} />;
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.productBadge}>
-          <Text style={styles.productBadgeText}>{productName(run.productId)}</Text>
-        </View>
-        <Text style={styles.timestamp}>{formatTimestamp(run.finishedAt)}</Text>
+    <Card style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Tag label={productName(run.productId)} tone="brand" />
+        <Txt variant="meta" style={{ flexShrink: 1, textAlign: 'right' }}>
+          {formatTimestamp(run.finishedAt, locale)}
+        </Txt>
       </View>
-      <Text style={styles.runTitle}>{run.title}</Text>
+      <Txt variant="rowTitle">{run.title}</Txt>
 
-      <View style={styles.countRow}>
-        <CountChip label="Pass" value={run.pass} color={RESULT_COLORS.Pass} />
-        <CountChip label="Fail" value={run.fail} color={RESULT_COLORS.Fail} />
-        <CountChip label="Blocked" value={run.blocked} color={RESULT_COLORS.Blocked} />
-        <CountChip label="Total" value={run.total} color={colors.accent} />
-      </View>
+      <Stats
+        flush={false}
+        items={[
+          { label: t('result.Pass'), value: run.pass, tone: 'ok' },
+          { label: t('result.Fail'), value: run.fail, tone: 'danger' },
+          { label: t('result.Blocked'), value: run.blocked, tone: 'warn' },
+          { label: t('hist.total'), value: run.total },
+        ]}
+      />
 
-      <View style={styles.badgeRow}>
-        <ConfluenceBadge status={status} />
-      </View>
-      {run.confluence.lastError ? <Text style={styles.errorText}>{run.confluence.lastError}</Text> : null}
+      <ConfluenceBadge status={status} />
+      {run.confluence.lastError ? <ErrorText text={tm(run.confluence.lastError)} /> : null}
 
-      <View style={styles.actionRow}>{action}</View>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>{action}</View>
+      {message ? <Txt variant="sub">{message.local ? t(message.text) : tm(message.text)}</Txt> : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
+      <TextButton
+        tone="muted"
+        label={expanded ? t('hist.details.hide') : t('hist.details.show')}
         onPress={() => setExpanded((v) => !v)}
-        hitSlop={6}
-        style={styles.toggle}
-      >
-        <Text style={styles.toggleText}>{expanded ? 'Sembunyikan detail' : 'Lihat detail'}</Text>
-      </Pressable>
+      />
 
       {expanded
         ? run.results.map((r, index) => {
             const tc = testCaseById.get(r.scenarioTestCaseId);
             return (
-              <View key={r.scenarioTestCaseId} style={styles.tcBox}>
-                <Text style={styles.tcTitle}>Test case {index + 1}</Text>
-                <Text style={styles.tcLine}>Function: {tc?.functionName ?? '-'}</Text>
-                <Text style={styles.tcLine}>Scenario: {tc?.name ?? '-'}</Text>
-                <View style={styles.tcResultRow}>
-                  <Text style={styles.tcLabel}>Hasil</Text>
+              <View key={r.scenarioTestCaseId} style={{ gap: 6 }}>
+                <Divider />
+                <Txt variant="rowTitle">{t('hist.tc.title', { n: index + 1 })}</Txt>
+                <Txt variant="sub">{t('hist.tc.function', { name: tc?.functionName ?? '-' })}</Txt>
+                <Txt variant="sub">{t('hist.tc.scenario', { name: tc?.name ?? '-' })}</Txt>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Txt variant="sub">{t('hist.tc.result')}</Txt>
                   <ResultChip readOnly result={r.result} />
                 </View>
                 {r.evidence.length === 0 ? (
-                  <Text style={styles.tcLine}>Tidak ada evidence</Text>
+                  <Txt variant="sub">{t('hist.tc.noEvidence')}</Txt>
                 ) : (
-                  <View style={styles.thumbRow}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
                     {r.evidence.map((e) => (
                       <EvidenceThumb
                         key={e.id}
@@ -218,30 +179,29 @@ function RunCard({ run, session, testCaseById, onOpenEvidence }: RunCardProps) {
             );
           })
         : null}
-    </View>
+    </Card>
   );
 }
 
 export default function HistoryScreen({ session }: Props = {}) {
   const { state, archive, restore } = useStore();
+  const { t, tm, locale } = useI18n();
   const [filter, setFilter] = useState<HistoryFilter>('aktif');
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
 
   const items = useMemo(() => globalHistory(state, filter), [state, filter]);
   const runs = useMemo(() => projectRunsNewestFirst(state), [state]);
   const testCaseById = useMemo(
-    () => new Map(state.scenarioTestCases.map((t) => [t.id, t] as [string, ScenarioTestCase])),
+    () => new Map(state.scenarioTestCases.map((tc) => [tc.id, tc] as [string, ScenarioTestCase])),
     [state.scenarioTestCases],
   );
 
   // "Hasil Scenario" is not filtered by Aktif / Arsip.
   const runsHeader = (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Hasil Scenario</Text>
+    <View style={{ marginBottom: 8 }}>
+      <SectionLabel text={t('hist.runs.title')} />
       {runs.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>Belum ada hasil scenario</Text>
-        </View>
+        <EmptyState body={t('hist.runs.empty')} />
       ) : (
         runs.map((run) => (
           <RunCard
@@ -253,189 +213,65 @@ export default function HistoryScreen({ session }: Props = {}) {
           />
         ))
       )}
+      <View style={{ marginTop: 8 }}>
+        <SectionLabel text={t('hist.count', { n: items.length })} />
+      </View>
     </View>
   );
 
   const renderItem: ListRenderItem<Activity> = ({ item }) => {
     const isArchived = item.archived;
     return (
-      <View style={[styles.card, isArchived && styles.cardArchived]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.productBadge}>
-            <Text style={styles.productBadgeText}>{productName(item.productId)}</Text>
-          </View>
-          <Text style={styles.timestamp}>{formatTimestamp(item.createdAt)}</Text>
+      <Card style={{ marginBottom: 12, opacity: isArchived ? 0.85 : 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Tag label={productName(item.productId)} tone="brand" />
+          <Txt variant="meta" style={{ flexShrink: 1, textAlign: 'right' }}>
+            {formatTimestamp(item.createdAt, locale)}
+          </Txt>
         </View>
 
-        <View style={styles.typeRow}>
-          <Text style={styles.typeIcon}>{TYPE_ICON[item.type] ?? '•'}</Text>
-          <Text style={styles.type}>{item.type}</Text>
+        <View style={{ flexDirection: 'row' }}>
+          <Tag label={tm(item.type)} />
         </View>
-        <Text style={styles.description}>{item.description}</Text>
+        <Txt variant="sub">{tm(item.description)}</Txt>
 
-        <View style={styles.actionRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isArchived ? 'Pulihkan aktivitas' : 'Arsipkan aktivitas'}
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <TextButton
+            label={isArchived ? t('hist.restore') : t('hist.archive')}
+            accessibilityLabel={isArchived ? t('hist.restore.a11y') : t('hist.archive.a11y')}
             onPress={() => (isArchived ? restore(item.id) : archive(item.id))}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              isArchived ? styles.restoreBtn : styles.archiveBtn,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.actionText, isArchived && styles.restoreText]}>
-              {isArchived ? '↩ Pulihkan' : '🗄 Arsipkan'}
-            </Text>
-          </Pressable>
+          />
         </View>
-      </View>
+      </Card>
     );
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Riwayat Aktivitas</Text>
-      <Text style={styles.subtitle}>Semua aktivitas dari seluruh produk</Text>
-
-      <View style={styles.segment} accessibilityRole="tablist">
-        {FILTERS.map((f) => {
-          const selected = f.key === filter;
-          return (
-            <Pressable
-              key={f.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => setFilter(f.key)}
-              style={[styles.segmentItem, selected && styles.segmentItemActive]}
-            >
-              <Text style={[styles.segmentText, selected && styles.segmentTextActive]}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
+    <Screen>
+      <AppBar title={t('hist.title')} subtitle={t('hist.subtitle')} />
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <Segmented<HistoryFilter>
+          accessibilityLabel={t('hist.filter.a11y')}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'aktif', label: t('hist.filter.aktif') },
+            { value: 'arsip', label: t('hist.filter.arsip') },
+          ]}
+        />
       </View>
-
-      <Text style={styles.count}>{items.length} aktivitas</Text>
 
       <FlatList
         data={items}
         keyExtractor={(a) => a.id}
         renderItem={renderItem}
         ListHeaderComponent={runsHeader}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyIcon}>🗂</Text>
-            <Text style={styles.emptyText}>Tidak ada aktivitas</Text>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState body={t('hist.empty')} />}
       />
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, marginBottom: 16 },
-
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.inputBg,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 4,
-  },
-  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  segmentItemActive: { backgroundColor: colors.accent },
-  segmentText: { color: colors.muted, fontWeight: '700', fontSize: 14 },
-  segmentTextActive: { color: colors.bg1 },
-
-  count: { color: colors.muted, fontSize: 12, marginTop: 12, marginBottom: 8 },
-
-  listContent: { paddingBottom: 24 },
-
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardArchived: { opacity: 0.85 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  productBadge: {
-    backgroundColor: 'rgba(56,189,248,0.18)',
-    borderColor: colors.accent,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  productBadgeText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
-  timestamp: { color: colors.muted, fontSize: 11, flexShrink: 1, marginLeft: 8, textAlign: 'right' },
-
-  typeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  typeIcon: { fontSize: 16, marginRight: 6 },
-  type: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  description: { color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 19 },
-
-  actionRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
-  actionBtn: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7 },
-  archiveBtn: { borderColor: colors.cardBorder, backgroundColor: colors.inputBg },
-  restoreBtn: { borderColor: colors.accent2, backgroundColor: 'rgba(34,211,238,0.15)' },
-  actionText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  restoreText: { color: colors.accent2 },
-  pressed: { opacity: 0.7 },
-
-  emptyCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingVertical: 32,
-    alignItems: 'center',
-  },
-  emptyIcon: { fontSize: 32, marginBottom: 8 },
-  emptyText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-
-  section: { marginBottom: 8 },
-  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 8, marginBottom: 10 },
-  runTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 },
-  countRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  countChip: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    backgroundColor: colors.inputBg,
-  },
-  countChipText: { fontSize: 12, fontWeight: '700' },
-  badgeRow: { marginTop: 10 },
-  errorText: { color: colors.danger, fontSize: 12, marginTop: 6, lineHeight: 17 },
-  noSession: { color: colors.muted, fontSize: 13, fontStyle: 'italic' },
-  message: { color: colors.text, fontSize: 12, marginTop: 8, lineHeight: 17 },
-  actionInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  disabled: { opacity: 0.5 },
-  toggle: { alignSelf: 'flex-start', marginTop: 10 },
-  toggleText: { color: colors.accent2, fontSize: 13, fontWeight: '700' },
-
-  tcBox: {
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 10,
-    marginTop: 10,
-    backgroundColor: colors.inputBg,
-  },
-  tcTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginBottom: 4 },
-  tcLine: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  tcResultRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  tcLabel: { color: colors.muted, fontSize: 13 },
-  thumbRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
-});

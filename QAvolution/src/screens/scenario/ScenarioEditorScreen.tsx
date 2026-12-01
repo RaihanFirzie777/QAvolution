@@ -9,21 +9,28 @@
 // - "Tinjau" menuju layar review.
 
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
-import { colors } from '../../constants/theme';
+import {
+  AppBar,
+  Button,
+  Card,
+  Content,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  Notice,
+  Screen,
+  Step,
+  Tag,
+  Txt,
+} from '../../components/ui';
+import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import type { ScenarioTestCase } from '../../types/scenario';
+import { haptic } from '../../utils/haptics';
 
 export type ScenarioEditorScreenProps = {
   projectId: string;
@@ -38,7 +45,6 @@ type StepField = { key: string; text: string };
 type FieldKey = 'jiraKey' | 'functionName' | 'name' | 'steps' | 'expectedResult' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
-const AI_NOTE = 'Fitur AI perlu konfigurasi (endpoint belum tersedia)';
 const FIELD_KEYS: FieldKey[] = ['jiraKey', 'functionName', 'name', 'steps', 'expectedResult', 'form'];
 
 /** Memetakan errors dari store; kunci tak dikenal dijadikan pesan form. */
@@ -53,6 +59,7 @@ function toFieldErrors(errors: Record<string, string>): FieldErrors {
 
 export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEditorScreenProps) {
   const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
+  const { t, tm } = useI18n();
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo<ScenarioTestCase[]>(
@@ -78,22 +85,17 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
   const [sourceOpen, setSourceOpen] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
+
   if (!project) {
     return (
-      <View style={styles.flex}>
-        <View style={styles.card}>
-          <Text style={styles.emptyText}>Project tidak ditemukan</Text>
-        </View>
-        {onBack ? (
-          <Pressable
-            onPress={onBack}
-            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.secondaryBtnText}>Kembali</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <Screen>
+        <AppBar title={t('sc.editor.notFound')} onBack={onBack} backLabel={t('common.back')} />
+        <Content>
+          <EmptyState body={t('sc.editor.notFound')} />
+          {onBack ? <Button label={t('common.back')} variant="secondary" onPress={onBack} /> : null}
+        </Content>
+      </Screen>
     );
   }
 
@@ -164,9 +166,11 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
       ? updateScenarioTestCase(editingId, input)
       : addScenarioTestCase(projectId, input);
     if (result.ok) {
+      haptic.success();
       resetForm();
       setFormOpen(false);
     } else {
+      haptic.error();
       setErrors(toFieldErrors(result.errors));
     }
   };
@@ -184,406 +188,223 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
     }
   };
 
+  const subtitle = [
+    project.mode === 'ai' ? t('sc.editor.modeAi') : t('sc.editor.modeManual'),
+    tm(project.status),
+    t('sc.editor.count', { n: testCases.length }),
+  ].join(' · ');
+
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
-    >
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+    <Screen>
+      <AppBar title={project.title} subtitle={subtitle} onBack={onBack} backLabel={t('common.back')} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <View style={styles.headerRow}>
-          <View style={styles.flex}>
-            <Text style={styles.heading}>{project.title}</Text>
-            <Text style={styles.subheading}>
-              {project.mode === 'ai' ? 'Mode AI' : 'Mode manual'} · {project.status} ·{' '}
-              {testCases.length} test case
-            </Text>
-          </View>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.secondaryBtnText}>Kembali</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {project.mode === 'ai' ? (
-          <View style={styles.card}>
-            <Pressable
-              onPress={() => setSourceOpen((v) => !v)}
-              style={styles.rowTop}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: sourceOpen }}
-            >
-              <Text style={styles.cardTitle}>Dokumen sumber</Text>
-              <Text style={styles.mutedSmall}>{sourceOpen ? 'Sembunyikan' : 'Tampilkan'}</Text>
-            </Pressable>
-            {sourceOpen ? (
-              <View>
-                <Text style={styles.label}>FRD</Text>
-                <Text style={styles.readonlyText}>{project.frdText}</Text>
-                {project.trdText ? (
-                  <View>
-                    <Text style={styles.label}>TRD</Text>
-                    <Text style={styles.readonlyText}>{project.trdText}</Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: true }}
-              disabled
-              style={[styles.primaryBtn, styles.disabledBtn, styles.generateBtn]}
-            >
-              <Text style={styles.disabledBtnText}>Generate via AI</Text>
-            </Pressable>
-            <Text style={styles.mutedSmall}>{AI_NOTE}</Text>
-          </View>
-        ) : null}
-
-        {!isDraft ? (
-          <View style={styles.infoBanner}>
-            <Text style={styles.infoText}>
-              Test case tidak dapat diubah setelah project disetujui.
-            </Text>
-          </View>
-        ) : null}
-
-        {errors.form && !formOpen ? <Text style={styles.error}>{errors.form}</Text> : null}
-
-        {testCases.length === 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.emptyText}>Belum ada test case</Text>
-          </View>
-        ) : (
-          testCases.map((tc, index) => (
-            <View key={tc.id} style={styles.card}>
-              <View style={styles.rowTop}>
-                <Text style={styles.tcId}>Test case {index + 1}</Text>
-                {tc.jiraKey ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{tc.jiraKey}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={styles.tcTitle}>{tc.name}</Text>
-              <Text style={styles.mutedSmall}>Function: {tc.functionName}</Text>
-              {isDraft ? (
-                <View style={styles.cardActions}>
-                  <Pressable
-                    onPress={() => openEdit(tc)}
-                    style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ubah test case ${index + 1}`}
-                  >
-                    <Text style={styles.ghostBtnText}>Ubah</Text>
-                  </Pressable>
-                  {confirmDeleteId === tc.id ? (
-                    <View style={styles.cardActions}>
-                      <Pressable
-                        onPress={() => remove(tc.id)}
-                        style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Konfirmasi hapus test case ${index + 1}`}
-                      >
-                        <Text style={styles.dangerBtnText}>Ya, hapus</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => setConfirmDeleteId(null)}
-                        style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.ghostBtnText}>Batal</Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <Pressable
-                      onPress={() => setConfirmDeleteId(tc.id)}
-                      style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Hapus test case ${index + 1}`}
-                    >
-                      <Text style={styles.dangerBtnText}>Hapus</Text>
-                    </Pressable>
-                  )}
+        <Content style={{ flex: 1 }}>
+          {project.mode === 'ai' ? (
+            <Card>
+              <Pressable
+                onPress={() => setSourceOpen((v) => !v)}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: sourceOpen }}
+              >
+                <Txt variant="title">{t('sc.editor.source')}</Txt>
+                <Txt variant="small">{sourceOpen ? t('sc.editor.hide') : t('sc.editor.show')}</Txt>
+              </Pressable>
+              {sourceOpen ? (
+                <View style={{ gap: 8 }}>
+                  <Txt variant="label">FRD</Txt>
+                  <Txt variant="sub">{project.frdText}</Txt>
+                  {project.trdText ? (
+                    <>
+                      <Txt variant="label">TRD</Txt>
+                      <Txt variant="sub">{project.trdText}</Txt>
+                    </>
+                  ) : null}
                 </View>
               ) : null}
-            </View>
-          ))
-        )}
+              <Button label={t('sc.mode.ai')} variant="secondary" disabled />
+              <Txt variant="small">{t('sc.aiNote')}</Txt>
+            </Card>
+          ) : null}
 
-        {isDraft && !formOpen ? (
-          <Pressable
-            onPress={openNew}
-            style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryBtnText}>+ Tambah test case</Text>
-          </Pressable>
-        ) : null}
+          {!isDraft ? <Notice text={t('sc.editor.locked')} tone="brand" icon="information-circle-outline" /> : null}
 
-        {isDraft && formOpen ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>
-              {editingId ? 'Ubah test case' : `Test case ${testCases.length + 1}`}
-            </Text>
+          {errors.form && !formOpen ? (
+            <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" />
+          ) : null}
 
-            <Text style={styles.label}>Jira key (opsional)</Text>
-            <TextInput
-              value={jiraKey}
-              onChangeText={(t) => {
-                setJiraKey(t.toUpperCase());
-                clearError('jiraKey');
-              }}
-              placeholder="Contoh: SQABRIMO26-7385"
-              placeholderTextColor={colors.muted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              style={[styles.input, errors.jiraKey ? styles.inputError : null]}
-            />
-            {errors.jiraKey ? <Text style={styles.error}>{errors.jiraKey}</Text> : null}
-
-            <Text style={styles.label}>Function</Text>
-            <TextInput
-              value={functionName}
-              onChangeText={(t) => {
-                setFunctionName(t);
-                clearError('functionName');
-              }}
-              placeholder="Contoh: Login"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, errors.functionName ? styles.inputError : null]}
-            />
-            {errors.functionName ? <Text style={styles.error}>{errors.functionName}</Text> : null}
-
-            <Text style={styles.label}>Nama test case (Scenario)</Text>
-            <TextInput
-              value={name}
-              onChangeText={(t) => {
-                setName(t);
-                clearError('name');
-              }}
-              placeholder="Contoh: Login dengan PIN benar"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, errors.name ? styles.inputError : null]}
-            />
-            {errors.name ? <Text style={styles.error}>{errors.name}</Text> : null}
-
-            <Text style={styles.label}>Data test</Text>
-            <TextInput
-              value={testData}
-              onChangeText={setTestData}
-              placeholder="Satu data per baris, mis. PN 123"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, styles.multiline]}
-              multiline
-            />
-
-            <Text style={styles.label}>Test step</Text>
-            {steps.map((s, index) => (
-              <View key={s.key} style={styles.stepRow}>
-                <View style={styles.stepBadge}>
-                  <Text style={styles.stepBadgeText}>{index + 1}</Text>
+          {testCases.length === 0 ? (
+            <EmptyState body={t('sc.editor.empty')} />
+          ) : (
+            testCases.map((tc, index) => (
+              <Card key={tc.id}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Txt variant="id">{t('sc.tcN', { n: index + 1 })}</Txt>
+                  {tc.jiraKey ? <Tag label={tc.jiraKey} mono /> : null}
                 </View>
-                <TextInput
-                  value={s.text}
-                  onChangeText={(t) => updateStep(s.key, t)}
-                  placeholder={`Langkah ${index + 1}`}
-                  placeholderTextColor={colors.muted}
-                  style={[styles.input, styles.stepInput, errors.steps ? styles.inputError : null]}
-                  multiline
-                />
-                {steps.length > 1 ? (
-                  <Pressable
-                    onPress={() => removeStep(s.key)}
-                    style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Hapus langkah ${index + 1}`}
-                  >
-                    <Text style={styles.removeBtnText}>×</Text>
-                  </Pressable>
+                <Txt variant="rowTitle">{tc.name}</Txt>
+                <Txt variant="small">{t('sc.editor.functionLine', { name: tc.functionName })}</Txt>
+                {isDraft ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Button
+                      label={t('common.edit')}
+                      accessibilityLabel={t('sc.editor.editA11y', { n: index + 1 })}
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => openEdit(tc)}
+                    />
+                    {confirmDeleteId === tc.id ? (
+                      <>
+                        <Button
+                          label={t('sc.editor.yesDelete')}
+                          accessibilityLabel={t('sc.editor.confirmDeleteA11y', { n: index + 1 })}
+                          variant="danger"
+                          size="sm"
+                          onPress={() => remove(tc.id)}
+                        />
+                        <Button
+                          label={t('common.cancel')}
+                          variant="ghost"
+                          size="sm"
+                          onPress={() => setConfirmDeleteId(null)}
+                        />
+                      </>
+                    ) : (
+                      <Button
+                        label={t('common.delete')}
+                        accessibilityLabel={t('sc.editor.deleteA11y', { n: index + 1 })}
+                        variant="danger"
+                        size="sm"
+                        onPress={() => setConfirmDeleteId(tc.id)}
+                      />
+                    )}
+                  </View>
                 ) : null}
+              </Card>
+            ))
+          )}
+
+          {isDraft && !formOpen ? <Button label={t('sc.editor.add')} onPress={openNew} /> : null}
+
+          {isDraft && formOpen ? (
+            <Card style={{ gap: 16 }}>
+              <Txt variant="title">
+                {editingId ? t('sc.editor.editTitle') : t('sc.tcN', { n: testCases.length + 1 })}
+              </Txt>
+
+              <Field label={t('sc.editor.jira')} error={err('jiraKey')}>
+                <Input
+                  mono
+                  value={jiraKey}
+                  onChangeText={(v) => {
+                    setJiraKey(v.toUpperCase());
+                    clearError('jiraKey');
+                  }}
+                  placeholder={t('sc.editor.jiraPh')}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  invalid={!!errors.jiraKey}
+                />
+              </Field>
+
+              <Field label={t('sc.lbl.function')} error={err('functionName')}>
+                <Input
+                  value={functionName}
+                  onChangeText={(v) => {
+                    setFunctionName(v);
+                    clearError('functionName');
+                  }}
+                  placeholder={t('sc.editor.functionPh')}
+                  invalid={!!errors.functionName}
+                />
+              </Field>
+
+              <Field label={t('sc.editor.name')} error={err('name')}>
+                <Input
+                  value={name}
+                  onChangeText={(v) => {
+                    setName(v);
+                    clearError('name');
+                  }}
+                  placeholder={t('sc.editor.namePh')}
+                  invalid={!!errors.name}
+                />
+              </Field>
+
+              <Field label={t('sc.lbl.testData')}>
+                <Input
+                  value={testData}
+                  onChangeText={setTestData}
+                  placeholder={t('sc.editor.testDataPh')}
+                  multiline
+                  multilineMinHeight={72}
+                />
+              </Field>
+
+              <Field label={t('sc.lbl.testStep')} error={err('steps')}>
+                <View style={{ gap: 8 }}>
+                  {steps.map((s, index) => (
+                    <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Step n={index + 1} />
+                      <Input
+                        style={{ flex: 1 }}
+                        value={s.text}
+                        onChangeText={(v) => updateStep(s.key, v)}
+                        placeholder={t('sc.editor.stepPh', { n: index + 1 })}
+                        invalid={!!errors.steps}
+                        multiline
+                        multilineMinHeight={48}
+                      />
+                      {steps.length > 1 ? (
+                        <IconButton
+                          icon="close"
+                          label={t('sc.editor.removeStepA11y', { n: index + 1 })}
+                          onPress={() => removeStep(s.key)}
+                        />
+                      ) : null}
+                    </View>
+                  ))}
+                  <Button label={t('sc.editor.addStep')} variant="secondary" size="sm" onPress={addStep} />
+                </View>
+              </Field>
+
+              <Field label={t('sc.lbl.expected')} error={err('expectedResult')}>
+                <Input
+                  value={expectedResult}
+                  onChangeText={(v) => {
+                    setExpectedResult(v);
+                    clearError('expectedResult');
+                  }}
+                  placeholder={t('sc.editor.expectedPh')}
+                  invalid={!!errors.expectedResult}
+                  multiline
+                  multilineMinHeight={72}
+                />
+              </Field>
+
+              {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button label={t('common.cancel')} variant="secondary" onPress={cancelForm} />
+                <Button
+                  label={editingId ? t('sc.editor.saveChanges') : t('common.save')}
+                  onPress={submit}
+                  style={{ flex: 1 }}
+                />
               </View>
-            ))}
-            {errors.steps ? <Text style={styles.error}>{errors.steps}</Text> : null}
-            <Pressable
-              onPress={addStep}
-              style={({ pressed }) => [styles.ghostBtn, styles.dashedBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ghostBtnText}>+ Tambah langkah</Text>
-            </Pressable>
+            </Card>
+          ) : null}
 
-            <Text style={styles.label}>Expected result</Text>
-            <TextInput
-              value={expectedResult}
-              onChangeText={(t) => {
-                setExpectedResult(t);
-                clearError('expectedResult');
-              }}
-              placeholder="Contoh: Masuk ke beranda"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, styles.multiline, errors.expectedResult ? styles.inputError : null]}
-              multiline
-            />
-            {errors.expectedResult ? <Text style={styles.error}>{errors.expectedResult}</Text> : null}
-
-            {errors.form ? <Text style={styles.error}>{errors.form}</Text> : null}
-
-            <View style={styles.formActions}>
-              <Pressable
-                onPress={cancelForm}
-                style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.secondaryBtnText}>Batal</Text>
-              </Pressable>
-              <Pressable
-                onPress={submit}
-                style={({ pressed }) => [styles.primaryBtn, styles.flex, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryBtnText}>{editingId ? 'Simpan perubahan' : 'Simpan'}</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
-        <Pressable
-          onPress={onReview}
-          style={({ pressed }) => [styles.primaryBtn, styles.reviewBtn, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.primaryBtnText}>Tinjau</Text>
-        </Pressable>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Button label={t('sc.editor.review')} onPress={onReview} />
+          {onBack ? <Button label={t('common.back')} variant="ghost" onPress={onBack} /> : null}
+        </Content>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 export default ScenarioEditorScreen;
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { paddingBottom: 32, gap: 12 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heading: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  subheading: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-  },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  label: { color: colors.text, fontSize: 13, fontWeight: '600', marginTop: 14, marginBottom: 6 },
-  mutedSmall: { color: colors.muted, fontSize: 12, marginTop: 4 },
-  readonlyText: { color: colors.text, fontSize: 13, lineHeight: 19 },
-  input: {
-    backgroundColor: colors.inputBg,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    color: colors.text,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-  },
-  inputError: { borderColor: colors.danger },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
-  error: { color: colors.danger, fontSize: 12, marginTop: 6 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  stepBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(56,189,248,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepBadgeText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
-  stepInput: { flex: 1 },
-  removeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,107,107,0.18)',
-  },
-  removeBtnText: { color: colors.danger, fontSize: 18, fontWeight: '700', lineHeight: 20 },
-  ghostBtn: {
-    alignSelf: 'flex-start',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  dashedBtn: { borderStyle: 'dashed', marginTop: 2 },
-  ghostBtnText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
-  dangerBtn: {
-    alignSelf: 'flex-start',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  dangerBtnText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
-  formActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  primaryBtn: {
-    backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: { color: colors.bg1, fontSize: 14, fontWeight: '700' },
-  reviewBtn: { marginTop: 4 },
-  generateBtn: { marginTop: 14 },
-  disabledBtn: { backgroundColor: 'rgba(255,255,255,0.12)', opacity: 0.6 },
-  disabledBtnText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
-  secondaryBtn: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryBtnText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  pressed: { opacity: 0.75 },
-  infoBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.accent2,
-    backgroundColor: 'rgba(34,211,238,0.15)',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  infoText: { color: colors.text, fontSize: 13 },
-  emptyText: { color: colors.muted, fontSize: 14, textAlign: 'center' },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  tcId: { color: colors.accent2, fontSize: 12, fontWeight: '700' },
-  badge: {
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  badgeText: { color: colors.text, fontSize: 11, fontWeight: '600' },
-  tcTitle: { color: colors.text, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-});

@@ -5,6 +5,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0857C3"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "id.co.bri.qavolution",
@@ -17,8 +23,12 @@
     "android": {
       "package": "id.co.bri.qavolution",
       "adaptiveIcon": {
-        "backgroundColor": "#0A1F44"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0857C3"
       }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-secure-store",
@@ -44,7 +54,9 @@
           }
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-splash-screen",
+      "expo-localization"
     ]
   }
 }

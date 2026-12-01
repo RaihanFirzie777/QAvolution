@@ -3,20 +3,33 @@
 // ScenarioFlow); layar ini tidak menulis apa pun ke store.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import DeviceChips from '../../components/DeviceChips';
 import EvidenceThumb from '../../components/EvidenceThumb';
 import EvidenceViewer from '../../components/EvidenceViewer';
 import ResultChip from '../../components/ResultChip';
+import {
+  AppBar,
+  Button,
+  Card,
+  Content,
+  ErrorText,
+  Notice,
+  ProgressBar,
+  Screen,
+  TextButton,
+  Txt,
+} from '../../components/ui';
 import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
-import { colors } from '../../constants/theme';
+import { useI18n } from '../../i18n/I18nProvider';
 import { evidenceExists, importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMedia, type PickSource } from '../../services/mediaPicker';
 import { openProductApp } from '../../services/openApp';
 import { countUnfinished, retagEvidenceDevice, scenarioTestCasesForProject } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
+import { makeStyles } from '../../theme/ThemeProvider';
 import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/scenario';
 import { nextId } from '../../utils/ids';
 
@@ -33,9 +46,10 @@ type Props = {
   initialMessage?: string | null;
 };
 
+/** Pesan layar: kunci i18n milik layar ini, atau teks dari service (diterjemahkan lewat tm). */
+type Msg = { key: string } | { raw: string };
+
 const RESULT_OPTIONS: RunResult[] = ['Pass', 'Fail', 'Blocked'];
-const NEED_DEVICE = 'Pilih perangkat terlebih dahulu';
-const UNFINISHED_PROMPT = 'Belum semua test case memiliki hasil. Selesai sekarang?';
 
 export default function GuidedRunScreen({
   projectId,
@@ -45,6 +59,8 @@ export default function GuidedRunScreen({
   initialMessage = null,
 }: Props) {
   const { state } = useStore();
+  const { t, tm } = useI18n();
+  const s = useStyles();
   const testCases = scenarioTestCasesForProject(state, projectId);
   const project = state.projects.find((p) => p.id === projectId);
 
@@ -54,11 +70,11 @@ export default function GuidedRunScreen({
   const counterRef = useRef(0);
 
   const [devices, setDevices] = useState<Record<string, string | null>>({});
-  const [messages, setMessages] = useState<Record<string, string>>({});
+  const [messages, setMessages] = useState<Record<string, Msg>>({});
   const [retagging, setRetagging] = useState<string | null>(null); // id evidence
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // id test case yang sedang memilih media
-  const [topMessage, setTopMessage] = useState<string | null>(initialMessage);
+  const [topMessage, setTopMessage] = useState<Msg | null>(initialMessage ? { raw: initialMessage } : null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -67,6 +83,8 @@ export default function GuidedRunScreen({
       mountedRef.current = false;
     };
   }, []);
+
+  const showMsg = (m: Msg) => ('key' in m ? t(m.key) : tm(m.raw));
 
   function entryFor(tcId: string): RunTestCaseResult {
     return resultsRef.current[tcId] ?? { scenarioTestCaseId: tcId, result: null, evidence: [] };
@@ -78,7 +96,7 @@ export default function GuidedRunScreen({
     onResultsChange(next);
   }
 
-  function setMessage(tcId: string, message: string | null) {
+  function setMessage(tcId: string, message: Msg | null) {
     if (!mountedRef.current) return;
     setMessages((prev) => {
       const next = { ...prev };
@@ -112,7 +130,7 @@ export default function GuidedRunScreen({
    */
   async function attach(tcId: string, source: PickSource, device: string | null, replaceId?: string) {
     if (!device) {
-      setMessage(tcId, NEED_DEVICE);
+      setMessage(tcId, { key: 'sc.run.needDevice' });
       return;
     }
     setMessage(tcId, null);
@@ -121,12 +139,12 @@ export default function GuidedRunScreen({
       const picked = await pickMedia(expoPickerPort, source);
       if (picked.status === 'cancelled') return;
       if (picked.status !== 'picked') {
-        setMessage(tcId, picked.message);
+        setMessage(tcId, { raw: picked.message });
         return;
       }
       const copied = await importMedia(picked.uri, picked.type);
       if (!copied.ok) {
-        setMessage(tcId, copied.message);
+        setMessage(tcId, { raw: copied.message });
         return;
       }
       const item: EvidenceItem = {
@@ -173,132 +191,143 @@ export default function GuidedRunScreen({
   async function reopenApp() {
     const app = PRODUCT_APPS.find((a) => a.id === project?.productId);
     if (!app) {
-      setTopMessage('Aplikasi produk tidak ditemukan.');
+      setTopMessage({ key: 'sc.run.productMissing' });
       return;
     }
     const out = await openProductApp(app);
-    if (mountedRef.current) setTopMessage(out.ok ? null : out.message);
+    if (mountedRef.current) setTopMessage(out.ok ? null : { raw: out.message });
   }
 
   function finish() {
-    const unfinished = countUnfinished(testCases.map((t) => entryFor(t.id)));
+    const unfinished = countUnfinished(testCases.map((tc) => entryFor(tc.id)));
     if (unfinished === 0) {
       onFinish(new Date());
       return;
     }
-    Alert.alert('Selesai?', UNFINISHED_PROMPT, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Selesai', onPress: () => onFinish(new Date()) },
+    Alert.alert(t('sc.run.finishTitle'), t('sc.run.unfinished'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.done'), onPress: () => onFinish(new Date()) },
     ]);
   }
 
   if (!project) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.error}>Project tidak ditemukan.</Text>
-      </View>
+      <Screen>
+        <AppBar title={t('sc.lbl.scenario')} />
+        <Content>
+          <Notice text={t('sc.run.notFound')} tone="danger" icon="alert-circle-outline" />
+        </Content>
+      </Screen>
     );
   }
 
+  const total = testCases.length;
+  const done = testCases.filter((tc) => entryFor(tc.id).result !== null).length;
+
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title} numberOfLines={2}>
-          {project.title}
-        </Text>
-        <View style={styles.headerActions}>
-          <Pressable
-            onPress={reopenApp}
-            accessibilityRole="button"
-            accessibilityLabel="Buka aplikasi lagi"
-            style={styles.secondaryBtn}
+    <Screen>
+      <AppBar title={project.title} />
+      <View style={s.header}>
+        <View style={s.headerRow}>
+          <Txt
+            variant="meta"
+            accessibilityLabel={t('sc.run.progressA11y', { done, total })}
+            accessible
           >
-            <Text style={styles.secondaryText}>Buka aplikasi lagi</Text>
-          </Pressable>
-          <Pressable
-            onPress={finish}
-            accessibilityRole="button"
-            accessibilityLabel="Selesai"
-            style={styles.primaryBtn}
-          >
-            <Text style={styles.primaryText}>Selesai</Text>
-          </Pressable>
+            {t('sc.run.progress', { done, total })}
+          </Txt>
+          <View style={s.headerActions}>
+            <Button label={t('sc.run.reopen')} variant="secondary" size="sm" onPress={reopenApp} />
+            <Button label={t('common.done')} size="sm" onPress={finish} />
+          </View>
         </View>
-        {topMessage ? <Text style={styles.error}>{topMessage}</Text> : null}
+        <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
+        {topMessage ? <Notice text={showMsg(topMessage)} tone="danger" icon="alert-circle-outline" /> : null}
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <Content>
         {testCases.map((tc, index) => {
           const entry = entryFor(tc.id);
           const device = devices[tc.id] ?? null;
           const picking = busy === tc.id;
+          const msg = messages[tc.id];
           return (
-            <View key={tc.id} style={styles.card}>
-              <Text style={styles.cardTitle}>Test case {index + 1}</Text>
-              <Text style={styles.label}>Function</Text>
-              <Text style={styles.value}>{tc.functionName}</Text>
-              <Text style={styles.label}>Scenario</Text>
-              <Text style={styles.value}>{tc.name}</Text>
-              <Text style={styles.label}>Langkah</Text>
-              {tc.steps.map((step, i) => (
-                <Text key={i} style={styles.value}>
-                  {i + 1}. {step}
-                </Text>
-              ))}
-              <Text style={styles.label}>Expected result</Text>
-              <Text style={styles.value}>{tc.expectedResult}</Text>
+            <Card key={tc.id} style={{ gap: 12 }}>
+              <Txt variant="id">{t('sc.tcN', { n: index + 1 })}</Txt>
 
-              <Text style={styles.label}>Hasil</Text>
-              <View style={styles.row}>
-                {RESULT_OPTIONS.map((opt) => (
-                  <ResultChip
-                    key={opt}
-                    result={opt}
-                    selected={entry.result === opt}
-                    onPress={() => onPressResult(tc.id, opt)}
-                  />
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.function')}</Txt>
+                <Txt variant="rowTitle">{tc.functionName}</Txt>
+              </View>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.scenario')}</Txt>
+                <Txt variant="rowTitle">{tc.name}</Txt>
+              </View>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.steps')}</Txt>
+                {tc.steps.map((step, i) => (
+                  <Txt key={i} variant="body">
+                    {i + 1}. {step}
+                  </Txt>
                 ))}
               </View>
-
-              <Text style={styles.label}>Perangkat evidence</Text>
-              <DeviceChips
-                selected={device}
-                labels={DEVICE_LABELS}
-                onSelect={(d) => {
-                  setDevices((prev) => ({ ...prev, [tc.id]: d }));
-                  setMessage(tc.id, null);
-                }}
-              />
-              <View style={[styles.row, { marginTop: 10 }]}>
-                <Pressable
-                  onPress={() => attach(tc.id, 'camera', device)}
-                  disabled={picking}
-                  accessibilityRole="button"
-                  accessibilityLabel="Kamera"
-                  accessibilityState={{ disabled: picking }}
-                  style={[styles.secondaryBtn, picking && styles.disabled]}
-                >
-                  <Text style={styles.secondaryText}>Kamera</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => attach(tc.id, 'gallery', device)}
-                  disabled={picking}
-                  accessibilityRole="button"
-                  accessibilityLabel="Galeri"
-                  accessibilityState={{ disabled: picking }}
-                  style={[styles.secondaryBtn, picking && styles.disabled]}
-                >
-                  <Text style={styles.secondaryText}>Galeri</Text>
-                </Pressable>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.expected')}</Txt>
+                <Txt variant="body">{tc.expectedResult}</Txt>
               </View>
-              {messages[tc.id] ? <Text style={styles.error}>{messages[tc.id]}</Text> : null}
+
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.run.result')}</Txt>
+                <View style={s.chips}>
+                  {RESULT_OPTIONS.map((opt) => (
+                    <ResultChip
+                      key={opt}
+                      result={opt}
+                      selected={entry.result === opt}
+                      onPress={() => onPressResult(tc.id, opt)}
+                      flex
+                    />
+                  ))}
+                </View>
+              </View>
+
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.run.device')}</Txt>
+                <DeviceChips
+                  selected={device}
+                  labels={DEVICE_LABELS}
+                  onSelect={(d) => {
+                    setDevices((prev) => ({ ...prev, [tc.id]: d }));
+                    setMessage(tc.id, null);
+                  }}
+                />
+                <View style={s.chips}>
+                  <Button
+                    label={t('sc.run.camera')}
+                    icon="camera-outline"
+                    variant="secondary"
+                    size="sm"
+                    disabled={picking}
+                    onPress={() => attach(tc.id, 'camera', device)}
+                  />
+                  <Button
+                    label={t('sc.run.gallery')}
+                    icon="image-outline"
+                    variant="secondary"
+                    size="sm"
+                    disabled={picking}
+                    onPress={() => attach(tc.id, 'gallery', device)}
+                  />
+                </View>
+                {msg ? <ErrorText text={showMsg(msg)} /> : null}
+              </View>
 
               {entry.evidence.length === 0 ? (
-                <Text style={styles.muted}>Belum ada evidence</Text>
+                <Txt variant="small">{t('sc.run.noEvidence')}</Txt>
               ) : (
-                <View style={[styles.row, { marginTop: 10, alignItems: 'flex-start' }]}>
+                <View style={[s.chips, { alignItems: 'flex-start' }]}>
                   {entry.evidence.map((item) => (
-                    <View key={item.id}>
+                    <View key={item.id} style={{ gap: 4 }}>
                       <EvidenceThumb
                         item={item}
                         exists={evidenceExists}
@@ -306,28 +335,22 @@ export default function GuidedRunScreen({
                         onRemove={() => removeItem(tc.id, item)}
                         onChangeDevice={() => setRetagging(retagging === item.id ? null : item.id)}
                       />
-                      <View style={styles.replaceRow}>
-                        <Pressable
+                      <View style={s.replaceRow}>
+                        <TextButton
+                          label={t('sc.run.replaceCamera')}
+                          accessibilityLabel={t('sc.run.replaceCameraA11y')}
+                          disabled={picking}
                           onPress={() => attach(tc.id, 'camera', device, item.id)}
+                        />
+                        <TextButton
+                          label={t('sc.run.replaceGallery')}
+                          accessibilityLabel={t('sc.run.replaceGalleryA11y')}
                           disabled={picking}
-                          accessibilityRole="button"
-                          accessibilityLabel="Ganti evidence dengan kamera"
-                          hitSlop={6}
-                        >
-                          <Text style={styles.link}>Ganti: kamera</Text>
-                        </Pressable>
-                        <Pressable
                           onPress={() => attach(tc.id, 'gallery', device, item.id)}
-                          disabled={picking}
-                          accessibilityRole="button"
-                          accessibilityLabel="Ganti evidence dengan galeri"
-                          hitSlop={6}
-                        >
-                          <Text style={styles.link}>Ganti: galeri</Text>
-                        </Pressable>
+                        />
                       </View>
                       {retagging === item.id ? (
-                        <View style={styles.retag}>
+                        <View style={s.retag}>
                           <DeviceChips
                             selected={item.device}
                             labels={DEVICE_LABELS}
@@ -339,58 +362,29 @@ export default function GuidedRunScreen({
                   ))}
                 </View>
               )}
-            </View>
+            </Card>
           );
         })}
-      </ScrollView>
+      </Content>
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
-    </View>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
-  title: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  headerActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  content: { padding: 16, paddingBottom: 40 },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 14,
-  },
-  cardTitle: { color: colors.accent2, fontSize: 15, fontWeight: '800', marginBottom: 4 },
-  label: { color: colors.muted, fontSize: 12, marginTop: 10, marginBottom: 2 },
-  value: { color: colors.text, fontSize: 14 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  primaryBtn: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { color: '#06224F', fontWeight: '800', fontSize: 14 },
-  secondaryBtn: {
-    minHeight: 44,
+const useStyles = makeStyles((c) => ({
+  header: {
+    backgroundColor: c.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: c.line,
     paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 10,
+    gap: 10,
   },
-  secondaryText: { color: colors.text, fontWeight: '700', fontSize: 14 },
-  disabled: { opacity: 0.5 },
-  error: { color: colors.danger, fontSize: 13, marginTop: 8 },
-  muted: { color: colors.muted, fontSize: 13, marginTop: 10 },
-  link: { color: colors.accent2, fontSize: 12, marginTop: 2 },
-  replaceRow: { flexDirection: 'row', gap: 10, width: 104, flexWrap: 'wrap' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headerActions: { flexDirection: 'row', gap: 8 },
+  kv: { gap: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  replaceRow: { flexDirection: 'row', gap: 10, width: 140, flexWrap: 'wrap' },
   retag: { width: 220, marginBottom: 8 },
-});
+}));

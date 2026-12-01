@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../constants/theme';
+import { Button, Card, Divider, ErrorText, Field, Input, Txt } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
+import { haptic } from '../utils/haptics';
 import { useStore } from '../store/StoreProvider';
 import { confluenceClient, CONFLUENCE_MESSAGES } from '../services/confluence';
 import { resolveAuth } from '../services/confluencePublish';
@@ -20,15 +23,12 @@ export type ConfluenceSettingsCardProps = {
 // Keadaan PAT yang dibaca dari penyimpanan. Token asli tidak disimpan di state, hanya hint-nya.
 type PatView = { ready: boolean; lockState: PatLockState; hint: string };
 
+// Catatan hasil. `local` berarti `text` adalah key i18n; selain itu teks dari service (lewat tm).
+type Note = { text: string; ok: boolean; local?: boolean };
+
 const EMPTY_VIEW: PatView = { ready: false, lockState: 'missing', hint: '' };
 
 const LINK_PLACEHOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/...';
-
-const HOW_TO_TEXT =
-  'Cara membuat PAT: buka profil Confluence Anda, pilih "Personal Access Tokens", lalu klik "Create token". ' +
-  'Salin token dan tempel di kolom ini. Setelah disimpan, token tidak ditampilkan lagi.';
-
-const EXPIRED_TEXT = 'PAT Confluence ditolak atau kedaluwarsa. Ganti PAT.';
 
 const patDeps = {
   client: confluenceClient,
@@ -56,6 +56,8 @@ async function readPatView(personalNumber: string): Promise<PatView> {
 /** Kartu PAT Confluence: PAT terkunci di balik gerbang password + OTP, lalu tes koneksi. */
 export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCardProps) {
   const { state } = useStore();
+  const { t, tm } = useI18n();
+  const { c } = useTheme();
   const pn = session ? session.personalNumber : '';
   const lastLink =
     state.activeProductId !== null ? state.lastFolderUrlByProduct[state.activeProductId] ?? '' : '';
@@ -66,7 +68,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const [pat, setPat] = useState<PatView>(EMPTY_VIEW);
   const [replacing, setReplacing] = useState(false);
   const [tokenInput, setTokenInput] = useState('');
-  const [tokenNote, setTokenNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [tokenNote, setTokenNote] = useState<Note | null>(null);
   const [tokenBusy, setTokenBusy] = useState(false);
   const [connectedName, setConnectedName] = useState<string | null>(null);
 
@@ -75,7 +77,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const gateRef = useRef<PatGatePurpose | null>(null);
 
   const [testing, setTesting] = useState(false);
-  const [testNote, setTestNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [testNote, setTestNote] = useState<Note | null>(null);
 
   // Isi awal dari link terakhir produk aktif, selama pengguna belum mengubahnya.
   useEffect(() => {
@@ -96,21 +98,25 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const statusText = !ready
     ? ''
     : lockState === 'missing'
-      ? 'Belum ada PAT'
+      ? t('conf.status.missing')
       : connectedName
-        ? `Terhubung sebagai ${connectedName}`
-        : 'PAT tersimpan dan terkunci';
+        ? t('conf.status.connected', { name: connectedName })
+        : t('conf.status.locked');
+
+  const noteText = (n: Note) => (n.local ? t(n.text) : tm(n.text));
 
   const onSave = async () => {
     if (tokenBusy) return;
     setTokenNote(null);
     if (tokenInput.trim() === '') {
+      haptic.error();
       setTokenNote({ text: PAT_VALIDATOR_MESSAGES.tokenBlank, ok: false });
       return;
     }
     // Validator memerlukan host Confluence dari link folder yang sudah valid.
     const parsed = parseConfluenceFolderUrl(link);
     if (!parsed.ok) {
+      haptic.error();
       setTokenNote({ text: parsed.message, ok: false });
       return;
     }
@@ -119,16 +125,19 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       // Validasi ke Confluence dulu; PAT yang ditolak tidak pernah ditulis.
       const r = await validateAndStorePat(patDeps, pn, parsed.link.baseUrl, tokenInput);
       if (r.ok) {
+        haptic.success();
         setTokenInput('');
         setReplacing(false);
         setConnectedName(r.displayName);
-        setTokenNote({ text: 'Token Confluence tersimpan dan terkunci', ok: true });
+        setTokenNote({ text: 'conf.saved', ok: true, local: true });
       } else {
+        haptic.error();
         // Input dibiarkan agar pengguna bisa memperbaiki token. PAT lama tidak tersentuh.
         setTokenNote({ text: r.message, ok: false });
       }
       await refreshPat();
     } catch {
+      haptic.error();
       setTokenNote({ text: CONFLUENCE_MESSAGES.network, ok: false });
     } finally {
       setTokenBusy(false);
@@ -140,6 +149,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
     setTestNote(null);
     const parsed = parseConfluenceFolderUrl(link);
     if (!parsed.ok) {
+      haptic.error();
       setTestNote({ text: parsed.message, ok: false });
       return;
     }
@@ -153,15 +163,18 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
         () => confluenceCredentials.markExpired(pn),
       );
       if (r.ok) {
+        haptic.success();
         await confluenceCredentials.markVerified(pn, Date.now());
         setConnectedName(r.displayName);
         setTestNote({ text: CONFLUENCE_MESSAGES.connectedAs(r.displayName), ok: true });
       } else {
+        haptic.error();
         setConnectedName(null);
         setTestNote({ text: r.message, ok: false });
       }
       await refreshPat();
     } catch {
+      haptic.error();
       setTestNote({ text: CONFLUENCE_MESSAGES.network, ok: false });
     } finally {
       setTesting(false);
@@ -188,7 +201,8 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       setReplacing(false);
       setConnectedName(null);
       await refreshPat();
-      setTokenNote({ text: 'PAT dihapus', ok: true });
+      haptic.success();
+      setTokenNote({ text: 'conf.deleted', ok: true, local: true });
     } finally {
       setTokenBusy(false);
     }
@@ -203,14 +217,10 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       setTokenNote(null);
       setReplacing(true);
     } else if (purpose === 'delete') {
-      Alert.alert(
-        'Hapus PAT Confluence?',
-        'PAT yang tersimpan di perangkat ini akan dihapus. Anda perlu memasukkan PAT baru untuk publish.',
-        [
-          { text: 'Batal', style: 'cancel' },
-          { text: 'Hapus', style: 'destructive', onPress: () => void deletePat() },
-        ],
-      );
+      Alert.alert(t('conf.alert.title'), t('conf.alert.body'), [
+        { text: t('conf.alert.cancel'), style: 'cancel' },
+        { text: t('conf.alert.confirm'), style: 'destructive', onPress: () => void deletePat() },
+      ]);
     }
   };
 
@@ -220,143 +230,114 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
     setTokenNote(null);
   };
 
-  return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <Ionicons name="key-outline" size={18} color={colors.accent2} />
-        <Text style={styles.title}>Personal Access Token Confluence</Text>
-      </View>
+  const noteView = (n: Note | null) =>
+    n === null ? null : n.ok ? (
+      <Txt variant="sub" color={c.ok} accessibilityLiveRegion="polite">
+        {noteText(n)}
+      </Txt>
+    ) : (
+      <ErrorText text={noteText(n)} />
+    );
 
-      <Text style={styles.statusText}>{statusText}</Text>
+  return (
+    <Card style={{ marginTop: 0 }}>
+      <Txt variant="title">{t('conf.title')}</Txt>
+
+      {statusText !== '' ? <Txt variant="sub">{statusText}</Txt> : null}
 
       {showInput ? (
-        <View>
-          {replacing ? (
-            <Text style={styles.subtle}>
-              Masukkan PAT baru. PAT lama tetap dipakai sampai PAT baru lolos validasi dan tersimpan.
-            </Text>
-          ) : (
-            <Text style={styles.subtle}>{HOW_TO_TEXT}</Text>
-          )}
-          <TextInput
+        <View style={{ gap: 12 }}>
+          <Txt variant="small">{replacing ? t('conf.replaceHint') : t('conf.howTo')}</Txt>
+          <Input
             value={tokenInput}
             onChangeText={setTokenInput}
-            placeholder="Personal Access Token"
-            placeholderTextColor={colors.muted}
+            placeholder={t('conf.token')}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="off"
             textContentType="none"
             editable={!tokenBusy}
-            style={styles.input}
-            accessibilityLabel="Personal Access Token"
+            accessibilityLabel={t('conf.token')}
           />
-          <View style={styles.btnRow}>
-            <Pressable
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              style={{ flex: 1 }}
+              label={t('conf.saveLock')}
               onPress={onSave}
               disabled={tokenBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Simpan & Kunci"
-              accessibilityState={{ disabled: tokenBusy, busy: tokenBusy }}
-              style={({ pressed }) => [styles.primaryBtn, styles.flex, (pressed || tokenBusy) && styles.pressed]}
-            >
-              {tokenBusy ? (
-                <ActivityIndicator size="small" color={colors.accent2} />
-              ) : (
-                <Text style={styles.primaryText}>Simpan & Kunci</Text>
-              )}
-            </Pressable>
+              loading={tokenBusy}
+            />
             {replacing ? (
-              <Pressable
+              <Button
+                style={{ flex: 1 }}
+                variant="secondary"
+                label={t('conf.cancel')}
+                accessibilityLabel={t('conf.cancelReplace')}
                 onPress={cancelReplace}
                 disabled={tokenBusy}
-                accessibilityRole="button"
-                accessibilityLabel="Batal ganti PAT"
-                style={({ pressed }) => [styles.secondaryBtn, styles.flex, pressed && styles.pressed]}
-              >
-                <Text style={styles.secondaryText}>Batal</Text>
-              </Pressable>
+              />
             ) : null}
           </View>
         </View>
       ) : null}
 
       {ready && !showInput ? (
-        <View>
-          {lockState === 'expired' ? <Text style={styles.expiredText}>{EXPIRED_TEXT}</Text> : null}
-          <View style={styles.hintRow}>
-            <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />
-            <Text style={styles.hintText} accessibilityLabel="Petunjuk PAT tersimpan">
+        <View style={{ gap: 12 }}>
+          {lockState === 'expired' ? <ErrorText text={t('conf.expired')} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="lock-closed-outline" size={16} color={c.ink3} />
+            <Txt variant="mono" accessibilityLabel={t('conf.hintA11y')}>
               {hint}
-            </Text>
+            </Txt>
           </View>
-          <View style={styles.btnRow}>
-            <Pressable
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              style={{ flex: 1 }}
+              variant="secondary"
+              label={t('conf.replace')}
               onPress={() => openGate('replace')}
               disabled={tokenBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Ganti PAT"
-              style={({ pressed }) => [styles.primaryBtn, styles.flex, (pressed || tokenBusy) && styles.pressed]}
-            >
-              <Text style={styles.primaryText}>Ganti PAT</Text>
-            </Pressable>
-            <Pressable
+            />
+            <Button
+              style={{ flex: 1 }}
+              variant="danger"
+              label={t('conf.delete')}
               onPress={() => openGate('delete')}
               disabled={tokenBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Hapus PAT"
-              style={({ pressed }) => [styles.dangerBtn, styles.flex, (pressed || tokenBusy) && styles.pressed]}
-            >
-              <Text style={styles.dangerText}>Hapus PAT</Text>
-            </Pressable>
+            />
           </View>
         </View>
       ) : null}
 
-      {tokenNote !== null ? (
-        <Text style={[styles.message, { color: tokenNote.ok ? colors.accent2 : colors.danger }]}>
-          {tokenNote.text}
-        </Text>
-      ) : null}
+      {noteView(tokenNote)}
 
-      <View style={styles.divider} />
+      <Divider />
 
-      <Text style={styles.label}>Link folder Confluence</Text>
-      <TextInput
-        value={link}
-        onChangeText={(t) => {
-          edited.current = true;
-          setLink(t);
-        }}
-        placeholder={LINK_PLACEHOLDER}
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        style={styles.input}
-        accessibilityLabel="Link folder Confluence"
-      />
+      <Field label={t('conf.link')}>
+        <Input
+          value={link}
+          onChangeText={(v) => {
+            edited.current = true;
+            setLink(v);
+          }}
+          placeholder={LINK_PLACEHOLDER}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          accessibilityLabel={t('conf.link')}
+        />
+      </Field>
 
-      <Pressable
+      <Button
+        variant="secondary"
+        icon="pulse-outline"
+        label={t('conf.test')}
         onPress={onTest}
         disabled={testing}
-        accessibilityRole="button"
-        accessibilityLabel="Tes koneksi"
-        style={({ pressed }) => [styles.secondaryBtn, styles.mt, (pressed || testing) && styles.pressed]}
-      >
-        {testing ? (
-          <ActivityIndicator size="small" color={colors.accent2} />
-        ) : (
-          <Ionicons name="pulse-outline" size={18} color={colors.accent2} />
-        )}
-        <Text style={styles.secondaryText}>Tes koneksi</Text>
-      </Pressable>
-      {testNote !== null ? (
-        <Text style={[styles.message, { color: testNote.ok ? colors.accent2 : colors.danger }]}>
-          {testNote.text}
-        </Text>
-      ) : null}
+        loading={testing}
+      />
+      {noteView(testNote)}
 
       <PatGateModal
         visible={gate !== null}
@@ -365,78 +346,6 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
         onVerified={onGateVerified}
         onCancel={closeGate}
       />
-    </View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 22,
-    marginTop: 16,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  statusText: { color: colors.muted, fontSize: 13, marginTop: 6, marginBottom: 12 },
-  subtle: { color: colors.muted, fontSize: 12, marginBottom: 10 },
-  expiredText: { color: colors.danger, fontSize: 13, fontWeight: '600', marginBottom: 10 },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  hintText: { color: colors.text, fontSize: 15, letterSpacing: 1 },
-  label: { color: colors.muted, fontSize: 12, marginBottom: 6 },
-  input: {
-    backgroundColor: colors.inputBg,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: colors.text,
-    fontSize: 14,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(34,211,238,0.12)',
-  },
-  primaryText: { color: colors.accent2, fontWeight: '700', fontSize: 14 },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-  },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  dangerBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,107,107,0.55)',
-    backgroundColor: 'rgba(255,107,107,0.12)',
-  },
-  dangerText: { color: colors.danger, fontWeight: '700', fontSize: 14 },
-  pressed: { opacity: 0.7 },
-  flex: { flex: 1 },
-  mt: { marginTop: 12 },
-  btnRow: { flexDirection: 'row', gap: 10 },
-  message: { fontSize: 13, marginTop: 10 },
-  divider: { height: 1, backgroundColor: colors.cardBorder, marginVertical: 18 },
-});

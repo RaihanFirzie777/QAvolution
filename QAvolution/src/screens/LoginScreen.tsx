@@ -1,19 +1,13 @@
 import React, { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../constants/theme';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Field, Input, Notice, TextButton, Txt } from '../components/ui';
+import OtpInput from '../components/ui/OtpInput';
+import { Lockup } from '../components/brand/Brand';
+import { makeStyles, useTheme } from '../theme/ThemeProvider';
+import { font, radius } from '../theme/palette';
+import { useI18n } from '../i18n/I18nProvider';
+import { haptic } from '../utils/haptics';
 import { AuthStep, BriamError, submitCredentials, submitOtp } from '../services/briam';
 import { saveSession, Session } from '../utils/tokenStorage';
 import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../constants/config';
@@ -21,6 +15,10 @@ import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../constants/config';
 type Props = { onLoggedIn: (s: Session) => void };
 
 export default function LoginScreen({ onLoggedIn }: Props) {
+  const { isDark } = useTheme();
+  const { t, tm } = useI18n();
+  const s = useStyles();
+  const insets = useSafeAreaInsets();
   const [personalNumber, setPersonalNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -31,16 +29,22 @@ export default function LoginScreen({ onLoggedIn }: Props) {
   const [error, setError] = useState<string | null>(null);
   const pwRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
+  const fail = (msg: string) => {
+    haptic.error();
+    setError(msg);
+  };
+
   const finish = async (tokenId: string) => {
     const s: Session = { personalNumber: personalNumber.trim(), tokenId, loginAt: new Date().toISOString() };
     await saveSession(s);
     setPassword('');
+    haptic.success();
     onLoggedIn(s);
   };
 
   const handleCredentials = async () => {
     if (!personalNumber.trim() || !password) {
-      setError('Personal Number dan Password wajib diisi.');
+      fail(t('auth.err.required'));
       return;
     }
     Keyboard.dismiss();
@@ -55,7 +59,7 @@ export default function LoginScreen({ onLoggedIn }: Props) {
         await finish(res.result.tokenId);
       }
     } catch (e) {
-      setError(e instanceof BriamError ? e.message : 'Terjadi kesalahan. Coba lagi.');
+      fail(e instanceof BriamError ? tm(e.message) : t('common.genericError'));
     } finally {
       setLoading(false);
     }
@@ -63,7 +67,7 @@ export default function LoginScreen({ onLoggedIn }: Props) {
 
   const handleOtp = async () => {
     if (!/^\d{6}$/.test(otp) || !session) {
-      setError('Masukkan 6 digit kode OTP dari authenticator.');
+      fail(t('auth.err.otp'));
       return;
     }
     Keyboard.dismiss();
@@ -73,7 +77,7 @@ export default function LoginScreen({ onLoggedIn }: Props) {
       const res = await submitOtp(session, otp);
       await finish(res.tokenId);
     } catch (e) {
-      setError(e instanceof BriamError ? e.message : 'Terjadi kesalahan. Coba lagi.');
+      fail(e instanceof BriamError ? tm(e.message) : t('common.genericError'));
     } finally {
       setLoading(false);
     }
@@ -86,265 +90,164 @@ export default function LoginScreen({ onLoggedIn }: Props) {
     setError(null);
   };
 
-  return (
-    <LinearGradient colors={[colors.bg1, colors.bg2, colors.bg3]} style={styles.fill}>
-      {/* dekorasi lingkaran */}
-      <View style={[styles.blob, { top: -80, right: -60, backgroundColor: colors.accent, opacity: 0.18 }]} />
-      <View style={[styles.blob, { bottom: -100, left: -80, backgroundColor: colors.accent2, opacity: 0.14, width: 300, height: 300 }]} />
+  const missingPn = !!error && step === 'credentials' && !personalNumber.trim();
+  const missingPw = !!error && step === 'credentials' && !password;
 
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return (
+    <View style={s.fill}>
+      <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 20 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Logo & judul */}
-          <View style={styles.header}>
-            <LinearGradient colors={[colors.accent2, colors.accent]} style={styles.logo}>
-              <Ionicons name="shield-checkmark" size={42} color="#06224F" />
-            </LinearGradient>
-            <Text style={styles.title}>
-              QA<Text style={{ color: colors.accent2 }}>volution</Text>
-            </Text>
-            <Text style={styles.subtitle}>Masuk dengan akun BRIAM Anda</Text>
-          </View>
+          <Lockup height={36} tone={isDark ? 'inverse' : 'brand'} />
 
-          {/* Kartu login */}
-          <View style={styles.card}>
-            {step === 'credentials' ? (
-              <>
-                <Text style={styles.label}>Personal Number</Text>
-                <View style={styles.inputWrap}>
-                  <Ionicons name="person-outline" size={20} color={colors.muted} />
-                  <TextInput
-                    style={styles.input}
+          {step === 'credentials' ? (
+            <>
+              <View style={s.head}>
+                <Txt variant="h1" accessibilityRole="header">
+                  {t('auth.title')}
+                </Txt>
+                <Txt variant="body">{t('auth.subtitle')}</Txt>
+              </View>
+
+              <View style={s.form}>
+                <Field label={t('auth.pn')} nativeID="pnLabel">
+                  <Input
+                    accessibilityLabelledBy="pnLabel"
+                    accessibilityLabel={t('auth.pn')}
+                    mono
+                    invalid={missingPn}
                     value={personalNumber}
                     onChangeText={setPersonalNumber}
-                    placeholder="Contoh: 00123456"
-                    placeholderTextColor={colors.muted}
+                    placeholder={t('auth.pnPlaceholder')}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    autoComplete="username"
+                    textContentType="username"
                     keyboardType="number-pad"
                     returnKeyType="next"
                     onSubmitEditing={() => pwRef.current?.focus()}
                     editable={!loading}
                   />
-                </View>
+                </Field>
 
-                <Text style={styles.label}>Password</Text>
-                <View style={styles.inputWrap}>
-                  <Ionicons name="lock-closed-outline" size={20} color={colors.muted} />
-                  <TextInput
-                    ref={pwRef}
-                    style={styles.input}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="Password"
-                    placeholderTextColor={colors.muted}
-                    secureTextEntry={!showPw}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    returnKeyType="go"
-                    onSubmitEditing={handleCredentials}
-                    editable={!loading}
-                  />
-                  <Pressable onPress={() => setShowPw((v) => !v)} hitSlop={10}>
-                    <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
-                  </Pressable>
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={styles.otpIcon}>
-                  <Ionicons name="keypad-outline" size={28} color={colors.accent2} />
-                </View>
-                <Text style={styles.otpTitle}>Verifikasi OTP</Text>
-                <Text style={styles.otpDesc}>
-                  Buka aplikasi authenticator Anda dan masukkan 6 digit kode untuk{' '}
-                  <Text style={{ color: colors.text, fontWeight: '700' }}>{personalNumber}</Text>.
-                </Text>
-                <TextInput
-                  style={styles.otpInput}
-                  value={otp}
-                  onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="••••••"
-                  placeholderTextColor={colors.muted}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  autoFocus
-                  textContentType="oneTimeCode"
-                  editable={!loading}
-                  onSubmitEditing={handleOtp}
-                />
-              </>
-            )}
+                <Field label={t('auth.password')} nativeID="pwLabel">
+                  <View>
+                    <Input
+                      ref={pwRef}
+                      accessibilityLabelledBy="pwLabel"
+                      accessibilityLabel={t('auth.password')}
+                      invalid={missingPw}
+                      style={{ paddingRight: 116 }}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder={t('auth.password')}
+                      secureTextEntry={!showPw}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="current-password"
+                      textContentType="password"
+                      returnKeyType="go"
+                      onSubmitEditing={handleCredentials}
+                      editable={!loading}
+                    />
+                    <View style={s.reveal}>
+                      <TextButton
+                        label={showPw ? t('auth.hide') : t('auth.show')}
+                        accessibilityLabel={showPw ? t('auth.hideA11y') : t('auth.showA11y')}
+                        onPress={() => setShowPw((v) => !v)}
+                      />
+                    </View>
+                  </View>
+                </Field>
 
-            {error && (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
+                {error && <Notice text={error} tone="danger" icon="alert-circle-outline" />}
+
+                <Button label={t('auth.continue')} onPress={handleCredentials} loading={loading} />
               </View>
-            )}
+            </>
+          ) : (
+            <>
+              <View style={s.head}>
+                <Txt variant="h1" accessibilityRole="header">
+                  {t('auth.otpTitle')}
+                </Txt>
+                <Txt variant="body">
+                  {t('auth.otpDesc')} <Text style={s.pn}>{personalNumber}</Text>.
+                </Txt>
+              </View>
 
-            <Pressable
-              onPress={step === 'credentials' ? handleCredentials : handleOtp}
-              disabled={loading}
-              style={({ pressed }) => [{ opacity: pressed || loading ? 0.8 : 1 }]}
-            >
-              <LinearGradient
-                colors={[colors.accent2, colors.accent]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.button}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#06224F" />
-                ) : (
-                  <Text style={styles.buttonText}>{step === 'credentials' ? 'Lanjut' : 'Verifikasi & Masuk'}</Text>
-                )}
-              </LinearGradient>
-            </Pressable>
-
-            {step === 'otp' && (
-              <Pressable onPress={backToCredentials} disabled={loading} style={styles.back}>
-                <Ionicons name="arrow-back" size={16} color={colors.muted} />
-                <Text style={styles.backText}>Kembali</Text>
-              </Pressable>
-            )}
-          </View>
+              <View style={s.form}>
+                <OtpInput
+                  value={otp}
+                  onChange={setOtp}
+                  onSubmit={handleOtp}
+                  editable={!loading}
+                  invalid={!!error}
+                  accessibilityLabel={t('auth.otpA11y')}
+                />
+                {error && <Notice text={error} tone="danger" icon="alert-circle-outline" />}
+                <Button label={t('auth.verify')} onPress={handleOtp} loading={loading} />
+                <Button label={t('auth.changeAccount')} variant="ghost" onPress={backToCredentials} disabled={loading} />
+              </View>
+            </>
+          )}
 
           {USE_MOCK_BRIAM && (
-            <View style={styles.demoBox}>
-              <View style={styles.demoHeader}>
-                <Ionicons name="flask-outline" size={16} color="#FBBF24" />
-                <Text style={styles.demoTitle}>Mode Demo (tanpa BRIAM)</Text>
+            <View style={s.demo}>
+              <View style={s.demoHead}>
+                <Text style={s.demoTitle}>{t('auth.demo.title')}</Text>
+                {step === 'credentials' && (
+                  <TextButton
+                    label={t('auth.demo.fill')}
+                    onPress={() => {
+                      haptic.select();
+                      setPersonalNumber(MOCK_CREDENTIALS.personalNumber);
+                      setPassword(MOCK_CREDENTIALS.password);
+                      setError(null);
+                    }}
+                  />
+                )}
               </View>
-              <Text style={styles.demoText}>Personal Number: {MOCK_CREDENTIALS.personalNumber}</Text>
-              <Text style={styles.demoText}>Password: {MOCK_CREDENTIALS.password}</Text>
-              <Text style={styles.demoText}>OTP: {MOCK_CREDENTIALS.otp}</Text>
-              {step === 'credentials' && (
-                <Pressable
-                  onPress={() => {
-                    setPersonalNumber(MOCK_CREDENTIALS.personalNumber);
-                    setPassword(MOCK_CREDENTIALS.password);
-                    setError(null);
-                  }}
-                  style={styles.demoBtn}
-                >
-                  <Text style={styles.demoBtnText}>Isi otomatis</Text>
-                </Pressable>
-              )}
+              <DemoRow k={t('auth.pn')} v={MOCK_CREDENTIALS.personalNumber} />
+              <DemoRow k={t('auth.password')} v={MOCK_CREDENTIALS.password} />
+              <DemoRow k="OTP" v={MOCK_CREDENTIALS.otp} />
             </View>
           )}
 
-          <Text style={styles.footer}>© BRI · QAvolution v1.0</Text>
+          <Txt variant="small" style={s.footer}>
+            © BRI · QAvolution v1.0
+          </Txt>
         </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  blob: { position: 'absolute', width: 240, height: 240, borderRadius: 999 },
-  header: { alignItems: 'center', marginBottom: 28 },
-  logo: {
-    width: 84,
-    height: 84,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-    shadowColor: colors.accent2,
-    shadowOpacity: 0.5,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, letterSpacing: 0.5 },
-  subtitle: { marginTop: 6, fontSize: 14, color: colors.muted },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 22,
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-  },
-  label: { color: colors.text, fontSize: 13, fontWeight: '600', marginBottom: 8, marginTop: 6 },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.inputBg,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 52,
-    marginBottom: 10,
-  },
-  input: { flex: 1, color: colors.text, fontSize: 16 },
-  button: { height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  buttonText: { color: '#06224F', fontSize: 16, fontWeight: '800' },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,107,107,0.12)',
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 6,
-  },
-  errorText: { color: colors.danger, flex: 1, fontSize: 13 },
-  otpIcon: {
-    alignSelf: 'center',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(34,211,238,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  otpTitle: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  otpDesc: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 6, marginBottom: 16, lineHeight: 19 },
-  otpInput: {
-    backgroundColor: colors.inputBg,
-    borderRadius: 14,
-    height: 60,
-    textAlign: 'center',
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: 12,
-  },
-  back: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16 },
-  backText: { color: colors.muted, fontSize: 14 },
-  footer: { color: colors.muted, textAlign: 'center', marginTop: 24, fontSize: 12 },
-  demoBox: {
-    marginTop: 18,
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(251,191,36,0.6)',
-    backgroundColor: 'rgba(251,191,36,0.08)',
-    padding: 14,
-  },
-  demoHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  demoTitle: { color: '#FBBF24', fontWeight: '700', fontSize: 13 },
-  demoText: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  demoBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: 'rgba(251,191,36,0.2)',
-  },
-  demoBtnText: { color: '#FBBF24', fontWeight: '700', fontSize: 12 },
-});
+function DemoRow({ k, v }: { k: string; v: string }) {
+  const s = useStyles();
+  return (
+    <View style={s.demoRow}>
+      <Text style={s.demoKey}>{k}</Text>
+      <Text style={s.demoVal}>{v}</Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.bg },
+  scroll: { flexGrow: 1, paddingHorizontal: 24, gap: 28, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  head: { gap: 6 },
+  form: { gap: 16 },
+  reveal: { position: 'absolute', right: 10, top: 0, bottom: 0, justifyContent: 'center' },
+  pn: { fontFamily: font.mono, color: c.ink },
+  demo: { borderWidth: 1, borderColor: c.warnLine, backgroundColor: c.warnBg, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, gap: 3 },
+  demoHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  demoTitle: { fontFamily: font.semibold, fontSize: 13, color: c.warn },
+  demoRow: { flexDirection: 'row', gap: 12 },
+  demoKey: { fontFamily: font.regular, fontSize: 13, color: c.warn, width: 130 },
+  demoVal: { fontFamily: font.mono, fontSize: 13, color: c.ink },
+  footer: { marginTop: 'auto' },
+}));

@@ -1,19 +1,17 @@
 // src/navigation/MainTabNavigator.tsx
-// Phase 3 Main Menu: gradient background, header, the selected tab content
-// and the four-tab bottom bar (Req 1.1, 1.3, 1.5, 1.6).
-// The whole menu runs inside StoreProvider; a failed save is surfaced as a
-// visible Indonesian banner (Req 11.6).
+// Menu utama: isi tab terpilih + tab bar bawah (Req 1.1, 1.3, 1.5, 1.6).
+// Setiap layar tab menggambar AppBar-nya sendiri. Semua menu berjalan di dalam
+// StoreProvider; gagal simpan ditampilkan sebagai banner (Req 11.6).
 
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MainTabBar, { type MainTab } from './MainTabBar';
 import { Session } from '../utils/tokenStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
-import { colors } from '../constants/theme';
+import { FadeIn, LoadingSkeleton, Notice, Screen } from '../components/ui';
+import { useI18n } from '../i18n/I18nProvider';
 import DashboardScreen from '../screens/DashboardScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -32,6 +30,7 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
 
 function MainTabContent({ session, onLogout }: Props) {
   const insets = useSafeAreaInsets();
+  const { t, tm } = useI18n();
   const { loading, saveError } = useStore();
   const [tab, setTab] = useState<MainTab>('dashboard');
   // Scenario flow overlay: null when closed, otherwise the step and project it shows.
@@ -42,6 +41,7 @@ function MainTabContent({ session, onLogout }: Props) {
       case 'dashboard':
         return (
           <DashboardScreen
+            session={session}
             onStartScenario={() => setFlow({ step: 'new', projectId: null })}
             onResumeScenario={(projectId, step) => setFlow({ step, projectId })}
           />
@@ -56,63 +56,36 @@ function MainTabContent({ session, onLogout }: Props) {
   };
 
   return (
-    <LinearGradient colors={[colors.bg1, colors.bg2, colors.bg3]} style={styles.fill}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.title}>
-          QA<Text style={{ color: colors.accent2 }}>volution</Text>
-        </Text>
-        <Text style={styles.greeting}>Halo, {session.personalNumber}</Text>
-      </View>
-
+    <Screen>
       {saveError && (
-        <View style={styles.errorBox} accessibilityRole="alert">
-          <Ionicons name="alert-circle" size={18} color={colors.danger} />
-          <Text style={styles.errorText}>{saveError}</Text>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+          <Notice text={tm(saveError)} tone="danger" icon="alert-circle-outline" />
         </View>
       )}
 
-      <View style={styles.fill}>
+      <View style={{ flex: 1 }}>
         {loading ? (
-          <View style={styles.loading}>
-            <ActivityIndicator size="large" color={colors.accent2} />
-            <Text style={styles.loadingText}>Memuat data...</Text>
+          <View style={{ paddingTop: insets.top }}>
+            <LoadingSkeleton label={t('common.loading')} />
           </View>
         ) : flow ? (
-          <ScenarioFlow
-            flow={flow}
-            session={session}
-            onChange={setFlow}
-            onClose={() => {
-              setFlow(null);
-              setTab('dashboard');
-            }}
-          />
+          <FadeIn key={`flow-${flow.step}`}>
+            <ScenarioFlow
+              flow={flow}
+              session={session}
+              onChange={setFlow}
+              onClose={() => {
+                setFlow(null);
+                setTab('dashboard');
+              }}
+            />
+          </FadeIn>
         ) : (
-          renderTab()
+          <FadeIn key={`tab-${tab}`}>{renderTab()}</FadeIn>
         )}
       </View>
 
-      {!flow && <MainTabBar active={tab} onChange={setTab} />}
-    </LinearGradient>
+      {!flow && !loading && <MainTabBar active={tab} onChange={setTab} />}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  header: { paddingHorizontal: 24, paddingBottom: 8 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: 0.5 },
-  greeting: { color: colors.muted, fontSize: 14, marginTop: 2 },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { color: colors.muted, fontSize: 14 },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,107,107,0.12)',
-    borderRadius: 10,
-    padding: 10,
-    marginHorizontal: 24,
-    marginBottom: 8,
-  },
-  errorText: { color: colors.danger, flex: 1, fontSize: 13 },
-});

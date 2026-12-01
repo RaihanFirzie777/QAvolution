@@ -1,18 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, ErrorText, Field, Input, Txt } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
+import { radius } from '../theme/palette';
+import { haptic } from '../utils/haptics';
 import type { AuthStep } from '../services/briam';
 import {
   createBriamVerifier,
@@ -42,12 +36,8 @@ export type PatGateModalProps = {
   onCancel: () => void;
 };
 
-const COOLDOWN_MESSAGE = 'Terlalu banyak percobaan, coba lagi nanti';
-
-const PURPOSE_TEXT: Record<PatGatePurpose, string> = {
-  replace: 'untuk mengganti PAT Confluence',
-  delete: 'untuk menghapus PAT Confluence',
-};
+// Penanda pesan lokal; ditampilkan lewat t('gate.cooldown'). Pesan lain dari service lewat tm().
+const COOLDOWN_MESSAGE = 'gate.cooldown';
 
 const verifier = createBriamVerifier();
 const attemptStore = createAttemptStore(AsyncStorage);
@@ -61,6 +51,9 @@ export default function PatGateModal({
   onVerified,
   onCancel,
 }: PatGateModalProps) {
+  const { t, tm } = useI18n();
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const [stage, setStage] = useState<Stage>('password');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -210,39 +203,61 @@ export default function PatGateModal({
     }
   }
 
+  // Umpan balik getar saat ada pesan kegagalan baru.
+  useEffect(() => {
+    if (message !== null) haptic.error();
+  }, [message]);
+
   const isPassword = stage === 'password';
   const canSubmit = !busy && (isPassword ? password !== '' : otp !== '');
+  const shownMessage = message === null ? null : message === COOLDOWN_MESSAGE ? t(COOLDOWN_MESSAGE) : tm(message);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       statusBarTranslucent
       onRequestClose={handleCancel}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.overlay}
+        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay }}
       >
-        <View style={styles.sheet} accessibilityViewIsModal>
-          <View style={styles.header}>
-            <Ionicons name="lock-closed-outline" size={18} color={colors.accent2} />
-            <Text style={styles.title} accessibilityRole="header">
-              Verifikasi BRIAM
-            </Text>
-          </View>
+        <Pressable
+          style={{ flex: 1 }}
+          onPress={handleCancel}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View
+          accessibilityViewIsModal
+          style={{
+            backgroundColor: c.surface,
+            borderTopLeftRadius: radius.xl,
+            borderTopRightRadius: radius.xl,
+            borderColor: c.line,
+            borderWidth: 1,
+            borderBottomWidth: 0,
+            paddingHorizontal: 20,
+            paddingTop: 20,
+            paddingBottom: insets.bottom + 20,
+            gap: 12,
+          }}
+        >
+          <Txt variant="h2" accessibilityRole="header">
+            {t('gate.title')}
+          </Txt>
 
-          <Text style={styles.subtitle}>
+          <Txt variant="sub">
             {isPassword
-              ? `Masukkan password BRIAM ${PURPOSE_TEXT[purpose]}.`
-              : 'Masukkan kode OTP dari authenticator Anda.'}
-          </Text>
+              ? t('gate.askPassword', { purpose: t(`gate.purpose.${purpose}`) })
+              : t('gate.askOtp')}
+          </Txt>
 
           {isPassword ? (
-            <>
-              <Text style={styles.label}>Password BRIAM</Text>
-              <TextInput
+            <Field label={t('gate.password')}>
+              <Input
                 value={password}
                 onChangeText={setPassword}
                 onSubmitEditing={submitPassword}
@@ -253,16 +268,13 @@ export default function PatGateModal({
                 autoComplete="off"
                 textContentType="none"
                 returnKeyType="go"
-                placeholder="Password"
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-                accessibilityLabel="Password BRIAM"
+                placeholder={t('gate.passwordPlaceholder')}
+                accessibilityLabel={t('gate.password')}
               />
-            </>
+            </Field>
           ) : (
-            <>
-              <Text style={styles.label}>Kode OTP</Text>
-              <TextInput
+            <Field label={t('gate.otp')}>
+              <Input
                 value={otp}
                 onChangeText={setOtp}
                 onSubmitEditing={submitOtp}
@@ -274,104 +286,35 @@ export default function PatGateModal({
                 autoComplete="off"
                 textContentType="none"
                 returnKeyType="go"
-                placeholder="Kode OTP"
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-                accessibilityLabel="Kode OTP"
+                placeholder={t('gate.otp')}
+                accessibilityLabel={t('gate.otp')}
               />
-            </>
+            </Field>
           )}
 
-          {message !== null ? (
-            <Text style={styles.message} accessibilityLiveRegion="polite">
-              {message}
-            </Text>
+          {shownMessage !== null ? (
+            <View accessibilityLiveRegion="polite">
+              <ErrorText text={shownMessage} />
+            </View>
           ) : null}
 
-          <View style={styles.btnRow}>
-            <Pressable
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+            <Button
+              style={{ flex: 1 }}
+              variant="secondary"
+              label={t('gate.cancel')}
               onPress={handleCancel}
-              accessibilityRole="button"
-              accessibilityLabel="Batal"
-              style={({ pressed }) => [styles.secondaryBtn, styles.flex, pressed && styles.pressed]}
-            >
-              <Text style={styles.secondaryText}>Batal</Text>
-            </Pressable>
-            <Pressable
+            />
+            <Button
+              style={{ flex: 1 }}
+              label={isPassword ? t('gate.next') : t('gate.verify')}
               onPress={isPassword ? submitPassword : submitOtp}
               disabled={!canSubmit}
-              accessibilityRole="button"
-              accessibilityLabel={isPassword ? 'Lanjut' : 'Verifikasi'}
-              accessibilityState={{ disabled: !canSubmit, busy }}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                styles.flex,
-                (pressed || !canSubmit) && styles.pressed,
-              ]}
-            >
-              {busy ? (
-                <ActivityIndicator size="small" color={colors.accent2} />
-              ) : (
-                <Text style={styles.primaryText}>{isPassword ? 'Lanjut' : 'Verifikasi'}</Text>
-              )}
-            </Pressable>
+              loading={busy}
+            />
           </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: 'rgba(6,19,48,0.85)',
-  },
-  sheet: {
-    backgroundColor: colors.bg2,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 22,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 8, marginBottom: 12 },
-  label: { color: colors.muted, fontSize: 12, marginBottom: 6 },
-  input: {
-    backgroundColor: colors.inputBg,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: colors.text,
-    fontSize: 14,
-  },
-  message: { color: colors.danger, fontSize: 13, marginTop: 10 },
-  btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  primaryBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(34,211,238,0.12)',
-  },
-  primaryText: { color: colors.accent2, fontWeight: '700', fontSize: 14 },
-  secondaryBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-  },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  pressed: { opacity: 0.7 },
-  flex: { flex: 1 },
-});

@@ -1,0 +1,121 @@
+// Terjemahan Inggris untuk teks yang dibuat oleh service/store/data.
+// Teks sumbernya sengaja tetap Bahasa Indonesia (dipakai test & dikirim ke Confluence);
+// terjemahan hanya terjadi saat ditampilkan, lewat useI18n().tm().
+
+const EXACT: Record<string, string> = {
+  // services/briam.ts
+  'Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.': 'Cannot reach BRIAM. Check your connection/VPN.',
+  'Personal Number, Password, atau OTP salah.': 'Personal Number, password, or OTP is incorrect.',
+  'Respons BRIAM tidak dikenali.': 'Unrecognised BRIAM response.',
+  'Personal Number atau Password salah.': 'Personal Number or password is incorrect.',
+  'Kode OTP salah.': 'Incorrect OTP code.',
+  'Sesi BRIAM sebelumnya masih aktif. Silakan coba lagi.': 'A previous BRIAM session is still active. Please try again.',
+  'OTP tidak valid atau diminta ulang.': 'OTP is invalid or was requested again.',
+  // services/briamVerify.ts, utils/verifyAttempts.ts
+  'Password salah': 'Incorrect password',
+  'Kode OTP salah': 'Incorrect OTP code',
+  'Verifikasi gagal, coba lagi': 'Verification failed, try again',
+  'Terlalu banyak percobaan, coba lagi nanti': 'Too many attempts, try again later',
+  // services/confluence.ts
+  'SSO BRIAM tidak diterima Confluence': 'Confluence did not accept BRIAM SSO',
+  'Token Confluence tidak valid atau kedaluwarsa': 'Confluence token is invalid or expired',
+  'Tidak punya izin menulis di space Confluence ini': 'No write permission in this Confluence space',
+  'Space atau parent page tidak ditemukan': 'Space or parent page not found',
+  'Tidak dapat terhubung ke Confluence. Periksa koneksi/VPN': 'Cannot reach Confluence. Check your connection/VPN',
+  'Judul halaman sudah dipakai di space Confluence ini': 'Page title is already used in this Confluence space',
+  'Respons Confluence tidak dikenali': 'Unrecognised Confluence response',
+  'Link Confluence harus di domain BRI (*.bri.co.id)': 'Confluence link must be on a BRI domain (*.bri.co.id)',
+  'Terhubung ke Confluence': 'Connected to Confluence',
+  // services/confluencePublish.ts
+  'SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.':
+    'Confluence did not accept BRIAM SSO. Set a backup token in Profile.',
+  'PAT Confluence belum ada. Tambahkan di halaman Profil.': 'No Confluence PAT yet. Add one in Profile.',
+  'PAT Confluence ditolak atau kedaluwarsa. Ganti di halaman Profil.': 'Confluence PAT was rejected or expired. Replace it in Profile.',
+  'Link folder Confluence belum diisi': 'Confluence folder link is empty',
+  'Hasil terkirim ke Confluence': 'Results sent to Confluence',
+  'Halaman dibuat, tetapi sebagian evidence gagal diunggah': 'Page created, but some evidence failed to upload',
+  'Hasil sudah terkirim ke Confluence': 'Results were already sent to Confluence',
+  'Evidence tidak ditemukan': 'Evidence not found',
+  // services/evidenceStorage.ts, services/mediaPicker.ts
+  'Penyimpanan perangkat tidak tersedia.': 'Device storage is unavailable.',
+  'Gagal menyimpan evidence. Coba lagi.': 'Failed to save evidence. Try again.',
+  'Izin kamera/galeri ditolak. Aktifkan di Pengaturan untuk melampirkan evidence.':
+    'Camera/gallery permission denied. Enable it in Settings to attach evidence.',
+  'Gagal membuka kamera/galeri.': 'Could not open camera/gallery.',
+  // services/patValidator.ts, utils/confluenceCredentials.ts
+  'Token Confluence wajib diisi': 'Confluence token is required',
+  'Personal Number tidak valid untuk penyimpanan token': 'Personal Number is not valid for token storage',
+  'PAT tidak valid atau ditolak Confluence': 'PAT is invalid or rejected by Confluence',
+  'Tidak dapat menghubungi Confluence. Periksa koneksi/VPN Anda.': 'Cannot reach Confluence. Check your connection/VPN.',
+  'Token Confluence gagal disimpan': 'Failed to save Confluence token',
+  'Token Confluence tersimpan dan terkunci': 'Confluence token saved and locked',
+  'PAT dihapus': 'PAT deleted',
+  // utils/confluenceFolderUrl.ts
+  'Link folder Confluence wajib diisi': 'Confluence folder link is required',
+  'Link Confluence harus diawali https://': 'Confluence link must start with https://',
+  'Link folder Confluence tidak dikenali': 'Unrecognised Confluence folder link',
+  'Link Confluence tidak boleh berisi username atau password': 'Confluence link must not contain a username or password',
+  // store/mutations.ts
+  'Pilih requirement terlebih dahulu': 'Select a requirement first',
+  'Requirement tidak ditemukan untuk produk ini': 'Requirement not found for this product',
+  'Judul wajib diisi': 'Title is required',
+  'Isi minimal satu langkah': 'Add at least one step',
+  'Hasil yang diharapkan wajib diisi': 'Expected result is required',
+  'Test case tidak ditemukan': 'Test case not found',
+  'Pilih status hasil': 'Select a result status',
+  'Pilih produk di Dashboard terlebih dahulu': 'Select a product on the Dashboard first',
+  'Pilih produk terlebih dahulu': 'Select a product first',
+  // store/scenario.ts
+  'Judul project wajib diisi': 'Project title is required',
+  'Produk tidak ditemukan': 'Product not found',
+  'Pilih cara membuat scenario': 'Choose how to create the scenario',
+  'Dokumen FRD wajib diisi': 'FRD document is required',
+  'Function wajib diisi': 'Function is required',
+  'Nama test case wajib diisi': 'Test case name is required',
+  'Minimal satu test step wajib diisi': 'At least one test step is required',
+  'Expected result wajib diisi': 'Expected result is required',
+  'Project tidak ditemukan': 'Project not found',
+  'Test case tidak dapat diubah setelah project disetujui': 'Test cases cannot be changed after the project is approved',
+  'Perubahan status tidak diizinkan': 'Status change not allowed',
+  'Project belum disetujui': 'Project is not approved yet',
+  'Format Jira key tidak valid, contoh SQABRIMO26-7385': 'Invalid Jira key format, e.g. SQABRIMO26-7385',
+  'Tambahkan minimal satu test case sebelum menyetujui': 'Add at least one test case before approving',
+  'Project tidak dapat disetujui': 'Project cannot be approved',
+  'Hasil tidak dapat disimpan': 'Results could not be saved',
+  'Aplikasi produk tidak ditemukan.': 'Product app not found.',
+  'Terjadi kesalahan. Coba lagi.': 'Something went wrong. Try again.',
+  // Nilai data (types/workspace.ts, seed)
+  Draft: 'Draft',
+  Aktif: 'Active',
+  Selesai: 'Done',
+  Tinggi: 'High',
+  Sedang: 'Medium',
+  Rendah: 'Low',
+  Approved: 'Approved',
+  Completed: 'Completed',
+  'Requirement ditambahkan': 'Requirement added',
+  'Test case dibuat': 'Test case created',
+  'Evidence dicatat': 'Evidence recorded',
+};
+
+const PATTERNS: [RegExp, (...g: string[]) => string][] = [
+  [/^Terhubung sebagai (.+)$/, (n) => `Connected as ${n}`],
+  [/^Tautan toko untuk (.+) belum tersedia\.$/, (n) => `Store link for ${n} is not available yet.`],
+  [/^Tidak dapat membuka (.+)\.$/, (n) => `Could not open ${n}.`],
+  [/^(Pass|Fail|Blocked) untuk (.+)$/, (s, rest) => `${s} for ${rest}`],
+];
+
+export function translateMessage(message: string): string {
+  if (message in EXACT) return EXACT[message];
+  // "Test case 2: Function wajib diisi"
+  const prefixed = message.match(/^Test case (\d+): (.+)$/);
+  if (prefixed) return `Test case ${prefixed[1]}: ${translateMessage(prefixed[2])}`;
+  for (const [re, fn] of PATTERNS) {
+    const m = message.match(re);
+    if (m) return fn(...m.slice(1));
+  }
+  return message;
+}
+
+/** Hanya untuk test: semua pesan yang diketahui. */
+export const KNOWN_MESSAGES = Object.keys(EXACT);

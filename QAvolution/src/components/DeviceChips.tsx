@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { View } from 'react-native';
+import { Chip } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
 import { DEVICE_LABELS } from '../constants/config';
 
 type Props = {
@@ -13,46 +14,23 @@ type Props = {
 };
 
 export default function DeviceChips({ selected, onSelect, labels = DEVICE_LABELS, disabled = false }: Props) {
+  const { t } = useI18n();
   return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Pilih perangkat">
-      {labels.map((label) => {
-        const active = label === selected;
-        return (
-          <Pressable
-            key={label}
-            disabled={disabled}
-            onPress={() => onSelect(label)}
-            accessibilityRole="button"
-            accessibilityLabel={`Perangkat ${label}`}
-            accessibilityState={{ selected: active, disabled }}
-            style={({ pressed }) => [
-              styles.chip,
-              active && styles.chipActive,
-              { opacity: pressed || disabled ? 0.7 : 1 },
-            ]}
-          >
-            <Text style={[styles.text, active && styles.textActive]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+    <View
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('cmp.device.group')}
+    >
+      {labels.map((label) => (
+        <Chip
+          key={label}
+          label={label}
+          accessibilityLabel={t('cmp.device.a11y', { device: label })}
+          selected={label === selected}
+          disabled={disabled}
+          onPress={() => onSelect(label)}
+        />
+      ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  text: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  textActive: { color: '#06224F', fontWeight: '800' },
-});

@@ -11,21 +11,30 @@
 //   (Req 7.4, 7.5, 7.6).
 
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
-import { colors } from '../../constants/theme';
+import {
+  Button,
+  Card,
+  Chip,
+  Content,
+  Divider,
+  EmptyState,
+  ErrorText,
+  Field,
+  IconButton,
+  Input,
+  Notice,
+  Step,
+  Tag,
+  Txt,
+} from '../../components/ui';
+import { useI18n } from '../../i18n/I18nProvider';
+import { useTheme } from '../../theme/ThemeProvider';
 import { useStore } from '../../store/StoreProvider';
 import { requirementsForProduct, testCasesForProduct } from '../../store/selectors';
 import type { Requirement, TestCase } from '../../types/workspace';
+import { haptic } from '../../utils/haptics';
 
 export type TestCaseStudioProps = {
   /** Product to show; defaults to the store's Active_Product. */
@@ -36,10 +45,10 @@ type StepField = { key: string; text: string };
 
 type FieldErrors = Partial<Record<'requirementId' | 'title' | 'steps' | 'expectedResult' | 'form', string>>;
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('id-ID', {
+  return d.toLocaleString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -50,6 +59,8 @@ function formatTimestamp(iso: string): string {
 
 export function TestCaseStudio({ productId }: TestCaseStudioProps) {
   const { state, createTestCase } = useStore();
+  const { t, tm, locale } = useI18n();
+  const { c } = useTheme();
   const activeId = productId ?? state.activeProductId;
 
   const requirements = useMemo<Requirement[]>(
@@ -118,7 +129,8 @@ export function TestCaseStudio({ productId }: TestCaseStudioProps) {
 
   const submit = () => {
     if (!activeId) {
-      setErrors({ form: 'Pilih produk di Dashboard terlebih dahulu' });
+      haptic.error();
+      setErrors({ form: t('tcs.err.noProduct') });
       return;
     }
     const result = createTestCase(activeId, {
@@ -128,344 +140,161 @@ export function TestCaseStudio({ productId }: TestCaseStudioProps) {
       expectedResult,
     });
     if (result.ok) {
+      haptic.success();
       resetForm();
       setFormOpen(false);
       setLastCreatedId(result.value.id);
       setExpandedId(null);
     } else {
+      haptic.error();
       setErrors(result.errors as FieldErrors);
     }
   };
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.headerRow}>
-          <View style={styles.flex}>
-            <Text style={styles.heading}>Test Case Studio</Text>
-            <Text style={styles.subheading}>
-              {testCases.length} test case untuk produk ini
-            </Text>
-          </View>
-          {!formOpen && (
-            <Pressable
-              onPress={openForm}
-              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.primaryBtnText}>+ Buat test case</Text>
-            </Pressable>
-          )}
+      <Content gap={12}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Txt variant="sub" style={{ flex: 1 }}>
+            {t('tcs.count', { n: testCases.length })}
+          </Txt>
+          {!formOpen && <Button label={t('tcs.create')} icon="add" size="sm" onPress={openForm} />}
         </View>
 
-        {lastCreatedId && !formOpen && (
-          <View style={styles.successBanner}>
-            <Text style={styles.successText}>Test case {lastCreatedId} berhasil dibuat.</Text>
-          </View>
-        )}
+        {lastCreatedId && !formOpen && <Notice text={t('tcs.created', { id: lastCreatedId })} tone="ok" icon="checkmark-circle-outline" />}
 
         {formOpen && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Test case baru</Text>
+          <Card style={{ gap: 16 }}>
+            <Txt variant="title">{t('tcs.newTitle')}</Txt>
 
-            <Text style={styles.label}>Requirement terkait</Text>
-            {requirements.length === 0 ? (
-              <Text style={styles.muted}>Belum ada requirement untuk produk ini</Text>
-            ) : (
-              <View style={styles.chipWrap}>
-                {requirements.map((r) => {
-                  const selected = r.id === requirementId;
-                  return (
-                    <Pressable
+            <Field label={t('tcs.reqLabel')} error={errors.requirementId ? tm(errors.requirementId) : null}>
+              {requirements.length === 0 ? (
+                <Txt variant="sub">{t('tcs.noReq')}</Txt>
+              ) : (
+                <View style={{ gap: 8 }}>
+                  {requirements.map((r) => (
+                    <Chip
                       key={r.id}
+                      label={`${r.id} · ${r.title}`}
+                      selected={r.id === requirementId}
                       onPress={() => {
                         setRequirementId(r.id);
                         clearError('requirementId');
                       }}
-                      style={[styles.chip, selected && styles.chipSelected]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                    >
-                      <Text style={[styles.chipId, selected && styles.chipTextSelected]}>{r.id}</Text>
-                      <Text
-                        style={[styles.chipText, selected && styles.chipTextSelected]}
-                        numberOfLines={1}
-                      >
-                        {r.title}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-            {errors.requirementId ? <Text style={styles.error}>{errors.requirementId}</Text> : null}
-
-            <Text style={styles.label}>Judul</Text>
-            <TextInput
-              value={title}
-              onChangeText={(t) => {
-                setTitle(t);
-                clearError('title');
-              }}
-              placeholder="Contoh: Login dengan PIN valid"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, errors.title ? styles.inputError : null]}
-            />
-            {errors.title ? <Text style={styles.error}>{errors.title}</Text> : null}
-
-            <Text style={styles.label}>Langkah-langkah</Text>
-            {steps.map((s, index) => (
-              <View key={s.key} style={styles.stepRow}>
-                <View style={styles.stepBadge}>
-                  <Text style={styles.stepBadgeText}>{index + 1}</Text>
+                    />
+                  ))}
                 </View>
-                <TextInput
-                  value={s.text}
-                  onChangeText={(t) => updateStep(s.key, t)}
-                  placeholder={`Langkah ${index + 1}`}
-                  placeholderTextColor={colors.muted}
-                  style={[styles.input, styles.stepInput, errors.steps ? styles.inputError : null]}
-                  multiline
-                />
-                {steps.length > 1 && (
-                  <Pressable
-                    onPress={() => removeStep(s.key)}
-                    style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Hapus langkah ${index + 1}`}
-                  >
-                    <Text style={styles.removeBtnText}>×</Text>
-                  </Pressable>
-                )}
+              )}
+            </Field>
+
+            <Field label={t('tcs.titleLabel')} error={errors.title ? tm(errors.title) : null}>
+              <Input
+                value={title}
+                onChangeText={(v) => {
+                  setTitle(v);
+                  clearError('title');
+                }}
+                placeholder={t('tcs.titlePh')}
+                invalid={!!errors.title}
+              />
+            </Field>
+
+            <Field label={t('tcs.stepsLabel')} error={errors.steps ? tm(errors.steps) : null}>
+              <View style={{ gap: 8 }}>
+                {steps.map((s, index) => (
+                  <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Step n={index + 1} />
+                    <Input
+                      style={{ flex: 1 }}
+                      value={s.text}
+                      onChangeText={(v) => updateStep(s.key, v)}
+                      placeholder={t('tcs.stepPh', { n: index + 1 })}
+                      invalid={!!errors.steps}
+                      multiline
+                      multilineMinHeight={48}
+                    />
+                    {steps.length > 1 && (
+                      <IconButton icon="close" label={t('tcs.removeStep', { n: index + 1 })} onPress={() => removeStep(s.key)} />
+                    )}
+                  </View>
+                ))}
+                <View style={{ alignItems: 'flex-start' }}>
+                  <Button label={t('tcs.addStep')} icon="add" variant="secondary" size="sm" onPress={addStep} />
+                </View>
               </View>
-            ))}
-            {errors.steps ? <Text style={styles.error}>{errors.steps}</Text> : null}
-            <Pressable
-              onPress={addStep}
-              style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ghostBtnText}>+ Tambah langkah</Text>
-            </Pressable>
+            </Field>
 
-            <Text style={styles.label}>Hasil yang diharapkan</Text>
-            <TextInput
-              value={expectedResult}
-              onChangeText={(t) => {
-                setExpectedResult(t);
-                clearError('expectedResult');
-              }}
-              placeholder="Contoh: Pengguna masuk ke halaman beranda"
-              placeholderTextColor={colors.muted}
-              style={[styles.input, styles.multiline, errors.expectedResult ? styles.inputError : null]}
-              multiline
-            />
-            {errors.expectedResult ? <Text style={styles.error}>{errors.expectedResult}</Text> : null}
+            <Field label={t('tcs.expectedLabel')} error={errors.expectedResult ? tm(errors.expectedResult) : null}>
+              <Input
+                value={expectedResult}
+                onChangeText={(v) => {
+                  setExpectedResult(v);
+                  clearError('expectedResult');
+                }}
+                placeholder={t('tcs.expectedPh')}
+                invalid={!!errors.expectedResult}
+                multiline
+              />
+            </Field>
 
-            {errors.form ? <Text style={styles.error}>{errors.form}</Text> : null}
+            {errors.form ? <ErrorText text={tm(errors.form)} /> : null}
 
-            <View style={styles.formActions}>
-              <Pressable
-                onPress={cancelForm}
-                style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.secondaryBtnText}>Batal</Text>
-              </Pressable>
-              <Pressable
-                onPress={submit}
-                style={({ pressed }) => [styles.primaryBtn, styles.flex, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryBtnText}>Simpan</Text>
-              </Pressable>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button label={t('common.cancel')} variant="secondary" onPress={cancelForm} />
+              <Button label={t('common.save')} onPress={submit} style={{ flex: 1 }} />
             </View>
-          </View>
+          </Card>
         )}
 
         {testCases.length === 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.emptyText}>Belum ada test case</Text>
-          </View>
+          <EmptyState body={t('tcs.empty')} />
         ) : (
           testCases.map((tc) => {
             const expanded = expandedId === tc.id;
             const isNew = tc.id === lastCreatedId;
             return (
-              <Pressable
-                key={tc.id}
-                onPress={() => setExpandedId(expanded ? null : tc.id)}
-                style={({ pressed }) => [styles.card, isNew && styles.cardNew, pressed && styles.pressed]}
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-              >
-                <View style={styles.rowTop}>
-                  <Text style={styles.tcId}>{tc.id}</Text>
-                  <View style={styles.reqBadge}>
-                    <Text style={styles.reqBadgeText}>{tc.requirementId}</Text>
+              <Card key={tc.id} selected={isNew} style={{ padding: 0 }}>
+                <Pressable
+                  onPress={() => setExpandedId(expanded ? null : tc.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  style={({ pressed }) => [{ padding: 14, gap: 6, borderRadius: 10 }, pressed && { backgroundColor: c.surface2 }]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Txt variant="id">{tc.id}</Txt>
+                    <Tag label={tc.requirementId} mono />
                   </View>
-                </View>
-                <Text style={styles.tcTitle}>{tc.title}</Text>
-                <Text style={styles.mutedSmall}>
-                  {tc.steps.length} langkah · {formatTimestamp(tc.createdAt)}
-                </Text>
-                {expanded && (
-                  <View style={styles.details}>
-                    <Text style={styles.detailLabel}>Langkah-langkah</Text>
-                    {tc.steps.map((step, i) => (
-                      <Text key={`${tc.id}-s${i}`} style={styles.detailText}>
-                        {i + 1}. {step}
-                      </Text>
-                    ))}
-                    <Text style={[styles.detailLabel, styles.detailSpacing]}>Hasil yang diharapkan</Text>
-                    <Text style={styles.detailText}>{tc.expectedResult}</Text>
-                  </View>
-                )}
-              </Pressable>
+                  <Txt variant="rowTitle">{tc.title}</Txt>
+                  <Txt variant="meta">
+                    {t('tcs.stepsCount', { n: tc.steps.length })} · {formatTimestamp(tc.createdAt, locale)}
+                  </Txt>
+                  {expanded && (
+                    <View style={{ gap: 6, marginTop: 6 }}>
+                      <Divider />
+                      <Txt variant="label">{t('tcs.stepsLabel')}</Txt>
+                      {tc.steps.map((step, i) => (
+                        <Txt key={`${tc.id}-s${i}`} variant="body">
+                          {i + 1}. {step}
+                        </Txt>
+                      ))}
+                      <Txt variant="label" style={{ marginTop: 6 }}>
+                        {t('tcs.expectedLabel')}
+                      </Txt>
+                      <Txt variant="body">{tc.expectedResult}</Txt>
+                    </View>
+                  )}
+                </Pressable>
+              </Card>
             );
           })
         )}
-      </ScrollView>
+      </Content>
     </KeyboardAvoidingView>
   );
 }
 
 export default TestCaseStudio;
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { paddingBottom: 32, gap: 12 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heading: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  subheading: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-  },
-  cardNew: { borderColor: colors.accent },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  label: { color: colors.text, fontSize: 13, fontWeight: '600', marginTop: 14, marginBottom: 6 },
-  muted: { color: colors.muted, fontSize: 13 },
-  mutedSmall: { color: colors.muted, fontSize: 12, marginTop: 4 },
-  input: {
-    backgroundColor: colors.inputBg,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    color: colors.text,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-  },
-  inputError: { borderColor: colors.danger },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
-  error: { color: colors.danger, fontSize: 12, marginTop: 6 },
-  chipWrap: { gap: 8 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  chipSelected: { borderColor: colors.accent, backgroundColor: 'rgba(56,189,248,0.22)' },
-  chipId: { color: colors.accent2, fontSize: 12, fontWeight: '700' },
-  chipText: { color: colors.text, fontSize: 13, flex: 1 },
-  chipTextSelected: { color: colors.text },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  stepBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(56,189,248,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepBadgeText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
-  stepInput: { flex: 1 },
-  removeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,107,107,0.18)',
-  },
-  removeBtnText: { color: colors.danger, fontSize: 18, fontWeight: '700', lineHeight: 20 },
-  ghostBtn: {
-    alignSelf: 'flex-start',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: 2,
-  },
-  ghostBtnText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
-  formActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  primaryBtn: {
-    backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: { color: colors.bg1, fontSize: 14, fontWeight: '700' },
-  secondaryBtn: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryBtnText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  pressed: { opacity: 0.75 },
-  successBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.accent2,
-    backgroundColor: 'rgba(34,211,238,0.15)',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  successText: { color: colors.text, fontSize: 13 },
-  emptyText: { color: colors.muted, fontSize: 14, textAlign: 'center' },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  tcId: { color: colors.accent2, fontSize: 12, fontWeight: '700' },
-  reqBadge: {
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  reqBadgeText: { color: colors.text, fontSize: 11, fontWeight: '600' },
-  tcTitle: { color: colors.text, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  details: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.cardBorder,
-  },
-  detailLabel: { color: colors.muted, fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  detailSpacing: { marginTop: 10 },
-  detailText: { color: colors.text, fontSize: 13, lineHeight: 19 },
-});
