@@ -64,6 +64,9 @@ export default {
     'sc.editor.expectedPh': 'Contoh: Masuk ke beranda',
     'sc.editor.saveChanges': 'Simpan perubahan',
     'sc.editor.review': 'Tinjau',
+    'sc.editor.deleteLocked': 'Scenario sedang berjalan. Hapus tidak dapat dilakukan.',
+    'sc.editor.deleteTitle': 'Hapus test case {n}?',
+    'sc.editor.deleteMessage': 'Test case "{name}" akan dihapus dari project ini.',
 
     // Review
     'sc.review.title': 'Tinjau Scenario',
@@ -178,6 +181,9 @@ export default {
     'sc.editor.expectedPh': 'Example: Opens the home screen',
     'sc.editor.saveChanges': 'Save changes',
     'sc.editor.review': 'Review',
+    'sc.editor.deleteLocked': 'A scenario is running. Deleting is not available.',
+    'sc.editor.deleteTitle': 'Delete test case {n}?',
+    'sc.editor.deleteMessage': 'Test case "{name}" will be removed from this project.',
 
     // Review
     'sc.review.title': 'Review Scenario',

@@ -11,6 +11,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
+import HapusDialog from '../../components/HapusDialog';
 import {
   AppBar,
   Button,
@@ -28,6 +29,7 @@ import {
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
+import { canDeleteTestCase } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import type { ScenarioTestCase } from '../../types/scenario';
 import { haptic } from '../../utils/haptics';
@@ -38,6 +40,8 @@ export type ScenarioEditorScreenProps = {
   onReview: () => void;
   /** Kembali (opsional), mis. ke Dashboard. */
   onBack?: () => void;
+  /** True bila ScenarioFlow sedang berjalan pada project ini (Req 15.1, 15.2). */
+  deleteLocked: boolean;
 };
 
 type StepField = { key: string; text: string };
@@ -57,7 +61,12 @@ function toFieldErrors(errors: Record<string, string>): FieldErrors {
   return out;
 }
 
-export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEditorScreenProps) {
+export function ScenarioEditorScreen({
+  projectId,
+  onReview,
+  onBack,
+  deleteLocked,
+}: ScenarioEditorScreenProps) {
   const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
   const { t, tm } = useI18n();
 
@@ -100,6 +109,9 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
   }
 
   const isDraft = project.status === 'Draft';
+  const showDeleteButton = canDeleteTestCase(project);
+  const deleteTarget = testCases.find((tc) => tc.id === confirmDeleteId) ?? null;
+  const deleteTargetIndex = deleteTarget ? testCases.indexOf(deleteTarget) : -1;
 
   const resetForm = () => {
     setEditingId(null);
@@ -175,13 +187,20 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
     }
   };
 
+  const requestDelete = (id: string) => {
+    if (deleteLocked || !canDeleteTestCase(project)) return;
+    setConfirmDeleteId(id);
+  };
+
   const remove = (id: string) => {
     const result = deleteScenarioTestCase(id);
     setConfirmDeleteId(null);
     if (!result.ok) {
+      haptic.error();
       setErrors(toFieldErrors(result.errors));
       return;
     }
+    haptic.success();
     if (editingId === id) {
       resetForm();
       setFormOpen(false);
@@ -192,7 +211,7 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
     project.mode === 'ai' ? t('sc.editor.modeAi') : t('sc.editor.modeManual'),
     tm(project.status),
     t('sc.editor.count', { n: testCases.length }),
-  ].join(' · ');
+  ].join(' ┬À ');
 
   return (
     <Screen>
@@ -257,33 +276,19 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
                       size="sm"
                       onPress={() => openEdit(tc)}
                     />
-                    {confirmDeleteId === tc.id ? (
-                      <>
-                        <Button
-                          label={t('sc.editor.yesDelete')}
-                          accessibilityLabel={t('sc.editor.confirmDeleteA11y', { n: index + 1 })}
-                          variant="danger"
-                          size="sm"
-                          onPress={() => remove(tc.id)}
-                        />
-                        <Button
-                          label={t('common.cancel')}
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => setConfirmDeleteId(null)}
-                        />
-                      </>
-                    ) : (
+                    {showDeleteButton ? (
                       <Button
                         label={t('common.delete')}
                         accessibilityLabel={t('sc.editor.deleteA11y', { n: index + 1 })}
                         variant="danger"
                         size="sm"
-                        onPress={() => setConfirmDeleteId(tc.id)}
+                        disabled={deleteLocked}
+                        onPress={() => requestDelete(tc.id)}
                       />
-                    )}
+                    ) : null}
                   </View>
                 ) : null}
+                {isDraft && deleteLocked ? <Txt variant="small">{t('sc.editor.deleteLocked')}</Txt> : null}
               </Card>
             ))
           )}
@@ -403,6 +408,17 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
           {onBack ? <Button label={t('common.back')} variant="ghost" onPress={onBack} /> : null}
         </Content>
       </KeyboardAvoidingView>
+
+      <HapusDialog
+        visible={deleteTarget !== null}
+        title={t('sc.editor.deleteTitle', { n: deleteTargetIndex + 1 })}
+        message={t('sc.editor.deleteMessage', { name: deleteTarget?.name ?? '' })}
+        busy={false}
+        onConfirm={() => {
+          if (deleteTarget) remove(deleteTarget.id);
+        }}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
     </Screen>
   );
 }

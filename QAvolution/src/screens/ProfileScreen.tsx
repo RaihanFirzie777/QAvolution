@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppBar, Button, Card, Content, Divider, Screen, Txt } from '../components/ui';
 import { Session } from '../utils/tokenStorage';
@@ -66,6 +66,11 @@ export default function ProfileScreen({ session, onLogout }: ProfileScreenProps)
   return (
     <Screen>
       <AppBar title={t('prof.title')} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
       <Content>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -118,6 +123,7 @@ export default function ProfileScreen({ session, onLogout }: ProfileScreenProps)
 
         <ConfluenceSettingsCard session={session} />
       </Content>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

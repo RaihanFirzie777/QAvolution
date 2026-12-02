@@ -13,6 +13,12 @@ export default {
     'prof.sessionActive': 'Aktif (BRIAM)',
     'prof.logout': 'Keluar',
 
+    'logout.title': 'Keluar dari QAvolution?',
+    'logout.message': 'Anda akan keluar dari akun BRIAM.',
+    'logout.cancel': 'Batal',
+    'logout.confirm': 'Keluar',
+    'logout.confirmA11y': 'Logout',
+
     'conf.title': 'Personal Access Token Confluence',
     'conf.howTo':
       'Cara membuat PAT: buka profil Confluence Anda, pilih "Personal Access Tokens", lalu klik "Create token". Salin token dan tempel di kolom ini. Setelah disimpan, token tidak ditampilkan lagi.',
@@ -61,6 +67,12 @@ export default {
     'prof.sessionStatus': 'Session status',
     'prof.sessionActive': 'Active (BRIAM)',
     'prof.logout': 'Log out',
+
+    'logout.title': 'Log out of QAvolution?',
+    'logout.message': 'You will be signed out of your BRIAM account.',
+    'logout.cancel': 'Cancel',
+    'logout.confirm': 'Log out',
+    'logout.confirmA11y': 'Log out',
 
     'conf.title': 'Confluence Personal Access Token',
     'conf.howTo':

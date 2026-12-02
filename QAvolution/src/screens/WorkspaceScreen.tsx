@@ -1,107 +1,115 @@
 // src/screens/WorkspaceScreen.tsx
-// Workspace tab of the Main Menu (Req 5): "Workspace Aktif: <product>",
-// the three-module list and a drill-down into one module with a back action.
-// Each view renders its own AppBar; MainTabNavigator owns only the tab bar.
+// Phase 7 task 5.9: Workspace tab of the Main Menu (Req 1, 6, 13, 15).
+// Shows the active product header, the "Hasil Scenario" section (every ProjectRun,
+// newest first), and the Scenario_Project list with delete (Hapus) per project.
+// The Legacy modules (Requirement Analyzer, Test Case Studio, Evidence & Reporting) are not
+// rendered and not imported here (Req 6.3).
+// The screen draws its own AppBar; MainTabNavigator owns only the tab bar.
 
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useMemo, useState } from 'react';
 
-import { AppBar, Button, Content, EmptyState, ListGroup, Row, Screen, SectionLabel, Step } from '../components/ui';
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
-import { useStore } from '../store/StoreProvider';
+import { AppBar, Content, Screen, SectionLabel } from '../components/ui';
+import EvidenceViewer from '../components/EvidenceViewer';
+import HapusDialog from '../components/HapusDialog';
+import ScenarioProjectList from '../components/ScenarioProjectList';
+import ScenarioResultsSection from '../components/ScenarioResultsSection';
 import { useI18n } from '../i18n/I18nProvider';
-import RequirementAnalyzer from './workspace/RequirementAnalyzer';
-import TestCaseStudio from './workspace/TestCaseStudio';
-import EvidenceReporting from './workspace/EvidenceReporting';
-
-export type WorkspaceModule = 'requirements' | 'testCases' | 'evidence';
+import { useBackClosable } from '../navigation/OverlayStack';
+import { useStore } from '../store/StoreProvider';
+import { projectRunsNewestFirst } from '../store/scenario';
+import { projectsNewestFirst, runsOfProject } from '../store/deletion';
+import type { Session } from '../types/session';
+import type { EvidenceItem, ScenarioTestCase } from '../types/scenario';
+import { haptic } from '../utils/haptics';
 
 export type WorkspaceScreenProps = {
-  /** Switches the Main Menu to the Dashboard tab (Req 5.5). */
+  /** BRIAM login session from MainTabNavigator; null when unavailable. Passed to RunCard. */
+  session: Session | null;
+  /** True when a Scenario_Flow on this project blocks delete (Req 15.1). */
+  isLocked: (projectId: string) => boolean;
+  /** Passed by MainTabNavigator. Not used here: the product gate is gone (Req 6). */
   onOpenDashboard: () => void;
 };
 
-const MODULES: {
-  id: WorkspaceModule;
-  n: number;
-  titleKey: string;
-  descKey: string;
-}[] = [
-  { id: 'requirements', n: 1, titleKey: 'ws.mod.requirements', descKey: 'ws.mod.requirements.desc' },
-  { id: 'testCases', n: 2, titleKey: 'ws.mod.testCases', descKey: 'ws.mod.testCases.desc' },
-  { id: 'evidence', n: 3, titleKey: 'ws.mod.evidence', descKey: 'ws.mod.evidence.desc' },
-];
+/** Project waiting for confirmation in HapusDialog. */
+type PendingDelete = { kind: 'project'; projectId: string; title: string; runCount: number };
 
-export default function WorkspaceScreen({ onOpenDashboard }: WorkspaceScreenProps) {
-  const { state } = useStore();
+/** Product of the active product id, or undefined when none is set or the id is unknown. */
+function findActiveProduct(activeProductId: string | null): ProductApp | undefined {
+  return PRODUCT_APPS.find((p) => p.id === activeProductId);
+}
+
+export default function WorkspaceScreen({ session, isLocked }: WorkspaceScreenProps) {
+  const { state, deleteScenarioProject } = useStore();
   const { t } = useI18n();
-  // The open module is remembered together with the product it was opened for,
-  // so a change of Active_Product falls back to the module list (Req 5.6).
-  const [selection, setSelection] = useState<{ productId: string; module: WorkspaceModule } | null>(
-    null,
-  );
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [viewing, setViewing] = useState<EvidenceItem | null>(null);
 
-  const activeProduct: ProductApp | undefined = PRODUCT_APPS.find(
-    (p) => p.id === state.activeProductId,
-  );
+  // Back Android menutup overlay teratas lebih dulu, dan tetap di tab Workspace (Req 5.6, 8.2).
+  useBackClosable(viewing !== null, () => setViewing(null));
+  useBackClosable(pendingDelete !== null, () => setPendingDelete(null));
 
-  if (!activeProduct) {
-    return (
-      <Screen>
-        <AppBar title={t('ws.title')} />
-        <Content>
-          <EmptyState
-            body={t('ws.pickFirst')}
-            action={<Button label={t('ws.openDashboard')} icon="grid-outline" onPress={onOpenDashboard} />}
-          />
-        </Content>
-      </Screen>
-    );
-  }
+  const activeProduct = findActiveProduct(state.activeProductId);
+  const runs = useMemo(() => projectRunsNewestFirst(state), [state]);
+  const projects = useMemo(() => projectsNewestFirst(state), [state]);
+  const testCaseById = useMemo(() => {
+    const map = new Map<string, ScenarioTestCase>();
+    for (const tc of state.scenarioTestCases) map.set(tc.id, tc);
+    return map;
+  }, [state.scenarioTestCases]);
 
-  const openModule =
-    selection && selection.productId === activeProduct.id
-      ? MODULES.find((m) => m.id === selection.module)
-      : undefined;
+  const handleDelete = (projectId: string) => {
+    const project = state.projects.find((p) => p.id === projectId);
+    if (!project) return;
+    setPendingDelete({
+      kind: 'project',
+      projectId,
+      title: project.title,
+      runCount: runsOfProject(state, projectId).length,
+    });
+  };
 
-  const activeLabel = t('ws.active', { name: activeProduct.name });
-
-  if (openModule) {
-    return (
-      <Screen>
-        <AppBar
-          title={t(openModule.titleKey)}
-          subtitle={activeLabel}
-          onBack={() => setSelection(null)}
-          backLabel={t('ws.backToModules')}
-        />
-        <View style={{ flex: 1 }} key={`${activeProduct.id}-${openModule.id}`}>
-          {openModule.id === 'requirements' && <RequirementAnalyzer productId={activeProduct.id} />}
-          {openModule.id === 'testCases' && <TestCaseStudio productId={activeProduct.id} />}
-          {openModule.id === 'evidence' && <EvidenceReporting productId={activeProduct.id} />}
-        </View>
-      </Screen>
-    );
-  }
+  const handleConfirmDelete = () => {
+    if (pendingDelete) {
+      deleteScenarioProject(pendingDelete.projectId);
+      haptic.success();
+    }
+    setPendingDelete(null);
+  };
 
   return (
     <Screen>
-      <AppBar title={t('ws.title')} subtitle={activeLabel} />
+      <AppBar
+        title={t('ws.title')}
+        subtitle={activeProduct ? t('ws.active', { name: activeProduct.name }) : undefined}
+      />
       <Content>
-        <SectionLabel text={t('ws.hint')} />
-        <ListGroup>
-          {MODULES.map((m) => (
-            <Row
-              key={m.id}
-              leading={<Step n={m.n} />}
-              title={t(m.titleKey)}
-              subtitle={t(m.descKey)}
-              chevron
-              onPress={() => setSelection({ productId: activeProduct.id, module: m.id })}
-            />
-          ))}
-        </ListGroup>
+        <ScenarioResultsSection
+          runs={runs}
+          testCaseById={testCaseById}
+          session={session}
+          onOpenEvidence={setViewing}
+        />
+
+        <SectionLabel text={t('ws.projects')} count={projects.length} />
+        <ScenarioProjectList projects={projects} onDelete={handleDelete} isLocked={isLocked} />
       </Content>
+
+      <HapusDialog
+        visible={pendingDelete !== null}
+        title={t('ws.delete.title')}
+        message={
+          pendingDelete
+            ? t('ws.delete.message', { title: pendingDelete.title, n: pendingDelete.runCount })
+            : ''
+        }
+        busy={false}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+
+      <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>
   );
 }

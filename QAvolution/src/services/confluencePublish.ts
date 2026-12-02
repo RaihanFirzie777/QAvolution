@@ -13,7 +13,7 @@ import type { AttachmentPlanItem } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import type { FolderLink } from '../utils/confluenceFolderUrl';
 import { CONFLUENCE_MESSAGES } from './confluence';
-import type { ConfluenceClient } from './confluence';
+import type { ConfluenceClient, ConfluenceError } from './confluence';
 
 export type PublishDeps = {
   client: ConfluenceClient;
@@ -26,6 +26,10 @@ export type PublishDeps = {
   fileExists(uri: string): Promise<boolean>;
   save(next: ConfluenceState): void;
   now(): Date;
+  /** Percobaan ulang per lampiran untuk kegagalan sementara (jaringan, timeout, 429/5xx). Bawaan 0. */
+  uploadRetries?: number;
+  /** Jeda dasar antar percobaan ulang dalam ms, dikali nomor percobaan. Bawaan 1500. */
+  retryDelayMs?: number;
 };
 
 export type PublishInput = {
@@ -51,6 +55,8 @@ export const PUBLISH_MESSAGES = {
   partial: 'Halaman dibuat, tetapi sebagian evidence gagal diunggah',
   alreadySent: 'Hasil sudah terkirim ke Confluence',
   fileMissing: 'Evidence tidak ditemukan',
+  uploadTimeout: 'Upload lampiran melebihi batas waktu (koneksi lambat atau file besar)',
+  attachmentsFailed: (n: number) => `${n} lampiran gagal diunggah`,
 } as const;
 
 /**
@@ -98,6 +104,18 @@ function uniqueJoin(messages: string[]): string {
   return Array.from(new Set(messages)).join('; ');
 }
 
+const DEFAULT_RETRY_DELAY_MS = 1500;
+
+function sleep(ms: number): Promise<void> {
+  return ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Kegagalan yang wajar dicoba ulang: jaringan putus, timeout, server sibuk (429/5xx). */
+function isTransient(error: ConfluenceError): boolean {
+  if (error.kind === 'network' || error.kind === 'timeout') return true;
+  return error.kind === 'http' && (error.status === 429 || error.status >= 500);
+}
+
 /** Unggah berurutan. Mengembalikan nama file yang gagal (urutan rencana) dan pesannya. */
 async function uploadItems(
   items: AttachmentPlanItem[],
@@ -120,15 +138,22 @@ async function uploadItems(
       errors.push(PUBLISH_MESSAGES.fileMissing);
       continue;
     }
-    const r = await deps.client.uploadAttachment(baseUrl, auth, pageId, {
+    const file = {
       uri: item.uri,
       filename: item.filename,
       contentType: item.contentType,
       kind: item.kind,
-    });
+    };
+    let r = await deps.client.uploadAttachment(baseUrl, auth, pageId, file);
+    // Kegagalan sementara dicoba ulang; kegagalan lain (mis. 403 tanpa izin) tidak.
+    const retries = Math.max(0, deps.uploadRetries ?? 0);
+    for (let attempt = 1; !r.ok && attempt <= retries && isTransient(r.error); attempt++) {
+      await sleep((deps.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS) * attempt);
+      r = await deps.client.uploadAttachment(baseUrl, auth, pageId, file);
+    }
     if (!r.ok) {
       failed.push(item.filename);
-      errors.push(r.message);
+      errors.push(r.error.kind === 'timeout' ? PUBLISH_MESSAGES.uploadTimeout : r.message);
     }
   }
   return { failed, errors };
@@ -152,7 +177,7 @@ function finishUploads(
       pageId,
       pageUrl,
       failedAttachments: result.failed,
-      lastError: uniqueJoin(result.errors),
+      lastError: `${PUBLISH_MESSAGES.attachmentsFailed(result.failed.length)}: ${uniqueJoin(result.errors)}`,
     },
     message: PUBLISH_MESSAGES.partial,
   };

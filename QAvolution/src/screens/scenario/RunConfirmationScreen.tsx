@@ -6,7 +6,7 @@
 // with confirmRun, then publishes it with publishRun in the same tap.
 
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import ConfluenceBadge from '../../components/ConfluenceBadge';
 import EvidenceThumb from '../../components/EvidenceThumb';
@@ -163,6 +163,11 @@ export default function RunConfirmationScreen({
         onBack={phase === 'review' ? onBackToRun : undefined}
         backLabel={t('sc.confirm.change')}
       />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
       <Content>
         {/* Read-only test case cards */}
         {runResults.map((r, index) => {
@@ -295,6 +300,7 @@ export default function RunConfirmationScreen({
           </Card>
         )}
       </Content>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

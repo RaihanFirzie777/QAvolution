@@ -18,6 +18,7 @@ import { useRunOverlay } from '../../hooks/useRunOverlay';
 import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
 import { removeEvidenceFromDraft } from '../../services/overlay/draftEvidence';
 import { fetchDisplayName } from '../../services/profile';
+import { isDeleteLocked } from '../../store/deletion';
 import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
 import type { Session } from '../../types/session';
@@ -205,6 +206,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
           projectId={projectId}
           onReview={() => onChange({ step: 'review', projectId })}
           onBack={onClose}
+          deleteLocked={isDeleteLocked(flow, projectId)}
         />
       </View>
     );

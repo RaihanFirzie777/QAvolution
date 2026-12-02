@@ -14,6 +14,9 @@ export default {
     'ws.mod.testCases.desc': 'Susun test case dengan langkah dan hasil yang diharapkan.',
     'ws.mod.evidence': 'Evidence & Reporting',
     'ws.mod.evidence.desc': 'Catat hasil eksekusi dan lihat ringkasan Pass, Fail, Blocked.',
+    'ws.projects': 'Scenario Project',
+    'ws.delete.title': 'Hapus scenario?',
+    'ws.delete.message': '"{title}" beserta {n} hasil run, semua test case, dan file evidence lokalnya akan dihapus.',
 
     'ra.empty': 'Belum ada requirement',
     'ra.priority': 'Prioritas {p}',
@@ -73,6 +76,9 @@ export default {
     'ws.mod.testCases.desc': 'Write test cases with steps and expected results.',
     'ws.mod.evidence': 'Evidence & Reporting',
     'ws.mod.evidence.desc': 'Record execution results and see the Pass, Fail, Blocked summary.',
+    'ws.projects': 'Scenario projects',
+    'ws.delete.title': 'Delete scenario?',
+    'ws.delete.message': '"{title}", its {n} run results, all test cases and local evidence files will be deleted.',
 
     'ra.empty': 'No requirements yet',
     'ra.priority': 'Priority {p}',
