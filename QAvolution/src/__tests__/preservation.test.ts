@@ -18,21 +18,23 @@ import {
   USE_MOCK_BRIAM,
 } from '../constants/config';
 const SRC = path.resolve(__dirname, '..');
-
-// SHA-256 of the file content with line endings normalized to LF. Normalizing keeps the
-// hash stable when git checks files out with CRLF (core.autocrlf=true on Windows).
-// Paths follow the folder restructure (src/ reorganized into screens/services/utils/constants).
-// Hashes were recomputed after the restructure and the briam.ts changes (request timeout,
-// credentials: omit, stale SSO session logout); behavior is tested in sessionAndBriam.test.ts.
+// SHA-256 of the file bytes with LF line endings (CRLF is normalized to LF in sha256 below),
+// recorded on the unfixed code.
+// Intentional change requested by the user: folder restructure (src/ reorganized into
+// screens/navigation/services/types/utils/constants/store). Paths below point at the new
+// locations; hashes were recomputed only where import-path edits changed the bytes.
 const PHASE1_FILE_HASHES: Record<string, string> = {
   'screens/LoginScreen.tsx': '1283c6aed7e5c0e24716c7ec7cf45731fc8842aa3476e54d8a9e08632fca5027',
   'services/briam.ts': '6595d689dc92f50afea0ef95238b81780ff7c4d169daa23c67dfbc3b74d719b1',
   'utils/tokenStorage.ts': '8151f8380addf2f1d937be7524e7f2759c423eb57d406ae9a33a3631de346d20',
   'constants/theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };
+// Akhir baris CRLF dinormalkan ke LF sebelum di-hash. Git dengan core.autocrlf=true menulis ulang
+// file sebagai CRLF saat checkout; isinya sama, jadi hash tidak boleh bergantung pada setelan itu.
 function sha256(rel: string): string {
-  const content = fs.readFileSync(path.join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
-  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+  const raw = fs.readFileSync(path.join(SRC, rel));
+  const normalized = Buffer.from(raw.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  return crypto.createHash('sha256').update(normalized).digest('hex');
 }
 describe('Preservation: Phase 1 config constants', () => {
   it('keeps the BRIAM and demo-mode constants', () => {

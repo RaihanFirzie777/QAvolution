@@ -356,11 +356,27 @@ describe('timeouts', () => {
     expect(await p).toEqual({ ok: false, error: { kind: 'timeout' }, message: CONFLUENCE_MESSAGES.network });
   });
 
-  it('aborts an image upload at 20 s', async () => {
+  it('lets an image upload run past 20 s and aborts it at 90 s', async () => {
     const { state, fetchImpl } = hangingFetch();
     const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl);
     const p = client.uploadAttachment(BASE, SSO, '1', { uri: 'u', filename: 'a.png', contentType: 'image/png', kind: 'image' });
     await jest.advanceTimersByTimeAsync(20_000);
+    expect(state.aborted).toBe(false);
+    await jest.advanceTimersByTimeAsync(69_999);
+    expect(state.aborted).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(state.aborted).toBe(true);
+    expect(await p).toMatchObject({ ok: false, error: { kind: 'timeout' } });
+  });
+
+  it('falls back to the request timeout when no image timeout is configured', async () => {
+    const { state, fetchImpl } = hangingFetch();
+    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl, {
+      requestMs: 5_000,
+      videoUploadMs: 10_000,
+    });
+    const p = client.uploadAttachment(BASE, SSO, '1', { uri: 'u', filename: 'a.png', contentType: 'image/png', kind: 'image' });
+    await jest.advanceTimersByTimeAsync(5_000);
     expect(state.aborted).toBe(true);
     expect(await p).toMatchObject({ ok: false, error: { kind: 'timeout' } });
   });

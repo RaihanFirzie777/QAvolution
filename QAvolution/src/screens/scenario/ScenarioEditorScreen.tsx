@@ -20,7 +20,9 @@ import {
   View,
 } from 'react-native';
 
+import HapusDialog from '../../components/HapusDialog';
 import { colors } from '../../constants/theme';
+import { canDeleteTestCase } from '../../store/deletion';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import type { ScenarioTestCase } from '../../types/scenario';
@@ -31,7 +33,11 @@ export type ScenarioEditorScreenProps = {
   onReview: () => void;
   /** Kembali (opsional), mis. ke Dashboard. */
   onBack?: () => void;
+  /** True bila ScenarioFlow sedang berjalan pada project ini (Req 15.1, 15.2). */
+  deleteLocked: boolean;
 };
+
+const DELETE_LOCKED_MESSAGE = 'Scenario sedang berjalan. Hapus tidak dapat dilakukan.';
 
 type StepField = { key: string; text: string };
 
@@ -51,7 +57,12 @@ function toFieldErrors(errors: Record<string, string>): FieldErrors {
   return out;
 }
 
-export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEditorScreenProps) {
+export function ScenarioEditorScreen({
+  projectId,
+  onReview,
+  onBack,
+  deleteLocked,
+}: ScenarioEditorScreenProps) {
   const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
@@ -98,6 +109,9 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
   }
 
   const isDraft = project.status === 'Draft';
+  const showDeleteButton = canDeleteTestCase(project);
+  const deleteTarget = testCases.find((tc) => tc.id === confirmDeleteId) ?? null;
+  const deleteTargetIndex = deleteTarget ? testCases.indexOf(deleteTarget) : -1;
 
   const resetForm = () => {
     setEditingId(null);
@@ -169,6 +183,11 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
     } else {
       setErrors(toFieldErrors(result.errors));
     }
+  };
+
+  const requestDelete = (id: string) => {
+    if (deleteLocked || !canDeleteTestCase(project)) return;
+    setConfirmDeleteId(id);
   };
 
   const remove = (id: string) => {
@@ -286,35 +305,28 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
                   >
                     <Text style={styles.ghostBtnText}>Ubah</Text>
                   </Pressable>
-                  {confirmDeleteId === tc.id ? (
-                    <View style={styles.cardActions}>
-                      <Pressable
-                        onPress={() => remove(tc.id)}
-                        style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Konfirmasi hapus test case ${index + 1}`}
-                      >
-                        <Text style={styles.dangerBtnText}>Ya, hapus</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => setConfirmDeleteId(null)}
-                        style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.ghostBtnText}>Batal</Text>
-                      </Pressable>
-                    </View>
-                  ) : (
+                  {showDeleteButton ? (
                     <Pressable
-                      onPress={() => setConfirmDeleteId(tc.id)}
-                      style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
+                      onPress={() => requestDelete(tc.id)}
+                      disabled={deleteLocked}
+                      style={({ pressed }) => [
+                        styles.dangerBtn,
+                        deleteLocked && styles.disabledDangerBtn,
+                        pressed && !deleteLocked && styles.pressed,
+                      ]}
                       accessibilityRole="button"
                       accessibilityLabel={`Hapus test case ${index + 1}`}
+                      accessibilityState={{ disabled: deleteLocked }}
                     >
-                      <Text style={styles.dangerBtnText}>Hapus</Text>
+                      <Text style={[styles.dangerBtnText, deleteLocked && styles.disabledDangerText]}>
+                        Hapus
+                      </Text>
                     </Pressable>
-                  )}
+                  ) : null}
                 </View>
+              ) : null}
+              {isDraft && deleteLocked ? (
+                <Text style={styles.mutedSmall}>{DELETE_LOCKED_MESSAGE}</Text>
               ) : null}
             </View>
           ))
@@ -465,6 +477,17 @@ export function ScenarioEditorScreen({ projectId, onReview, onBack }: ScenarioEd
           <Text style={styles.primaryBtnText}>Tinjau</Text>
         </Pressable>
       </ScrollView>
+
+      <HapusDialog
+        visible={deleteTarget !== null}
+        title={`Hapus test case ${deleteTargetIndex + 1}?`}
+        message={`Test case "${deleteTarget?.name ?? ''}" akan dihapus dari project ini.`}
+        busy={false}
+        onConfirm={() => {
+          if (deleteTarget) remove(deleteTarget.id);
+        }}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -540,6 +563,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   dangerBtnText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
+  disabledDangerBtn: { borderColor: colors.muted, opacity: 0.5 },
+  disabledDangerText: { color: colors.muted },
   formActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
   primaryBtn: {
     backgroundColor: colors.accent,

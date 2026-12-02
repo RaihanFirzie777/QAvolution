@@ -21,7 +21,7 @@ const seedsArb = fc.array(
 );
 
 const REF =
-  /<ac:image ac:height="250"><ri:attachment ri:filename="([^"]*)"\/><\/ac:image>|<ac:link><ri:attachment ri:filename="([^"]*)"\/><\/ac:link>/g;
+  /<ac:image ac:height="225"><ri:attachment ri:filename="([^"]*)"\/><\/ac:image>|<ac:link><ri:attachment ri:filename="([^"]*)"\/><\/ac:link>/g;
 
 describe('Property 23: Evidence placement', () => {
   it('references each evidence item once, in its own table and device expand, in order', () => {

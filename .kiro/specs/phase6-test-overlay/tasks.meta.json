@@ -1,0 +1,993 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement progress reducer in `src/services/overlay/progress.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117585864
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117603297
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118120678
+      }
+    ],
+    "1.2 Implement constants and messages": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117585965
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117603506
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118120990
+      }
+    ],
+    "1.3 Implement outbox parser and applier in `src/services/overlay/outbox.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586062
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118564799
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118916361
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119244615
+      }
+    ],
+    "1.4 Extend `EvidenceItem` and add path checks": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586169
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117603648
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118121240
+      }
+    ],
+    "1.5 Implement progress storage in `src/services/overlay/progressStorage.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586250
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118564878
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118916539
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119245411
+      }
+    ],
+    "1.6 Implement overlay mode decision in `src/services/overlay/availability.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586338
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117603858
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118121574
+      }
+    ],
+    "1.7 Checkpoint - Ensure all tests pass, ask the user if questions arise.": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586452
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118564958
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119256907
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119459332
+      }
+    ],
+    "1.8 Write property test for progress bounds": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586541
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565036
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119468310
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119672465
+      }
+    ],
+    "1.9 Write property test for monotonic done": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586638
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565109
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119468454
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119672670
+      }
+    ],
+    "1.10 Write property test for overlay not deciding results": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586745
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565182
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119468654
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119673222
+      }
+    ],
+    "1.11 Write property test for outbox replay": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586860
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565272
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119468811
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119673830
+      }
+    ],
+    "1.12 Write property test for evidence mapping": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117586944
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565327
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119685890
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119829451
+      }
+    ],
+    "1.13 Write property test for evidence paths": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587039
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565391
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119686112
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119829801
+      }
+    ],
+    "1.14 Write property test for progress round trip": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587131
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565451
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119686572
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119830628
+      }
+    ],
+    "1.15 Write property test for overlay availability": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587233
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565516
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119687366
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119831136
+      }
+    ],
+    "1.16 Write property test for progress label": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587331
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565575
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119687821
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119831640
+      }
+    ],
+    "1.17 Write unit tests for constants, messages and path examples": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587422
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565637
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119840880
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120215858
+      }
+    ],
+    "2.1 Implement config plugin in `plugins/with-qa-overlay.js`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587518
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117604019
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118121912
+      }
+    ],
+    "2.2 Register plugin and minimum SDK in `app.json`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587611
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565705
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118916704
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119245958
+      }
+    ],
+    "2.3 Create local Expo module skeleton in `modules/qa-overlay/`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587708
+      },
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118133945
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565769
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118579581
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118909498
+      }
+    ],
+    "2.4 Implement OverlayProgress, Outbox, and the shared fixture": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587831
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565867
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118917064
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119246781
+      }
+    ],
+    "2.5 Implement OverlayView and OverlayService": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117587927
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565921
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119257082
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119459523
+      }
+    ],
+    "2.6 Implement CaptureConsentActivity and CaptureSession (Catatan keamanan)": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588023
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118565985
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119468047
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119674355
+      }
+    ],
+    "2.7 Wire QaOverlayModule (Catatan keamanan)": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588119
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566047
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120222057
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120393855
+      }
+    ],
+    "2.8 Write Kotlin unit tests for progress and clamp": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588211
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566110
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119257369
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119459719
+      }
+    ],
+    "2.9 Build check: prebuild and compile the Android debug build": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588302
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566169
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120399860
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121557634
+      }
+    ],
+    "2.10 Write Jest test for the config plugin manifest entries": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588402
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566224
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118917626
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119247244
+      }
+    ],
+    "3.1 Implement the bridge in `src/services/overlay/bridge.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588507
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566285
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120400143
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121558024
+      }
+    ],
+    "3.2 Implement hook `src/hooks/useRunOverlay.ts`": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588599
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566342
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121561944
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121794288
+      }
+    ],
+    "3.3 Integrate overlay start and run device into GuidedRunScreen": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588686
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566408
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121803221
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121965910
+      }
+    ],
+    "3.4 Integrate overlay events and stop order into ScenarioFlow": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588784
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566473
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121970815
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122208242
+      }
+    ],
+    "3.5 Show overlay evidence in RunConfirmationScreen and EvidenceThumb": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588890
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566535
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119841302
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120216102
+      }
+    ],
+    "3.6 Update Riwayat RunCard and add example test": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117588986
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566601
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796119841595
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120216229
+      }
+    ],
+    "3.7 Checkpoint - Ensure all tests pass, ask the user if questions arise.": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589066
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566675
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122214119
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122364965
+      }
+    ],
+    "3.8 Write unit tests for the bridge with a fake port": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589149
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566773
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121562594
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121794042
+      }
+    ],
+    "4.1 Show the skip message for Expo Go and iOS": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589232
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566838
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122369917
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122529892
+      }
+    ],
+    "4.2 Write preservation tests for the Expo Go run path": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589323
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566906
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122534824
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796123223723
+      }
+    ],
+    "4.3 Metro export sanity check": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589423
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118566977
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122535411
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796123223245
+      }
+    ],
+    "5.1 (manual) Build and install the APK or development build": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589517
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567038
+      }
+    ],
+    "5.2 (manual) Overlay appears over BRImo and can be dragged": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589608
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567102
+      }
+    ],
+    "5.3 (manual) Overlay permission denied and recording consent denied": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589689
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567179
+      }
+    ],
+    "5.4 (manual) Progress with Selesai TC and Kembali, and survival after switching apps": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589786
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567243
+      }
+    ],
+    "5.5 (manual) Screenshot per test case, evidence in Riwayat, and video gap": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117589969
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567304
+      }
+    ],
+    "5.6 (manual) Recording start and stop with system indicator and notification": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590072
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567368
+      }
+    ],
+    "5.7 (manual) Auto stop at 5 minutes and partial recording after the app is killed": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590168
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567425
+      }
+    ],
+    "5.8 (manual) Low storage warning": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590252
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567492
+      }
+    ],
+    "5.9 (manual) Xiaomi or HyperOS behavior for overlay and consent": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590355
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567565
+      }
+    ],
+    "5.10 (manual) FLAG_SECURE behavior in BRImo": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590446
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567673
+      }
+    ],
+    "5.11 (manual) Expo Go and iOS skip messages": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590642
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567740
+      }
+    ],
+    "5.12 (manual) No automatic upload to Confluence": [
+      {
+        "executionId": "29b8d684-166c-44d7-9338-73de13478567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796117590743
+      },
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796118567806
+      }
+    ],
+    "1. Logika TypeScript murni untuk overlay": [
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796120215986
+      }
+    ],
+    "2. Modul native Android dan config plugin": [
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796121557820
+      }
+    ],
+    "3. Integrasi JavaScript dan UI": [
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796122365032
+      }
+    ],
+    "4. Preservasi Expo Go dan iOS": [
+      {
+        "executionId": "d39387bd-b386-4e5e-9bb8-78901f0d5960",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796123223791
+      }
+    ]
+  }
+}

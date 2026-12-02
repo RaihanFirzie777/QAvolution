@@ -81,6 +81,9 @@ function fakeClient(opts: {
 }): { client: ConfluenceClient; rec: Rec } {
   const rec: Rec = { creates: 0, uploads: [], events: [] };
   const client: ConfluenceClient = {
+    async resolveShortLink() {
+      return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
+    },
     async testConnection() {
       return okR({ displayName: null });
     },

@@ -1,138 +1,78 @@
 // src/screens/WorkspaceScreen.tsx
-// Workspace tab of the Main Menu (Req 5): header "Workspace Aktif: <product>",
-// the three-module list and a drill-down into one module with a back action.
+// Phase 7 task 5.9: Workspace tab of the Main Menu (Req 1, 6, 13, 15).
+// Shows the active product header, the "Hasil Scenario" section (every ProjectRun,
+// newest first), and the Scenario_Project list with delete (Hapus) per project.
+// The Legacy modules (Requirement Analyzer, Test Case Studio, Evidence & Reporting) are not
+// rendered and not imported here (Req 6.3).
 // MainTabNavigator owns the gradient background, header and tab bar.
 
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
-import { useStore } from '../store/StoreProvider';
 import { colors } from '../constants/theme';
-import RequirementAnalyzer from './workspace/RequirementAnalyzer';
-import TestCaseStudio from './workspace/TestCaseStudio';
-import EvidenceReporting from './workspace/EvidenceReporting';
-
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-export type WorkspaceModule = 'requirements' | 'testCases' | 'evidence';
+import EvidenceViewer from '../components/EvidenceViewer';
+import HapusDialog from '../components/HapusDialog';
+import ScenarioProjectList from '../components/ScenarioProjectList';
+import ScenarioResultsSection from '../components/ScenarioResultsSection';
+import { useBackClosable } from '../navigation/OverlayStack';
+import { useStore } from '../store/StoreProvider';
+import { projectRunsNewestFirst } from '../store/scenario';
+import { projectsNewestFirst, runsOfProject } from '../store/deletion';
+import type { Session } from '../types/session';
+import type { EvidenceItem, ScenarioTestCase } from '../types/scenario';
 
 export type WorkspaceScreenProps = {
-  /** Switches the Main Menu to the Dashboard tab (Req 5.5). */
+  /** BRIAM login session from MainTabNavigator; null when unavailable. Passed to RunCard. */
+  session: Session | null;
+  /** True when a Scenario_Flow on this project blocks delete (Req 15.1). */
+  isLocked: (projectId: string) => boolean;
+  /** Passed by MainTabNavigator. Not used here: the product gate is gone (Req 6). */
   onOpenDashboard: () => void;
 };
 
-const MODULES: {
-  id: WorkspaceModule;
-  title: string;
-  description: string;
-  icon: IconName;
-  color: string;
-}[] = [
-  {
-    id: 'requirements',
-    title: '1. Requirement Analyzer',
-    description: 'Lihat requirement, status, prioritas dan cakupan test case.',
-    icon: 'document-text-outline',
-    color: colors.accent,
-  },
-  {
-    id: 'testCases',
-    title: '2. Test Case Studio',
-    description: 'Susun test case dengan langkah dan hasil yang diharapkan.',
-    icon: 'create-outline',
-    color: colors.accent2,
-  },
-  {
-    id: 'evidence',
-    title: '3. Evidence & Reporting',
-    description: 'Catat hasil eksekusi dan lihat ringkasan Pass, Fail, Blocked.',
-    icon: 'checkmark-done-outline',
-    color: '#4ADE80',
-  },
-];
+/** Project waiting for confirmation in HapusDialog. */
+type PendingDelete = { kind: 'project'; projectId: string; title: string; runCount: number };
 
-export default function WorkspaceScreen({ onOpenDashboard }: WorkspaceScreenProps) {
-  const { state } = useStore();
-  // The open module is remembered together with the product it was opened for,
-  // so a change of Active_Product falls back to the module list (Req 5.6).
-  const [selection, setSelection] = useState<{ productId: string; module: WorkspaceModule } | null>(
-    null,
-  );
+/** Product of the active product id, or undefined when none is set or the id is unknown. */
+function findActiveProduct(activeProductId: string | null): ProductApp | undefined {
+  return PRODUCT_APPS.find((p) => p.id === activeProductId);
+}
 
-  const activeProduct: ProductApp | undefined = PRODUCT_APPS.find(
-    (p) => p.id === state.activeProductId,
-  );
+export default function WorkspaceScreen({ session, isLocked }: WorkspaceScreenProps) {
+  const { state, deleteScenarioProject } = useStore();
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [viewing, setViewing] = useState<EvidenceItem | null>(null);
 
-  if (!activeProduct) {
-    return (
-      <View style={[styles.fill, styles.emptyWrap]}>
-        <View style={[styles.card, styles.prompt]}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="briefcase-outline" size={28} color={colors.accent2} />
-          </View>
-          <Text style={styles.promptText}>Pilih produk di Dashboard terlebih dahulu</Text>
-          <Pressable
-            onPress={onOpenDashboard}
-            style={({ pressed }) => [styles.primaryButton, { opacity: pressed ? 0.8 : 1 }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="grid-outline" size={18} color={colors.bg1} />
-            <Text style={styles.primaryButtonText}>Buka Dashboard</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
+  // Back Android menutup overlay teratas lebih dulu, dan tetap di tab Workspace (Req 5.6, 8.2).
+  useBackClosable(viewing !== null, () => setViewing(null));
+  useBackClosable(pendingDelete !== null, () => setPendingDelete(null));
 
-  const openModule =
-    selection && selection.productId === activeProduct.id
-      ? MODULES.find((m) => m.id === selection.module)
-      : undefined;
+  const activeProduct = findActiveProduct(state.activeProductId);
+  const runs = useMemo(() => projectRunsNewestFirst(state), [state]);
+  const projects = useMemo(() => projectsNewestFirst(state), [state]);
+  const testCaseById = useMemo(() => {
+    const map = new Map<string, ScenarioTestCase>();
+    for (const tc of state.scenarioTestCases) map.set(tc.id, tc);
+    return map;
+  }, [state.scenarioTestCases]);
 
-  const header = (
-    <View style={styles.header}>
-      <Ionicons name="folder-open-outline" size={20} color={colors.accent2} />
-      <Text style={styles.headerText} numberOfLines={1}>
-        Workspace Aktif: {activeProduct.name}
-      </Text>
-    </View>
-  );
+  const handleDelete = (projectId: string) => {
+    const project = state.projects.find((p) => p.id === projectId);
+    if (!project) return;
+    setPendingDelete({
+      kind: 'project',
+      projectId,
+      title: project.title,
+      runCount: runsOfProject(state, projectId).length,
+    });
+  };
 
-  if (openModule) {
-    return (
-      <View style={styles.fill}>
-        <View style={styles.moduleBar}>
-          <Pressable
-            onPress={() => setSelection(null)}
-            style={({ pressed }) => [styles.backButton, { opacity: pressed ? 0.7 : 1 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Kembali ke daftar modul"
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-back" size={18} color={colors.text} />
-            <Text style={styles.backText}>Kembali</Text>
-          </Pressable>
-          <View style={styles.moduleBarTitle}>
-            <Text style={styles.moduleBarProduct} numberOfLines={1}>
-              Workspace Aktif: {activeProduct.name}
-            </Text>
-            <Text style={styles.moduleBarName} numberOfLines={1}>
-              {openModule.title}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.fill} key={`${activeProduct.id}-${openModule.id}`}>
-          {openModule.id === 'requirements' && (
-            <RequirementAnalyzer productId={activeProduct.id} />
-          )}
-          {openModule.id === 'testCases' && <TestCaseStudio productId={activeProduct.id} />}
-          {openModule.id === 'evidence' && <EvidenceReporting productId={activeProduct.id} />}
-        </View>
-      </View>
-    );
-  }
+  const handleConfirmDelete = () => {
+    if (pendingDelete) deleteScenarioProject(pendingDelete.projectId);
+    setPendingDelete(null);
+  };
 
   return (
     <View style={styles.fill}>
@@ -141,27 +81,42 @@ export default function WorkspaceScreen({ onOpenDashboard }: WorkspaceScreenProp
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {header}
-        <Text style={styles.sectionHint}>Pilih modul untuk mulai bekerja.</Text>
-        {MODULES.map((m) => (
-          <Pressable
-            key={m.id}
-            onPress={() => setSelection({ productId: activeProduct.id, module: m.id })}
-            style={({ pressed }) => [styles.card, styles.moduleCard, { opacity: pressed ? 0.8 : 1 }]}
-            accessibilityRole="button"
-            accessibilityLabel={m.title}
-          >
-            <View style={[styles.moduleIcon, { backgroundColor: `${m.color}26` }]}>
-              <Ionicons name={m.icon} size={24} color={m.color} />
-            </View>
-            <View style={styles.fill}>
-              <Text style={styles.moduleTitle}>{m.title}</Text>
-              <Text style={styles.moduleDesc}>{m.description}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-          </Pressable>
-        ))}
+        {activeProduct && (
+          <View style={styles.header}>
+            <Ionicons name="folder-open-outline" size={20} color={colors.accent2} />
+            <Text style={styles.headerText} numberOfLines={1}>
+              Workspace Aktif: {activeProduct.name}
+            </Text>
+          </View>
+        )}
+
+        <ScenarioResultsSection
+          runs={runs}
+          testCaseById={testCaseById}
+          session={session}
+          onOpenEvidence={setViewing}
+        />
+
+        <View style={styles.projectSection}>
+          <Text style={styles.sectionTitle}>Scenario Project</Text>
+          <ScenarioProjectList projects={projects} onDelete={handleDelete} isLocked={isLocked} />
+        </View>
       </ScrollView>
+
+      <HapusDialog
+        visible={pendingDelete !== null}
+        title="Hapus scenario?"
+        message={
+          pendingDelete
+            ? `"${pendingDelete.title}" beserta ${pendingDelete.runCount} hasil run, semua test case, dan file evidence lokalnya akan dihapus.`
+            : ''
+        }
+        busy={false}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+
+      <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </View>
   );
 }
@@ -169,72 +124,8 @@ export default function WorkspaceScreen({ onOpenDashboard }: WorkspaceScreenProp
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: 24, paddingTop: 16, paddingBottom: 32 },
-  emptyWrap: { padding: 24, justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   headerText: { color: colors.text, fontSize: 20, fontWeight: '800', flexShrink: 1 },
-  sectionHint: { color: colors.muted, fontSize: 13, marginBottom: 16 },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 18,
-  },
-  moduleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
-  moduleIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moduleTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  moduleDesc: { color: colors.muted, fontSize: 13, marginTop: 4 },
-  moduleBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.cardBorder,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-  },
-  backText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  moduleBarTitle: { flex: 1 },
-  moduleBarProduct: { color: colors.muted, fontSize: 12 },
-  moduleBarName: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  prompt: { alignItems: 'center' },
-  iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(34,211,238,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  promptText: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 16,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: colors.accent2,
-  },
-  primaryButtonText: { color: colors.bg1, fontSize: 15, fontWeight: '700' },
+  projectSection: { marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800', marginBottom: 10 },
 });

@@ -24,6 +24,7 @@ import {
   setActiveProduct as setActiveProductMutation,
   type Validated,
 } from './mutations';
+import { deleteScenarioProject as deleteScenarioProjectCommand } from './deletion';
 import {
   addScenarioTestCase as addScenarioTestCaseCommand,
   confirmProjectRun,
@@ -43,6 +44,8 @@ import {
   type PublishOutcome,
 } from '../services/confluencePublish';
 import { evidenceExists } from '../services/evidenceFiles';
+import { createEvidenceStorage } from '../services/evidenceStorage';
+import { expoEvidenceFs } from '../services/expoAdapters';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
 import type { Session } from '../types/session';
 import { loadState, saveState, STATE_VERSION, type StorageLike } from '../services/workspaceStorage';
@@ -60,6 +63,33 @@ import type {
 /** Indonesian message shown when a save fails (Req 11.6). */
 export const SAVE_ERROR_MESSAGE = 'Data gagal disimpan.';
 
+// Penghapusan file evidence. remove tidak pernah melempar dan hanya menghapus uri di folder evidence.
+const defaultEvidenceStorage = createEvidenceStorage(expoEvidenceFs, () => '');
+
+/**
+ * Urutan hapus project: simpan state baru dulu, lalu hapus file evidence hanya bila simpan berhasil.
+ * Resolve false tanpa memanggil removeEvidence bila simpan gagal (file tetap ada, data tersimpan
+ * tidak menunjuk file yang hilang). Setiap uri dipanggil tepat sekali. removeEvidence yang
+ * melempar tidak membatalkan hasil: error ditelan agar UI tidak terganggu.
+ */
+export async function saveThenRemoveEvidence(
+  save: (next: AppState) => Promise<boolean>,
+  removeEvidence: (uri: string) => Promise<void>,
+  next: AppState,
+  evidenceUris: readonly string[],
+): Promise<boolean> {
+  const saved = await save(next);
+  if (!saved) return false;
+  await Promise.all(
+    evidenceUris.map((uri) =>
+      Promise.resolve()
+        .then(() => removeEvidence(uri))
+        .catch(() => undefined),
+    ),
+  );
+  return true;
+}
+
 export type StoreContextValue = {
   state: AppState;
   loading: boolean;
@@ -76,6 +106,7 @@ export type StoreContextValue = {
   addScenarioTestCase: (projectId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
   updateScenarioTestCase: (testCaseId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
   deleteScenarioTestCase: (testCaseId: string) => Validated<null>;
+  deleteScenarioProject: (projectId: string) => Validated<{ evidenceUris: string[] }>;
   confirmRun: (
     projectId: string,
     results: RunTestCaseResult[],
@@ -112,9 +143,15 @@ type Props = {
   children?: React.ReactNode;
   /** Storage handle; defaults to AsyncStorage. Tests pass an in-memory fake. */
   storage?: StorageLike;
+  /** Menghapus satu file evidence; default evidenceStorage.remove. Tests pass a fake. */
+  removeEvidence?: (uri: string) => Promise<void>;
 };
 
-export function StoreProvider({ children, storage = AsyncStorage }: Props) {
+export function StoreProvider({
+  children,
+  storage = AsyncStorage,
+  removeEvidence = defaultEvidenceStorage.remove,
+}: Props) {
   const [state, setState] = useState<AppState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -127,6 +164,8 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
   const publishingRef = useRef<Set<string>>(new Set());
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
+  const removeEvidenceRef = useRef(removeEvidence);
+  removeEvidenceRef.current = removeEvidence;
 
   // Load once on mount.
   useEffect(() => {
@@ -152,27 +191,35 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
     };
   }, []);
 
-  const persist = useCallback((next: AppState) => {
+  /** Saves `next` after earlier saves. Resolves true when the save succeeded, false when it failed. */
+  const persist = useCallback((next: AppState): Promise<boolean> => {
     const target = storageRef.current;
-    saveChainRef.current = saveChainRef.current
+    const saved = saveChainRef.current
       .then(() => saveState(target, next))
       .then(
         () => {
           if (mountedRef.current) setSaveError(null);
+          return true;
         },
         () => {
           if (mountedRef.current) setSaveError(SAVE_ERROR_MESSAGE);
+          return false;
         },
       );
+    saveChainRef.current = saved.then(() => undefined);
+    return saved;
   }, []);
 
-  /** Applies `next` to memory and persists it, unless it is unchanged. */
+  /**
+   * Applies `next` to memory and persists it. Resolves true when the save succeeded.
+   * An unchanged state has nothing to save and resolves true.
+   */
   const commit = useCallback(
-    (next: AppState) => {
-      if (next === stateRef.current) return;
+    (next: AppState): Promise<boolean> => {
+      if (next === stateRef.current) return Promise.resolve(true);
       stateRef.current = next;
       setState(next);
-      persist(next);
+      return persist(next);
     },
     [persist],
   );
@@ -287,6 +334,21 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
     [commit],
   );
 
+  const deleteScenarioProject = useCallback(
+    (projectId: string): Validated<{ evidenceUris: string[] }> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = deleteScenarioProjectCommand(stateRef.current, projectId, expoEvidenceFs.documentDirectory);
+      if (!out.result.ok) return out.result;
+      const { evidenceUris } = out.result.value;
+      // Evidence files go only after the new state is saved. A failed save keeps them,
+      // so the saved data never points to a missing file. Each removal is fire-and-forget:
+      // it cannot throw into the UI and does not block it.
+      void saveThenRemoveEvidence(commit, (uri) => removeEvidenceRef.current(uri), out.state, evidenceUris);
+      return out.result;
+    },
+    [commit],
+  );
+
   const confirmRun = useCallback(
     (
       projectId: string,
@@ -344,6 +406,7 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
         loadToken: () => confluenceCredentials.load(session.personalNumber),
         onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),
         fileExists: evidenceExists,
+        uploadRetries: 2,
         save: store,
         now: () => new Date(),
       };
@@ -393,6 +456,7 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
       addScenarioTestCase,
       updateScenarioTestCase,
       deleteScenarioTestCase,
+      deleteScenarioProject,
       confirmRun,
       publishRun,
       retryPublish,
@@ -412,6 +476,7 @@ export function StoreProvider({ children, storage = AsyncStorage }: Props) {
       addScenarioTestCase,
       updateScenarioTestCase,
       deleteScenarioTestCase,
+      deleteScenarioProject,
       confirmRun,
       publishRun,
       retryPublish,

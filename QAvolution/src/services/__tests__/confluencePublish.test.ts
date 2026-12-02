@@ -46,6 +46,9 @@ function makeClient(opts: FakeOpts = {}) {
   const events: string[] = [];
   let createN = 0;
   const client: ConfluenceClient = {
+    async resolveShortLink() {
+      return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
+    },
     async testConnection(_b, auth) {
       calls.push({ method: 'testConnection', auth, args: [] });
       const ok = auth.kind === 'sso' ? opts.ssoOk !== false : opts.patOk !== false;

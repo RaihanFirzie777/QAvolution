@@ -101,6 +101,11 @@ function extensionFor(uri: string, kind: 'image' | 'video'): string {
   return kind === 'image' ? 'jpg' : 'mp4';
 }
 
+// Tinggi tampil gambar di halaman Confluence (piksel). Hanya mengatur tampilan; berkas asli tidak diubah.
+export const CONFLUENCE_IMAGE_HEIGHT = 225;
+
+// Tipe konten harus sesuai ekstensi berkas yang diunggah. Tipe yang tidak cocok dengan isi/nama
+// berkas membuat Confluence tidak mengenali lampiran sebagai gambar.
 function contentTypeFor(ext: string, kind: 'image' | 'video'): string {
   switch (ext) {
     case 'jpg':
@@ -108,8 +113,16 @@ function contentTypeFor(ext: string, kind: 'image' | 'video'): string {
       return 'image/jpeg';
     case 'png':
       return 'image/png';
+    case 'gif':
+      return 'image/gif';
+    case 'bmp':
+      return 'image/bmp';
+    case 'webp':
+      return 'image/webp';
     case 'heic':
       return 'image/heic';
+    case 'heif':
+      return 'image/heif';
     case 'mp4':
       return 'video/mp4';
     case 'mov':
@@ -190,7 +203,7 @@ function jiraMacro(key: string): string {
 function evidenceParagraph(item: AttachmentPlanItem): string {
   const name = escapeXml(item.filename);
   return item.kind === 'image'
-    ? `<p><ac:image ac:height="250"><ri:attachment ri:filename="${name}"/></ac:image></p>`
+    ? `<p><ac:image ac:height="${CONFLUENCE_IMAGE_HEIGHT}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
     : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
 }
 
