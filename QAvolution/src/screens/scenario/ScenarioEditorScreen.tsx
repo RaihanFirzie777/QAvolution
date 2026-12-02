@@ -27,6 +27,7 @@ import {
   Tag,
   Txt,
 } from '../../components/ui';
+import { AI_GENERATION_ENABLED } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
 import { canDeleteTestCase } from '../../store/deletion';
@@ -222,7 +223,7 @@ export function ScenarioEditorScreen({
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
         <Content style={{ flex: 1 }}>
-          {project.mode === 'ai' ? (
+          {AI_GENERATION_ENABLED && project.mode === 'ai' ? (
             <Card>
               <Pressable
                 onPress={() => setSourceOpen((v) => !v)}

@@ -12,7 +12,7 @@ import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { AppBar, Button, Card, Chip, Content, Field, Input, Notice, Screen, Txt } from '../../components/ui';
-import { PRODUCT_APPS } from '../../constants/config';
+import { AI_GENERATION_ENABLED, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { SCENARIO_MESSAGES } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
@@ -39,7 +39,7 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
   const product = useMemo(() => PRODUCT_APPS.find((p) => p.id === activeId) ?? null, [activeId]);
 
   const [title, setTitle] = useState('');
-  const [mode, setMode] = useState<ProjectMode | null>(null);
+  const [mode, setMode] = useState<ProjectMode | null>(AI_GENERATION_ENABLED ? null : 'manual');
   const [frdText, setFrdText] = useState('');
   const [trdText, setTrdText] = useState('');
   const [folderUrl, setFolderUrl] = useState('');
@@ -155,11 +155,11 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
             <Field label={t('sc.new.how')} error={err('mode')}>
               <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
                 {modeOption('manual', t('sc.mode.manual'))}
-                {modeOption('ai', t('sc.mode.ai'))}
+                {AI_GENERATION_ENABLED && modeOption('ai', t('sc.mode.ai'))}
               </View>
             </Field>
 
-            {mode === 'ai' && (
+            {AI_GENERATION_ENABLED && mode === 'ai' && (
               <>
                 <Field label="FRD" error={err('frdText')}>
                   <Input
@@ -190,7 +190,7 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {onCancel ? <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} /> : null}
               <Button
-                label={mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
+                label={AI_GENERATION_ENABLED && mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
                 onPress={submit}
                 style={{ flex: 1 }}
               />

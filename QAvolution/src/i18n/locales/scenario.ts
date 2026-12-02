@@ -74,7 +74,7 @@ export default {
     'sc.review.mode': 'Mode',
     'sc.review.noCases': 'Belum ada test case.',
     'sc.review.approveFail': 'Project tidak dapat disetujui',
-    'sc.review.approve': 'Setuju & lanjutkan automation',
+    'sc.review.approve': 'Setuju & Lanjutkan',
     'sc.review.backToEdit': 'Kembali ke edit',
 
     // Run
@@ -195,7 +195,7 @@ export default {
     'sc.review.mode': 'Mode',
     'sc.review.noCases': 'No test cases yet.',
     'sc.review.approveFail': 'The project could not be approved',
-    'sc.review.approve': 'Approve & continue to automation',
+    'sc.review.approve': 'Approve & Continue',
     'sc.review.backToEdit': 'Back to edit',
 
     // Run

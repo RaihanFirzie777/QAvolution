@@ -17,7 +17,8 @@ import ScenarioResultsSection from '../components/ScenarioResultsSection';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { useStore } from '../store/StoreProvider';
-import { projectRunsNewestFirst } from '../store/scenario';
+import { projectRunsNewestFirst, scenarioTestCasesForProject } from '../store/scenario';
+import { latestTestCaseResult } from '../store/testCaseStatus';
 import { projectsNewestFirst, runsOfProject } from '../store/deletion';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ScenarioTestCase } from '../types/scenario';
@@ -93,7 +94,13 @@ export default function WorkspaceScreen({ session, isLocked }: WorkspaceScreenPr
         />
 
         <SectionLabel text={t('ws.projects')} count={projects.length} />
-        <ScenarioProjectList projects={projects} onDelete={handleDelete} isLocked={isLocked} />
+        <ScenarioProjectList
+          projects={projects}
+          onDelete={handleDelete}
+          isLocked={isLocked}
+          testCasesOf={(projectId) => scenarioTestCasesForProject(state, projectId)}
+          statusOf={(id) => latestTestCaseResult(state, id)}
+        />
       </Content>
 
       <HapusDialog

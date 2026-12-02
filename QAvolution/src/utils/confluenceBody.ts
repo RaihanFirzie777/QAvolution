@@ -2,6 +2,7 @@
 // Phase 4: pure builder for the Confluence storage-format body (one two-column table per test case).
 // Tanpa React dan tanpa modul native.
 import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
+import { DEVICE_LABELS } from '../constants/config';
 
 // ---------- Teks dan escaping ----------
 
@@ -198,11 +199,42 @@ export function datedPageTitle(projectTitle: string, confirmedAt: string): strin
   return `${pageTitle(projectTitle)} (${formatPageDate(confirmedAt)})`;
 }
 
+// ---------- Device_Terpakai ----------
+
+/**
+ * Label device yang dipakai evidence run, untuk baris "Screen Capture (<device>)".
+ * Label dari katalog muncul lebih dulu sesuai urutan katalog. Label di luar katalog (data lama seperti `Fold`)
+ * ditambahkan di akhir sesuai urutan kemunculan di evidence (D12). Run tanpa evidence menghasilkan daftar kosong.
+ */
+export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DEVICE_LABELS): string[] {
+  const used = new Set<string>();
+  for (const r of run.results) for (const e of r.evidence) used.add(e.device);
+
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const label of catalog) {
+    if (used.has(label) && !seen.has(label)) {
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+  for (const r of run.results) {
+    for (const e of r.evidence) {
+      if (!seen.has(e.device)) {
+        seen.add(e.device);
+        labels.push(e.device);
+      }
+    }
+  }
+  return labels;
+}
+
 // ---------- Body ----------
 
 export type BodyInput = {
   run: ProjectRun;
   testCases: ScenarioTestCase[];
+  /** Katalog Daftar_Device. Builder hanya membuat baris untuk device yang dipakai run (lihat deviceRowLabels). */
   deviceLabels: readonly string[];
 };
 
@@ -237,7 +269,9 @@ function expandBody(items: string[]): string {
 }
 
 export function buildConfluenceStorageBody(input: BodyInput): string {
-  const { run, testCases, deviceLabels } = input;
+  const { run, testCases } = input;
+  // Baris Screen Capture hanya untuk Device_Terpakai dalam run (Requirement 14.5 dan 14.6).
+  const rowLabels = deviceRowLabels(run, input.deviceLabels);
   const byId = new Map<string, ScenarioTestCase>();
   for (const tc of testCases) byId.set(tc.id, tc);
   const plans = planFor(run);
@@ -273,15 +307,11 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       fn = scenario = inputData = steps = expected = MISSING_TEST_CASE;
     }
 
-    // Evidence per baris perangkat; label yang tidak dikenal masuk ke baris pertama dengan keterangan.
-    const perDevice: string[][] = deviceLabels.map(() => []);
+    // Setiap device evidence sudah ada di rowLabels, sehingga evidence selalu masuk barisnya sendiri.
+    const perDevice: string[][] = rowLabels.map(() => []);
     for (const item of plans[i]) {
-      const idx = deviceLabels.indexOf(item.device);
-      if (idx >= 0) {
-        perDevice[idx].push(evidenceParagraph(item));
-      } else if (perDevice.length > 0) {
-        perDevice[0].push(`<p>(${textToStorage(item.device)})</p>`, evidenceParagraph(item));
-      }
+      const idx = rowLabels.indexOf(item.device);
+      if (idx >= 0) perDevice[idx].push(evidenceParagraph(item));
     }
 
     const rows = [
@@ -292,7 +322,7 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       row('Steps', steps),
       row('Expected Result', expected),
       row('Result', resultCell(res.result)),
-      ...deviceLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
+      ...rowLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
     ];
     parts.push(`<table><tbody>${rows.join('')}</tbody></table>`, '<p><br/></p>');
   });

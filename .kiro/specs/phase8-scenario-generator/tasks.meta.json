@@ -1,0 +1,374 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Tulis QAvolution/src/utils/csvParser.ts: fungsi parseCsv(text) untuk RFC 4180": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212213871
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212229588
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212431824
+      }
+    ],
+    "1.2 Tulis QAvolution/src/utils/csvWriter.ts: fungsi writeCsv(rows) sebagai pretty printer": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212213964
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212229740
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212432049
+      }
+    ],
+    "1.3 Tes properti round-trip di QAvolution/src/utils/__tests__/csvParser.roundtrip.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214057
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212443095
+      }
+    ],
+    "1.4 Tes unit parser di QAvolution/src/utils/__tests__/csvParser.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214139
+      }
+    ],
+    "2.1 Tambah tipe ScenarioType, sourceId, dan scenarioType di QAvolution/src/types/scenario.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214224
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212229873
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212432205
+      }
+    ],
+    "2.2 Tulis QAvolution/src/utils/scenarioImport.ts: detectFormat dan checkTemplateHeader": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214326
+      }
+    ],
+    "2.3 Tulis QAvolution/src/utils/scenarioImport.ts: mapScenarioRows untuk pemetaan kolom": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214436
+      }
+    ],
+    "2.4 Tambah dedup dan pipeline importCsvText di QAvolution/src/utils/scenarioImport.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214522
+      }
+    ],
+    "2.5 Tes properti mapper di QAvolution/src/utils/__tests__/scenarioImport.properties.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214606
+      }
+    ],
+    "2.6 Tes unit mapper di QAvolution/src/utils/__tests__/scenarioImport.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214691
+      }
+    ],
+    "3.1 Tulis QAvolution/src/store/scenarioImport.ts: fungsi importScenarioRows(state, projectId, drafts, seed)": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214770
+      }
+    ],
+    "3.2 Ekspor allIds dan freshIds dari QAvolution/src/store/scenario.ts, dan jaga sourceId di updateScenarioTestCase": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214861
+      }
+    ],
+    "3.3 Terima field opsional di QAvolution/src/services/workspaceStorage.ts pada isScenarioTestCase": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212214941
+      }
+    ],
+    "3.4 Tambah aksi importScenarioCsv di QAvolution/src/store/StoreProvider.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215030
+      }
+    ],
+    "3.5 Tes store di QAvolution/src/store/__tests__/scenarioImport.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215124
+      }
+    ],
+    "4.1 Tulis QAvolution/src/utils/spreadsheetLink.ts: parseSpreadsheetLink dan buildExportUrl": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215242
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212230032
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212432352
+      }
+    ],
+    "4.2 Tes properti link di QAvolution/src/utils/__tests__/spreadsheetLink.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215348
+      }
+    ],
+    "4.3 Tulis QAvolution/src/services/spreadsheetFetch.ts: fetchSpreadsheetCsv dan tes palsu fetch di QAvolution/src/services/__tests__/spreadsheetFetch.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215469
+      }
+    ],
+    "4.4 Pasang expo-document-picker dan tulis QAvolution/src/services/csvFilePicker.ts serta adapter di QAvolution/src/services/expoAdapters.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215557
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212442085
+      }
+    ],
+    "4.5 (manual) Uji pemilih berkas CSV di Expo Go dan APK pada perangkat": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215643
+      }
+    ],
+    "4.6 Tulis QAvolution/src/screens/scenario/ScenarioImportScreen.tsx, dan sambungkan Tombol_Generate di QAvolution/src/screens/DashboardScreen.tsx, QAvolution/src/navigation/MainTabNavigator.tsx, dan QAvolution/src/screens/scenario/ScenarioFlow.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215723
+      }
+    ],
+    "5. Checkpoint: parser, pemetaan, store, dan fetch lulus": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215807
+      }
+    ],
+    "6.1 Tulis QAvolution/src/store/scenarioUpload.ts: prepareUpload dan buildRunResults": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212215919
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212442324
+      }
+    ],
+    "6.2 Tes upload di QAvolution/src/store/__tests__/scenarioUpload.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216013
+      }
+    ],
+    "6.3 Tulis QAvolution/src/components/RunTestCaseDropdown.tsx: dropdown TC dengan status dan tombol Tambah evidence": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216109
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212442455
+      }
+    ],
+    "6.4 Tulis QAvolution/src/screens/scenario/ScenarioRunScreen.tsx: daftar dropdown, status, dan evidence per device": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216197
+      }
+    ],
+    "6.5 Tambah field Link folder Confluence di QAvolution/src/screens/scenario/ScenarioRunScreen.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216280
+      }
+    ],
+    "6.6 Ubah QAvolution/src/screens/scenario/ScenarioFlow.tsx: step run memakai ScenarioRunScreen": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216372
+      }
+    ],
+    "7.1 Tambah Tombol_Selesai_Upload di QAvolution/src/screens/scenario/ScenarioRunScreen.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216469
+      }
+    ],
+    "7.2 Tampilkan hasil publish dan tombol tutup di QAvolution/src/screens/scenario/ScenarioRunScreen.tsx, dan hapus rute ke konfirmasi di QAvolution/src/screens/scenario/ScenarioFlow.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216557
+      }
+    ],
+    "8.1 Tulis deviceRowLabels di QAvolution/src/utils/confluenceBody.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216641
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212442690
+      }
+    ],
+    "8.2 Pakai deviceRowLabels di QAvolution/src/services/confluencePublish.ts dan kirim DEVICE_LABELS di QAvolution/src/store/StoreProvider.tsx": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216751
+      }
+    ],
+    "8.3 Perbarui ekspektasi tes lama di QAvolution/src/utils/__tests__/confluenceBody.examples.test.ts, QAvolution/src/utils/__tests__/confluenceBody.p24.test.ts, QAvolution/src/services/__tests__/confluencePublish.test.ts, QAvolution/src/services/__tests__/confluencePublish.p25.test.ts, QAvolution/src/services/__tests__/confluencePublish.retry.test.ts, dan QAvolution/src/services/__tests__/confluenceSecrets.p26.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216826
+      }
+    ],
+    "8.4 Tes properti baris Screen Capture di QAvolution/src/utils/__tests__/confluenceBody.deviceRows.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216907
+      }
+    ],
+    "9.1 Ubah DEVICE_LABELS di QAvolution/src/constants/config.ts menjadi ['Android', 'iOS', 'Huawei']": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212216988
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212230176
+      },
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212432551
+      }
+    ],
+    "9.2 Tes label di QAvolution/src/constants/__tests__/deviceLabels.test.ts": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217076
+      }
+    ],
+    "9.3 Perbarui komentar lama di QAvolution/src/utils/confluenceBody.ts (resultCell) dan QAvolution/src/types/scenario.ts (komentar device)": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217171
+      }
+    ],
+    "10. Checkpoint akhir: seluruh tes dan typecheck lulus": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217257
+      }
+    ],
+    "11.1 (manual) Impor CSV dari perangkat sampai review dan Setuju & Lanjutkan": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217381
+      }
+    ],
+    "11.2 (manual) Impor dari link Google Sheets publik dan privat": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217476
+      }
+    ],
+    "11.3 (manual) Selesai & Upload membuat halaman SC dengan Screen Capture per device yang dipakai": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217556
+      }
+    ],
+    "11.4 (manual) Folder kosong memblokir upload, dan izin kamera atau galeri": [
+      {
+        "executionId": "54c984ef-9b38-4eae-ac5c-bc4e734c6570",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796212217642
+      }
+    ]
+  }
+}

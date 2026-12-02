@@ -5,6 +5,7 @@ import type { ConfluenceState } from './confluence';
 export type ProjectMode = 'manual' | 'ai';
 export type ProjectStatus = 'Draft' | 'Approved' | 'Completed';
 export type RunResult = 'Pass' | 'Fail' | 'Blocked';
+export type ScenarioType = 'Normal' | 'Variasi' | 'Abnormal';
 
 export type Project = {
   id: string;
@@ -28,6 +29,8 @@ export type ScenarioTestCase = {
   steps: string[]; // at least one non-blank step
   expectedResult: string;
   order: number; // contiguous 1..N per project
+  sourceId?: string; // Test Scenario ID dari sumber impor; bukan ID aplikasi, bukan jiraKey
+  scenarioType?: ScenarioType; // Jenis Scenario dari sumber impor; kosong bila tidak dikenali
 };
 
 /** Info perangkat yang tercatat otomatis saat evidence diambil. */

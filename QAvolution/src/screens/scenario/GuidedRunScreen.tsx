@@ -21,17 +21,15 @@ import {
   Screen,
   TextButton,
   Txt,
-  Field,
-  Input,
 } from '../../components/ui';
-import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
+import { deviceLabelsForPlatform, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { UseRunOverlay } from '../../hooks/useRunOverlay';
 import type { OverlayModeDecision } from '../../services/overlay/availability';
 import { resolveOverlayMode } from '../../services/overlay/bridge';
 import { OverlayMessages } from '../../services/overlay/messages';
 import { evidenceExists, importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
-import { formatDeviceInfo, loadAppVersion, readDeviceInfo, saveAppVersion } from '../../services/deviceInfo';
+import { readDeviceInfo } from '../../services/deviceInfo';
 import EvidenceAnnotator from '../../components/EvidenceAnnotator';
 import { useToast } from '../../components/ui/Toast';
 import { expoPickerPort } from '../../services/expoAdapters';
@@ -121,20 +119,9 @@ export default function GuidedRunScreen({
 
   // Info perangkat: versi aplikasi produk diisi tester dan diingat per produk.
   const productApp = PRODUCT_APPS.find((a) => a.id === project?.productId);
-  const [appVersion, setAppVersion] = useState('');
-  const appVersionRef = useRef('');
-  appVersionRef.current = appVersion;
-  const deviceLine = formatDeviceInfo(readDeviceInfo());
-  useEffect(() => {
-    if (!project?.productId) return;
-    let alive = true;
-    loadAppVersion(project.productId).then((v) => {
-      if (alive && v) setAppVersion(v);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [project?.productId]);
+  const deviceLabels = deviceLabelsForPlatform(Platform.OS);
+  // Satu label saja: otomatis terpilih, tester tidak perlu memilih.
+  const autoDevice = deviceLabels.length === 1 ? deviceLabels[0] : null;
 
   // Evidence yang sedang ditandai (lingkaran/kotak/panah/coret).
   const [annotating, setAnnotating] = useState<{ tcId: string; item: EvidenceItem } | null>(null);
@@ -154,7 +141,7 @@ export default function GuidedRunScreen({
   const overlayRef = useRef(overlay);
   overlayRef.current = overlay;
   const startedRef = useRef(false);
-  const [runDevice, setRunDeviceState] = useState<string | null>(overlay?.progress?.runDevice ?? null);
+  const [runDevice, setRunDeviceState] = useState<string | null>(overlay?.progress?.runDevice ?? autoDevice);
   const runDeviceRef = useRef<string | null>(runDevice);
   runDeviceRef.current = runDevice;
   const [overlayStartMessage, setOverlayStartMessage] = useState<string | null>(null);
@@ -297,9 +284,9 @@ export default function GuidedRunScreen({
     }
   }
 
-  /** Info HP otomatis + versi aplikasi produk yang diisi tester. */
+  /** Info HP otomatis. */
   function currentDeviceInfo() {
-    return readDeviceInfo(productApp?.name, appVersionRef.current);
+    return readDeviceInfo(productApp?.name);
   }
 
   /**
@@ -342,9 +329,9 @@ export default function GuidedRunScreen({
   }
 
   function retag(tcId: string, evidenceId: string, device: string) {
-    // Label di luar DEVICE_LABELS mengembalikan daftar yang sama, sehingga tidak ada perubahan.
+    // Label di luar daftar platform mengembalikan daftar yang sama, sehingga tidak ada perubahan.
     const list = Object.values(resultsRef.current);
-    const updated = retagEvidenceDevice(list, tcId, evidenceId, device);
+    const updated = retagEvidenceDevice(list, tcId, evidenceId, device, deviceLabels);
     if (updated !== list) {
       const next: RunDraft = { ...resultsRef.current };
       for (const r of updated) next[r.scenarioTestCaseId] = r;
@@ -408,31 +395,12 @@ export default function GuidedRunScreen({
           </View>
         </View>
         <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
-        <View style={s.kv}>
-          <Field
-            label={t('sc.run.appVersion', { app: productApp?.name ?? t('sc.lbl.product') })}
-            hint={deviceLine ? t('sc.run.deviceAuto', { info: deviceLine }) : undefined}
-          >
-            <Input
-              value={appVersion}
-              onChangeText={setAppVersion}
-              onBlur={() => {
-                if (project?.productId) void saveAppVersion(project.productId, appVersion);
-              }}
-              placeholder={t('sc.run.appVersionPh')}
-              autoCapitalize="none"
-              autoCorrect={false}
-              mono
-              accessibilityLabel={t('sc.run.appVersion', { app: productApp?.name ?? t('sc.lbl.product') })}
-            />
-          </Field>
-        </View>
-        {topMessage ? <Notice text={showMsg(topMessage)} tone="danger" icon="alert-circle-outline" /> : null}
+                {topMessage ? <Notice text={showMsg(topMessage)} tone="danger" icon="alert-circle-outline" /> : null}
         {!nativeMode && overlaySkipMessage ? <Txt variant="small">{tm(overlaySkipMessage)}</Txt> : null}
         {nativeMode && overlay ? (
           <View style={s.kv}>
             <Txt variant="label">{t('sc.run.runDevice')}</Txt>
-            <DeviceChips selected={runDevice} labels={DEVICE_LABELS} onSelect={selectRunDevice} />
+            <DeviceChips selected={runDevice} labels={deviceLabels} onSelect={selectRunDevice} />
             {overlayStartMessage ? <ErrorText text={tm(overlayStartMessage)} /> : null}
             {overlay.message && overlay.message !== overlayStartMessage ? (
               <Pressable
@@ -459,7 +427,7 @@ export default function GuidedRunScreen({
       <Content>
         {testCases.map((tc, index) => {
           const entry = entryFor(tc.id);
-          const device = devices[tc.id] ?? null;
+          const device = devices[tc.id] ?? autoDevice;
           const picking = busy === tc.id;
           const msg = messages[tc.id];
           return (
@@ -506,7 +474,7 @@ export default function GuidedRunScreen({
                 <Txt variant="label">{t('sc.run.device')}</Txt>
                 <DeviceChips
                   selected={device}
-                  labels={DEVICE_LABELS}
+                  labels={deviceLabels}
                   onSelect={(d) => {
                     setDevices((prev) => ({ ...prev, [tc.id]: d }));
                     setMessage(tc.id, null);
@@ -565,7 +533,7 @@ export default function GuidedRunScreen({
                         <View style={s.retag}>
                           <DeviceChips
                             selected={item.device}
-                            labels={DEVICE_LABELS}
+                            labels={deviceLabels}
                             onSelect={(d) => retag(tc.id, item.id, d)}
                           />
                         </View>

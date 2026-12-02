@@ -1,8 +1,10 @@
-// Adapter Expo untuk port EvidenceFs dan PickerPort. Tipis, tanpa logika, tidak diuji unit.
-// Satu-satunya modul yang mengimpor expo-file-system/legacy dan expo-image-picker.
+// Adapter Expo untuk port EvidenceFs, PickerPort, dan CsvPickerPort. Tipis, tanpa logika, tidak diuji unit.
+// Satu-satunya modul yang mengimpor expo-file-system/legacy, expo-image-picker, dan expo-document-picker.
+import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
+import type { CsvPickerPort } from './csvFilePicker';
 import type { EvidenceFs } from './evidenceStorage';
 import type { PickerPort } from './mediaPicker';
 
@@ -43,5 +45,37 @@ export const expoPickerPort: PickerPort = {
         : await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
     // Hasil dibatalkan membawa assets: null; port mengharapkan undefined.
     return { canceled: result.canceled, assets: result.assets ?? undefined };
+  },
+};
+
+// Tipe MIME CSV, plus tipe XLSX agar berkas XLSX bisa dipilih lalu ditolak dengan pesan yang benar.
+const CSV_PICKER_TYPES = [
+  'text/csv',
+  'text/comma-separated-values',
+  'application/csv',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+];
+
+export const expoCsvPickerPort: CsvPickerPort = {
+  async pick() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: CSV_PICKER_TYPES,
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (!asset) {
+      return { canceled: true };
+    }
+    return {
+      canceled: false,
+      uri: asset.uri,
+      name: asset.name ?? null,
+      mimeType: asset.mimeType ?? null,
+    };
+  },
+  async readText(uri) {
+    return FileSystem.readAsStringAsync(uri, { encoding: 'utf8' });
   },
 };

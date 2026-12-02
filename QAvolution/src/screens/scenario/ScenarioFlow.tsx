@@ -13,6 +13,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Platform, View } from 'react-native';
 
 import { Button, Screen, Txt } from '../../components/ui';
+import { OVERLAY_ENABLED } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useRunOverlay } from '../../hooks/useRunOverlay';
 import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
@@ -63,10 +64,10 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       platform: Platform.OS,
       executionEnvironment: Constants.executionEnvironment,
     });
-    const native = decision.mode === 'native';
+    const native = OVERLAY_ENABLED && decision.mode === 'native';
     return {
       native,
-      skipMessage: decision.mode === 'skip' ? decision.message : null,
+      skipMessage: OVERLAY_ENABLED && decision.mode === 'skip' ? decision.message : null,
       bridge: native ? createDefaultOverlayBridge() : createOverlayBridge(null),
     };
   });

@@ -52,7 +52,15 @@ export const OFFICE_HOLIDAYS: string[] = [
 export const SPRINT_WORKING_DAYS = 14;
 
 // Phase 4: label perangkat untuk evidence dan baris "Screen Capture (<label>)" di halaman Confluence.
-export const DEVICE_LABELS: readonly string[] = ['Huawei', 'Fold', 'iOS'];
+export const DEVICE_LABELS: readonly string[] = ['Android', 'iOS', 'Huawei'];
+// Pilihan device mengikuti platform: Android hanya 'Android', iOS hanya 'iOS'.
+export const ANDROID_DEVICE_LABELS: readonly string[] = ['Android'];
+export const IOS_DEVICE_LABELS: readonly string[] = ['iOS'];
+export function deviceLabelsForPlatform(os: string): readonly string[] {
+  return os === 'ios' ? IOS_DEVICE_LABELS : ANDROID_DEVICE_LABELS;
+}
+// Overlay dinonaktifkan: keamanan BRImo tidak mengizinkan overlay.
+export const OVERLAY_ENABLED = false;
 
 // Phase 4: sufiks host yang boleh menerima sesi BRIAM / token Confluence.
 // Entri dengan titik di depan cocok untuk subdomain, dan host persis tanpa titik (bri.co.id).
@@ -61,3 +69,7 @@ export const CONFLUENCE_ALLOWED_HOST_SUFFIXES: readonly string[] = ['.bri.co.id'
 // Phase 5: alamat backend gateway (log FE). Ubah ke IP LAN komputer bila memakai perangkat fisik.
 // Emulator Android memakai 10.0.2.2 untuk localhost mesin host.
 export const BACKEND_URL = 'http://localhost:3000';
+
+// Fitur AI (Generate via AI, dokumen sumber FRD/TRD) dinonaktifkan karena belum ada akses LLM dari luar.
+// Gating hanya di UI; data tersimpan dan tipe ProjectMode tidak berubah.
+export const AI_GENERATION_ENABLED = false;
