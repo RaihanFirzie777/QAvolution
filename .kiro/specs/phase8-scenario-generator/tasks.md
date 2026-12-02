@@ -10,7 +10,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
 
 ## Tasks
 
-- [ ] 1. Parser CSV murni di QAvolution/src/utils/csvParser.ts dan QAvolution/src/utils/csvWriter.ts
+- [x] 1. Parser CSV murni di QAvolution/src/utils/csvParser.ts dan QAvolution/src/utils/csvWriter.ts
   - Parser RFC 4180 dengan BOM, akhir baris CRLF, field berkutip multi-baris, dan pretty printer timbal balik.
   - _Requirements: 4.1, 4.8, 6.1, 6.2, 6.3_
   - _Design: 1. Parser CSV, Property 1, Property 2_
@@ -27,14 +27,14 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 6.2_
     - _Design: 1. Parser CSV_
 
-  - [ ] 1.3 Tes properti round-trip di QAvolution/src/utils/__tests__/csvParser.roundtrip.test.ts
+  - [x] 1.3 Tes properti round-trip di QAvolution/src/utils/__tests__/csvParser.roundtrip.test.ts
     - Property 1: parseCsv(writeCsv(t)) sama dengan t untuk tabel valid. Generator memuat koma, kutip, `\r`, `\n`, dan spasi.
     - Property 2: teks dengan BOM dan CRLF menghasilkan baris yang sama dengan t.
     - _Depends on: 1.1, 1.2_
     - _Requirements: 4.1, 6.1, 6.2, 6.3_
     - _Design: Property 1, Property 2_
 
-  - [~] 1.4 Tes unit parser di QAvolution/src/utils/__tests__/csvParser.test.ts
+  - [x] 1.4 Tes unit parser di QAvolution/src/utils/__tests__/csvParser.test.ts
     - Contoh: kutip dengan `""`, baris baru di dalam kutip, CRLF, BOM, kutip tidak tertutup, karakter setelah kutip penutup, dan baris kosong yang dibuang.
     - _Depends on: 1.1_
     - _Requirements: 4.8, 6.1_
@@ -50,7 +50,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 17.3_
     - _Design: Data Models_
 
-  - [~] 2.2 Tulis QAvolution/src/utils/scenarioImport.ts: detectFormat dan checkTemplateHeader
+  - [x] 2.2 Tulis QAvolution/src/utils/scenarioImport.ts: detectFormat dan checkTemplateHeader
     - `detectFormat` memakai ekstensi `.csv` lebih dulu. XLSX dikenali dari ekstensi `.xlsx` atau MIME spreadsheet Excel. Selain itu `not_csv`.
     - `checkTemplateHeader` mencocokkan nama header setelah trim dan huruf kecil. Mengembalikan daftar kolom wajib yang hilang.
     - _Depends on: 1.1_
@@ -100,13 +100,13 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 2.1, 2.2, 2.6, 2.7, 8.6, 8.7_
     - _Design: 5. Store action_
 
-  - [~] 3.2 Ekspor allIds dan freshIds dari QAvolution/src/store/scenario.ts, dan jaga sourceId di updateScenarioTestCase
+  - [-] 3.2 Ekspor allIds dan freshIds dari QAvolution/src/store/scenario.ts, dan jaga sourceId di updateScenarioTestCase
     - `updateScenarioTestCase` menyalin `sourceId` dan `scenarioType` dari data lama ke data baru.
     - _Depends on: 2.1_
     - _Requirements: 17.3, 8.7_
     - _Design: 5. Store action_
 
-  - [~] 3.3 Terima field opsional di QAvolution/src/services/workspaceStorage.ts pada isScenarioTestCase
+  - [-] 3.3 Terima field opsional di QAvolution/src/services/workspaceStorage.ts pada isScenarioTestCase
     - `sourceId`, bila ada, harus string. `scenarioType`, bila ada, harus salah satu dari tiga nilai. Data tanpa kedua field tetap valid. `STATE_VERSION` tidak berubah.
     - _Depends on: 2.1_
     - _Requirements: 17.1, 17.2, 17.3, 17.4_
@@ -137,14 +137,14 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6_
     - _Design: 3. Impor dari link Google Sheets_
 
-  - [~] 4.2 Tes properti link di QAvolution/src/utils/__tests__/spreadsheetLink.test.ts
+  - [x] 4.2 Tes properti link di QAvolution/src/utils/__tests__/spreadsheetLink.test.ts
     - Property 9: URL dengan ID dan gid yang dibangkitkan diparsing kembali menghasilkan nilai yang sama. Host selain docs.google.com (termasuk akhiran palsu) ditolak tanpa memanggil fetchImpl.
     - Contoh: gid di query dan fragment, gid tidak valid, tanpa ID, ada `@`.
     - _Depends on: 4.1_
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6_
     - _Design: Property 9_
 
-  - [~] 4.3 Tulis QAvolution/src/services/spreadsheetFetch.ts: fetchSpreadsheetCsv dan tes palsu fetch di QAvolution/src/services/__tests__/spreadsheetFetch.test.ts
+  - [-] 4.3 Tulis QAvolution/src/services/spreadsheetFetch.ts: fetchSpreadsheetCsv dan tes palsu fetch di QAvolution/src/services/__tests__/spreadsheetFetch.test.ts
     - Memakai `fetch` bawaan dengan `credentials: 'omit'`, header hanya `Accept`. Tidak ada cookie BRIAM, Authorization, atau PAT.
     - Pesan akses untuk status non-2xx, `text/html`, atau `accounts.google.com`. Pesan jaringan untuk exception.
     - Tes memverifikasi header dan pesan tersebut.
@@ -152,7 +152,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 5.1, 5.7, 5.8, 5.9, 18.6_
     - _Design: 3. Impor dari link Google Sheets_
 
-  - [-] 4.4 Pasang expo-document-picker dan tulis QAvolution/src/services/csvFilePicker.ts serta adapter di QAvolution/src/services/expoAdapters.ts
+  - [x] 4.4 Pasang expo-document-picker dan tulis QAvolution/src/services/csvFilePicker.ts serta adapter di QAvolution/src/services/expoAdapters.ts
     - Jalankan `npx expo install expo-document-picker` di `QAvolution`, lalu periksa `QAvolution/package.json` hanya bertambah satu paket.
     - `pickCsvText(port)` memanggil `detectFormat`. Adapter `expoCsvPickerPort` memakai `getDocumentAsync` dengan `copyToCacheDirectory: true` dan `readAsStringAsync` dari `expo-file-system/legacy`.
     - _Requirements: 3.1, 3.2, 3.3, 4.1, 4.2, 18.2_
@@ -183,7 +183,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
   - _Requirements: 10.3, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 12.12, 13.3_
   - _Design: 7. Layar run, 8. Selesai & Upload (prepareUpload dan buildRunResults), D3, D11, D13_
 
-  - [-] 6.1 Tulis QAvolution/src/store/scenarioUpload.ts: prepareUpload dan buildRunResults
+  - [x] 6.1 Tulis QAvolution/src/store/scenarioUpload.ts: prepareUpload dan buildRunResults
     - `prepareUpload(folderInput)`: kosong atau spasi menghasilkan "Masukkan link folder Confluence terlebih dahulu.". Input lain diperiksa `parseConfluenceFolderUrl`.
     - `buildRunResults(testCases, draft)`: satu entri per test case urut order, null bila belum ada hasil.
     - _Requirements: 13.2, 13.5, 13.6, 13.9_
@@ -196,7 +196,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 13.2, 13.4, 13.5, 13.9_
     - _Design: Property 8_
 
-  - [-] 6.3 Tulis QAvolution/src/components/RunTestCaseDropdown.tsx: dropdown TC dengan status dan tombol Tambah evidence
+  - [x] 6.3 Tulis QAvolution/src/components/RunTestCaseDropdown.tsx: dropdown TC dengan status dan tombol Tambah evidence
     - Label "TC NN - <nama>" dengan `formatTcLabel`. Ikon chevron bawah atau atas, `accessibilityRole="button"`, `accessibilityState={{ expanded }}`.
     - Isi terbuka: Function, Scenario, Data test (`-` bila kosong), Test step bernomor, Expected result. Chip Pass, Fail, Blocked, dengan teks "Not run" bila null. Chip yang sama ditekan lagi menghapus pilihan.
     - Tombol "Tambah evidence" dan daftar evidence diisi induk melalui children.
@@ -248,12 +248,12 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
   - _Requirements: 14.4, 14.5, 14.6, 14.7, 14.8, 14.10_
   - _Design: 9. Body Screen Capture per device, Property 7, D12_
 
-  - [-] 8.1 Tulis deviceRowLabels di QAvolution/src/utils/confluenceBody.ts
+  - [x] 8.1 Tulis deviceRowLabels di QAvolution/src/utils/confluenceBody.ts
     - Mengembalikan label yang dipakai evidence run: label dari daftar katalog lebih dulu sesuai urutan katalog, lalu label di luar katalog sesuai urutan kemunculan.
     - _Requirements: 14.5, 14.6_
     - _Design: 9. Body Screen Capture per device, D12_
 
-  - [~] 8.2 Pakai deviceRowLabels di QAvolution/src/services/confluencePublish.ts dan kirim DEVICE_LABELS di QAvolution/src/store/StoreProvider.tsx
+  - [-] 8.2 Pakai deviceRowLabels di QAvolution/src/services/confluencePublish.ts dan kirim DEVICE_LABELS di QAvolution/src/store/StoreProvider.tsx
     - `fullPublish` memanggil `buildConfluenceStorageBody` dengan `deviceRowLabels(run, deps.deviceLabels ?? DEVICE_LABELS)`. `PublishDeps.deviceLabels` menjadi opsional.
     - `runPublish` di StoreProvider memakai `DEVICE_LABELS` menggantikan `deviceLabelsForPlatform(Platform.OS)`. Impor yang tidak terpakai dihapus.
     - _Depends on: 8.1_
@@ -266,7 +266,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 14.5, 14.6, 14.8_
     - _Design: Dampak pada Tes dan Kode yang Ada_
 
-  - [~] 8.4 Tes properti baris Screen Capture di QAvolution/src/utils/__tests__/confluenceBody.deviceRows.test.ts
+  - [ ] 8.4 Tes properti baris Screen Capture di QAvolution/src/utils/__tests__/confluenceBody.deviceRows.test.ts
     - Property 7: deviceRowLabels memuat tepat satu label per device yang dipakai, urut Daftar_Device lebih dulu. Jumlah baris "Screen Capture (" sama dengan jumlah label. Tanpa evidence, setiap tabel tepat tujuh baris.
     - _Depends on: 8.1_
     - _Requirements: 14.5, 14.6_

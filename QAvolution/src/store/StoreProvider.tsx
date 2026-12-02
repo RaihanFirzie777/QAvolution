@@ -14,7 +14,6 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 
 import type { IdSeed } from '../utils/ids';
 import {
@@ -36,7 +35,7 @@ import {
   updateScenarioTestCase as updateScenarioTestCaseCommand,
   validateReadyForApproval,
 } from './scenario';
-import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, deviceLabelsForPlatform } from '../constants/config';
+import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/config';
 import { confluenceClient } from '../services/confluence';
 import {
   publishRun as publishRunOrchestrator,
@@ -402,7 +401,7 @@ export function StoreProvider({
       const deps: PublishDeps = {
         client: confluenceClient,
         allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
-        deviceLabels: deviceLabelsForPlatform(Platform.OS),
+        deviceLabels: DEVICE_LABELS,
         session: { tokenId: session.tokenId },
         loadToken: () => confluenceCredentials.load(session.personalNumber),
         onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),

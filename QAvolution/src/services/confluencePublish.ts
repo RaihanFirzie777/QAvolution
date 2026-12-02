@@ -1,6 +1,7 @@
 // Phase 4: orkestrator publikasi hasil run ke Confluence.
 // Bergantung hanya pada antarmuka ConfluenceClient. Tidak pernah throw, tidak pernah log,
 // dan tidak ada state atau pesan yang memuat kredensial.
+import { DEVICE_LABELS } from '../constants/config';
 import type { ConfluenceAuth, ConfluenceCredential, ConfluenceState } from '../types/confluence';
 import type { ProjectRun, ScenarioTestCase } from '../types/scenario';
 import {
@@ -18,7 +19,8 @@ import type { ConfluenceClient, ConfluenceError } from './confluence';
 export type PublishDeps = {
   client: ConfluenceClient;
   allowedHostSuffixes: readonly string[];
-  deviceLabels: readonly string[];
+  /** Katalog Daftar_Device. Bawaan DEVICE_LABELS. */
+  deviceLabels?: readonly string[];
   session: { tokenId: string } | null;
   loadToken(): Promise<ConfluenceCredential | null>;
   /** Dipanggil saat Confluence menolak PAT tersimpan (401/403). Dihubungkan ke markExpired. */
@@ -269,7 +271,11 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   }
 
   // 6. Buat halaman (satu kali ulang dengan judul bertanggal bila judul sudah ada).
-  const storageBody = buildConfluenceStorageBody({ run, testCases, deviceLabels: deps.deviceLabels });
+  const storageBody = buildConfluenceStorageBody({
+    run,
+    testCases,
+    deviceLabels: deps.deviceLabels ?? DEVICE_LABELS,
+  });
   let created = await client.createPage(base, auth, { spaceKey, parentPageId, title, storageBody });
   if (!created.ok && !dated && created.error.kind === 'http' && created.error.duplicateTitle) {
     title = datedPageTitle(projectTitle, run.confirmedAt);

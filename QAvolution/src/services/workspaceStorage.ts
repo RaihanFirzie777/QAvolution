@@ -19,6 +19,7 @@ import type {
   RunResult,
   RunTestCaseResult,
   ScenarioTestCase,
+  ScenarioType,
 } from '../types/scenario';
 import type {
   Activity,
@@ -120,6 +121,7 @@ const RUN_RESULTS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
 const EVIDENCE_TYPES: readonly EvidenceItem['type'][] = ['image', 'video'];
 const CONFLUENCE_STATUSES: readonly ConfluenceStatus[] = ['not_sent', 'sent', 'partial', 'failed'];
 const JIRA_KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
+const SCENARIO_TYPES: readonly ScenarioType[] = ['Normal', 'Variasi', 'Abnormal'];
 
 function isNonBlankString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
@@ -158,6 +160,9 @@ function isScenarioTestCase(value: unknown): value is ScenarioTestCase {
   ) {
     return false;
   }
+  // Field opsional Phase 8: data lama tanpa kedua field tetap valid (Requirement 17.4).
+  if ('sourceId' in value && !isString(value.sourceId)) return false;
+  if ('scenarioType' in value && !isOneOf(value.scenarioType, SCENARIO_TYPES)) return false;
   if ('jiraKey' in value) {
     return isString(value.jiraKey) && JIRA_KEY_PATTERN.test(value.jiraKey);
   }

@@ -48,7 +48,7 @@ function isBlank(value: string | null | undefined): boolean {
 }
 
 /** Every id in use, Phase 3 and Phase 4. */
-function allIds(state: AppState): Set<string> {
+export function allIds(state: AppState): Set<string> {
   const ids = new Set<string>();
   for (const r of state.requirements) ids.add(r.id);
   for (const tc of state.testCases) ids.add(tc.id);
@@ -70,7 +70,7 @@ function allIds(state: AppState): Set<string> {
  * Same algorithm as freshIds in mutations.ts (kept local so mutations.ts stays
  * untouched in this task).
  */
-function freshIds(prefixes: string[], idSeed: IdSeed, taken: Set<string>): string[] {
+export function freshIds(prefixes: string[], idSeed: IdSeed, taken: Set<string>): string[] {
   const used = new Set(taken);
   const result: string[] = [];
   let counter = idSeed.counter;
@@ -248,6 +248,9 @@ export function updateScenarioTestCase(
     order: existing.order,
     ...normalized.value,
   };
+  // Import metadata is kept from the stored case; optional fields are omitted when absent.
+  if (existing.sourceId !== undefined) updated.sourceId = existing.sourceId;
+  if (existing.scenarioType !== undefined) updated.scenarioType = existing.scenarioType;
   return {
     state: {
       ...state,
