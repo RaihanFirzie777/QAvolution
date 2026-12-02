@@ -66,7 +66,7 @@ export function sanitizeDevice(device: string): string {
   return cleaned === '' ? 'Device' : cleaned;
 }
 
-// Asumsi (Open Question 3 di requirements): tampilan Blocked dan Not run belum dikonfirmasi pengguna.
+// Tampilan Blocked dan Not run sesuai Daftar_Device (Android, iOS, Huawei).
 export function resultCell(result: RunResult | null): string {
   switch (result) {
     case 'Pass':
@@ -203,8 +203,8 @@ export function datedPageTitle(projectTitle: string, confirmedAt: string): strin
 
 /**
  * Label device yang dipakai evidence run, untuk baris "Screen Capture (<device>)".
- * Label dari katalog muncul lebih dulu sesuai urutan katalog. Label di luar katalog (data lama seperti `Fold`)
- * ditambahkan di akhir sesuai urutan kemunculan di evidence (D12). Run tanpa evidence menghasilkan daftar kosong.
+ * Label dari katalog Daftar_Device (Android, iOS, Huawei) muncul lebih dulu sesuai urutan katalog.
+ * Run tanpa evidence menghasilkan daftar kosong.
  */
 export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DEVICE_LABELS): string[] {
   const used = new Set<string>();

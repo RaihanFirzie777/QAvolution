@@ -1,6 +1,9 @@
 // Phase 8: deteksi format berkas dan pengenalan header template Scenario.
 // Murni: tanpa React, tanpa modul native, dan tanpa request jaringan.
 
+import type { ScenarioType } from '../types/scenario';
+import { parseCsv, type CsvParseResult } from './csvParser';
+
 /** Nama kolom template. Dipakai sebagai kunci pemetaan dan sebagai teks pesan. */
 export const TEMPLATE_FIELDS = {
   id: 'Test Scenario ID',
@@ -93,4 +96,180 @@ export function checkTemplateHeader(
     jenis: find(TEMPLATE_FIELDS.jenis),
   };
   return { ok: true, index };
+}
+
+/** Draft test case siap untuk diimpor ke store. */
+export type ImportedCaseDraft = {
+  functionName: string;
+  name: string;
+  testData: string;
+  steps: string[];
+  expectedResult: string;
+  sourceId?: string;
+  scenarioType?: ScenarioType;
+};
+
+/** Ringkasan hasil impor. */
+export type ImportSummary = {
+  imported: number;
+  skipped: number;
+  rejected: number;
+};
+
+/**
+ * Memetakan baris CSV ke draft test case dengan dedup.
+ *
+ * Per baris data:
+ * 1. Sel yang tidak ada dianggap kosong. Kolom ekstra diabaikan.
+ * 2. functionName dan desc di-trim. Bila salah satunya kosong, baris masuk skipped.
+ * 3. ID di-trim. Bila ID tidak kosong dan sudah ada di baris impor sebelumnya (seen)
+ *    atau di existingSourceIds, baris masuk rejected. Bila tidak, ID dicatat.
+ * 4. testData dan expectedResult di-trim di ujung. Baris di dalamnya tetap.
+ * 5. steps dipecah per baris, awalan dengan nomor dihapus, baris kosong dibuang.
+ * 6. scenarioType di-trim. Bila `Normal`, `Variasi`, atau `Abnormal`, field ditulis.
+ *    Selain itu field dihilangkan.
+ * 7. sourceId ditulis hanya bila ID tidak kosong dan lolos dedup.
+ */
+export function mapScenarioRows(
+  dataRows: string[][],
+  index: HeaderIndex,
+  existingSourceIds: ReadonlySet<string>,
+): { drafts: ImportedCaseDraft[]; summary: ImportSummary } {
+  const drafts: ImportedCaseDraft[] = [];
+  let imported = 0;
+  let skipped = 0;
+  let rejected = 0;
+  const seen = new Set<string>();
+
+  for (const row of dataRows) {
+    // 1. Ambil sel, asumsikan kosong bila tidak ada.
+    const getCell = (colIndex: number | null): string => (colIndex !== null && colIndex < row.length ? row[colIndex] : '');
+
+    // 2. Ambil dan trim functionName dan desc.
+    const functionName = getCell(index.functionName).trim();
+    const desc = getCell(index.desc).trim();
+
+    if (!functionName || !desc) {
+      skipped += 1;
+      continue;
+    }
+
+    // 3. Ambil dan trim ID. Periksa dedup.
+    const id = getCell(index.id).trim();
+    if (id) {
+      if (seen.has(id) || existingSourceIds.has(id)) {
+        rejected += 1;
+        continue;
+      }
+      seen.add(id);
+    }
+
+    // 4. Ambil testData dan expectedResult, trim ujung.
+    const testData = getCell(index.testData).trim();
+    const expectedResult = getCell(index.expected).trim();
+
+    // 5. Pecah steps per baris, hapus awalan nomor, buang kosong.
+    const stepsText = getCell(index.steps);
+    const steps = stepsText
+      .split(/\r\n|\n|\r/)
+      .map((line) => line.replace(/^\s*\d+\.\s*/, ''))
+      .filter((line) => line.length > 0);
+
+    // 6. Periksa scenarioType, trim.
+    let scenarioType: ScenarioType | undefined;
+    if (index.jenis !== null) {
+      const jenisText = getCell(index.jenis).trim();
+      if (jenisText === 'Normal' || jenisText === 'Variasi' || jenisText === 'Abnormal') {
+        scenarioType = jenisText;
+      }
+    }
+
+    // 7. Buat draft.
+    const draft: ImportedCaseDraft = {
+      functionName,
+      name: desc,
+      testData,
+      steps,
+      expectedResult,
+    };
+
+    if (id) draft.sourceId = id;
+    if (scenarioType) draft.scenarioType = scenarioType;
+
+    drafts.push(draft);
+    imported += 1;
+  }
+
+  return {
+    drafts,
+    summary: { imported, skipped, rejected },
+  };
+}
+
+/** Hasil akhir pipeline impor. */
+export type ImportOutcome =
+  | { ok: true; drafts: ImportedCaseDraft[]; summary: ImportSummary }
+  | { ok: false; reason: 'unreadable' | 'header'; message: string; missing?: string[] }
+  | { ok: false; reason: 'empty'; message: string; summary: ImportSummary };
+
+/**
+ * Pipeline murni: parseCsv -> checkTemplateHeader -> mapScenarioRows.
+ *
+ * Mengembalikan unreadable, header, atau empty dengan pesan Indonesia.
+ */
+export function importCsvText(
+  text: string,
+  existingSourceIds: ReadonlySet<string>,
+): ImportOutcome {
+  // Baca CSV
+  const parseResult: CsvParseResult = parseCsv(text);
+  if (!parseResult.ok) {
+    return {
+      ok: false,
+      reason: 'unreadable',
+      message: parseResult.message,
+    };
+  }
+
+  const { rows } = parseResult;
+  if (rows.length === 0) {
+    return {
+      ok: false,
+      reason: 'empty',
+      message: IMPORT_MESSAGES.emptyImport,
+      summary: { imported: 0, skipped: 0, rejected: 0 },
+    };
+  }
+
+  // Periksa header
+  const headerResult = checkTemplateHeader(rows[0]);
+  if (!headerResult.ok) {
+    const missing = headerResult.missing.join(', ');
+    return {
+      ok: false,
+      reason: 'header',
+      message: `${IMPORT_MESSAGES.headerMismatch}: ${missing}`,
+      missing: headerResult.missing,
+    };
+  }
+
+  // Pemetaan baris data
+  const dataRows = rows.slice(1);
+  const { drafts, summary } = mapScenarioRows(dataRows, headerResult.index, existingSourceIds);
+
+  // Periksa apakah ada yang diimpor
+  if (summary.imported === 0) {
+    return {
+      ok: false,
+      reason: 'empty',
+      message: IMPORT_MESSAGES.emptyImport,
+      summary,
+    };
+  }
+
+  return {
+    ok: true,
+    drafts,
+    summary,
+  };
 }

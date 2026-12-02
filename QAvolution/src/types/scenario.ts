@@ -48,7 +48,7 @@ export type EvidenceItem = {
   testCaseId: string; // ScenarioTestCase.id
   type: 'image' | 'video';
   uri: string; // file in documentDirectory/evidence/
-  device: string; // a label of DEVICE_LABELS, re-taggable before confirmation
+  device: string; // a label of DEVICE_LABELS (Android, iOS, Huawei), re-taggable before confirmation
   capturedAt: string; // ISO 8601
   source?: 'manual' | 'overlay'; // kosong dianggap manual (Phase 4)
   partial?: boolean; // true hanya untuk video parsial dari overlay

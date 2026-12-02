@@ -57,7 +57,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
     - _Design: 2. Format, header, dan pemetaan_
 
-  - [~] 2.3 Tulis QAvolution/src/utils/scenarioImport.ts: mapScenarioRows untuk pemetaan kolom
+  - [x] 2.3 Tulis QAvolution/src/utils/scenarioImport.ts: mapScenarioRows untuk pemetaan kolom
     - Pemetaan Function ke `functionName`, Test Scenario Desc ke `name`, Test Data ke `testData`, Expected Result ke `expectedResult`, dan Test Scenario ID ke `sourceId`.
     - Test Steps dipecah per baris, awalan `N.` dihapus, baris kosong dibuang. Expected Result mempertahankan pemisah baris.
     - Jenis Scenario `Normal`, `Variasi`, atau `Abnormal` menjadi `scenarioType`. Nilai lain menghilangkan field. Semua string di-trim di ujung.
@@ -66,14 +66,14 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 7.1, 7.3, 8.1, 8.2, 8.3, 8.4, 8.5, 8.8_
     - _Design: 2. Format, header, dan pemetaan_
 
-  - [~] 2.4 Tambah dedup dan pipeline importCsvText di QAvolution/src/utils/scenarioImport.ts
+  - [x] 2.4 Tambah dedup dan pipeline importCsvText di QAvolution/src/utils/scenarioImport.ts
     - Baris yang lolos skip dengan ID sama dengan baris impor sebelumnya, atau sama dengan `existingSourceIds`, masuk `rejected`. Baris dengan ID kosong tidak dedup.
     - `importCsvText(text, existingSourceIds)` menggabungkan parseCsv, checkTemplateHeader, dan mapScenarioRows. Mengembalikan `unreadable`, `header`, atau `empty` dengan pesan Indonesia.
     - _Depends on: 2.3_
     - _Requirements: 7.2, 7.3, 7.5, 2.5, 4.5, 8.6_
     - _Design: 2. Format, header, dan pemetaan_
 
-  - [~] 2.5 Tes properti mapper di QAvolution/src/utils/__tests__/scenarioImport.properties.test.ts
+  - [x] 2.5 Tes properti mapper di QAvolution/src/utils/__tests__/scenarioImport.properties.test.ts
     - Property 3: permutasi kolom menghasilkan draft dan summary yang sama.
     - Property 4: sourceId unik, tidak ada di existingSourceIds, kemunculan pertama diimpor, dan imported + skipped + rejected sama dengan jumlah baris.
     - Property 5: draft hanya memiliki kunci yang diizinkan, dan nilai penanda kolom terlarang tidak muncul.
@@ -100,13 +100,13 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 2.1, 2.2, 2.6, 2.7, 8.6, 8.7_
     - _Design: 5. Store action_
 
-  - [-] 3.2 Ekspor allIds dan freshIds dari QAvolution/src/store/scenario.ts, dan jaga sourceId di updateScenarioTestCase
+  - [x] 3.2 Ekspor allIds dan freshIds dari QAvolution/src/store/scenario.ts, dan jaga sourceId di updateScenarioTestCase
     - `updateScenarioTestCase` menyalin `sourceId` dan `scenarioType` dari data lama ke data baru.
     - _Depends on: 2.1_
     - _Requirements: 17.3, 8.7_
     - _Design: 5. Store action_
 
-  - [-] 3.3 Terima field opsional di QAvolution/src/services/workspaceStorage.ts pada isScenarioTestCase
+  - [x] 3.3 Terima field opsional di QAvolution/src/services/workspaceStorage.ts pada isScenarioTestCase
     - `sourceId`, bila ada, harus string. `scenarioType`, bila ada, harus salah satu dari tiga nilai. Data tanpa kedua field tetap valid. `STATE_VERSION` tidak berubah.
     - _Depends on: 2.1_
     - _Requirements: 17.1, 17.2, 17.3, 17.4_
@@ -144,7 +144,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6_
     - _Design: Property 9_
 
-  - [-] 4.3 Tulis QAvolution/src/services/spreadsheetFetch.ts: fetchSpreadsheetCsv dan tes palsu fetch di QAvolution/src/services/__tests__/spreadsheetFetch.test.ts
+  - [x] 4.3 Tulis QAvolution/src/services/spreadsheetFetch.ts: fetchSpreadsheetCsv dan tes palsu fetch di QAvolution/src/services/__tests__/spreadsheetFetch.test.ts
     - Memakai `fetch` bawaan dengan `credentials: 'omit'`, header hanya `Accept`. Tidak ada cookie BRIAM, Authorization, atau PAT.
     - Pesan akses untuk status non-2xx, `text/html`, atau `accounts.google.com`. Pesan jaringan untuk exception.
     - Tes memverifikasi header dan pesan tersebut.
@@ -189,7 +189,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 13.2, 13.5, 13.6, 13.9_
     - _Design: 8. Selesai & Upload_
 
-  - [~] 6.2 Tes upload di QAvolution/src/store/__tests__/scenarioUpload.test.ts
+  - [x] 6.2 Tes upload di QAvolution/src/store/__tests__/scenarioUpload.test.ts
     - Property 8: folder kosong atau spasi tidak memanggil confirmRun dan publishRun. Folder valid dengan hasil null dan tanpa evidence tetap lolos.
     - Contoh: buildRunResults dengan urutan order, pesan folder tidak valid dari parser.
     - _Depends on: 6.1_
@@ -253,7 +253,7 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 14.5, 14.6_
     - _Design: 9. Body Screen Capture per device, D12_
 
-  - [-] 8.2 Pakai deviceRowLabels di QAvolution/src/services/confluencePublish.ts dan kirim DEVICE_LABELS di QAvolution/src/store/StoreProvider.tsx
+  - [x] 8.2 Pakai deviceRowLabels di QAvolution/src/services/confluencePublish.ts dan kirim DEVICE_LABELS di QAvolution/src/store/StoreProvider.tsx
     - `fullPublish` memanggil `buildConfluenceStorageBody` dengan `deviceRowLabels(run, deps.deviceLabels ?? DEVICE_LABELS)`. `PublishDeps.deviceLabels` menjadi opsional.
     - `runPublish` di StoreProvider memakai `DEVICE_LABELS` menggantikan `deviceLabelsForPlatform(Platform.OS)`. Impor yang tidak terpakai dihapus.
     - _Depends on: 8.1_
@@ -266,13 +266,13 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 14.5, 14.6, 14.8_
     - _Design: Dampak pada Tes dan Kode yang Ada_
 
-  - [ ] 8.4 Tes properti baris Screen Capture di QAvolution/src/utils/__tests__/confluenceBody.deviceRows.test.ts
+  - [x] 8.4 Tes properti baris Screen Capture di QAvolution/src/utils/__tests__/confluenceBody.deviceRows.test.ts
     - Property 7: deviceRowLabels memuat tepat satu label per device yang dipakai, urut Daftar_Device lebih dulu. Jumlah baris "Screen Capture (" sama dengan jumlah label. Tanpa evidence, setiap tabel tepat tujuh baris.
     - _Depends on: 8.1_
     - _Requirements: 14.5, 14.6_
     - _Design: Property 7_
 
-- [ ] 9. Perubahan label device di QAvolution/src/constants/config.ts
+- [x] 9. Perubahan label device di QAvolution/src/constants/config.ts
   - Daftar_Device menjadi Android, iOS, dan Huawei, tidak lagi mengikuti platform.
   - _Requirements: 12.4, 12.12, 14.5_
   - _Design: 10. Label device, D12_
@@ -282,13 +282,13 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 12.4, 12.12_
     - _Design: 10. Label device_
 
-  - [~] 9.2 Tes label di QAvolution/src/constants/__tests__/deviceLabels.test.ts
+  - [x] 9.2 Tes label di QAvolution/src/constants/__tests__/deviceLabels.test.ts
     - Contoh: DEVICE_LABELS sama dengan ['Android', 'iOS', 'Huawei']. Nilai default DeviceChips memakai daftar itu. retagEvidenceDevice menolak label di luar daftar.
     - _Depends on: 9.1_
     - _Requirements: 12.4, 12.7_
     - _Design: 10. Label device_
 
-  - [~] 9.3 Perbarui komentar lama di QAvolution/src/utils/confluenceBody.ts (resultCell) dan QAvolution/src/types/scenario.ts (komentar device)
+  - [x] 9.3 Perbarui komentar lama di QAvolution/src/utils/confluenceBody.ts (resultCell) dan QAvolution/src/types/scenario.ts (komentar device)
     - Hapus referensi "Open Question 3" dan sebutkan Daftar_Device baru.
     - _Depends on: 9.1, 8.1_
     - _Requirements: 14.10_
