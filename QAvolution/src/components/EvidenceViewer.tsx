@@ -4,6 +4,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { Button } from './ui';
 import { font } from '../theme/palette';
 import { useI18n } from '../i18n/I18nProvider';
+import { formatDeviceInfo } from '../services/deviceInfo';
 import type { EvidenceItem } from '../types/scenario';
 
 type Props = {
@@ -81,6 +82,9 @@ export default function EvidenceViewer({ item, onClose }: Props) {
             <VideoBody key={item.id} uri={item.uri} />
           )}
         </View>
+        {item && formatDeviceInfo(item.deviceInfo) !== '' ? (
+          <Text style={styles.info}>{t('cmp.viewer.deviceInfo', { info: formatDeviceInfo(item.deviceInfo) })}</Text>
+        ) : null}
         <Button variant="secondary" label={t('common.close')} onPress={onClose} style={{ alignSelf: 'center', minWidth: 140 }} />
       </View>
     </Modal>
@@ -93,4 +97,5 @@ const styles = StyleSheet.create({
   media: { flex: 1, width: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   error: { color: ERROR_COLOR, fontFamily: font.regular, fontSize: 15, textAlign: 'center' },
+  info: { color: '#B4C3D6', fontFamily: font.mono, fontSize: 12, textAlign: 'center', marginBottom: 12 },
 });

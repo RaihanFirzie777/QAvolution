@@ -15,9 +15,11 @@ type Props = {
   onRemove?: () => void;
   /** Ditampilkan selama run belum dikonfirmasi. */
   onChangeDevice?: () => void;
+  /** Buka penanda (lingkaran/kotak/panah/coret). Hanya untuk foto. */
+  onAnnotate?: () => void;
 };
 
-export default function EvidenceThumb({ item, exists, onPress, onRemove, onChangeDevice }: Props) {
+export default function EvidenceThumb({ item, exists, onPress, onRemove, onChangeDevice, onAnnotate }: Props) {
   const { c } = useTheme();
   const { t } = useI18n();
   const s = useStyles();
@@ -67,6 +69,7 @@ export default function EvidenceThumb({ item, exists, onPress, onRemove, onChang
           </View>
         )}
       </Pressable>
+      {item.annotatedFrom ? <Text style={s.annotated}>{t('cmp.ev.annotated')}</Text> : null}
       {item.partial === true ? (
         <Text style={s.partial} accessibilityLabel={t('cmp.ev.partialA11y')}>
           {t('cmp.ev.partial')}
@@ -75,6 +78,14 @@ export default function EvidenceThumb({ item, exists, onPress, onRemove, onChang
       <Text style={s.device} numberOfLines={1}>
         {item.device}
       </Text>
+      {onAnnotate && item.type === 'image' && !notFound ? (
+        <TextButton
+          label={t('cmp.ev.annotate')}
+          icon="brush-outline"
+          accessibilityLabel={t('cmp.ev.annotateA11y')}
+          onPress={onAnnotate}
+        />
+      ) : null}
       {onChangeDevice ? (
         <TextButton
           label={t('cmp.ev.changeDevice')}
@@ -106,4 +117,5 @@ const useStyles = makeStyles((c) => ({
   missing: { color: c.danger, fontFamily: font.regular, fontSize: 11, textAlign: 'center' },
   device: { color: c.ink, fontFamily: font.medium, fontSize: 12, marginTop: 4 },
   partial: { color: c.danger, fontFamily: font.semibold, fontSize: 11, marginTop: 4 },
+  annotated: { color: c.brand, fontFamily: font.semibold, fontSize: 11, marginTop: 4 },
 }));

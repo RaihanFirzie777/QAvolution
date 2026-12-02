@@ -21,6 +21,8 @@ import {
   Screen,
   TextButton,
   Txt,
+  Field,
+  Input,
 } from '../../components/ui';
 import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -29,6 +31,9 @@ import type { OverlayModeDecision } from '../../services/overlay/availability';
 import { resolveOverlayMode } from '../../services/overlay/bridge';
 import { OverlayMessages } from '../../services/overlay/messages';
 import { evidenceExists, importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
+import { formatDeviceInfo, loadAppVersion, readDeviceInfo, saveAppVersion } from '../../services/deviceInfo';
+import EvidenceAnnotator from '../../components/EvidenceAnnotator';
+import { useToast } from '../../components/ui/Toast';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMedia, type PickSource } from '../../services/mediaPicker';
 import { openProductApp } from '../../services/openApp';
@@ -112,6 +117,27 @@ export default function GuidedRunScreen({
   const [busy, setBusy] = useState<string | null>(null); // id test case yang sedang memilih media
   const [topMessage, setTopMessage] = useState<Msg | null>(initialMessage ? { raw: initialMessage } : null);
   const mountedRef = useRef(true);
+  const toast = useToast();
+
+  // Info perangkat: versi aplikasi produk diisi tester dan diingat per produk.
+  const productApp = PRODUCT_APPS.find((a) => a.id === project?.productId);
+  const [appVersion, setAppVersion] = useState('');
+  const appVersionRef = useRef('');
+  appVersionRef.current = appVersion;
+  const deviceLine = formatDeviceInfo(readDeviceInfo());
+  useEffect(() => {
+    if (!project?.productId) return;
+    let alive = true;
+    loadAppVersion(project.productId).then((v) => {
+      if (alive && v) setAppVersion(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [project?.productId]);
+
+  // Evidence yang sedang ditandai (lingkaran/kotak/panah/coret).
+  const [annotating, setAnnotating] = useState<{ tcId: string; item: EvidenceItem } | null>(null);
 
   // Phase 6: keputusan mode hanya dihitung bila overlay diberikan (jalur Phase 4 tidak tersentuh).
   const mode = useMemo<OverlayModeDecision | null>(() => {
@@ -256,6 +282,7 @@ export default function GuidedRunScreen({
         uri: copied.uri,
         device,
         capturedAt: new Date().toISOString(),
+        deviceInfo: currentDeviceInfo(),
       };
       const entry = entryFor(tcId);
       // Item lama bisa sudah dihapus selama picker terbuka; dalam kasus itu item baru ditambahkan.
@@ -268,6 +295,43 @@ export default function GuidedRunScreen({
     } finally {
       if (mountedRef.current) setBusy(null);
     }
+  }
+
+  /** Info HP otomatis + versi aplikasi produk yang diisi tester. */
+  function currentDeviceInfo() {
+    return readDeviceInfo(productApp?.name, appVersionRef.current);
+  }
+
+  /**
+   * Simpan hasil penanda sebagai evidence baru, tepat setelah evidence aslinya.
+   * Evidence asli tidak diubah.
+   */
+  async function saveAnnotated(tempUri: string) {
+    const target = annotating;
+    if (!target) return;
+    const copied = await importMedia(tempUri, 'image');
+    if (!copied.ok) throw new Error(copied.message);
+    const entry = entryFor(target.tcId);
+    const original = entry.evidence.find((e) => e.id === target.item.id) ?? target.item;
+    const marked: EvidenceItem = {
+      id: newEvidenceId(),
+      testCaseId: target.tcId,
+      type: 'image',
+      uri: copied.uri,
+      device: original.device,
+      capturedAt: new Date().toISOString(),
+      source: 'manual',
+      deviceInfo: original.deviceInfo ?? currentDeviceInfo(),
+      annotatedFrom: original.id,
+    };
+    const at = entry.evidence.findIndex((e) => e.id === original.id);
+    const evidence =
+      at >= 0
+        ? [...entry.evidence.slice(0, at + 1), marked, ...entry.evidence.slice(at + 1)]
+        : [...entry.evidence, marked];
+    commitEntry(target.tcId, { ...entry, evidence });
+    if (mountedRef.current) setAnnotating(null);
+    toast.show(t('sc.run.annotSaved'), 'success');
   }
 
   async function removeItem(tcId: string, item: EvidenceItem) {
@@ -344,6 +408,25 @@ export default function GuidedRunScreen({
           </View>
         </View>
         <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
+        <View style={s.kv}>
+          <Field
+            label={t('sc.run.appVersion', { app: productApp?.name ?? t('sc.lbl.product') })}
+            hint={deviceLine ? t('sc.run.deviceAuto', { info: deviceLine }) : undefined}
+          >
+            <Input
+              value={appVersion}
+              onChangeText={setAppVersion}
+              onBlur={() => {
+                if (project?.productId) void saveAppVersion(project.productId, appVersion);
+              }}
+              placeholder={t('sc.run.appVersionPh')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              mono
+              accessibilityLabel={t('sc.run.appVersion', { app: productApp?.name ?? t('sc.lbl.product') })}
+            />
+          </Field>
+        </View>
         {topMessage ? <Notice text={showMsg(topMessage)} tone="danger" icon="alert-circle-outline" /> : null}
         {!nativeMode && overlaySkipMessage ? <Txt variant="small">{tm(overlaySkipMessage)}</Txt> : null}
         {nativeMode && overlay ? (
@@ -462,6 +545,7 @@ export default function GuidedRunScreen({
                         onPress={() => setViewing(item)}
                         onRemove={() => removeItem(tc.id, item)}
                         onChangeDevice={() => setRetagging(retagging === item.id ? null : item.id)}
+                        onAnnotate={() => setAnnotating({ tcId: tc.id, item })}
                       />
                       <View style={s.replaceRow}>
                         <TextButton
@@ -496,6 +580,11 @@ export default function GuidedRunScreen({
       </Content>
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
+      <EvidenceAnnotator
+        uri={annotating?.item.uri ?? null}
+        onCancel={() => setAnnotating(null)}
+        onSave={saveAnnotated}
+      />
     </Screen>
   );
 }
