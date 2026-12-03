@@ -21,6 +21,25 @@ export default {
     'sc.lbl.expected': 'Expected result',
     'sc.tcN': 'Test case {n}',
 
+    // Impor test case
+    'sc.import.title': 'Generate Test Case',
+    'sc.import.source': 'Sumber test case',
+    'sc.import.file': 'Impor file CSV',
+    'sc.import.link': 'Impor dari link spreadsheet',
+    'sc.import.linkLabel': 'Link Google Sheets',
+    'sc.import.linkPh': 'https://docs.google.com/spreadsheets/d/...',
+    'sc.import.linkHint': 'Sheet harus dibagikan dengan akses "Siapa saja yang memiliki link".',
+    'sc.import.fetch': 'Ambil',
+    'sc.import.resultTitle': 'Hasil impor',
+    'sc.import.imported': 'Diimpor',
+    'sc.import.skipped': 'Dilewati',
+    'sc.import.rejected': 'Ditolak',
+    'sc.import.missing': 'Kolom wajib yang hilang: {cols}',
+    'sc.import.toReview': 'Lanjut ke review',
+    'sc.import.reading': 'Membaca file...',
+    'sc.import.fetching': 'Mengambil...',
+    'sc.import.saving': 'Menyimpan...',
+
     // Project baru
     'sc.new.title': 'Project Scenario Baru',
     'sc.new.noProduct': 'Belum ada produk dipilih',
@@ -81,6 +100,10 @@ export default {
     'sc.run.notFound': 'Project tidak ditemukan.',
     'sc.run.productMissing': 'Aplikasi produk tidak ditemukan.',
     'sc.run.needDevice': 'Pilih perangkat terlebih dahulu',
+    'sc.run.folder': 'Link folder Confluence',
+    'sc.run.folderPh': 'Tempel link folder (parent page) Confluence',
+    'sc.run.upload': 'Selesai & Upload',
+    'sc.run.uploading': 'Mengirim ke Confluence...',
     'sc.run.unfinished': 'Belum semua test case memiliki hasil. Selesai sekarang?',
     'sc.run.finishTitle': 'Selesai?',
     'sc.run.reopen': 'Buka aplikasi lagi',
@@ -103,6 +126,15 @@ export default {
     'sc.run.runDevice': 'Perangkat run (untuk evidence dari overlay)',
     'sc.run.dismissMessage': 'Tutup pesan',
     'sc.run.dismissWarning': 'Tutup peringatan',
+    'sc.run.attachFailTitle': 'Lampiran yang gagal:',
+    'sc.run.attachFailItem': '{name}: {kind} ({code})',
+    'sc.run.attachFailItemStatus': '{name}: {kind}, HTTP {status} ({code})',
+    'sc.run.attachKind.network': 'jaringan',
+    'sc.run.attachKind.timeout': 'timeout',
+    'sc.run.attachKind.permission': 'izin ditolak',
+    'sc.run.attachKind.file_missing': 'berkas tidak ditemukan',
+    'sc.run.attachKind.file_empty': 'berkas kosong (0 byte)',
+    'sc.run.attachKind.server_response': 'respons server',
     'sc.confirm.overlayEvidence': 'Evidence dari overlay: {n}',
 
     // Konfirmasi
@@ -121,6 +153,24 @@ export default {
     'sc.confirm.change': 'Ubah hasil',
     'sc.confirm.send': 'Hasil sesuai & kirim ke Confluence',
     'sc.confirm.sending': 'Mengirim ke Confluence...',
+
+    // Snackbar (Req 20.3, 20.5)
+    'sc.snack.testCaseAdded': 'Test case ditambahkan',
+    'sc.snack.testCaseUpdated': 'Test case diperbarui',
+    'sc.snack.testCaseDeleted': 'Test case dihapus',
+    'sc.snack.projectSaved': 'Project disimpan',
+    'sc.snack.projectDeleted': 'Project dihapus',
+    'sc.snack.evidenceAdded': 'Evidence ditambahkan',
+    'sc.snack.evidenceDeleted': 'Evidence dihapus',
+    'sc.snack.evidenceDeviceChanged': 'Device evidence diubah',
+    'sc.snack.close': 'Tutup',
+
+    // Kartu "File siap" (Req 20.1)
+    'sc.ready.title': 'File siap',
+    'sc.ready.unnamed': 'Berkas CSV',
+    'sc.ready.sourceGid': '{name} (gid {gid})',
+    'sc.ready.rows': '{n} baris data terbaca',
+    'sc.ready.status': 'Siap digunakan untuk generate',
   } as Record<string, string>,
   en: {
     // Flow
@@ -141,6 +191,25 @@ export default {
     'sc.lbl.testStep': 'Test steps',
     'sc.lbl.expected': 'Expected result',
     'sc.tcN': 'Test case {n}',
+
+    // Import test cases
+    'sc.import.title': 'Generate Test Cases',
+    'sc.import.source': 'Test case source',
+    'sc.import.file': 'Import CSV file',
+    'sc.import.link': 'Import from spreadsheet link',
+    'sc.import.linkLabel': 'Google Sheets link',
+    'sc.import.linkPh': 'https://docs.google.com/spreadsheets/d/...',
+    'sc.import.linkHint': 'The sheet must be shared as "Anyone with the link".',
+    'sc.import.fetch': 'Fetch',
+    'sc.import.resultTitle': 'Import result',
+    'sc.import.imported': 'Imported',
+    'sc.import.skipped': 'Skipped',
+    'sc.import.rejected': 'Rejected',
+    'sc.import.missing': 'Missing required columns: {cols}',
+    'sc.import.toReview': 'Continue to review',
+    'sc.import.reading': 'Reading file...',
+    'sc.import.fetching': 'Fetching...',
+    'sc.import.saving': 'Saving...',
 
     // New project
     'sc.new.title': 'New Scenario Project',
@@ -202,6 +271,10 @@ export default {
     'sc.run.notFound': 'Project not found.',
     'sc.run.productMissing': 'Product app not found.',
     'sc.run.needDevice': 'Choose a device first',
+    'sc.run.folder': 'Confluence folder link',
+    'sc.run.folderPh': 'Paste the Confluence folder (parent page) link',
+    'sc.run.upload': 'Finish & Upload',
+    'sc.run.uploading': 'Sending to Confluence...',
     'sc.run.unfinished': 'Not every test case has a result. Finish now?',
     'sc.run.finishTitle': 'Finish?',
     'sc.run.reopen': 'Open app again',
@@ -224,6 +297,15 @@ export default {
     'sc.run.runDevice': 'Run device (for overlay evidence)',
     'sc.run.dismissMessage': 'Dismiss message',
     'sc.run.dismissWarning': 'Dismiss warning',
+    'sc.run.attachFailTitle': 'Failed attachments:',
+    'sc.run.attachFailItem': '{name}: {kind} ({code})',
+    'sc.run.attachFailItemStatus': '{name}: {kind}, HTTP {status} ({code})',
+    'sc.run.attachKind.network': 'network',
+    'sc.run.attachKind.timeout': 'timeout',
+    'sc.run.attachKind.permission': 'permission denied',
+    'sc.run.attachKind.file_missing': 'file not found',
+    'sc.run.attachKind.file_empty': 'empty file (0 bytes)',
+    'sc.run.attachKind.server_response': 'server response',
     'sc.confirm.overlayEvidence': 'Overlay evidence: {n}',
 
     // Confirmation
@@ -242,5 +324,23 @@ export default {
     'sc.confirm.change': 'Change results',
     'sc.confirm.send': 'Results are correct, send to Confluence',
     'sc.confirm.sending': 'Sending to Confluence...',
+
+    // Snackbar (Req 20.3, 20.5)
+    'sc.snack.testCaseAdded': 'Test case added',
+    'sc.snack.testCaseUpdated': 'Test case updated',
+    'sc.snack.testCaseDeleted': 'Test case deleted',
+    'sc.snack.projectSaved': 'Project saved',
+    'sc.snack.projectDeleted': 'Project deleted',
+    'sc.snack.evidenceAdded': 'Evidence added',
+    'sc.snack.evidenceDeleted': 'Evidence deleted',
+    'sc.snack.evidenceDeviceChanged': 'Evidence device changed',
+    'sc.snack.close': 'Close',
+
+    // "File ready" card (Req 20.1)
+    'sc.ready.title': 'File ready',
+    'sc.ready.unnamed': 'CSV file',
+    'sc.ready.sourceGid': '{name} (gid {gid})',
+    'sc.ready.rows': '{n} data rows read',
+    'sc.ready.status': 'Ready to use for generate',
   } as Record<string, string>,
 };

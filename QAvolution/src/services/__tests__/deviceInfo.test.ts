@@ -1,4 +1,4 @@
-import { formatDeviceInfo } from '../deviceInfo';
+﻿import { formatDeviceInfo } from '../deviceInfo';
 import { attachmentPlan, buildConfluenceStorageBody } from '../../utils/confluenceBody';
 import type { EvidenceItem, ProjectRun } from '../../types/scenario';
 
@@ -43,11 +43,18 @@ describe('Confluence caption for evidence', () => {
     confluence: { status: 'not_sent' },
   });
 
-  it('old evidence without device info has no caption (body unchanged)', () => {
+  const bodyOf = (evidence: EvidenceItem[]) =>
+    buildConfluenceStorageBody({ run: run(evidence), testCases: [], deviceLabels: ['Huawei'] });
+
+  it('evidence without device info: expand has only the image, no <em> and no "Perangkat"', () => {
     expect(attachmentPlan(run([base]))[0]).not.toHaveProperty('caption');
+    const expand = bodyOf([base]).split('Screen Capture (Huawei)')[1];
+    expect(expand).toContain('<p><ac:image ac:width="225"><ri:attachment ri:filename="');
+    expect(expand).not.toContain('<em>');
+    expect(expand).not.toContain('Perangkat');
   });
 
-  it('adds device info and the marked flag above the attachment', () => {
+  it('evidence with device info and marked flag: expand has only the image, no caption', () => {
     const marked: EvidenceItem = {
       ...base,
       id: 'E2',
@@ -55,8 +62,11 @@ describe('Confluence caption for evidence', () => {
       annotatedFrom: 'E1',
     };
     const plan = attachmentPlan(run([marked]));
-    expect(plan[0].caption).toBe('Perangkat: Xiaomi 2201117TY · Android 13 · BRImo 2.98.0 (ditandai)');
-    const body = buildConfluenceStorageBody({ run: run([marked]), testCases: [], deviceLabels: ['Huawei'] });
-    expect(body).toContain('<p><em>Perangkat: Xiaomi 2201117TY · Android 13 · BRImo 2.98.0 (ditandai)</em></p><p><ac:image');
+    expect(plan[0]).not.toHaveProperty('caption');
+    const expand = bodyOf([marked]).split('Screen Capture (Huawei)')[1];
+    expect(expand).toContain('<p><ac:image ac:width="225"><ri:attachment ri:filename="');
+    expect(expand).not.toContain('<em>');
+    expect(expand).not.toContain('Perangkat');
+    expect(expand).not.toContain('ditandai');
   });
 });

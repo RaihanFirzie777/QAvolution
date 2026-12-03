@@ -1,6 +1,7 @@
 // Phase 4: orkestrator publikasi hasil run ke Confluence.
-// Bergantung hanya pada antarmuka ConfluenceClient. Tidak pernah throw, tidak pernah log,
-// dan tidak ada state atau pesan yang memuat kredensial.
+// Bergantung hanya pada antarmuka ConfluenceClient. Tidak pernah throw, dan tidak ada state
+// atau pesan yang memuat kredensial. Satu-satunya log adalah console.warn "[confluence-attach]"
+// untuk lampiran yang gagal (nama berkas, ukuran, tipe konten, jenis, status), tanpa URI atau token.
 import { DEVICE_LABELS } from '../constants/config';
 import type { ConfluenceAuth, ConfluenceCredential, ConfluenceState } from '../types/confluence';
 import type { ProjectRun, ScenarioTestCase } from '../types/scenario';
@@ -26,6 +27,8 @@ export type PublishDeps = {
   /** Dipanggil saat Confluence menolak PAT tersimpan (401/403). Dihubungkan ke markExpired. */
   onPatRejected?: () => Promise<void>;
   fileExists(uri: string): Promise<boolean>;
+  /** Ukuran berkas dalam byte, atau null bila tidak bisa dibaca. Tanpa dep ini ukuran dianggap tidak diketahui. */
+  fileSize?(uri: string): Promise<number | null>;
   save(next: ConfluenceState): void;
   now(): Date;
   /** Percobaan ulang per lampiran untuk kegagalan sementara (jaringan, timeout, 429/5xx). Bawaan 0. */
@@ -41,7 +44,22 @@ export type PublishInput = {
   folderUrl: string | null;
 };
 
-export type PublishOutcome = { confluence: ConfluenceState; message: string };
+/** Rincian satu lampiran yang gagal, untuk kartu hasil. Tidak disimpan di App_State. */
+export type AttachmentFailureDetail = {
+  filename: string;
+  kind: AttachmentFailureKind;
+  code: string;
+  status?: number;
+  /** true bila berkas ada tetapi 0 byte. */
+  empty?: boolean;
+};
+
+export type PublishOutcome = {
+  confluence: ConfluenceState;
+  message: string;
+  /** Hanya terisi bila ada lampiran yang gagal pada publikasi ini. */
+  attachmentFailures?: AttachmentFailureDetail[];
+};
 
 export type AuthResult =
   | { ok: true; auth: ConfluenceAuth; displayName: string | null }
@@ -56,10 +74,87 @@ export const PUBLISH_MESSAGES = {
   sent: 'Hasil terkirim ke Confluence',
   partial: 'Halaman dibuat, tetapi sebagian evidence gagal diunggah',
   alreadySent: 'Hasil sudah terkirim ke Confluence',
-  fileMissing: 'Evidence tidak ditemukan',
   uploadTimeout: 'Upload lampiran melebihi batas waktu (koneksi lambat atau file besar)',
   attachmentsFailed: (n: number) => `${n} lampiran gagal diunggah`,
+  emptyFile: (name: string) => `File evidence kosong: ${name}`,
+  unexpected: 'Gagal mengirim ke Confluence karena kesalahan tak terduga. Coba kirim ulang.',
 } as const;
+
+// ---------- Klasifikasi kegagalan unggah lampiran (design bagian 11) ----------
+
+export type AttachmentFailureKind = 'network' | 'timeout' | 'permission' | 'file_missing' | 'server_response';
+
+export type AttachmentFailure = {
+  kind: AttachmentFailureKind;
+  /** Status HTTP dari Confluence, bila ada. */
+  status?: number;
+  /** Teks tetap dari ConfluenceClient (CONFLUENCE_MESSAGES) untuk kegagalan dari server. */
+  serverMessage?: string;
+  /** Hanya untuk `file_missing`: berkas ada tetapi berukuran 0 byte. */
+  empty?: boolean;
+};
+
+export const ATTACHMENT_FAILURE_CODES: Record<AttachmentFailureKind, string> = {
+  network: 'ATTACH_NETWORK',
+  timeout: 'ATTACH_TIMEOUT',
+  permission: 'ATTACH_PERMISSION',
+  file_missing: 'ATTACH_FILE_MISSING',
+  server_response: 'ATTACH_SERVER',
+};
+
+/** Memetakan error ConfluenceClient ke jenis kegagalan lampiran. Hanya error jaringan yang menjadi `network`. */
+export function attachmentFailureOf(error: ConfluenceError, message: string): AttachmentFailure {
+  switch (error.kind) {
+    case 'network':
+      return { kind: 'network' };
+    case 'timeout':
+      return { kind: 'timeout' };
+    case 'sso_rejected':
+      return { kind: 'permission', serverMessage: message };
+    case 'http':
+      if (error.status === 401 || error.status === 403) {
+        return { kind: 'permission', status: error.status, serverMessage: message };
+      }
+      return { kind: 'server_response', status: error.status, serverMessage: message };
+    case 'bad_response':
+      return error.status !== undefined
+        ? { kind: 'server_response', status: error.status, serverMessage: message }
+        : { kind: 'server_response', serverMessage: message };
+    case 'host_not_allowed':
+      return { kind: 'server_response', serverMessage: message };
+  }
+}
+
+/** Mengubah kegagalan satu lampiran menjadi kode dan pesan. Pesan selalu menyebut nama berkas. */
+export function describeAttachmentFailure(
+  fileName: string,
+  failure: AttachmentFailure,
+): { code: string; message: string } {
+  const code = ATTACHMENT_FAILURE_CODES[failure.kind];
+  const prefix = `Lampiran ${fileName}`;
+  switch (failure.kind) {
+    case 'network':
+      return { code, message: `${prefix}: ${CONFLUENCE_MESSAGES.network}.` };
+    case 'timeout':
+      return { code, message: `${prefix}: ${PUBLISH_MESSAGES.uploadTimeout}.` };
+    case 'permission': {
+      const status = failure.status !== undefined ? `HTTP ${failure.status}` : '401/403';
+      const detail = failure.serverMessage ?? 'Periksa sesi BRIAM, token cadangan, dan izin halaman.';
+      return { code, message: `${prefix}: Confluence menolak akses (${status}). ${detail}` };
+    }
+    case 'file_missing':
+      if (failure.empty) return { code, message: PUBLISH_MESSAGES.emptyFile(fileName) };
+      return {
+        code,
+        message: `${prefix}: berkas evidence tidak ditemukan. Tambahkan ulang evidence di layar run.`,
+      };
+    case 'server_response': {
+      const status = failure.status !== undefined ? `HTTP ${failure.status}` : 'respons tidak dikenali';
+      const detail = failure.serverMessage ? ` ${failure.serverMessage}` : '';
+      return { code, message: `${prefix}: Confluence merespons ${status}.${detail}` };
+    }
+  }
+}
 
 /**
  * PAT dulu. Cookie sesi BRIAM tidak pernah dipakai untuk tulis (D4), sehingga parameter
@@ -118,16 +213,69 @@ function isTransient(error: ConfluenceError): boolean {
   return error.kind === 'http' && (error.status === 429 || error.status >= 500);
 }
 
-/** Unggah berurutan. Mengembalikan nama file yang gagal (urutan rencana) dan pesannya. */
+export const ATTACH_LOG_PREFIX = '[confluence-attach]';
+
+/** Satu baris log untuk lampiran yang gagal. Tidak memuat URI, token, atau isi respons. */
+export function attachmentFailureLogLine(
+  item: { filename: string; contentType: string },
+  size: number | null,
+  failure: AttachmentFailure,
+): string {
+  const parts = [
+    ATTACH_LOG_PREFIX,
+    'upload failed',
+    `file=${item.filename}`,
+    `sizeBytes=${size === null ? 'unknown' : size}`,
+    `contentType=${item.contentType}`,
+    `kind=${failure.kind}${failure.empty ? '(empty)' : ''}`,
+    `code=${ATTACHMENT_FAILURE_CODES[failure.kind]}`,
+  ];
+  if (failure.status !== undefined) parts.push(`status=${failure.status}`);
+  return parts.join(' ');
+}
+
+function logAttachmentFailure(line: string): void {
+  try {
+    // console.warn (bukan log) agar tampil di logcat ReactNativeJS pada Expo Go dan build release.
+    console.warn(line);
+  } catch {
+    // log tidak boleh mengubah hasil publikasi
+  }
+}
+
+async function readSize(deps: PublishDeps, uri: string): Promise<number | null> {
+  if (!deps.fileSize) return null;
+  try {
+    const size = await deps.fileSize(uri);
+    return typeof size === 'number' && Number.isFinite(size) && size >= 0 ? size : null;
+  } catch {
+    return null;
+  }
+}
+
+type UploadResult = { failed: string[]; errors: string[]; details: AttachmentFailureDetail[] };
+
+/** Unggah berurutan. Mengembalikan nama file yang gagal (urutan rencana), pesan, dan rinciannya. */
 async function uploadItems(
   items: AttachmentPlanItem[],
   deps: PublishDeps,
   baseUrl: string,
   auth: ConfluenceAuth,
   pageId: string,
-): Promise<{ failed: string[]; errors: string[] }> {
+): Promise<UploadResult> {
   const failed: string[] = [];
   const errors: string[] = [];
+  const details: AttachmentFailureDetail[] = [];
+  const record = (item: AttachmentPlanItem, size: number | null, failure: AttachmentFailure) => {
+    const described = describeAttachmentFailure(item.filename, failure);
+    failed.push(item.filename);
+    errors.push(described.message);
+    const detail: AttachmentFailureDetail = { filename: item.filename, kind: failure.kind, code: described.code };
+    if (failure.status !== undefined) detail.status = failure.status;
+    if (failure.empty) detail.empty = true;
+    details.push(detail);
+    logAttachmentFailure(attachmentFailureLogLine(item, size, failure));
+  };
   for (const item of items) {
     let exists = false;
     try {
@@ -136,8 +284,13 @@ async function uploadItems(
       exists = false;
     }
     if (!exists) {
-      failed.push(item.filename);
-      errors.push(PUBLISH_MESSAGES.fileMissing);
+      record(item, null, { kind: 'file_missing' });
+      continue;
+    }
+    // Ukuran yang tidak terbaca tidak menghentikan unggah; hanya 0 byte yang dilewati.
+    const size = await readSize(deps, item.uri);
+    if (size === 0) {
+      record(item, 0, { kind: 'file_missing', empty: true });
       continue;
     }
     const file = {
@@ -153,18 +306,15 @@ async function uploadItems(
       await sleep((deps.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS) * attempt);
       r = await deps.client.uploadAttachment(baseUrl, auth, pageId, file);
     }
-    if (!r.ok) {
-      failed.push(item.filename);
-      errors.push(r.error.kind === 'timeout' ? PUBLISH_MESSAGES.uploadTimeout : r.message);
-    }
+    if (!r.ok) record(item, size, attachmentFailureOf(r.error, r.message));
   }
-  return { failed, errors };
+  return { failed, errors, details };
 }
 
 function finishUploads(
   pageId: string,
   pageUrl: string,
-  result: { failed: string[]; errors: string[] },
+  result: UploadResult,
   deps: PublishDeps,
 ): PublishOutcome {
   if (result.failed.length === 0) {
@@ -182,6 +332,7 @@ function finishUploads(
       lastError: `${PUBLISH_MESSAGES.attachmentsFailed(result.failed.length)}: ${uniqueJoin(result.errors)}`,
     },
     message: PUBLISH_MESSAGES.partial,
+    attachmentFailures: result.details,
   };
 }
 
@@ -291,7 +442,7 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   // 7. Simpan id halaman sebelum unggahan pertama.
   const plan = attachmentPlan(run);
   ctx.planNames = plan.map((p) => p.filename);
-  if (plan.length === 0) return finishUploads(pageId, pageUrl, { failed: [], errors: [] }, deps);
+  if (plan.length === 0) return finishUploads(pageId, pageUrl, { failed: [], errors: [], details: [] }, deps);
   deps.save({ status: 'partial', pageId, pageUrl, failedAttachments: ctx.planNames.slice() });
 
   // 8-9. Unggah berurutan.
@@ -310,7 +461,7 @@ export async function publishRun(input: PublishInput, deps: PublishDeps): Promis
 }
 
 function unexpected(ctx: Ctx): PublishOutcome {
-  const message = CONFLUENCE_MESSAGES.network;
+  const message = PUBLISH_MESSAGES.unexpected;
   if (ctx.pageId && ctx.pageUrl) {
     return {
       confluence: {
@@ -376,9 +527,9 @@ export async function retryPublish(input: PublishInput, deps: PublishDeps): Prom
         pageId,
         pageUrl,
         failedAttachments: current.failedAttachments ? current.failedAttachments.slice() : [],
-        lastError: CONFLUENCE_MESSAGES.network,
+        lastError: PUBLISH_MESSAGES.unexpected,
       },
-      message: CONFLUENCE_MESSAGES.network,
+      message: PUBLISH_MESSAGES.unexpected,
     };
   }
 }

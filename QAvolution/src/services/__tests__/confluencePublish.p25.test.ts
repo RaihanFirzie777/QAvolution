@@ -7,7 +7,7 @@ import type { ConfluenceState } from '../../types/confluence';
 import type { ProjectRun, ScenarioTestCase } from '../../types/scenario';
 import { attachmentPlan } from '../../utils/confluenceBody';
 
-const LABELS = ['Huawei', 'Fold', 'iOS'] as const;
+const LABELS = ['Android', 'iOS', 'Huawei'] as const;
 const FOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/Folder';
 const TITLE = 'Proyek Uji';
 

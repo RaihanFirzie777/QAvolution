@@ -8,9 +8,10 @@
 // - "Simpan" memanggil createProject; error per field tampil di bawah input,
 //   sukses memanggil onCreated(projectId) untuk lanjut ke langkah `editor`.
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
+import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Chip, Content, Field, Input, Notice, Screen, Txt } from '../../components/ui';
 import { AI_GENERATION_ENABLED, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -19,6 +20,7 @@ import { useStore } from '../../store/StoreProvider';
 import type { ProjectMode } from '../../types/scenario';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { haptic } from '../../utils/haptics';
+import { runOnce } from '../../utils/singleFlight';
 
 export type NewProjectScreenProps = {
   /** Produk yang dipakai; default produk aktif di store. */
@@ -35,6 +37,7 @@ type FieldErrors = Partial<Record<FieldKey, string>>;
 export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectScreenProps) {
   const { state, createProject } = useStore();
   const { t, tm } = useI18n();
+  const snackbar = useSnackbar();
   const activeId = productId ?? state.activeProductId ?? '';
   const product = useMemo(() => PRODUCT_APPS.find((p) => p.id === activeId) ?? null, [activeId]);
 
@@ -44,6 +47,8 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
   const [trdText, setTrdText] = useState('');
   const [folderUrl, setFolderUrl] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
 
@@ -76,6 +81,17 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
   };
 
   const submit = () => {
+    void runOnce(savingRef, async () => {
+      setSaving(true);
+      try {
+        saveProject();
+      } finally {
+        setSaving(false);
+      }
+    });
+  };
+
+  const saveProject = () => {
     const pre: FieldErrors = {};
     if (!product) pre.productId = SCENARIO_MESSAGES.productUnknown;
     if (Object.keys(pre).length > 0) {
@@ -94,6 +110,7 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
     if (result.ok) {
       setErrors({});
       haptic.success();
+      snackbar.show(t('sc.snack.projectSaved'));
       onCreated(result.value.id);
     } else {
       haptic.error();
@@ -191,6 +208,9 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
               {onCancel ? <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} /> : null}
               <Button
                 label={AI_GENERATION_ENABLED && mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
+                loading={saving}
+                loadingLabel={t('common.saving')}
+                disabled={saving}
                 onPress={submit}
                 style={{ flex: 1 }}
               />

@@ -56,7 +56,7 @@ const markerGenerator = (): { [key: string]: string } => {
 };
 
 // Helper: permutasi array
-const permute = (arr: unknown[]): unknown[] => {
+const permute = <T,>(arr: T[]): T[] => {
   if (arr.length <= 1) return arr;
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {

@@ -3,6 +3,7 @@
 // Requirements: 2.5, 2.6, 11.1, 11.2, 11.5, 11.6.
 
 import {
+  createEmptyState,
   loadState,
   saveState,
   serialize,
@@ -58,14 +59,16 @@ function customState(activeProductId: string | null): AppState {
 }
 
 describe('loadState', () => {
-  it('seeds and writes an empty store (Req 11.1)', async () => {
+  // Diubah mengikuti Revisi R3 (phase8-scenario-generator): instalasi baru dimulai dengan
+  // state kosong dan tidak ada penulisan ke storage. Sebelumnya tes ini mengharapkan seed.
+  it('starts with an empty store and writes nothing on first run (Req 11.1, R3)', async () => {
     const storage = new MemoryStorage();
     const { state, seeded } = await loadState(storage, NOW);
 
-    expect(seeded).toBe(true);
-    expect(state).toEqual(createSeedData(NOW));
-    expect(storage.setCalls).toBe(1);
-    expect(JSON.parse(storage.data.get(STORAGE_KEY) as string)).toEqual(createSeedData(NOW));
+    expect(seeded).toBe(false);
+    expect(state).toEqual(createEmptyState());
+    expect(storage.setCalls).toBe(0);
+    expect(storage.data.has(STORAGE_KEY)).toBe(false);
   });
 
   it('keeps existing valid data and skips the seed (Req 11.2)', async () => {

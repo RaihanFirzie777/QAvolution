@@ -1,7 +1,9 @@
 // Phase 8: deteksi format berkas dan pengenalan header template Scenario.
 // Murni: tanpa React, tanpa modul native, dan tanpa request jaringan.
 
+import { PRODUCT_APPS } from '../constants/config';
 import type { ScenarioType } from '../types/scenario';
+import { parseConfluenceFolderUrl } from './confluenceFolderUrl';
 import { parseCsv, type CsvParseResult } from './csvParser';
 
 /** Nama kolom template. Dipakai sebagai kunci pemetaan dan sebagai teks pesan. */
@@ -30,7 +32,51 @@ export const IMPORT_MESSAGES = {
   headerMismatch: 'Header file tidak sesuai template Scenario',
   emptyImport: 'Tidak ada test case yang dapat diimpor',
   xlsxUnsupported: 'Format XLSX belum didukung. Ekspor sheet sebagai CSV.',
+  titleRequired: 'Judul project wajib diisi',
+  productRequired: 'Produk wajib dipilih',
 } as const;
+
+/** Isian form Tombol_Generate sebelum sumber impor dipilih. */
+export type ImportFormInput = {
+  title: string;
+  productId: string | null;
+  confluenceFolderUrl: string;
+};
+
+/** Hasil form yang sudah dinormalisasi (judul dan folder di-trim). */
+export type ImportFormValue = {
+  title: string;
+  productId: string;
+  confluenceFolderUrl: string;
+};
+
+export type ImportFormErrors = Partial<Record<'title' | 'productId' | 'confluenceFolderUrl', string>>;
+
+/**
+ * Memeriksa form project sebelum sumber impor dipakai (Requirement 19.3, Revisi R1).
+ * - Judul kosong setelah trim: "Judul project wajib diisi".
+ * - Produk kosong, atau bukan BRImo atau Qita: "Produk wajib dipilih".
+ * - Folder opsional. Bila diisi, wajib lolos parseConfluenceFolderUrl.
+ * Fungsi ini murni dan tidak mengubah input.
+ */
+export function validateImportForm(
+  input: ImportFormInput,
+): { ok: true; value: ImportFormValue } | { ok: false; errors: ImportFormErrors } {
+  const errors: ImportFormErrors = {};
+  const title = input.title.trim();
+  const productId = input.productId ?? '';
+  const folder = input.confluenceFolderUrl.trim();
+
+  if (title.length === 0) errors.title = IMPORT_MESSAGES.titleRequired;
+  if (!PRODUCT_APPS.some((p) => p.id === productId)) errors.productId = IMPORT_MESSAGES.productRequired;
+  if (folder.length > 0) {
+    const parsed = parseConfluenceFolderUrl(folder);
+    if (!parsed.ok) errors.confluenceFolderUrl = parsed.message;
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { title, productId, confluenceFolderUrl: folder } };
+}
 
 export type FormatCheck = { kind: 'csv' } | { kind: 'xlsx' } | { kind: 'not_csv' };
 
@@ -67,19 +113,45 @@ export type HeaderIndex = Record<
   number | null
 >;
 
-const normalizeHeader = (value: string): string => value.trim().toLowerCase();
+/** BOM U+FEFF di awal berkas atau sel. */
+const BOM = /\uFEFF/g;
+/**
+ * Karakter Zs (separator spasi Unicode) yang diganti spasi biasa. Daftarnya sama dengan `\p{Zs}`,
+ * ditulis eksplisit agar tidak bergantung pada dukungan property escape di Hermes.
+ * Mencakup U+00A0 (spasi tidak putus) dan U+3000 (spasi ideografik).
+ */
+const UNICODE_SPACES = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g;
+/** Spasi berulang, termasuk tab dan baris baru di dalam sel header. */
+const RUN_OF_SPACES = / +/g;
+/** Tanda kutip, titik, dan titik dua di awal atau akhir yang tidak mengubah makna nama. */
+const EDGE_NOISE = /^[\s"'`\u2018\u2019\u201C\u201D.:]+|[\s"'`\u2018\u2019\u201C\u201D.:]+$/g;
 
 /**
- * Mencocokkan nama header setelah trim dan huruf kecil, tanpa bergantung urutan kolom.
+ * Normalisasi nama header untuk pencocokan (Requirement 21.1 sampai 21.3, D8, R5):
+ * hapus BOM, ubah spasi Unicode dan whitespace lain menjadi spasi, gabungkan spasi berulang,
+ * buang tanda kutip, titik, dan titik dua di awal dan akhir, lalu huruf kecil.
+ */
+export function normalizeHeaderName(value: string): string {
+  return value
+    .replace(BOM, '')
+    .replace(UNICODE_SPACES, ' ')
+    .replace(/\s/g, ' ')
+    .replace(RUN_OF_SPACES, ' ')
+    .replace(EDGE_NOISE, '')
+    .toLowerCase();
+}
+
+/**
+ * Mencocokkan nama header setelah normalizeHeaderName, tanpa bergantung urutan kolom.
  * Bila ada kolom dengan nama sama, kemunculan pertama yang dipakai.
  * Mengembalikan daftar Header_Wajib yang hilang dengan nama persis dari template.
  */
 export function checkTemplateHeader(
   header: string[],
 ): { ok: true; index: HeaderIndex } | { ok: false; missing: string[] } {
-  const normalized = header.map(normalizeHeader);
+  const normalized = header.map(normalizeHeaderName);
   const find = (name: string): number | null => {
-    const at = normalized.indexOf(normalizeHeader(name));
+    const at = normalized.indexOf(normalizeHeaderName(name));
     return at === -1 ? null : at;
   };
 

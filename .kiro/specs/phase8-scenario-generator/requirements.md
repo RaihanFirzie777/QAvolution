@@ -2,12 +2,12 @@
 
 ## Introduction
 
-Phase 8 menambahkan Scenario_Generator pada project scenario Phase 4. Tester memasukkan test case ke project Scenario_Project berstatus Draft yang sudah ada, dari dua sumber: file CSV hasil ekspor sheet, atau link Google Sheets yang diekspor sebagai CSV. Generator tidak memakai AI atau LLM, tidak membaca FRD atau TRD, dan tidak memakai capture sebagai sumber. Generator hanya memetakan kolom template sheet ke field ScenarioTestCase.
+Phase 8 menambahkan Scenario_Generator pada project scenario Phase 4. Tester membuat satu Scenario_Project Draft baru beserta test case-nya dari dua sumber: file CSV hasil ekspor sheet, atau link Google Sheets yang diekspor sebagai CSV. (Revisi review user, lihat Requirement 19. Sebelumnya tester memilih project Draft yang sudah ada.) Generator tidak memakai AI atau LLM, tidak membaca FRD atau TRD, dan tidak memakai capture sebagai sumber. Generator hanya memetakan kolom template sheet ke field ScenarioTestCase.
 
 Alur layar fase ini:
 
-1. Tester memilih satu Scenario_Project Status_Draft yang sudah ada, lalu memilih "Generate" dan sumber impor.
-2. Generator menambahkan test case hasil impor ke project tersebut.
+1. Tester memilih "Generate" di Dashboard, mengisi form project (judul, produk, link folder Confluence opsional), lalu memilih sumber impor.
+2. Generator memeriksa hasil impor. Bila berhasil, project Draft dan test case hasil impor disimpan bersamaan. Bila gagal, project tidak dibuat.
 3. Tester meninjau project dan menekan "Setuju & Lanjutkan" (Phase 4 Requirement 4).
 4. Tester mengisi status dan evidence per test case di layar run, serta mengisi Folder_Link bila belum ada.
 5. Tester menekan "Selesai & Upload". Aplikasi langsung menyimpan run dan membuat halaman SC di Confluence tanpa layar konfirmasi.
@@ -21,10 +21,10 @@ Fase ini bertumpu pada Phase 4 untuk model project, review, akses Confluence, fo
 - **ScenarioTestCase**: Satu test case dalam Scenario_Project, dengan field `functionName`, `name`, `testData`, `steps`, `expectedResult`, `jiraKey`, `order`, serta field opsional baru `sourceId` dan `scenarioType`.
 - **Status_Draft**: Status `Draft` pada Scenario_Project. Project yang belum disetujui.
 - **Status_Approved**: Status `Approved` pada Scenario_Project, yaitu project yang sudah disetujui dengan "Setuju & Lanjutkan".
-- **Form_Scenario_Baru**: Form Phase 4 untuk membuat Scenario_Project secara manual, berisi judul, produk, dan "Link folder Confluence" (opsional).
-- **Tombol_Generate**: Tombol "Generate" pada bagian Scenario di Dashboard. Tombol ini membuka layar impor yang meminta tester memilih satu Scenario_Project Status_Draft, lalu menampilkan dua sumber impor.
-- **Scenario_Generator**: Fitur pengisian ScenarioTestCase ke Scenario_Project Status_Draft yang sudah ada dari Impor_File_CSV atau Impor_Link_Spreadsheet. Fitur ini tidak membuat Scenario_Project baru, dan tidak memakai AI, LLM, FRD, TRD, atau capture.
-- **Project_Tujuan**: Scenario_Project Status_Draft yang dipilih tester sebagai tujuan impor.
+- **Form_Scenario_Baru**: Form Phase 4 untuk membuat Scenario_Project secara manual, berisi judul, produk, dan "Link folder Confluence" (opsional). Form ini dibuka dari tombol "Create Project Manual" (en) atau "Buat Project Manual" (id) di Dashboard (Requirement 19.1).
+- **Tombol_Generate**: Tombol "Generate" pada bagian Scenario di Dashboard. Tombol ini membuka layar impor yang berisi form project (judul, produk, link folder Confluence opsional), lalu dua sumber impor. Tombol tidak memeriksa project Draft yang sudah ada.
+- **Scenario_Generator**: Fitur pembuatan Scenario_Project Status_Draft baru beserta ScenarioTestCase-nya dari Impor_File_CSV atau Impor_Link_Spreadsheet. Fitur ini tidak memakai AI, LLM, FRD, TRD, atau capture.
+- **Project_Tujuan**: Scenario_Project Status_Draft yang dibuat Scenario_Generator dari form Tombol_Generate. Project ini hanya dibuat bila impor berhasil.
 - **Impor_File_CSV**: Sumber impor berupa berkas CSV yang dipilih dari perangkat.
 - **Impor_Link_Spreadsheet**: Sumber impor berupa link Google Sheets yang diambil sebagai ekspor CSV.
 - **Tab_Sheet**: Satu tab dalam spreadsheet. Setiap impor memproses satu Tab_Sheet.
@@ -63,7 +63,7 @@ Fase ini bertumpu pada Phase 4 untuk model project, review, akses Confluence, fo
 
 #### Acceptance Criteria
 
-1. WHEN tester memilih Project_Tujuan, THE Scenario_Generator SHALL menampilkan dua pilihan: "Impor file CSV" untuk Impor_File_CSV dan "Impor dari link spreadsheet" untuk Impor_Link_Spreadsheet.
+1. WHEN tester mengisi form Project_Tujuan dengan judul dan produk yang valid, THE Scenario_Generator SHALL menampilkan dua pilihan: "Impor file CSV" untuk Impor_File_CSV dan "Impor dari link spreadsheet" untuk Impor_Link_Spreadsheet.
 2. THE QAvolution_App SHALL NOT menyediakan FRD, TRD, atau halaman Confluence sebagai sumber pembuatan test case.
 3. THE QAvolution_App SHALL NOT memakai AI atau LLM untuk membuat test case, dan SHALL NOT menampilkan opsi "Generate via AI".
 4. THE Scenario_Generator SHALL memproses satu Tab_Sheet pada setiap impor, dan SHALL NOT mengelompokkan Tab_Sheet menjadi beberapa Scenario_Project.
@@ -74,13 +74,15 @@ Fase ini bertumpu pada Phase 4 untuk model project, review, akses Confluence, fo
 
 #### Acceptance Criteria
 
-1. WHEN tester memilih Tombol_Generate dan memilih satu Scenario_Project Status_Draft, THE Scenario_Generator SHALL menjadikan project tersebut Project_Tujuan untuk impor.
-2. THE Scenario_Generator SHALL NOT membuat Scenario_Project baru.
-3. IF tidak terdapat Scenario_Project Status_Draft, THEN THE Tombol_Generate SHALL menampilkan "Belum ada project Draft. Buat project manual terlebih dahulu." dan SHALL NOT membuka pemilih berkas atau kolom link.
+1. WHEN tester memilih Tombol_Generate, THE Scenario_Generator SHALL menampilkan form Project_Tujuan berisi judul project (wajib), produk (wajib, pilihan BRImo atau Qita), dan link folder Confluence (opsional). (Revisi review user, menggantikan pemilihan project Draft yang sudah ada.)
+2. THE Scenario_Generator SHALL membuat satu Scenario_Project Status_Draft baru dari form tersebut, dengan mode `manual`, dan SHALL NOT memilih atau mengubah Scenario_Project yang sudah ada.
+3. THE Tombol_Generate SHALL NOT memeriksa keberadaan Scenario_Project Status_Draft, dan SHALL NOT menampilkan "Belum ada project Draft. Buat project manual terlebih dahulu." (Revisi review user.)
 4. THE Form_Scenario_Baru SHALL tetap menjadi jalur pembuatan Scenario_Project secara manual sesuai Phase 4, dan SHALL NOT menampilkan field FRD, field TRD, atau pilihan "Generate via AI".
 5. IF impor tidak menghasilkan Baris_Data yang diimpor, THEN THE Scenario_Generator SHALL menampilkan "Tidak ada test case yang dapat diimpor" dan SHALL NOT mengubah App_State.
-6. WHEN impor berhasil, THE Scenario_Generator SHALL menambahkan ScenarioTestCase hasil impor setelah ScenarioTestCase yang sudah ada di Project_Tujuan, dan SHALL NOT menghapus atau mengubah ScenarioTestCase yang sudah ada.
-7. WHEN impor berhasil, THE Scenario_Generator SHALL mempertahankan field `mode`, `frdText`, dan `trdText` pada Project_Tujuan tanpa perubahan.
+6. WHEN impor berhasil, THE Scenario_Generator SHALL menyimpan ScenarioTestCase hasil impor ke Project_Tujuan baru, dengan urutan `order` 1..n mengikuti Baris_Data yang diimpor. (Revisi review user: project selalu baru, sehingga tidak ada ScenarioTestCase lama yang perlu dipertahankan.)
+7. WHEN impor berhasil, THE Scenario_Generator SHALL mengisi field `mode` Project_Tujuan dengan `manual`, dan SHALL NOT mengisi `frdText` atau `trdText`. (Revisi review user.)
+8. WHEN tester menekan Tombol_Generate dan mengisi form, THE Scenario_Generator SHALL menjalankan urutan: isi form, pilih sumber impor, cek Hasil_Impor, lalu menyimpan Project_Tujuan dan ScenarioTestCase hasil impor bersamaan dalam satu perubahan App_State.
+9. IF impor gagal pada tahap apa pun (Requirement 4, 5, atau 7), THEN THE Scenario_Generator SHALL NOT membuat Scenario_Project, dan SHALL NOT mengubah App_State.
 
 ### Requirement 3: Pemilihan berkas CSV
 
@@ -253,6 +255,8 @@ Fase ini bertumpu pada Phase 4 untuk model project, review, akses Confluence, fo
 8. THE perubahan pada criteria 5 dan 6 menggantikan aturan Phase 4 Requirement 9.5 dan 9.22 yang mewajibkan `7 + DEVICE_LABELS.length` baris. Perubahan ini berlaku untuk setiap run yang dipublikasikan atau dikirim ulang setelah fase ini.
 9. THE QAvolution_App SHALL menamai attachment, mengunggah attachment, menangani judul yang sudah ada, meng-escape teks, dan mencatat status Confluence sesuai Phase 4 Requirement 9.3, 9.10 sampai 9.19.
 10. THE QAvolution_App SHALL menampilkan "NOT RUN" pada kolom "Result" untuk ScenarioTestCase yang berstatus Not_Run, sesuai nilai Phase 4 Requirement 9.8. Pada Run_Screen, keadaan yang sama ditampilkan sebagai "Not run".
+11. WHEN unggah lampiran ke Confluence gagal, THE QAvolution_App SHALL menampilkan pesan yang menyebut nama berkas dan salah satu jenis kegagalan berikut: jaringan, timeout, izin, berkas tidak ditemukan, atau respons server. Setiap jenis memiliki kode kegagalan dan teks Indonesia yang tetap. Pesan "Tidak dapat terhubung ke Confluence. Periksa koneksi/VPN" SHALL hanya dipakai untuk jenis jaringan.
+12. WHEN tester memilih "Kirim ulang" untuk run yang sudah memiliki `confluence.pageId`, THE QAvolution_App SHALL memakai kembali `pageId` tersebut, SHALL mengunggah hanya lampiran yang gagal, dan SHALL NOT membuat halaman Confluence baru.
 
 ### Requirement 15: Penyimpanan run dan tampilan di Workspace
 
@@ -305,3 +309,43 @@ Fase ini bertumpu pada Phase 4 untuk model project, review, akses Confluence, fo
 4. THE QAvolution_App SHALL NOT menambah library navigasi baru dan SHALL mempertahankan navigasi berbasis state yang sudah ada.
 5. THE QAvolution_App SHALL menampilkan seluruh teks baru dalam bahasa Indonesia dan menggunakan tema yang sudah ada.
 6. THE Impor_Link_Spreadsheet SHALL memakai `fetch` bawaan runtime untuk mengambil ekspor CSV, dan SHALL NOT menambah library HTTP baru.
+### Requirement 19: Perubahan lanjutan dari review user
+
+**User Story:** Sebagai tester, saya ingin tombol Dashboard dan alur impor yang jelas, serta instalasi baru yang kosong, agar aplikasi hanya memuat data yang saya buat sendiri.
+
+#### Acceptance Criteria
+
+1. THE QAvolution_App SHALL memberi label "Create Project Manual" (en) dan "Buat Project Manual" (id) pada tombol Dashboard yang sebelumnya berlabel "Create new scenario" (en) dan "Buat Scenario Baru" (id). Tombol ini membuat Scenario_Project manual seperti Form_Scenario_Baru sebelumnya.
+2. WHEN tester memilih Tombol_Generate, THE Scenario_Generator SHALL membuat satu Scenario_Project Status_Draft baru dari form (judul wajib, produk wajib BRImo atau Qita, link folder Confluence opsional) bersama ScenarioTestCase hasil impor, sesuai Requirement 2.1 sampai 2.9.
+3. IF judul project kosong setelah pemangkasan spasi, THEN THE Scenario_Generator SHALL menampilkan "Judul project wajib diisi" dan SHALL NOT memanggil sumber impor. IF produk belum dipilih, THEN THE Scenario_Generator SHALL menampilkan "Produk wajib dipilih" dan SHALL NOT memanggil sumber impor.
+4. WHEN QAvolution_App dipasang pertama kali, THE QAvolution_App SHALL memulai App_State kosong, tanpa Scenario_Project, ScenarioTestCase, ProjectRun, atau Activity dari data seed. Fungsi `createSeedData` tetap tersedia untuk tes dan tidak dipanggil pada instalasi baru.
+5. WHEN QAvolution_App dibuka dan App_State yang tersimpan memuat record dari data seed, THE QAvolution_App SHALL menghapus record seed tersebut, yaitu record yang ID dan kontennya sama dengan data di `store/seed.ts`, dan SHALL mempertahankan record lain yang dibuat user. Pengecualian ini berlaku untuk Requirement 17.7 hanya pada record seed.
+6. WHILE record seed yang tersimpan sudah diubah user sehingga kontennya berbeda dengan `store/seed.ts`, THE QAvolution_App SHALL NOT menghapus record tersebut.
+7. THE pembersihan pada criteria 5 SHALL NOT mengubah `STATE_VERSION` dan SHALL NOT menambah migrasi, dan SHALL dapat dijalankan berulang dengan hasil yang sama.
+### Requirement 20: Umpan balik dan indikator proses
+
+**User Story:** Sebagai tester, saya ingin melihat konfirmasi setiap perubahan dan indikator saat proses berjalan, agar saya tahu aksi saya berhasil dan tidak menekan tombol dua kali.
+
+#### Acceptance Criteria
+
+1. WHEN berkas CSV atau link Google Sheets berhasil dibaca, THE Scenario_Generator SHALL menampilkan kartu "File siap" yang memuat nama berkas (atau "Google Sheets" untuk link) dan jumlah baris data yang terbaca, sebelum tester menekan "Lanjut ke review".
+2. IF pemilihan berkas dibatalkan, pembacaan gagal, atau impor ditolak, THEN THE Scenario_Generator SHALL NOT menampilkan kartu "File siap" untuk sumber tersebut.
+3. WHEN tester menambah, mengubah, atau menghapus test case, THE QAvolution_App SHALL menampilkan snackbar yang menyatakan hasil aksi tersebut.
+4. WHEN tester menambah, mengubah, atau menghapus project atau evidence pada layar yang memuat aksi tersebut, THE QAvolution_App SHALL menampilkan snackbar yang menyatakan hasil aksi tersebut.
+5. THE snackbar SHALL hilang otomatis setelah beberapa detik dan dapat ditutup tester, dan SHALL NOT menghalangi isi layar yang sedang dipakai.
+6. WHILE fetch Google Sheets, pemilihan atau pembacaan CSV, impor, penyimpanan project, atau upload Confluence berjalan, THE QAvolution_App SHALL menampilkan indikator loading pada aksi tersebut.
+7. WHILE aksi pada criteria 6 berjalan, THE QAvolution_App SHALL menonaktifkan tombol pemicu aksi tersebut, sehingga ketukan kedua tidak memulai aksi yang sama.
+
+### Requirement 21: Pencocokan header dan parsing link Sheets
+
+**User Story:** Sebagai tester, saya ingin file dan link yang sudah memuat kolom template diterima, agar tidak ditolak karena perbedaan kecil pada header atau URL.
+
+#### Acceptance Criteria
+
+1. THE Scenario_Generator SHALL mencocokkan nama header setelah menghapus BOM U+FEFF, mengganti karakter spasi tidak putus U+00A0 dan spasi Unicode lain menjadi spasi biasa, serta memangkas spasi di awal dan akhir.
+2. THE Scenario_Generator SHALL memperlakukan rangkaian spasi di tengah nama header sebagai satu spasi, dan SHALL NOT membedakan huruf besar dan kecil.
+3. THE Scenario_Generator SHALL mengabaikan tanda kutip, titik, dan titik dua di awal atau akhir nama header saat mencocokkan.
+4. IF header setelah normalisasi tetap tidak memuat seluruh Header_Wajib, THEN THE Scenario_Generator SHALL tetap menerapkan Requirement 4.5, dan daftar kolom yang hilang SHALL memakai nama kolom template yang asli.
+5. WHEN link Google Sheets memuat parameter gid di query dan di fragment, THE Impor_Link_Spreadsheet SHALL memakai satu nilai gid, yaitu dari fragment bila ada, lalu dari query.
+6. THE Impor_Link_Spreadsheet SHALL membangun URL ekspor dengan paling banyak satu parameter gid.
+7. IF nilai gid bukan digit, THEN THE Impor_Link_Spreadsheet SHALL menampilkan "Link spreadsheet tidak dikenali" dan SHALL NOT melakukan permintaan jaringan.

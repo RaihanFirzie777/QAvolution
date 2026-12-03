@@ -311,14 +311,31 @@ export function resolveActiveProduct(state: AppState): AppState {
 // Storage I/O
 // ---------------------------------------------------------------------------
 
+/** An App_State with no records, at the current STATE_VERSION (Req 19.4). */
+export function createEmptyState(): AppState {
+  return {
+    version: STATE_VERSION,
+    activeProductId: null,
+    requirements: [],
+    testCases: [],
+    evidence: [],
+    activities: [],
+    projects: [],
+    scenarioTestCases: [],
+    projectRuns: [],
+    lastFolderUrlByProduct: {},
+  };
+}
+
 /**
  * Loads the persisted state.
- * - Empty store: writes the seed data and returns it with `seeded: true` (Req 11.1).
+ * - First run (no value stored): returns an empty state and does not write (Req 19.4).
  * - Valid stored data: kept as is, `seeded: false` (Req 11.2).
  * - Unparseable or invalid data: overwritten with the seed data, `seeded: true` (Req 11.5).
+ *   Records with seed ids are removed afterwards by removeSeedRecords in StoreProvider.
  * The active product id is resolved against PRODUCT_APPS (Req 2.5, 2.6).
  *
- * A failed read is treated like an empty store. A failed seed write is not
+ * A failed read is treated like a first run. A failed seed write is not
  * thrown: the seeded state is still returned so the app can continue, and the
  * next saveState call surfaces any persistent write failure (Req 11.6).
  */
@@ -336,6 +353,10 @@ export async function loadState(
   const stored = deserialize(raw);
   if (stored) {
     return { state: resolveActiveProduct(stored), seeded: false };
+  }
+
+  if (raw === null) {
+    return { state: createEmptyState(), seeded: false };
   }
 
   const seed = createSeedData(now);

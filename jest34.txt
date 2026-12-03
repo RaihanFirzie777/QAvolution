@@ -1,0 +1,9 @@
+PASS src/store/__tests__/scenarioUpload.test.ts
+PASS src/store/__tests__/scenarioImport.test.ts
+PASS src/utils/__tests__/scenarioImport.properties.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       44 passed, 44 total
+Snapshots:   0 total
+Time:        4.324 s
+Ran all test suites matching src/store/__tests__/scenarioUpload.test.ts|src/utils/__tests__/scenarioImport.properties.test.ts|src/store/__tests__/scenarioImport.test.ts.

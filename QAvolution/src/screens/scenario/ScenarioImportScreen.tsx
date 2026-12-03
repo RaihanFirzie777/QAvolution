@@ -1,0 +1,337 @@
+// src/screens/scenario/ScenarioImportScreen.tsx
+// Phase 8: layar Tombol_Generate (Revisi R1, Requirement 1, 2, 3, 5, 19.2, 19.3).
+//
+// - Form project di atas: judul (wajib), produk BRImo atau Qita (wajib), folder Confluence (opsional).
+// - Dua sumber impor (file CSV atau link Google Sheets) tersedia setelah form valid.
+// - Impor sukses hanya menampilkan Hasil_Impor. Store belum dipanggil pada tahap ini.
+// - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case
+//   disimpan bersamaan, lalu review dibuka. Impor gagal tidak memanggil store.
+
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+
+import FileReadyCard from '../../components/FileReadyCard';
+import { useSnackbar } from '../../components/SnackbarProvider';
+import { AppBar, Button, Card, Chip, Content, Field, Input, Notice, Screen, SectionLabel, Stats, Txt } from '../../components/ui';
+import { PRODUCT_APPS } from '../../constants/config';
+import { useI18n } from '../../i18n/I18nProvider';
+import { pickCsvText } from '../../services/csvFilePicker';
+import { expoCsvPickerPort } from '../../services/expoAdapters';
+import { fetchSpreadsheetCsv } from '../../services/spreadsheetFetch';
+import { useStore } from '../../store/StoreProvider';
+import { haptic } from '../../utils/haptics';
+import type { FileReadySource } from '../../utils/fileReadyModel';
+import {
+  importCsvText,
+  validateImportForm,
+  type ImportedCaseDraft,
+  type ImportFormErrors,
+  type ImportSummary,
+} from '../../utils/scenarioImport';
+import { runOnce } from '../../utils/singleFlight';
+import { parseSpreadsheetLink } from '../../utils/spreadsheetLink';
+
+export type ScenarioImportScreenProps = {
+  /** Dipanggil setelah project dan test case tersimpan. Flow membuka review. */
+  onImported: (projectId: string) => void;
+  /** Menutup layar tanpa perubahan. */
+  onCancel: () => void;
+};
+
+/** Hasil impor yang lolos pemeriksaan, menunggu "Lanjut ke review". */
+type PendingImport = { drafts: ImportedCaseDraft[]; summary: ImportSummary };
+
+/** Sumber yang sudah berhasil dibaca dan diimpor. Dasar kartu "File siap" (Req 20.1, 20.2). */
+type ReadyFile = { source: FileReadySource; summary: ImportSummary };
+
+/** Aksi yang sedang berjalan. Menentukan tombol mana yang menampilkan indikator loading. */
+type BusyAction = 'file' | 'link' | 'save';
+
+/** Pesan error impor. `summary` hadir bila tidak ada baris yang diimpor. */
+type ImportError = { message: string; missing?: string[]; summary?: ImportSummary };
+
+const SAVE_FAILED_MESSAGE = 'Data gagal disimpan.';
+
+export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioImportScreenProps) {
+  const { createProjectFromImport } = useStore();
+  const { t, tm } = useI18n();
+  const snackbar = useSnackbar();
+
+  const [title, setTitle] = useState('');
+  const [productId, setProductId] = useState<string | null>(null);
+  const [folderUrl, setFolderUrl] = useState('');
+  const [linkMode, setLinkMode] = useState(false);
+  const [link, setLink] = useState('');
+  const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
+  const busy = busyAction !== null;
+  // Guard sinkron untuk runOnce; setBusyAction belum terbaca saat dua ketukan terjadi bersamaan.
+  const busyRef = useRef(false);
+  const [error, setError] = useState<ImportError | null>(null);
+  const [pending, setPending] = useState<PendingImport | null>(null);
+  // Kartu "File siap". Diisi hanya setelah baca dan impor berhasil; dihapus bersama `pending`.
+  const [ready, setReady] = useState<ReadyFile | null>(null);
+
+  // Form dicek setiap render. Sumber impor hanya aktif bila form valid.
+  const form = validateImportForm({ title, productId, confluenceFolderUrl: folderUrl });
+  const formErrors: ImportFormErrors = form.ok ? {} : form.errors;
+  const formValid = form.ok;
+
+  const fail = (next: ImportError) => {
+    haptic.error();
+    setError(next);
+  };
+
+  // Memeriksa teks CSV. Tidak menyentuh store.
+  const showParsed = (text: string, source: FileReadySource) => {
+    const out = importCsvText(text, new Set<string>());
+    if (out.ok) {
+      haptic.success();
+      setPending({ drafts: out.drafts, summary: out.summary });
+      setReady({ source, summary: out.summary });
+      return;
+    }
+    if (out.reason === 'empty') {
+      fail({ message: out.message, summary: out.summary });
+      return;
+    }
+    fail({ message: out.message, missing: out.missing });
+  };
+
+  const handlePickFile = () => {
+    if (!formValid) return;
+    void runOnce(busyRef, async () => {
+      setBusyAction('file');
+      setError(null);
+      setPending(null);
+      setReady(null);
+      try {
+        // Port yang sama, hanya mencatat nama berkas yang dipilih untuk kartu "File siap".
+        // pickCsvText tidak mengembalikan nama, dan modulnya tidak diubah.
+        let pickedName: string | null = null;
+        const port = {
+          ...expoCsvPickerPort,
+          pick: async () => {
+            const asset = await expoCsvPickerPort.pick();
+            if (!asset.canceled) pickedName = asset.name;
+            return asset;
+          },
+        };
+        const picked = await pickCsvText(port);
+        if (picked.kind === 'cancelled') return; // dibatalkan: layar tidak berubah
+        if (picked.kind !== 'picked') {
+          fail({ message: picked.message });
+          return;
+        }
+        showParsed(picked.text, { kind: 'file', fileName: pickedName });
+      } finally {
+        setBusyAction(null);
+      }
+    });
+  };
+
+  const handleFetchLink = () => {
+    if (!formValid) return;
+    void runOnce(busyRef, async () => {
+      setBusyAction('link');
+      setError(null);
+      setPending(null);
+      setReady(null);
+      try {
+        const parsed = parseSpreadsheetLink(link);
+        if (!parsed.ok) {
+          fail({ message: parsed.message });
+          return;
+        }
+        const fetched = await fetchSpreadsheetCsv(parsed.link);
+        if (!fetched.ok) {
+          fail({ message: fetched.message });
+          return;
+        }
+        showParsed(fetched.text, { kind: 'link', gid: parsed.link.gid });
+      } finally {
+        setBusyAction(null);
+      }
+    });
+  };
+
+  const handleToReview = () => {
+    if (!pending || !form.ok) return;
+    void runOnce(busyRef, async () => {
+      setBusyAction('save');
+      try {
+        const saved = createProjectFromImport(
+          {
+            title: form.value.title,
+            productId: form.value.productId,
+            confluenceFolderUrl: form.value.confluenceFolderUrl,
+          },
+          pending.drafts,
+        );
+        if (!saved.ok) {
+          fail({ message: Object.values(saved.errors)[0] ?? SAVE_FAILED_MESSAGE });
+          return;
+        }
+        haptic.success();
+        snackbar.show(t('sc.snack.projectSaved'));
+        onImported(saved.value.projectId);
+      } finally {
+        setBusyAction(null);
+      }
+    });
+  };
+
+  return (
+    <Screen>
+      <AppBar title={t('sc.import.title')} onBack={onCancel} backLabel={t('common.back')} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
+        <Content style={{ flex: 1 }}>
+          <Card style={{ gap: 16 }}>
+            <Field label={t('sc.new.titleLabel')} error={formErrors.title ? tm(formErrors.title) : undefined}>
+              <Input
+                value={title}
+                onChangeText={(v) => {
+                  setTitle(v);
+                  setPending(null);
+                  setReady(null);
+                  setError(null);
+                }}
+                placeholder={t('sc.new.titlePh')}
+                editable={!busy}
+                invalid={!!formErrors.title}
+              />
+            </Field>
+
+            <Field label={t('sc.lbl.product')} error={formErrors.productId ? tm(formErrors.productId) : undefined}>
+              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+                {PRODUCT_APPS.map((app) => (
+                  <Chip
+                    key={app.id}
+                    label={app.name}
+                    selected={productId === app.id}
+                    flex
+                    onPress={() => {
+                      if (busyRef.current) return;
+                      setProductId(app.id);
+                      setPending(null);
+                      setReady(null);
+                      setError(null);
+                    }}
+                  />
+                ))}
+              </View>
+            </Field>
+
+            <Field label={t('sc.new.folder')} error={formErrors.confluenceFolderUrl ? tm(formErrors.confluenceFolderUrl) : undefined}>
+              <Input
+                value={folderUrl}
+                onChangeText={(v) => {
+                  setFolderUrl(v);
+                  setPending(null);
+                  setReady(null);
+                  setError(null);
+                }}
+                placeholder={t('sc.new.folderPh')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                editable={!busy}
+                invalid={!!formErrors.confluenceFolderUrl}
+              />
+            </Field>
+          </Card>
+
+          <Card style={{ gap: 12 }}>
+            <SectionLabel text={t('sc.import.source')} />
+            <Button
+              label={t('sc.import.file')}
+              icon="document-text-outline"
+              loading={busyAction === 'file'}
+              loadingLabel={t('sc.import.reading')}
+              disabled={busy || !formValid}
+              onPress={handlePickFile}
+            />
+            <Button
+              label={t('sc.import.link')}
+              icon="link-outline"
+              variant="secondary"
+              disabled={busy || !formValid}
+              onPress={() => setLinkMode((v) => !v)}
+            />
+            {linkMode && formValid && (
+              <View style={{ gap: 10 }}>
+                <Field label={t('sc.import.linkLabel')} hint={t('sc.import.linkHint')}>
+                  <Input
+                    value={link}
+                    onChangeText={(v) => {
+                      setLink(v);
+                      setError(null);
+                    }}
+                    placeholder={t('sc.import.linkPh')}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    editable={!busy}
+                  />
+                </Field>
+                <Button
+                  label={t('sc.import.fetch')}
+                  icon="cloud-download-outline"
+                  loading={busyAction === 'link'}
+                  loadingLabel={t('sc.import.fetching')}
+                  disabled={busy || link.trim().length === 0}
+                  onPress={handleFetchLink}
+                />
+              </View>
+            )}
+          </Card>
+
+          {error && (
+            <View style={{ gap: 8 }}>
+              <Notice text={tm(error.message)} tone="danger" icon="alert-circle-outline" />
+              {error.missing && error.missing.length > 0 && (
+                <Txt variant="small">{t('sc.import.missing', { cols: error.missing.join(', ') })}</Txt>
+              )}
+              {error.summary && <ImportStats summary={error.summary} flush={false} />}
+            </View>
+          )}
+
+          {pending && ready && <FileReadyCard source={ready.source} summary={ready.summary} />}
+
+          {pending && (
+            <Card style={{ gap: 12 }}>
+              <SectionLabel text={t('sc.import.resultTitle')} />
+              <ImportStats summary={pending.summary} />
+              <Button
+                label={t('sc.import.toReview')}
+                icon="arrow-forward"
+                loading={busyAction === 'save'}
+                loadingLabel={t('sc.import.saving')}
+                disabled={busy}
+                onPress={handleToReview}
+              />
+            </Card>
+          )}
+        </Content>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+/** Hasil_Impor: jumlah diimpor, dilewati, dan ditolak. */
+function ImportStats({ summary, flush }: { summary: ImportSummary; flush?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <Stats
+      flush={flush}
+      items={[
+        { label: t('sc.import.imported'), value: summary.imported, tone: 'ok' },
+        { label: t('sc.import.skipped'), value: summary.skipped },
+        { label: t('sc.import.rejected'), value: summary.rejected, tone: 'danger' },
+      ]}
+    />
+  );
+}

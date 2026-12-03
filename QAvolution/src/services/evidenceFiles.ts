@@ -22,3 +22,4 @@ const storage = createEvidenceStorage(expoEvidenceFs, idFor);
 export const importMedia = storage.importMedia;
 export const removeEvidenceFile = storage.remove;
 export const evidenceExists = storage.exists;
+export const evidenceFileSize = storage.size;

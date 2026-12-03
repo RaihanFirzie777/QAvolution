@@ -39,6 +39,8 @@ type Props = {
   onStartScenario?: (productId: string) => void;
   /** Opens a Draft project at `editor` or an Approved project at `run`. */
   onResumeScenario?: (projectId: string, step: ScenarioStep) => void;
+  /** Phase 8: opens the import screen (Tombol_Generate). Only called when a Draft project exists. */
+  onStartImport?: () => void;
   /** Logged-in session; its personal number is shown in the app bar. */
   session?: Session;
 };
@@ -56,7 +58,12 @@ function formatTimestamp(iso: string, locale: string): string {
   });
 }
 
-export default function DashboardScreen({ onStartScenario, onResumeScenario, session }: Props = {}) {
+export default function DashboardScreen({
+  onStartScenario,
+  onResumeScenario,
+  onStartImport,
+  session,
+}: Props = {}) {
   const { state, dispatch } = useStore();
   const { t, tm } = useI18n();
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -85,6 +92,11 @@ export default function DashboardScreen({ onStartScenario, onResumeScenario, ses
       return;
     }
     setPendingStart(true);
+  };
+
+  // Generate membuka form project dan impor. Project Draft dibuat di layar itu (Revisi R1).
+  const handleGenerate = () => {
+    onStartImport?.();
   };
 
   const handleOpen = async (app: ProductApp) => {
@@ -154,6 +166,12 @@ export default function DashboardScreen({ onStartScenario, onResumeScenario, ses
           <SectionLabel text={t('dash.scenarioTitle')} />
           <Button label={t('dash.newScenario')} icon="add" onPress={handleStartScenario} />
           {pendingStart && <Notice text={t('dash.noProduct')} tone="danger" icon="alert-circle-outline" />}
+          <Button
+            label={t('dash.generate')}
+            icon="document-text-outline"
+            variant="secondary"
+            onPress={handleGenerate}
+          />
         </View>
 
         {resumable.length > 0 && (

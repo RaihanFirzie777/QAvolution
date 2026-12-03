@@ -16,6 +16,7 @@ import { isDeleteLocked } from '../store/deletion';
 import { FadeIn, LoadingSkeleton, Notice, Screen } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
 import LogoutDialog from '../components/LogoutDialog';
+import { SnackbarProvider } from '../components/SnackbarProvider';
 import DashboardScreen from '../screens/DashboardScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -28,7 +29,9 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
   return (
     <OverlayStackProvider>
       <StoreProvider>
-        <MainTabContent session={session} onLogout={onLogout} />
+        <SnackbarProvider>
+          <MainTabContent session={session} onLogout={onLogout} />
+        </SnackbarProvider>
       </StoreProvider>
     </OverlayStackProvider>
   );
@@ -96,6 +99,7 @@ function MainTabContent({ session, onLogout }: Props) {
           <DashboardScreen
             session={session}
             onStartScenario={() => setFlow({ step: 'new', projectId: null })}
+            onStartImport={() => setFlow({ step: 'import', projectId: null })}
             onResumeScenario={(projectId, step) => setFlow({ step, projectId })}
           />
         );

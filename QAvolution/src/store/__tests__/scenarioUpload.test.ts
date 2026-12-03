@@ -1,5 +1,5 @@
 // Phase 8 task 6.2: unit and property tests for src/store/scenarioUpload.ts
-import { fc } from 'fast-check';
+import fc from 'fast-check';
 import { buildRunResults, prepareUpload, UPLOAD_MESSAGES } from '../scenarioUpload';
 import type { RunTestCaseResult, ScenarioTestCase } from '../../types/scenario';
 
@@ -69,7 +69,7 @@ describe('prepareUpload', () => {
   describe('Property 8: Upload tanpa folder link diblokir', () => {
     it('rejects all empty or whitespace-only strings without calling confirmRun or publishRun', () => {
       fc.assert(
-        fc.property(fc.stringOf(fc.constantFrom(' ', '\t', '\n', '\r'), { minLength: 0, maxLength: 20 }), (folder) => {
+        fc.property(fc.array(fc.constantFrom(' ', '\t', '\n', '\r'), { minLength: 0, maxLength: 20 }).map((a) => a.join('')), (folder) => {
           const result = prepareUpload(folder);
           expect(result.ok).toBe(false);
           if (!result.ok) {

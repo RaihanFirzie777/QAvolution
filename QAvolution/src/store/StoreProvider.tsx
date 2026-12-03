@@ -25,6 +25,9 @@ import {
   type Validated,
 } from './mutations';
 import { deleteScenarioProject as deleteScenarioProjectCommand } from './deletion';
+import { removeSeedRecords } from './seedCleanup';
+import { createImportedProject, type ImportProjectInput } from './scenarioImport';
+import type { ImportedCaseDraft } from '../utils/scenarioImport';
 import {
   addScenarioTestCase as addScenarioTestCaseCommand,
   confirmProjectRun,
@@ -43,7 +46,7 @@ import {
   type PublishDeps,
   type PublishOutcome,
 } from '../services/confluencePublish';
-import { evidenceExists } from '../services/evidenceFiles';
+import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
 import { expoEvidenceFs } from '../services/expoAdapters';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
@@ -114,6 +117,11 @@ export type StoreContextValue = {
     tester: RunTester,
     folderUrl: string,
   ) => Validated<ProjectRun>;
+  // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
+  createProjectFromImport: (
+    input: ImportProjectInput,
+    drafts: ImportedCaseDraft[],
+  ) => Validated<{ projectId: string; imported: number }>;
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
@@ -167,30 +175,6 @@ export function StoreProvider({
   const removeEvidenceRef = useRef(removeEvidence);
   removeEvidenceRef.current = removeEvidence;
 
-  // Load once on mount.
-  useEffect(() => {
-    mountedRef.current = true;
-    let cancelled = false;
-    loadState(storageRef.current)
-      .then(({ state: loaded }) => {
-        if (cancelled) return;
-        stateRef.current = loaded;
-        setState(loaded);
-      })
-      .catch(() => {
-        // loadState already falls back to seed data; keep the empty state if it still fails.
-      })
-      .finally(() => {
-        if (cancelled) return;
-        loadingRef.current = false;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      mountedRef.current = false;
-    };
-  }, []);
-
   /** Saves `next` after earlier saves. Resolves true when the save succeeded, false when it failed. */
   const persist = useCallback((next: AppState): Promise<boolean> => {
     const target = storageRef.current;
@@ -209,6 +193,33 @@ export function StoreProvider({
     saveChainRef.current = saved.then(() => undefined);
     return saved;
   }, []);
+
+  // Load once on mount. Seed copies saved by an earlier install are removed here,
+  // and the result is saved only when something was removed (Req 19.5, 19.7).
+  useEffect(() => {
+    mountedRef.current = true;
+    let cancelled = false;
+    loadState(storageRef.current)
+      .then(({ state: loaded }) => {
+        if (cancelled) return;
+        const cleaned = removeSeedRecords(loaded);
+        stateRef.current = cleaned;
+        setState(cleaned);
+        if (cleaned !== loaded) void persist(cleaned);
+      })
+      .catch(() => {
+        // loadState does not normally throw; keep the empty state if it does.
+      })
+      .finally(() => {
+        if (cancelled) return;
+        loadingRef.current = false;
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+    };
+  }, [persist]);
 
   /**
    * Applies `next` to memory and persists it. Resolves true when the save succeeded.
@@ -377,6 +388,22 @@ export function StoreProvider({
     [commit, takeSeed],
   );
 
+  const createProjectFromImport = useCallback(
+    (
+      input: ImportProjectInput,
+      drafts: ImportedCaseDraft[],
+    ): Validated<{ projectId: string; imported: number }> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = createImportedProject(stateRef.current, input, drafts, takeSeed());
+      if (out.result.ok) {
+        counterRef.current += 1 + drafts.length; // one Project id + one id per test case
+        commit(out.state);
+      }
+      return out.result;
+    },
+    [commit, takeSeed],
+  );
+
   /**
    * Runs one Confluence publish for a run. The in-flight guard keeps a double tap
    * from starting a second publish (and a second page). The session comes from the
@@ -406,6 +433,7 @@ export function StoreProvider({
         loadToken: () => confluenceCredentials.load(session.personalNumber),
         onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),
         fileExists: evidenceExists,
+        fileSize: evidenceFileSize,
         uploadRetries: 2,
         save: store,
         now: () => new Date(),
@@ -457,6 +485,7 @@ export function StoreProvider({
       updateScenarioTestCase,
       deleteScenarioTestCase,
       deleteScenarioProject,
+      createProjectFromImport,
       confirmRun,
       publishRun,
       retryPublish,
@@ -477,6 +506,7 @@ export function StoreProvider({
       updateScenarioTestCase,
       deleteScenarioTestCase,
       deleteScenarioProject,
+      createProjectFromImport,
       confirmRun,
       publishRun,
       retryPublish,

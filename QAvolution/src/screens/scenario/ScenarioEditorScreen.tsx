@@ -12,6 +12,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
 import HapusDialog from '../../components/HapusDialog';
+import { useSnackbar } from '../../components/SnackbarProvider';
 import {
   AppBar,
   Button,
@@ -70,6 +71,7 @@ export function ScenarioEditorScreen({
 }: ScenarioEditorScreenProps) {
   const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
   const { t, tm } = useI18n();
+  const snackbar = useSnackbar();
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo<ScenarioTestCase[]>(
@@ -180,6 +182,7 @@ export function ScenarioEditorScreen({
       : addScenarioTestCase(projectId, input);
     if (result.ok) {
       haptic.success();
+      snackbar.show(t(editingId ? 'sc.snack.testCaseUpdated' : 'sc.snack.testCaseAdded'));
       resetForm();
       setFormOpen(false);
     } else {
@@ -202,6 +205,7 @@ export function ScenarioEditorScreen({
       return;
     }
     haptic.success();
+    snackbar.show(t('sc.snack.testCaseDeleted'));
     if (editingId === id) {
       resetForm();
       setFormOpen(false);

@@ -5,6 +5,9 @@ import {
   isSafeTokenId,
   type ConfluenceClient,
   type FetchLike,
+  type UploadLike,
+  type UploadRequest,
+  type UploadResponse,
 } from '../confluence';
 import type { ConfluenceAuth } from '../../types/confluence';
 
@@ -12,7 +15,7 @@ const BASE = 'https://confluence.bri.co.id';
 const SSO: ConfluenceAuth = { kind: 'sso', tokenId: 'abc123' };
 const PAT: ConfluenceAuth = { kind: 'pat', token: 'pat-secret' };
 
-type Call = { url: string; init: RequestInit };
+type Call = { url: string; init: RequestInit; upload?: UploadRequest };
 type Scripted = {
   status?: number;
   body?: string;
@@ -38,12 +41,23 @@ function makeFetch(script: Scripted[] | ((n: number) => Scripted)) {
       text: async () => s.body ?? '',
     } as unknown as Response;
   };
-  return { calls, fetchImpl };
+  // Port unggah: memakai skrip yang sama dan mencatat permintaan (url, header, berkas) di calls.
+  const uploadImpl: UploadLike = async (req) => {
+    calls.push({ url: req.url, init: { method: 'POST', headers: req.headers }, upload: req });
+    const s = typeof script === 'function' ? script(calls.length - 1) : (script[calls.length - 1] ?? script[script.length - 1]);
+    if (s.throws) throw new Error('Network request failed');
+    return {
+      status: s.status ?? 200,
+      headers: { 'Content-Type': s.contentType ?? 'application/json' },
+      body: s.body ?? '',
+    };
+  };
+  return { calls, fetchImpl, uploadImpl };
 }
 
 function clientWith(script: Scripted[] | ((n: number) => Scripted)) {
   const f = makeFetch(script);
-  const client: ConfluenceClient = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, f.fetchImpl);
+  const client: ConfluenceClient = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, f.fetchImpl, undefined, f.uploadImpl);
   return { client, ...f };
 }
 
@@ -78,8 +92,10 @@ describe('request shape', () => {
       await client.uploadAttachment(BASE, auth, '9', { uri: 'file:///a.png', filename: 'a.png', contentType: 'image/png', kind: 'image' });
       expect(calls).toHaveLength(5);
       for (const c of calls) {
-        expect(c.init.credentials).toBe('omit');
-        expect(c.init.redirect).toBe('manual');
+        if (!c.upload) {
+          expect(c.init.credentials).toBe('omit');
+          expect(c.init.redirect).toBe('manual');
+        }
         const h = headersOf(c);
         if (auth.kind === 'sso') {
           expect(h.Cookie).toBe('iPlanetDirectoryPro=abc123');
@@ -163,26 +179,47 @@ describe('createPage', () => {
 });
 
 describe('uploadAttachment', () => {
-  it('sends a multipart file part with no-check and no Content-Type header', async () => {
+  it('hands the file to the upload port with no-check, auth, field "file" and the Confluence filename', async () => {
     const { client, calls } = clientWith([jsonRes({})]);
-    const r = await client.uploadAttachment(BASE, SSO, '9', { uri: 'file:///x/a.png', filename: 'a.png', contentType: 'image/png', kind: 'image' });
+    const r = await client.uploadAttachment(BASE, SSO, '9', { uri: 'file:///x/a.png', filename: 'TC01_Android_1.png', contentType: 'image/png', kind: 'image' });
     expect(r).toEqual({ ok: true, value: null });
-    const h = headersOf(calls[0]);
+    expect(calls).toHaveLength(1);
+    const up = calls[0].upload;
+    expect(up).toMatchObject({
+      url: BASE + '/rest/api/content/9/child/attachment',
+      fileUri: 'file:///x/a.png',
+      filename: 'TC01_Android_1.png',
+      fieldName: 'file',
+      mimeType: 'image/png',
+    });
+    const h = up?.headers ?? {};
     expect(h['X-Atlassian-Token']).toBe('no-check');
+    expect(h.Cookie).toBe('iPlanetDirectoryPro=abc123');
+    expect(h.Authorization).toBeUndefined();
     expect(Object.keys(h).map((k) => k.toLowerCase())).not.toContain('content-type');
-    const body = calls[0].init.body as unknown as {
-      getParts?: () => { fieldName: string; uri?: string; name?: string; type?: string }[];
-      get?: (k: string) => unknown;
-    };
-    if (typeof body.getParts === 'function') {
-      const part = body.getParts().find((p) => p.fieldName === 'file');
-      expect(part).toMatchObject({ uri: 'file:///x/a.png', name: 'a.png', type: 'image/png' });
-    } else {
-      expect(body.get?.('file')).toBeDefined();
+  });
+
+  it('classifies upload responses: 401/403 sso, 413/415 http, HTML bad_response, thrown network', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const file = { uri: 'file:///x/a.png', filename: 'a.png', contentType: 'image/png', kind: 'image' as const };
+    try {
+      expect(await clientWith([{ status: 401 }]).client.uploadAttachment(BASE, SSO, '9', file)).toMatchObject({ ok: false, error: { kind: 'sso_rejected' } });
+      expect(await clientWith([{ status: 403 }]).client.uploadAttachment(BASE, PAT, '9', file)).toMatchObject({ ok: false, error: { kind: 'http', status: 403 } });
+      expect(await clientWith([{ status: 413 }]).client.uploadAttachment(BASE, PAT, '9', file)).toMatchObject({ ok: false, error: { kind: 'http', status: 413 } });
+      expect(await clientWith([{ status: 415 }]).client.uploadAttachment(BASE, SSO, '9', file)).toMatchObject({ ok: false, error: { kind: 'http', status: 415 } });
+      expect(await clientWith([{ status: 200, contentType: 'text/html', body: '<html/>' }]).client.uploadAttachment(BASE, PAT, '9', file)).toMatchObject({ ok: false, error: { kind: 'bad_response', status: 200 } });
+      expect(await clientWith([{ throws: true }]).client.uploadAttachment(BASE, PAT, '9', file)).toMatchObject({ ok: false, error: { kind: 'network' } });
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = String(warn.mock.calls[0][0]);
+      expect(line).toContain('[confluence-attach]');
+      expect(line).toContain('Network request failed');
+      expect(line).not.toContain('pat-secret');
+      expect(line).not.toContain('file:///');
+    } finally {
+      warn.mockRestore();
     }
   });
 });
-
 describe('read endpoints', () => {
   it('testConnection returns displayName or null and connected messages', async () => {
     const a = await clientWith([jsonRes({ displayName: 'Budi' })]).client.testConnection(BASE, SSO);
@@ -345,6 +382,16 @@ describe('timeouts', () => {
     return { state, fetchImpl };
   }
 
+  /** Port unggah yang tidak pernah selesai; tidak bisa di-abort, jadi batas waktu lewat Promise.race. */
+  function hangingUpload() {
+    const state = { settled: false, calls: 0 };
+    const uploadImpl: UploadLike = () => {
+      state.calls += 1;
+      return new Promise<UploadResponse>(() => undefined);
+    };
+    return { state, uploadImpl };
+  }
+
   it('aborts a JSON request at 20 s', async () => {
     const { state, fetchImpl } = hangingFetch();
     const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl);
@@ -357,40 +404,43 @@ describe('timeouts', () => {
   });
 
   it('lets an image upload run past 20 s and aborts it at 90 s', async () => {
-    const { state, fetchImpl } = hangingFetch();
-    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl);
+    const { state, uploadImpl } = hangingUpload();
+    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, undefined, undefined, uploadImpl);
     const p = client.uploadAttachment(BASE, SSO, '1', { uri: 'u', filename: 'a.png', contentType: 'image/png', kind: 'image' });
+    void p.then(() => { state.settled = true; });
     await jest.advanceTimersByTimeAsync(20_000);
-    expect(state.aborted).toBe(false);
+    expect(state.settled).toBe(false);
     await jest.advanceTimersByTimeAsync(69_999);
-    expect(state.aborted).toBe(false);
+    expect(state.settled).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
-    expect(state.aborted).toBe(true);
+    expect(state.settled).toBe(true);
     expect(await p).toMatchObject({ ok: false, error: { kind: 'timeout' } });
   });
 
   it('falls back to the request timeout when no image timeout is configured', async () => {
-    const { state, fetchImpl } = hangingFetch();
-    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl, {
+    const { state, uploadImpl } = hangingUpload();
+    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, undefined, {
       requestMs: 5_000,
       videoUploadMs: 10_000,
-    });
+    }, uploadImpl);
     const p = client.uploadAttachment(BASE, SSO, '1', { uri: 'u', filename: 'a.png', contentType: 'image/png', kind: 'image' });
+    void p.then(() => { state.settled = true; });
     await jest.advanceTimersByTimeAsync(5_000);
-    expect(state.aborted).toBe(true);
+    expect(state.settled).toBe(true);
     expect(await p).toMatchObject({ ok: false, error: { kind: 'timeout' } });
   });
 
   it('lets a video upload run past 20 s and aborts it at 120 s', async () => {
-    const { state, fetchImpl } = hangingFetch();
-    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, fetchImpl);
+    const { state, uploadImpl } = hangingUpload();
+    const client = createConfluenceClient({ allowedHostSuffixes: ['.bri.co.id'] }, undefined, undefined, uploadImpl);
     const p = client.uploadAttachment(BASE, SSO, '1', { uri: 'u', filename: 'v.mp4', contentType: 'video/mp4', kind: 'video' });
+    void p.then(() => { state.settled = true; });
     await jest.advanceTimersByTimeAsync(20_000);
-    expect(state.aborted).toBe(false);
+    expect(state.settled).toBe(false);
     await jest.advanceTimersByTimeAsync(99_999);
-    expect(state.aborted).toBe(false);
+    expect(state.settled).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
-    expect(state.aborted).toBe(true);
+    expect(state.settled).toBe(true);
     expect(await p).toMatchObject({ ok: false, error: { kind: 'timeout' } });
   });
 });

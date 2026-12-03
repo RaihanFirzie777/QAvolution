@@ -25,7 +25,8 @@ const casesArb = fc.array(
   { minLength: 0, maxLength: 5 },
 );
 
-function makeRun(cases: { missing: boolean }[], testCases: ScenarioTestCase[]): ProjectRun {
+// Evidence ditaruh pada hasil pertama untuk setiap device yang dipakai (Requirement 14.5, 14.6).
+function makeRun(cases: { missing: boolean }[], testCases: ScenarioTestCase[], usedDevices: string[] = []): ProjectRun {
   return {
     id: 'r',
     projectId: 'p',
@@ -38,7 +39,17 @@ function makeRun(cases: { missing: boolean }[], testCases: ScenarioTestCase[]): 
     results: cases.map((c, i) => ({
       scenarioTestCaseId: c.missing ? `ghost${i}` : `t${i}`,
       result: null,
-      evidence: [],
+      evidence:
+        i === 0
+          ? usedDevices.map((device, k) => ({
+              id: `e${k}`,
+              testCaseId: c.missing ? `ghost${i}` : `t${i}`,
+              type: 'image' as const,
+              uri: `file:///e${k}.jpg`,
+              device,
+              capturedAt: '2025-01-01T00:00:00.000Z',
+            }))
+          : [],
     })),
     pass: 0,
     fail: 0,
@@ -58,7 +69,10 @@ describe('Property 21: Template invariants', () => {
       fc.property(
         casesArb,
         fc.uniqueArray(labelArb, { minLength: 1, maxLength: 4 }),
-        (cases, labels) => {
+        fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
+        (cases, labels, mask) => {
+          // Hanya device yang dipakai evidence mendapat baris Screen Capture, urut katalog.
+          const used = labels.filter((_, k) => mask[k]);
           const testCases: ScenarioTestCase[] = cases.map((c, i) => ({
             id: `t${i}`,
             projectId: 'p',
@@ -70,7 +84,7 @@ describe('Property 21: Template invariants', () => {
             expectedResult: c.expectedResult,
             order: i + 1,
           }));
-          const run = makeRun(cases, testCases);
+          const run = makeRun(cases, testCases, [...used].reverse());
           const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels });
 
           expect(
@@ -86,7 +100,7 @@ describe('Property 21: Template invariants', () => {
 
           tbls.forEach((t, i) => {
             const rows = t.match(/<tr>.*?<\/tr>/g) ?? [];
-            expect(rows).toHaveLength(7 + labels.length);
+            expect(rows).toHaveLength(7 + used.length);
             const rowLabels = rows.map((r) => /^<tr><td><strong>(.*?)<\/strong><\/td>/.exec(r)?.[1]);
             expect(rowLabels).toEqual([
               'No. Test Case',
@@ -96,7 +110,7 @@ describe('Property 21: Template invariants', () => {
               'Steps',
               'Expected Result',
               'Result',
-              ...labels.map((l) => `Screen Capture (${textToStorage(l)})`),
+              ...used.map((l) => `Screen Capture (${textToStorage(l)})`),
             ]);
 
             const cell = (r: string) => /<\/strong><\/td><td>(.*)<\/td><\/tr>$/.exec(r)?.[1] as string;

@@ -16,6 +16,17 @@ Perubahan utama:
 - Body Confluence hanya memuat baris Screen Capture untuk device yang dipakai run.
 - `DEVICE_LABELS` menjadi `Android`, `iOS`, `Huawei`, dan tidak lagi mengikuti platform.
 
+## Revisi Desain: Perubahan Lanjutan dari Review User
+
+Bagian ini mencatat perubahan yang disetujui user setelah desain awal. Requirement terkait ada di `requirements.md` Requirement 19 dan Requirement 2.
+
+| No | Revisi | Dampak |
+|---|---|---|
+| R1 | Tombol_Generate tidak lagi memilih project Draft yang sudah ada. Alur baru: form project (judul wajib, produk wajib BRImo atau Qita, link folder Confluence opsional, mode `manual`), lalu pilih sumber, cek Hasil_Impor, lalu project dan test case disimpan bersamaan. Bila impor gagal, project tidak dibuat. Notice "Belum ada project Draft" dihapus. Menggantikan D1 dan D2 (keduanya ditandai direvisi). | Aksi store `importScenarioRows` (task 3.1) dan `importScenarioCsv` (task 3.4) diganti `createImportedProject`. Property 6 diubah (lihat Correctness Properties). Error Handling baris "Tidak ada project Draft" dihapus. |
+| R2 | Label tombol Dashboard `dash.newScenario` diganti "Create Project Manual" (en) dan "Buat Project Manual" (id). Perilaku tetap membuka Form_Scenario_Baru dan membuat project manual seperti sebelumnya. | Hanya kamus teks `src/i18n/locales/dashboard.ts`. Tidak ada perubahan store. |
+| R3 | Instalasi baru memulai App_State kosong, tanpa data seed. `createSeedData` tetap ada dan dipakai tes. | Keputusan ini mengubah cara state awal dibuat saat tidak ada data tersimpan. `STATE_VERSION` tetap 2. |
+| R4 | Saat aplikasi dibuka, record seed yang tersimpan dihapus. Yang dihapus hanya record yang ID dan kontennya sama dengan `src/store/seed.ts`. Record buatan user tetap. Record seed yang sudah diubah user tidak cocok dan tidak dihapus. Pembersihan bersifat idempoten dan tidak mengubah `STATE_VERSION`. | Pengecualian dari Requirement 17.7 hanya untuk record seed. Lihat R4 pada Error Handling dan Testing Strategy. |
+
 ## Baseline Kode yang Dibaca
 
 | Area | File dan temuan | Dampak pada desain |
@@ -41,8 +52,8 @@ Perubahan utama:
 
 | No | Keputusan | Alasan dan alternatif |
 |---|---|---|
-| D1 | Tombol_Generate berada di Dashboard, di sebelah tombol "Project Scenario Baru". Tombol memeriksa apakah ada project Draft. Bila tidak ada, Notice "Belum ada project Draft. Buat project manual terlebih dahulu." tampil dan layar impor tidak dibuka. Bila ada, layar impor (`step: 'import'`) dibuka. | Dashboard adalah titik masuk scenario yang sudah ada. Alternatifnya adalah menaruh tombol di Workspace, tetapi itu menambah jalur yang tidak diminta. |
-| D2 | Layar impor (`ScenarioImportScreen`) meminta tester memilih satu Scenario_Project Draft dari daftar (urut `createdAt` terbaru). Setelah itu dua pilihan sumber tampil. | Project tujuan ditentukan tester (keputusan 4). Project baru tidak dibuat dari generator. |
+| D1 | (Direvisi R1) Tombol_Generate berada di Dashboard, di sebelah tombol "Create Project Manual". Tombol langsung membuka layar impor (`step: 'import'`). Tombol tidak memeriksa project Draft, dan Notice "Belum ada project Draft" dihapus. | Dashboard adalah titik masuk scenario. Pemeriksaan Draft tidak lagi dibutuhkan karena Generate membuat project sendiri (R1). |
+| D2 | (Direvisi R1) Layar impor (`ScenarioImportScreen`) menampilkan form project (judul wajib, produk wajib BRImo atau Qita, link folder Confluence opsional). Setelah form valid, dua pilihan sumber tampil. Project dan test case disimpan bersamaan setelah Hasil_Impor dicek. | Tester tidak lagi memilih project Draft yang sudah ada. Project baru selalu dibuat oleh Generate. |
 | D3 | Run memakai `ScenarioRunScreen` baru pada step `run`. `GuidedRunScreen` tidak lagi dirender, tetapi filenya tidak dihapus. Overlay Phase 6 tidak dipasang pada step ini (`OVERLAY_ENABLED` sudah `false`). | Dropdown TC dan alur tanpa konfirmasi tidak cocok dengan kartu per TC di `GuidedRunScreen`. Menghapus file di fase ini melanggar prinsip perubahan kecil. |
 | D4 | Step `confirm` dan `RunConfirmationScreen` tetap ada di kode, tetapi tidak ada rute ke sana setelah fase ini. | Requirement 13.10 mengizinkan layar ini tetap ada untuk alur Phase 4 lain. Setelah fase ini, `GuidedRunScreen` tidak lagi dirender, sehingga tidak ada alur Phase 4 lain yang melewati layar konfirmasi. Ini perlu dikonfirmasi user. |
 | D5 | Baris_Ditolak mencakup Test Scenario ID yang sudah ada sebagai `sourceId` di project tujuan. Pengecekan dilakukan di mapper dan diulang di store action. | Requirement 7.2 terbaru. Impor ulang sheet yang sama tidak membuat duplikat. |
@@ -59,14 +70,14 @@ Perubahan utama:
 
 ```mermaid
 flowchart TD
-  D[Dashboard: Tombol Generate] -->|ada Draft| I[ScenarioImportScreen]
+  D[Dashboard: Tombol Generate] -->|langsung| I[ScenarioImportScreen: form project]
   I -->|Impor file CSV| P[expo-document-picker]
   I -->|Impor link| F[fetch CSV, docs.google.com]
   P --> T[parseCsv]
   F --> T
   T --> H[checkTemplateHeader]
   H --> M[mapScenarioRows + dedup]
-  M --> S[store importScenarioRows]
+  M --> S[store createImportedProject: project + test case]
   S --> R[Review: Setuju & Lanjutkan]
   R --> RUN[ScenarioRunScreen: TC dropdown, status, evidence, folder link]
   RUN -->|Selesai & Upload| U[prepareUpload]
@@ -238,44 +249,50 @@ export async function pickCsvText(port: CsvPickerPort): Promise<PickFileOutcome>
 ### 5. Store action (`src/store/scenarioImport.ts`, `src/store/scenario.ts`, `src/store/StoreProvider.tsx`)
 
 ```ts
-export function importScenarioRows(
+export function createImportedProject(
   state: AppState,
-  projectId: string,
+  input: { title: string; productId: string; confluenceFolderUrl?: string },
   drafts: ImportedCaseDraft[],
   seed: IdSeed,
-): { state: AppState; result: Validated<{ imported: number; rejected: number }> };
+): { state: AppState; result: Validated<{ projectId: string; imported: number }> };
 ```
 
-- Project tidak ditemukan: `projectNotFound`. Status bukan Draft: `SCENARIO_MESSAGES.locked`. Draft kosong: `emptyImport`.
-- Baris yang `sourceId`-nya sudah ada di project dibuang dan dihitung sebagai `rejected` (pengecekan kedua untuk keamanan).
-- `order` mulai dari `max(order) + 1`, atau 1 bila project kosong, lalu berurutan mengikuti urutan draft (Requirement 8.6).
-- ID dibuat dengan `freshIds(['STC', ...], seed, allIds(state))`. Dua helper ini diekspor dari `scenario.ts`. Tidak ada `Activity` baru.
-- Hanya `scenarioTestCases` yang berubah. `mode`, `frdText`, `trdText`, dan project tidak berubah (Requirement 2.7).
+Revisi R1: fungsi ini menggantikan `importScenarioRows` yang ditulis sebelumnya. Project dan test case dibuat dalam satu perubahan state.
+
+- Validasi form memakai aturan `createProject` yang sudah ada: judul kosong memakai `Judul project wajib diisi`, dan produk di luar BRImo atau Qita ditolak. Bila ada error, state tidak berubah.
+- `drafts` kosong: `emptyImport`. Tidak ada project yang dibuat.
+- `mode` diisi `manual`. `frdText` dan `trdText` tidak ditulis (R1).
+- `order` berurutan 1..n mengikuti urutan draft (Requirement 8.6).
+- ID project dan test case dibuat dengan `freshIds` dan `seed`, dengan `allIds(state)` sebagai daftar ID yang sudah dipakai. Tidak ada `Activity` baru.
 - Field opsional ditulis hanya bila ada nilainya.
+- Pemeriksaan `sourceId` duplikat tidak diperlukan lagi karena project selalu baru. Dedup dalam sumber tetap dijalankan di mapper (D5 dan D6).
 
 `scenario.ts` diubah sedikit:
 
 - `allIds` dan `freshIds` diekspor.
 - `updateScenarioTestCase` menyalin `sourceId` dan `scenarioType` dari data lama, sehingga edit manual tidak menghapus referensi sumber.
 
-`StoreProvider.tsx` menambah `importScenarioCsv(projectId, drafts): Validated<{ imported; rejected }>`. Aksi ini memakai `takeSeed()`, menambah `counterRef` sebesar jumlah draft, lalu `commit`. Pola ini sama dengan `addScenarioTestCase`.
+`StoreProvider.tsx` menambah `createProjectFromImport(input, drafts): Validated<{ projectId; imported }>` (menggantikan `importScenarioCsv`, R1). Aksi ini memakai `takeSeed()`, menambah `counterRef` sebesar jumlah draft ditambah satu untuk project, lalu `commit` sekali.
 
 ### 6. Layar impor dan Tombol_Generate (`src/screens/scenario/ScenarioImportScreen.tsx`)
 
 Perubahan di tempat lain:
 
-- `DashboardScreen.tsx`: prop baru `onStartImport?: () => void`. Tombol "Generate" (`dash.generate`) di bawah judul Scenario. Tombol memeriksa `state.projects.some(p => p.status === 'Draft')`. Bila tidak ada, Notice ditampilkan dan `onStartImport` tidak dipanggil.
+- `DashboardScreen.tsx`: prop baru `onStartImport?: () => void`. Tombol "Generate" (`dash.generate`) di bawah judul Scenario. Tombol langsung memanggil `onStartImport` tanpa memeriksa project Draft (R1). Notice "Belum ada project Draft" tidak lagi ada.
 - `MainTabNavigator.tsx`: meneruskan `onStartImport={() => setFlow({ step: 'import', projectId: null })}`.
 - `ScenarioFlow.tsx`: `ScenarioStep` menjadi `'new' | 'import' | 'editor' | 'review' | 'run' | 'confirm'`. Render `import` diletakkan sebelum pemeriksaan `projectId`. `onImported(projectId)` memanggil `onChange({ step: 'review', projectId })` (Requirement 10.1).
 
 Isi layar:
 
-- Daftar project Draft (`projectsNewestFirst` lalu filter Draft). Tester memilih satu project.
-- Setelah project dipilih, dua tombol: "Impor file CSV" dan "Impor dari link spreadsheet". Mode link menampilkan `TextInput` dan tombol "Ambil".
-- `existingSourceIds` dihitung dari `scenarioTestCases` project tersebut.
+- Form project di bagian atas (R1): `TextInput` judul (wajib), pilihan produk BRImo atau Qita (wajib), dan `TextInput` link folder Confluence (opsional). Mode tidak tampil dan selalu `manual`.
+- Setelah form valid, dua tombol: "Impor file CSV" dan "Impor dari link spreadsheet". Mode link menampilkan `TextInput` dan tombol "Ambil".
+- `existingSourceIds` berisi himpunan kosong, karena project selalu baru. Dedup dalam sumber tetap dijalankan di mapper.
 - Alur file: `pickCsvText(expoCsvPickerPort)`, lalu `importCsvText`.
 - Alur link: `parseSpreadsheetLink`, lalu `fetchSpreadsheetCsv`, lalu `importCsvText`.
-- Hasil sukses: `store.importScenarioCsv(projectId, drafts)`, lalu kartu Hasil_Impor (diimpor, dilewati, ditolak) dan tombol "Lanjut ke review".
+- Hasil impor sukses ditampilkan dulu sebagai kartu Hasil_Impor (diimpor, dilewati, ditolak) dengan tombol "Lanjut ke review". Store belum dipanggil pada tahap ini.
+- Tombol "Lanjut ke review" memanggil `store.createProjectFromImport(input, drafts)`. Project dan test case disimpan bersamaan (R1). Setelah itu `onImported(projectId)` membuka review.
+- Bila judul atau produk belum valid, tombol impor tidak aktif dan pesan dari `validateImportForm` tampil. Bila impor gagal, form tetap terisi dan project tidak dibuat.
+- `validateImportForm(input)` berada di `src/utils/scenarioImport.ts` sebagai fungsi murni, agar bisa diuji dengan tes `.ts`. Aturannya sama dengan validasi `createImportedProject`.
 - Error dari parser, header, atau jaringan tampil sebagai Notice. Store tidak berubah.
 - Header yang hilang ditampilkan sebagai daftar nama kolom.
 - Tidak ada pemilih tab (Requirement 5.11, 3.4).
@@ -389,6 +406,40 @@ export const DEVICE_LABELS: readonly string[] = ['Android', 'iOS', 'Huawei'];
 - `retagEvidenceDevice` default ke `DEVICE_LABELS`.
 - Layar run tidak memakai `deviceLabelsForPlatform` (Requirement 12.12).
 
+### 11. Diagnosis dan klasifikasi kegagalan unggah lampiran (`src/services/confluencePublish.ts`, layanan upload lampiran)
+
+Gejala: halaman SC berhasil dibuat, lalu unggah evidence gagal. Status run menjadi `partial`, dan pesan yang tampil hanya "Tidak dapat terhubung ke Confluence. Periksa koneksi/VPN". Kirim ulang juga gagal untuk lampiran yang sama. Pesan ini menyembunyikan penyebab asli.
+
+Langkah diagnosis (dikerjakan di task 15.1 sebelum perbaikan):
+
+- Jalur kode: `uploadItems` memanggil `deps.client.uploadAttachment`, lalu `retryPublish` mengulang lampiran yang ada di `failedAttachments`.
+- Dugaan yang diperiksa: bentuk FormData/multipart di React Native, URI lokal yang tidak terbaca setelah dipindah ke penyimpanan app, timeout untuk berkas besar, header `Content-Type` atau `X-Atlassian-Token`, dan endpoint attachments untuk halaman yang baru dibuat.
+- Hasil diagnosis dicatat di laporan task 15.1. Penyebab yang terbukti yang diperbaiki.
+
+Klasifikasi kegagalan. Bentuk berikut adalah usulan awal. Tipe error yang sudah ada di layanan boleh dipakai bila lebih sederhana.
+
+```ts
+export type AttachmentFailureKind = 'network' | 'timeout' | 'permission' | 'file_missing' | 'server_response';
+
+/** Mengubah error unggah satu lampiran menjadi kode dan pesan yang tetap. */
+export function describeAttachmentFailure(
+  fileName: string,
+  error: { kind: AttachmentFailureKind; status?: number; serverMessage?: string },
+): { code: string; message: string };
+```
+
+| Jenis | Kode | Pesan (contoh) |
+|---|---|---|
+| `network` | `ATTACH_NETWORK` | "Lampiran {nama}: tidak dapat terhubung ke Confluence. Periksa koneksi/VPN." |
+| `timeout` | `ATTACH_TIMEOUT` | "Lampiran {nama}: unggah melebihi batas waktu. Coba lagi dengan koneksi stabil." |
+| `permission` | `ATTACH_PERMISSION` | "Lampiran {nama}: Confluence menolak akses (401/403). Periksa sesi BRIAM, token cadangan, dan izin halaman." |
+| `file_missing` | `ATTACH_FILE_MISSING` | "Lampiran {nama}: berkas evidence tidak ditemukan. Tambahkan ulang evidence di layar run." |
+| `server_response` | `ATTACH_SERVER` | "Lampiran {nama}: Confluence merespons {status}. {serverMessage}" |
+
+- Pesan umum "Tidak dapat terhubung ke Confluence. Periksa koneksi/VPN" hanya dipakai untuk `network` (Requirement 14.11).
+- Hasil klasifikasi masuk ke `lastError` run melalui jalur `failedAttachments` yang sudah ada. Tidak ada field baru di App_State, dan `STATE_VERSION` tetap 2.
+- `retryPublish` memakai `pageId` yang tersimpan dan mengunggah hanya lampiran di `failedAttachments` (Requirement 14.12).
+
 ## Data Models
 
 Perubahan pada `src/types/scenario.ts`:
@@ -451,11 +502,11 @@ Memvalidasi Requirement 7.1, 7.2, dan 7.5.
 
 Untuk setiap baris dengan nilai acak pada Actual Result, Status Android, Status iOS, Tester, Notes, dan Defect ID (memakai nilai penanda unik), setiap draft hanya memiliki kunci `functionName`, `name`, `testData`, `steps`, `expectedResult`, `sourceId`, atau `scenarioType`, dan tidak ada nilai penanda di mana pun. Memvalidasi Requirement 9.1 dan 9.2.
 
-### Property 6: Penambahan tidak menghapus data lama
+### Property 6: Project baru memuat tepat hasil impor
 
-**Validates: Requirements 2.6, 2.7, 8.6**
+**Validates: Requirements 2.6, 2.7, 8.6** (direvisi R1)
 
-Untuk setiap project Draft dengan `n` test case dengan order `1..n`, dan setiap impor `m` draft: setelah impor, `n` test case pertama sama persis dengan sebelumnya, order baru adalah `n+1..n+m` mengikuti urutan draft, seluruh id berbeda, dan `mode`, `frdText`, `trdText` tidak berubah. Memvalidasi Requirement 2.6, 2.7, dan 8.6.
+Untuk setiap himpunan draft `m >= 1` yang lolos mapper dan form valid: `createImportedProject` menghasilkan satu project Draft baru dengan `m` test case, order `1..m` mengikuti urutan draft, seluruh id berbeda, dan `mode` `manual` tanpa `frdText` atau `trdText`. Untuk `m = 0`, state tidak berubah dan tidak ada project yang dibuat (Requirement 2.5).
 
 ### Property 7: Baris Screen Capture sama dengan Device_Terpakai
 
@@ -493,7 +544,8 @@ Contoh (tidak diuji dengan properti):
 | Kondisi | Pesan (Indonesia) | Perubahan state |
 |---|---|---|
 | Judul project kosong (sudah ditangani review) | Judul project wajib diisi | Tidak ada |
-| Tidak ada project Draft | Belum ada project Draft. Buat project manual terlebih dahulu. | Layar impor tidak dibuka |
+| Produk belum dipilih (R1) | Produk wajib dipilih | Tidak ada |
+| Impor gagal pada tahap apa pun (R1) | Pesan sesuai baris error di atas | Project tidak dibuat |
 | Format XLSX | Format XLSX belum didukung. Ekspor sheet sebagai CSV. | Tidak ada |
 | CSV rusak atau tidak bisa dibaca | File tidak dapat dibaca. Pastikan berkas adalah CSV. | Tidak ada |
 | Header tidak lengkap | Header file tidak sesuai template Scenario, disertai kolom yang hilang | Tidak ada |
@@ -524,7 +576,8 @@ Unit dan property test:
 - `src/utils/__tests__/spreadsheetLink.test.ts`: P9 dan contoh (gid di query dan fragment, gid tidak valid, tanpa ID, ada `@`).
 - `src/services/__tests__/spreadsheetFetch.test.ts`: memakai `fetchImpl` palsu. Memverifikasi tidak ada header `Cookie`, `Authorization`, atau token, `credentials` `omit`. Memverifikasi pesan untuk status 401 dan 403, respons HTML, dan exception jaringan.
 - `src/services/__tests__/csvFilePicker.test.ts`: port palsu untuk cancel, XLSX, format lain, dan berkas CSV dengan MIME Excel.
-- `src/store/__tests__/scenarioImport.test.ts`: P6, dan contoh untuk project non-Draft, project tidak ditemukan, serta `sourceId` yang sudah ada di project.
+- `src/store/__tests__/scenarioImport.test.ts`: P6 (versi R1), contoh judul kosong, produk tidak valid, `drafts` kosong (tidak ada project dibuat), dan mode `manual` tanpa FRD dan TRD.
+- `src/store/__tests__/seedCleanup.test.ts` (R3 dan R4): state awal kosong pada instalasi baru. `createSeedData` tetap mengembalikan seed untuk tes. Pembersihan menghapus hanya record seed yang ID dan kontennya cocok, mempertahankan record user dan record seed yang sudah diubah, dan menghasilkan hasil sama bila dijalankan dua kali.
 - `src/store/__tests__/scenarioUpload.test.ts`: P8, `buildRunResults` dengan null dan urutan order, dan urutan panggilan `confirmRun` lalu `publishRun`.
 - `src/utils/__tests__/confluenceBody.deviceRows.test.ts`: P7.
 - `src/constants/__tests__/deviceLabels.test.ts`: `DEVICE_LABELS` sama dengan `['Android', 'iOS', 'Huawei']`, dan `DeviceChips` memakai daftar itu.
@@ -561,3 +614,22 @@ Preservation: `src/__tests__/preservation.test.ts` tetap lulus karena Phase_1_Fi
 | 16 | Tidak ada perubahan pada pembuatan run dari impor |
 | 17 | Data Models, P10, tanpa migrasi |
 | 18 | Paket `expo-document-picker`, Phase_1_Files tidak disentuh |
+| 19 | R1 sampai R4 (revisi review user) |
+
+## Revisi Desain: Hasil Uji Pengguna (Task 14)
+
+Bagian ini mencatat temuan user dari uji di perangkat pada layar Generate Test Cases. Requirement terkait ada di `requirements.md` Requirement 20 dan 21, serta Requirement 2, 3, 4, 5, dan 13 yang sudah ada.
+
+| No | Temuan | Perubahan desain |
+|---|---|---|
+| R5 | Link dan CSV ditolak "Header file tidak sesuai template Scenario" padahal kolom wajib ada. Penyebab yang diduga: BOM di sel pertama, spasi tidak putus (U+00A0), kapitalisasi, dan tanda baca di sekitar nama. | `normalizeHeaderName` di `src/utils/scenarioImport.ts`: hapus U+FEFF, ubah U+00A0 dan spasi Unicode (`\p{Zs}`) menjadi spasi, trim, gabungkan spasi berulang, huruf kecil, lalu buang tanda kutip, titik, dan titik dua di awal dan akhir. `checkTemplateHeader` memakai fungsi ini. Header_Wajib tidak berubah. Daftar kolom hilang memakai nama asli dari template. |
+| R6 | Link dengan gid dua kali (`edit?gid=X#gid=X`) gagal atau menghasilkan URL ekspor yang salah. | `parseSpreadsheetLink` mengambil gid dari fragment lalu query, harus digit (D14). `buildExportUrl` hanya menulis satu `gid`. |
+| R7 | Setelah CSV atau link berhasil dibaca, tidak ada konfirmasi. | Komponen `FileReadyCard` (`src/components/FileReadyCard.tsx`) menerima nama sumber dan jumlah baris data. Model teksnya dibuat fungsi murni `fileReadySummary` di `src/utils/fileReadyModel.ts`. `ScenarioImportScreen` menyimpan `ready` hanya setelah baca dan impor berhasil. Kartu tampil di atas tombol "Lanjut ke review". |
+| R8 | Tidak ada snackbar untuk perubahan test case, tidak ada indikator loading, dan ketukan ganda memulai aksi dua kali. | Lihat D15 sampai D17. |
+
+| No | Keputusan | Alasan dan alternatif |
+|---|---|---|
+| D14 | gid diambil dari fragment `#gid=` lalu dari query `gid`. Nilai harus digit. Jika kedua tempat memuat gid dan nilainya berbeda, fragment dipakai. URL ekspor hanya memuat satu `gid`. | URL yang disalin dari browser sering memuat gid di query dan fragment sekaligus. Pengambilan satu nilai mencegah parameter ganda. |
+| D15 | `SnackbarProvider` (`src/components/SnackbarProvider.tsx`) memberi hook `useSnackbar()` dengan fungsi `show(message)`. Hanya satu pesan aktif, pesan baru menggantikan yang lama, pesan hilang otomatis dan dapat ditutup. Provider dipasang di `MainTabNavigator.tsx` di dalam `StoreProvider`. | Satu komponen global cukup untuk semua layar tanpa meneruskan prop. Memakai `Animated` dari React Native, tanpa paket baru (Requirement 18.2). |
+| D16 | Pola loading: state `busy` untuk tampilan (`ActivityIndicator` dan `disabled`) dan guard sinkron `busyRef` untuk mencegah ketukan kedua. Guard ini dibungkus `runOnce` di `src/utils/singleFlight.ts`, dan dipakai ulang oleh `submittingRef` pada Tombol_Selesai_Upload (task 7.1). | `setState` belum terbaca saat dua ketukan terjadi dalam satu frame. Ref menutup celah itu. |
+| D17 | Pesan snackbar (Indonesia): "Test case ditambahkan", "Test case diperbarui", "Test case dihapus", "Project disimpan", "Evidence ditambahkan", "Evidence dihapus". Teks dibuat di `src/utils/snackbarMessages.ts`. | Teks di satu tempat memudahkan tes dan menjaga bahasa konsisten. |

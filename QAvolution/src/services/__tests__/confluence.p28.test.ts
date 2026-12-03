@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { createConfluenceClient, type FetchLike } from '../confluence';
+import { createConfluenceClient, type FetchLike, type UploadLike } from '../confluence';
 import type { ConfluenceAuth } from '../../types/confluence';
 
 const SUFFIXES = ['.bri.co.id'] as const;
@@ -47,7 +47,11 @@ describe('Property 28 (client half): allowlist safety', () => {
           calls += 1;
           throw new Error('fetch must not be called');
         };
-        const client = createConfluenceClient({ allowedHostSuffixes: SUFFIXES }, fetchImpl);
+        const uploadImpl: UploadLike = async () => {
+          calls += 1;
+          throw new Error('upload must not be called');
+        };
+        const client = createConfluenceClient({ allowedHostSuffixes: SUFFIXES }, fetchImpl, undefined, uploadImpl);
         const results = [
           await client.testConnection(base, auth),
           await client.getPage(base, auth, '123'),

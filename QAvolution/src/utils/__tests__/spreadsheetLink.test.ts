@@ -109,11 +109,61 @@ describe('spreadsheetLink: contoh tetap', () => {
     });
   });
 
-  it('memakai gid dari query bila ada di query dan fragment', () => {
-    // **Validates: Requirements 5.5**
+  it('memakai gid dari fragment bila ada di query dan fragment dengan nilai berbeda', () => {
+    // **Validates: Requirements 21.5**
     expect(parseSpreadsheetLink('https://docs.google.com/spreadsheets/d/abc12345/edit?gid=12#gid=987')).toEqual({
       ok: true,
-      link: { spreadsheetId: 'abc12345', gid: '12' },
+      link: { spreadsheetId: 'abc12345', gid: '987' },
+    });
+  });
+
+  it('mengambil satu gid bila query dan fragment memuat gid yang sama', () => {
+    // **Validates: Requirements 21.5, 21.6**
+    const result = parseSpreadsheetLink('https://docs.google.com/spreadsheets/d/1AbCdEf12345/edit?gid=1160806223#gid=1160806223');
+    expect(result).toEqual({
+      ok: true,
+      link: { spreadsheetId: '1AbCdEf12345', gid: '1160806223' },
+    });
+    if (result.ok) {
+      expect(buildExportUrl(result.link)).toBe(
+        'https://docs.google.com/spreadsheets/d/1AbCdEf12345/export?format=csv&gid=1160806223',
+      );
+    }
+  });
+
+  it('membangun URL ekspor dengan tepat satu parameter gid untuk link dengan gid ganda', () => {
+    // **Validates: Requirements 21.6**
+    const result = parseSpreadsheetLink('https://docs.google.com/spreadsheets/d/abc12345/edit?gid=5#gid=5');
+    if (!result.ok) throw new Error('expected ok');
+    const exportUrl = buildExportUrl(result.link);
+    expect(exportUrl).toBe('https://docs.google.com/spreadsheets/d/abc12345/export?format=csv&gid=5');
+    expect(exportUrl.match(/gid=/g)).toHaveLength(1);
+  });
+
+  it('menolak gid tidak valid di fragment walau query memuat gid digit', () => {
+    // **Validates: Requirements 21.7**
+    expect(parseSpreadsheetLink('https://docs.google.com/spreadsheets/d/abc12345/edit?gid=12#gid=abc')).toEqual({
+      ok: false,
+      message: SPREADSHEET_LINK_MESSAGES.unrecognized,
+    });
+  });
+
+  it('menolak gid kosong atau bukan digit dengan pesan tidak dikenali', () => {
+    // **Validates: Requirements 21.7**
+    for (const url of [
+      'https://docs.google.com/spreadsheets/d/abc12345/edit?gid=',
+      'https://docs.google.com/spreadsheets/d/abc12345/edit#gid=1a',
+      'https://docs.google.com/spreadsheets/d/abc12345/edit#gid=-1',
+    ]) {
+      expect(parseSpreadsheetLink(url)).toEqual({ ok: false, message: SPREADSHEET_LINK_MESSAGES.unrecognized });
+    }
+  });
+
+  it('menerima host dengan variasi huruf besar kecil', () => {
+    // **Validates: Requirements 5.2**
+    expect(parseSpreadsheetLink('https://DOCS.Google.com/spreadsheets/d/abc12345/edit#gid=3')).toEqual({
+      ok: true,
+      link: { spreadsheetId: 'abc12345', gid: '3' },
     });
   });
 

@@ -23,12 +23,16 @@ function fail(message: string): SpreadsheetLinkResult {
   return { ok: false, message };
 }
 
-/** Mengambil gid dari bagian query, lalu dari fragment. Null bila keduanya tidak memuat gid. */
+/**
+ * Mengambil nilai gid mentah. Fragment (`#gid=`) dibaca lebih dulu, lalu query (`?gid=`).
+ * Hanya satu nilai yang dipakai, sehingga `edit?gid=X#gid=X` tidak menghasilkan parameter ganda.
+ * Null bila keduanya tidak memuat gid.
+ */
 function readGidRaw(query: string, fragment: string): string | null {
-  const fromQuery = GID_PARAM.exec(query);
-  if (fromQuery) return fromQuery[1];
   const fromFragment = GID_PARAM.exec(fragment);
   if (fromFragment) return fromFragment[1];
+  const fromQuery = GID_PARAM.exec(query);
+  if (fromQuery) return fromQuery[1];
   return null;
 }
 

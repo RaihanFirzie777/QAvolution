@@ -1,0 +1,49 @@
+PASS src/store/__tests__/deletion.p2.test.ts
+PASS src/store/__tests__/mutations.p16.test.ts
+PASS src/store/__tests__/scenario.p10.test.ts
+PASS src/store/__tests__/deletion.p5.test.ts
+PASS src/store/__tests__/scenario.p18.test.ts
+PASS src/store/__tests__/mutations.p12.test.ts
+PASS src/store/__tests__/deletion.p1.test.ts
+PASS src/store/__tests__/scenario.p7.test.ts
+PASS src/store/__tests__/deletion.p4.test.ts
+PASS src/store/__tests__/mutations.p17.test.ts
+PASS src/store/__tests__/scenario.p15.test.ts
+PASS src/store/__tests__/scenario.p4.test.ts
+PASS src/store/__tests__/mutations.p13.test.ts
+PASS src/store/__tests__/scenario.p11.test.ts
+PASS src/store/__tests__/mutations.p15.test.ts
+PASS src/store/__tests__/mutations.p11.test.ts
+PASS src/store/__tests__/selectors.p4.test.ts
+PASS src/store/__tests__/scenario.p5.test.ts
+PASS src/store/__tests__/scenario.p2.test.ts
+PASS src/store/__tests__/selectors.p10.test.ts
+PASS src/store/__tests__/storeProvider.delete.test.ts
+PASS src/store/__tests__/scenarioImport.test.ts
+PASS src/store/__tests__/selectors.p18.test.ts
+PASS src/store/__tests__/scenario.p1.test.ts
+PASS src/store/__tests__/selectors.p8.test.ts
+PASS src/store/__tests__/scenario.p3.test.ts
+PASS src/store/__tests__/selectors.p1.test.ts
+PASS src/store/__tests__/scenario.p8.test.ts
+PASS src/store/__tests__/selectors.p14.test.ts
+PASS src/store/__tests__/scenario.p9.test.ts
+PASS src/store/__tests__/deletion.p3.test.ts
+PASS src/store/__tests__/selectors.p9.test.ts
+PASS src/store/__tests__/scenario.p14.test.ts
+PASS src/store/__tests__/scenarioUpload.test.ts
+PASS src/store/__tests__/mutations.examples.test.ts
+PASS src/store/__tests__/deletion.examples.test.ts
+PASS src/store/__tests__/migrationFixture.test.ts
+PASS src/store/__tests__/scenario.p6.test.ts
+PASS src/store/__tests__/scenario.examples.test.ts
+PASS src/store/__tests__/deletion.lock.test.ts
+PASS src/store/__tests__/testCaseStatus.test.ts
+PASS src/navigation/__tests__/backAction.test.ts
+PASS src/store/__tests__/seed.test.ts
+
+Test Suites: 43 passed, 43 total
+Tests:       217 passed, 217 total
+Snapshots:   0 total
+Time:        8.686 s
+Ran all test suites matching src/store|src/navigation.

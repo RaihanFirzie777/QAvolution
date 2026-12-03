@@ -9,16 +9,16 @@ import {
 } from '../deletion';
 import type { ProjectStatus } from '../../types/scenario';
 
-const STEPS: DeleteLockStep[] = ['new', 'editor', 'review', 'run', 'confirm'];
-const LOCKED_STEPS: DeleteLockStep[] = ['run', 'confirm'];
+const STEPS: DeleteLockStep[] = ['new', 'editor', 'review', 'run'];
+const LOCKED_STEPS: DeleteLockStep[] = ['run'];
 const OPEN_STEPS: DeleteLockStep[] = ['new', 'editor', 'review'];
 
 const PROJECT_ID = 'proj-1';
 const OTHER_PROJECT_ID = 'proj-2';
 
 describe('DELETE_LOCK_STEPS', () => {
-  it('contains exactly run and confirm', () => {
-    expect([...DELETE_LOCK_STEPS].sort()).toEqual(['confirm', 'run']);
+  it('contains exactly run', () => {
+    expect([...DELETE_LOCK_STEPS].sort()).toEqual(['run']);
   });
 });
 

@@ -120,11 +120,13 @@ describe('R12.2: Expo Go skips overlay without native calls', () => {
     expect(calls).toEqual([]);
   });
 
-  it('wiring (source check): ScenarioFlow uses a null-port bridge and hides overlay from GuidedRunScreen in skip mode', () => {
+  it('wiring (source check): ScenarioFlow uses a null-port bridge in skip mode and never passes overlay to the run screen', () => {
     const flow = read('screens/scenario/ScenarioFlow.tsx');
     expect(flow).toContain('native ? createDefaultOverlayBridge() : createOverlayBridge(null)');
-    expect(flow).toContain('overlay={overlaySetup.native ? overlay : undefined}');
-    expect(flow).toContain('overlaySkipMessage={overlaySetup.skipMessage ?? undefined}');
+    // Phase 8 (D3): step run merender ScenarioRunScreen tanpa overlay Phase 6.
+    expect(flow).not.toContain('<GuidedRunScreen');
+    expect(flow).not.toMatch(/overlay=\{/);
+    expect(flow).not.toMatch(/overlaySkipMessage=\{/);
   });
 
   it('no module outside bridge.ts imports modules/qa-overlay at top level (safe in Expo Go)', () => {

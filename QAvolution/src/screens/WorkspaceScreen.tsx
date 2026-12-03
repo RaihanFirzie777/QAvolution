@@ -14,6 +14,7 @@ import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
 import ScenarioProjectList from '../components/ScenarioProjectList';
 import ScenarioResultsSection from '../components/ScenarioResultsSection';
+import { useSnackbar } from '../components/SnackbarProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { useStore } from '../store/StoreProvider';
@@ -44,6 +45,7 @@ function findActiveProduct(activeProductId: string | null): ProductApp | undefin
 export default function WorkspaceScreen({ session, isLocked }: WorkspaceScreenProps) {
   const { state, deleteScenarioProject } = useStore();
   const { t } = useI18n();
+  const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
 
@@ -73,8 +75,11 @@ export default function WorkspaceScreen({ session, isLocked }: WorkspaceScreenPr
 
   const handleConfirmDelete = () => {
     if (pendingDelete) {
-      deleteScenarioProject(pendingDelete.projectId);
-      haptic.success();
+      const removed = deleteScenarioProject(pendingDelete.projectId);
+      if (removed.ok) {
+        haptic.success();
+        snackbar.show(t('sc.snack.projectDeleted'));
+      }
     }
     setPendingDelete(null);
   };
