@@ -45,6 +45,8 @@ type Props = {
   onBusyChange: (busy: boolean) => void;
   /** "Tutup" setelah upload selesai (tombol Tutup setelah ada hasil publish). */
   onClose: () => void;
+  /** Opsional. Aksi tombol back AppBar (mis. dengan dialog buang draft). Default: onClose. */
+  onBack?: () => void;
 };
 
 /** `message` berasal dari service (lewat tm); `messageKey` adalah kunci i18n milik layar ini. */
@@ -69,6 +71,7 @@ export default function ScenarioRunScreen({
   testerDisplayName,
   onBusyChange,
   onClose,
+  onBack,
 }: Props) {
   const { state, confirmRun, publishRun } = useStore();
   const { t, tm } = useI18n();
@@ -267,7 +270,7 @@ export default function ScenarioRunScreen({
   if (!project) {
     return (
       <Screen>
-        <AppBar title={t('sc.lbl.scenario')} />
+        <AppBar title={t('sc.lbl.scenario')} onBack={onClose} backLabel={t('common.back')} />
         <Content>
           <Notice text={t('sc.run.notFound')} tone="danger" icon="alert-circle-outline" />
         </Content>
@@ -280,7 +283,16 @@ export default function ScenarioRunScreen({
 
   return (
     <Screen>
-      <AppBar title={project.title} />
+      <AppBar
+        title={project.title}
+        onBack={() => {
+          // Selama upload berjalan, back tidak boleh menutup layar. Setelah upload selesai, tutup langsung.
+          if (uploading) return;
+          if (uploaded) onClose();
+          else (onBack ?? onClose)();
+        }}
+        backLabel={t('common.back')}
+      />
       <View style={s.header}>
         <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
           {t('sc.run.progress', { done, total })}

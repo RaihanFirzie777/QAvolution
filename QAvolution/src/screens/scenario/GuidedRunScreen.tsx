@@ -80,6 +80,8 @@ type Props = {
   overlayMode?: OverlayModeDecision;
   /** Phase 6: pesan skip (Expo Go, iOS, build tanpa modul). Satu baris info; tidak memblokir run (R2.2, R12.2). */
   overlaySkipMessage?: string;
+  /** Opsional. Aksi tombol back AppBar; tanpa prop ini tombol tidak ditampilkan. */
+  onBack?: () => void;
 };
 
 /** Pesan layar: kunci i18n milik layar ini, atau teks dari service (diterjemahkan lewat tm). */
@@ -96,6 +98,7 @@ export default function GuidedRunScreen({
   overlay,
   overlayMode,
   overlaySkipMessage,
+  onBack,
 }: Props) {
   const { state } = useStore();
   const { t, tm } = useI18n();
@@ -366,7 +369,7 @@ export default function GuidedRunScreen({
   if (!project) {
     return (
       <Screen>
-        <AppBar title={t('sc.lbl.scenario')} />
+        <AppBar title={t('sc.lbl.scenario')} onBack={onBack} backLabel={t('common.back')} />
         <Content>
           <Notice text={t('sc.run.notFound')} tone="danger" icon="alert-circle-outline" />
         </Content>
@@ -379,7 +382,7 @@ export default function GuidedRunScreen({
 
   return (
     <Screen>
-      <AppBar title={project.title} />
+      <AppBar title={project.title} onBack={onBack} backLabel={t('common.back')} />
       <View style={s.header}>
         <View style={s.headerRow}>
           <Txt

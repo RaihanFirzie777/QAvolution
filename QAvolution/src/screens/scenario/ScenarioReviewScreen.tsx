@@ -19,6 +19,8 @@ export type ScenarioReviewScreenProps = {
   onBackToEdit: () => void;
   /** Dipanggil setelah persetujuan; openMessage berisi pesan jika aplikasi gagal dibuka. */
   onApproved: (openMessage: string | null) => void;
+  /** Opsional. Menutup alur; dipakai tombol back AppBar untuk project non-Draft dan notFound. */
+  onClose?: () => void;
 };
 
 function KV({ label, value }: { label: string; value: string }) {
@@ -33,7 +35,12 @@ function KV({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApproved }: ScenarioReviewScreenProps) {
+export default function ScenarioReviewScreen({
+  projectId,
+  onBackToEdit,
+  onApproved,
+  onClose,
+}: ScenarioReviewScreenProps) {
   const { state, approveProject } = useStore();
   const { t, tm } = useI18n();
   const [busy, setBusy] = useState(false);
@@ -49,7 +56,7 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
   if (!project) {
     return (
       <Screen>
-        <AppBar title={t('sc.review.title')} />
+        <AppBar title={t('sc.review.title')} onBack={onClose} backLabel={t('common.back')} />
         <Content>
           <Notice text={t('sc.editor.notFound')} tone="danger" icon="alert-circle-outline" />
         </Content>
@@ -92,8 +99,8 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
       <AppBar
         title={t('sc.review.title')}
         subtitle={project.title}
-        onBack={isDraft ? onBackToEdit : undefined}
-        backLabel={t('sc.review.backToEdit')}
+        onBack={isDraft ? onBackToEdit : onClose}
+        backLabel={isDraft ? t('sc.review.backToEdit') : t('common.back')}
       />
       <Content>
         <Card style={{ gap: 12 }}>

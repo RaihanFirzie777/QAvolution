@@ -1,0 +1,500 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Ubah `tab.history` di i18n/locales/common.ts menjadi \"Defect Tracker\" untuk id dan en": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325079672
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325730798
+      }
+    ],
+    "1.2 Ubah `hist.defect.title` di i18n/locales/history.ts menjadi \"Defect Tracker\" untuk id dan en": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325079773
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325731527
+      }
+    ],
+    "2.1 Tulis store/workspaceSummary.ts: fungsi workspaceSummary(state, productId)": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325079878
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325732350
+      }
+    ],
+    "4.1 Tambah onBack pada AppBar Layar_Scenario di screens/scenario/": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325080369
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325733422
+      }
+    ],
+    "4.2 Tambah onBack pada AppBar di components/PatGateModal.tsx": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325081147
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325733980
+      }
+    ],
+    "4.3 Tulis navigation/tabBack.ts: tipe TabKey dan fungsi tabBackTarget(tab)": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325082857
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325734722
+      }
+    ],
+    "5.1 Tulis utils/otpMask.ts: OTP_MASK_CHAR, maskOtpChar, dan maskOtp": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325083764
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325735522
+      }
+    ],
+    "6.2 Tambah kunci auth.logout.success di i18n/locales/auth.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325084177
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325736313
+      }
+    ],
+    "7.1 Tambah fungsi tanggal sprint di utils/sprint.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325084525
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325737122
+      }
+    ],
+    "10.1 Tulis store/sprintScenarioSummary.ts: fungsi sprintScenarioSummary(state, productId, window)": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325085110
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325737633
+      }
+    ],
+    "1.3 Tes kamus label tab dan judul di QAvolution/src/i18n/__tests__/tabLabel.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325752112
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326910234
+      }
+    ],
+    "2.2 Tes workspaceSummary di QAvolution/src/store/__tests__/workspaceSummary.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325752347
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326910549
+      }
+    ],
+    "2.3 Ubah screens/WorkspaceScreen.tsx dan i18n/locales/workspace.ts untuk halaman ringkas": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325752599
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326910721
+      }
+    ],
+    "4.4 Tes tabBackTarget di QAvolution/src/navigation/__tests__/tabBack.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325752797
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326911048
+      }
+    ],
+    "5.2 Tes otpMask di QAvolution/src/utils/__tests__/otpMask.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325753067
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326911252
+      }
+    ],
+    "5.3 Terapkan masking di components/ui/OtpInput.tsx": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325753306
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326911936
+      }
+    ],
+    "6.3 Tes kamus logout di QAvolution/src/i18n/__tests__/logoutMessage.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325753541
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326912720
+      }
+    ],
+    "7.2 Tes fungsi tanggal sprint di QAvolution/src/utils/__tests__/sprintRange.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325753971
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326913298
+      }
+    ],
+    "7.3 Tambah penyimpanan opsional sprintRanges per produk": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325754729
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326914060
+      }
+    ],
+    "10.2 Tes sprintScenarioSummary di QAvolution/src/store/__tests__/sprintScenarioSummary.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796325755322
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326914844
+      }
+    ],
+    "1. Label menu dan judul Defect Tracker": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326910409
+      }
+    ],
+    "2. Workspace baru: ringkasan dan daftar project": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326910850
+      }
+    ],
+    "5. Masking OTP": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326912096
+      }
+    ],
+    "3.1 Tulis screens/ProjectDetailScreen.tsx: header, Run_Card per run, daftar TC, dan EvidenceViewer": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326915886
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327367234
+      }
+    ],
+    "7.4 Tes penyimpanan sprintRanges di QAvolution/src/store/__tests__/sprintRange.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326916721
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327367372
+      }
+    ],
+    "7.5 UI tanggal sprint di screens/DashboardScreen.tsx (ActiveProductSections) dan i18n/locales/dashboard.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796326917375
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327368460
+      }
+    ],
+    "7. Tanggal sprint kustom di Dashboard": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327368582
+      }
+    ],
+    "3.2 Pindahkan tombol Hapus ke screens/ProjectDetailScreen.tsx dengan HapusDialog": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327369272
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327640334
+      }
+    ],
+    "10.3 Ganti angka Sprint summary di screens/DashboardScreen.tsx dan i18n/locales/dashboard.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327369919
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327640659
+      }
+    ],
+    "10. Hitung Sprint summary dari data scenario": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327640830
+      }
+    ],
+    "3.3 Tambah state viewingProjectId dan back hardware di navigation/MainTabNavigator.tsx dan navigation/backAction.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327641120
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327895336
+      }
+    ],
+    "3.4 Perbarui tes backAction di QAvolution/src/navigation/__tests__/ (berkas tes `backAction` yang ada)": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327895609
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328639740
+      }
+    ],
+    "4.5 Hubungkan back layar tab ke Dashboard di WorkspaceScreen.tsx, HistoryScreen.tsx, ProfileScreen.tsx, dan MainTabNavigator.tsx": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796327895762
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328640102
+      }
+    ],
+    "3. Detail project": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328639907
+      }
+    ],
+    "6.1 Angkat SnackbarProvider ke App.tsx dan hapus dari navigation/MainTabNavigator.tsx": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328640359
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328812031
+      }
+    ],
+    "6.4 Tampilkan Snackbar_Logout di fungsi logout RootNavigator": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328812738
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328956053
+      }
+    ],
+    "6. Snackbar berhasil logout": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328956206
+      }
+    ],
+    "4.6 Tombol back di Langkah_OTP pada screens/LoginScreen.tsx dan pembaruan hash di src/__tests__/preservation.test.ts": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796328956851
+      },
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796329186668
+      }
+    ],
+    "4. Tombol back di pojok kiri atas": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796329186763
+      }
+    ],
+    "8. Checkpoint tes dan typecheck": [
+      {
+        "executionId": "ca5c9c28-b1dd-42f3-bab3-8f4e686d55b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796329186894
+      },
+      {
+        "executionId": "5c828cb0-e761-4d17-bfd8-df51fa2fe7d3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796330924980
+      }
+    ],
+    "11.1 Tulis utils/calendarGrid.ts dan tesnya": [
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796332787101
+      },
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796332919248
+      }
+    ],
+    "11.2 Tulis components/CalendarPicker.tsx dan teks i18n-nya": [
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796332919753
+      },
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333054344
+      }
+    ],
+    "11.3 Pasang CalendarPicker di screens/DashboardScreen.tsx (ActiveProductSections) dan i18n/locales/dashboard.ts": [
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333054839
+      },
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333564464
+      }
+    ],
+    "11.4 Checkpoint tes dan typecheck": [
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333564596
+      },
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333817389
+      }
+    ],
+    "11. Pemilih tanggal kalender untuk Sprint summary": [
+      {
+        "executionId": "9bb831a4-8ec2-483d-aadb-c71104d0be22",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796333817514
+      }
+    ]
+  }
+}

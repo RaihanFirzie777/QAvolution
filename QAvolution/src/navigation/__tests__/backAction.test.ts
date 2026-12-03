@@ -76,3 +76,92 @@ describe('resolveBackAction: aturan per kondisi', () => {
     expect(resolveBackAction({ flowOpen: false, openOverlays: 0, tab: 'dashboard' })).toBe('openLogout');
   });
 });
+
+// Phase 9, task 3.4: projectDetailOpen (Requirement 3)
+// Validates: Requirements 3.1, 3.2, 3.3, 3.4
+describe('resolveBackAction: projectDetailOpen (Phase 9)', () => {
+  it('detail terbuka tanpa overlay dan tanpa flow menghasilkan closeProjectDetail di semua tab', () => {
+    for (const tab of TABS) {
+      expect(
+        resolveBackAction({ flowOpen: false, openOverlays: 0, tab, projectDetailOpen: true }),
+      ).toBe('closeProjectDetail');
+    }
+  });
+
+  it('overlay menang atas detail', () => {
+    for (const openOverlays of [1, 2]) {
+      expect(
+        resolveBackAction({ flowOpen: false, openOverlays, tab: 'workspace', projectDetailOpen: true }),
+      ).toBe('closeTopOverlay');
+    }
+  });
+
+  it('flow terbuka menang atas detail dan overlay', () => {
+    expect(
+      resolveBackAction({ flowOpen: true, openOverlays: 2, tab: 'workspace', projectDetailOpen: true }),
+    ).toBe('none');
+  });
+
+  it('projectDetailOpen false atau tidak diberikan sama dengan perilaku lama', () => {
+    expect(resolveBackAction({ flowOpen: false, openOverlays: 0, tab: 'workspace', projectDetailOpen: false })).toBe(
+      'goDashboard',
+    );
+    expect(resolveBackAction({ flowOpen: false, openOverlays: 0, tab: 'dashboard', projectDetailOpen: false })).toBe(
+      'openLogout',
+    );
+  });
+});
+
+describe('resolveBackAction: properti projectDetailOpen (Phase 9)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fc = require('fast-check');
+  const tabArb = fc.constantFrom(...TABS);
+  const overlaysArb = fc.integer({ min: 0, max: 10 });
+  const opts = { numRuns: 100 };
+
+  it('Property: detail terbuka tanpa overlay dan flow -> closeProjectDetail', () => {
+    fc.assert(
+      fc.property(tabArb, (tab: Tab) => {
+        return (
+          resolveBackAction({ flowOpen: false, openOverlays: 0, tab, projectDetailOpen: true }) ===
+          'closeProjectDetail'
+        );
+      }),
+      opts,
+    );
+  });
+
+  it('Property: overlay menang atas detail', () => {
+    fc.assert(
+      fc.property(tabArb, fc.integer({ min: 1, max: 10 }), (tab: Tab, openOverlays: number) => {
+        return (
+          resolveBackAction({ flowOpen: false, openOverlays, tab, projectDetailOpen: true }) ===
+          'closeTopOverlay'
+        );
+      }),
+      opts,
+    );
+  });
+
+  it('Property: flow terbuka menang atas segalanya', () => {
+    fc.assert(
+      fc.property(tabArb, overlaysArb, fc.boolean(), (tab: Tab, openOverlays: number, detail: boolean) => {
+        return resolveBackAction({ flowOpen: true, openOverlays, tab, projectDetailOpen: detail }) === 'none';
+      }),
+      opts,
+    );
+  });
+
+  it('Property: detail tertutup sama dengan perilaku lama', () => {
+    fc.assert(
+      fc.property(fc.boolean(), overlaysArb, tabArb, (flowOpen: boolean, openOverlays: number, tab: Tab) => {
+        const expected = expectedAction(flowOpen, openOverlays, tab);
+        return (
+          resolveBackAction({ flowOpen, openOverlays, tab, projectDetailOpen: false }) === expected &&
+          resolveBackAction({ flowOpen, openOverlays, tab }) === expected
+        );
+      }),
+      opts,
+    );
+  });
+});

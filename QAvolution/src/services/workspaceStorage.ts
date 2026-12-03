@@ -9,6 +9,7 @@
 
 import { PRODUCT_APPS } from '../constants/config';
 import { createSeedData, STATE_VERSION } from '../store/seed';
+import { sanitizeSprintRanges } from '../store/sprintRange';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
 import type {
   EvidenceItem,
@@ -287,9 +288,11 @@ export function deserialize(raw: string | null): AppState | null {
   } catch {
     return null;
   }
-  if (validateState(parsed)) return parsed;
+  // sprintRanges is optional: a valid entry is kept, an invalid one is dropped,
+  // and the state is never rejected because of it.
+  if (validateState(parsed)) return sanitizeSprintRanges(parsed);
   const migrated = migrateState(parsed);
-  return migrated !== null && validateState(migrated) ? migrated : null;
+  return migrated !== null && validateState(migrated) ? sanitizeSprintRanges(migrated) : null;
 }
 
 // ---------------------------------------------------------------------------

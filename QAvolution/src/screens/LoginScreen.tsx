@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Input, Notice, TextButton, Txt } from '../components/ui';
 import OtpInput from '../components/ui/OtpInput';
@@ -15,7 +16,7 @@ import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../constants/config';
 type Props = { onLoggedIn: (s: Session) => void };
 
 export default function LoginScreen({ onLoggedIn }: Props) {
-  const { isDark } = useTheme();
+  const { isDark, c } = useTheme();
   const { t, tm } = useI18n();
   const s = useStyles();
   const insets = useSafeAreaInsets();
@@ -101,6 +102,18 @@ export default function LoginScreen({ onLoggedIn }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {step === 'otp' && (
+            <Pressable
+              onPress={backToCredentials}
+              disabled={loading}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              style={[s.back, { top: insets.top + 8 }]}
+            >
+              <Ionicons name="chevron-back" size={22} color={c.brand} />
+            </Pressable>
+          )}
           <Lockup height={36} tone={isDark ? 'inverse' : 'brand'} />
 
           {step === 'credentials' ? (
@@ -239,6 +252,7 @@ function DemoRow({ k, v }: { k: string; v: string }) {
 const useStyles = makeStyles((c) => ({
   fill: { flex: 1, backgroundColor: c.bg },
   scroll: { flexGrow: 1, paddingHorizontal: 24, gap: 28, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  back: { position: 'absolute', left: 12, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { gap: 6 },
   form: { gap: 16 },
   reveal: { position: 'absolute', right: 10, top: 0, bottom: 0, justifyContent: 'center' },

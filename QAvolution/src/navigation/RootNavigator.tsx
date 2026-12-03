@@ -8,8 +8,12 @@ import { logoutBriam } from '../services/briam';
 import { clearSession, loadSession, Session } from '../utils/tokenStorage';
 import { FadeIn } from '../components/ui';
 import { useTheme } from '../theme/ThemeProvider';
+import { useI18n } from '../i18n/I18nProvider';
+import { useSnackbar } from '../components/SnackbarProvider';
 export default function RootNavigator() {
   const { c } = useTheme();
+  const { t } = useI18n();
+  const snackbar = useSnackbar();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -30,6 +34,8 @@ export default function RootNavigator() {
     } finally {
       setSession(null);
     }
+    // Hanya tercapai bila clearSession selesai tanpa error (bila melempar, error tetap diteruskan).
+    snackbar.show(t('auth.logout.success'));
   };
   // Saat memuat sesi, splash animasi masih menutupi layar; cukup tampilkan latar.
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;

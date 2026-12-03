@@ -146,7 +146,7 @@ export default function RunConfirmationScreen({
   if (!project) {
     return (
       <Screen>
-        <AppBar title={t('sc.confirm.title')} />
+        <AppBar title={t('sc.confirm.title')} onBack={onClose} backLabel={t('common.back')} />
         <Content>
           <Notice text={t('sc.editor.notFound')} tone="danger" icon="alert-circle-outline" />
           <Button label={t('common.close')} variant="secondary" onPress={onClose} />
@@ -160,8 +160,12 @@ export default function RunConfirmationScreen({
       <AppBar
         title={t('sc.confirm.title')}
         subtitle={project.title}
-        onBack={phase === 'review' ? onBackToRun : undefined}
-        backLabel={t('sc.confirm.change')}
+        onBack={() => {
+          // review: kembali ke run. sending: diabaikan (publikasi berjalan). done: tutup.
+          if (phase === 'review') onBackToRun();
+          else if (phase === 'done') onClose();
+        }}
+        backLabel={phase === 'review' ? t('sc.confirm.change') : t('common.back')}
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

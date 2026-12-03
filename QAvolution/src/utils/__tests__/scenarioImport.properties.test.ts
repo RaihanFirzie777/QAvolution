@@ -242,7 +242,9 @@ describe('Scenario Import Mapper Properties (phase8 Property 3, 4, 5)', () => {
     it('kemunculan pertama ID yang duplikat di sumber diimpor, sisanya ditolak', () => {
       fc.assert(
         fc.property(
-          fc.string({ minLength: 1, maxLength: 10 }),
+          // ID yang kosong setelah trim sama dengan "tanpa ID" dan sengaja tidak
+          // dicek duplikat (spec Phase 8), jadi ID yang dibangun harus tidak kosong.
+          fc.string({ minLength: 1, maxLength: 10 }).filter((s) => s.trim().length > 0),
           fc.string({ minLength: 1, maxLength: 10 }),
           fc.array(fc.string({ maxLength: 5 }), { maxLength: 3 }),
           (sharedId, functionNameInput, otherData) => {

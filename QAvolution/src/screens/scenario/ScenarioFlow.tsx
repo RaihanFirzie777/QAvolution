@@ -14,7 +14,7 @@ import Constants from 'expo-constants';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Platform, View } from 'react-native';
 
-import { Button, Screen, Txt } from '../../components/ui';
+import { AppBar, Button, Screen, Txt } from '../../components/ui';
 import { OVERLAY_ENABLED } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useRunOverlay } from '../../hooks/useRunOverlay';
@@ -204,6 +204,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
           projectId={projectId}
           onBackToEdit={() => onChange({ step: 'editor', projectId })}
           onApproved={() => onChange({ step: 'run', projectId })}
+          onClose={onClose}
         />
       </View>
     );
@@ -222,6 +223,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
             uploadBusyRef.current = busy;
           }}
           onClose={onClose}
+          onBack={stepBack}
         />
       </View>
     );
@@ -233,11 +235,14 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 function MissingProject({ onClose }: { onClose: () => void }) {
   const { t, tm } = useI18n();
   return (
-    <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
-      <Txt variant="title" style={{ textAlign: 'center' }}>
-        {tm(SCENARIO_MESSAGES.projectNotFound)}
-      </Txt>
-      <Button label={t('sc.flow.backToDashboard')} variant="secondary" onPress={onClose} />
+    <Screen>
+      <AppBar title={t('sc.lbl.scenario')} onBack={onClose} backLabel={t('common.back')} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
+        <Txt variant="title" style={{ textAlign: 'center' }}>
+          {tm(SCENARIO_MESSAGES.projectNotFound)}
+        </Txt>
+        <Button label={t('sc.flow.backToDashboard')} variant="secondary" onPress={onClose} />
+      </View>
     </Screen>
   );
 }

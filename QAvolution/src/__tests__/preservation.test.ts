@@ -27,7 +27,9 @@ const PHASE1_FILE_HASHES: Record<string, string> = {
   // Folder restructure: import paths updated (../constants/theme, ../utils/tokenStorage, ../constants/config).
   // Intentional change requested by the user: UI v3 (tema terang/gelap, bilingual ID/EN). Logika login,
   // BRIAM, dan sesi tidak berubah; hanya tampilan dan teks lewat i18n. Hash dihitung dari byte LF.
-  'screens/LoginScreen.tsx': '23f635fb3944a238265328afaa307ef911b9fc6cd949a5f336a6c02971fa7ae1',
+  // Intentional change requested by the user: Phase 9 tombol back Langkah_OTP (task 4.6). Hanya menambah
+  // tombol back yang memanggil backToCredentials; hash LoginScreen diperbarui untuk Phase 9 (task 4.6).
+  'screens/LoginScreen.tsx': '53090def7e66f49fb95cad2b2587d4ba93da3e5624016198b873c432c5aa9231',
   // Intentional change requested by the user: BRIAM logout fix (end SSO session, reject stale session).
   // Folder restructure: import path updated (../constants/config).
   'services/briam.ts': '511fcf21b43c88037d5f234f11eb2593f622df6f6733cb17bc93efcdda9ac595',

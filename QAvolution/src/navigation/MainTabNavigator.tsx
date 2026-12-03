@@ -10,16 +10,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
+import { tabBackTarget } from './tabBack';
 import { Session } from '../utils/tokenStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
 import { isDeleteLocked } from '../store/deletion';
 import { FadeIn, LoadingSkeleton, Notice, Screen } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
 import LogoutDialog from '../components/LogoutDialog';
-import { SnackbarProvider } from '../components/SnackbarProvider';
 import DashboardScreen from '../screens/DashboardScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import ProjectDetailScreen from '../screens/ProjectDetailScreen';
 import ScenarioFlow, { type ScenarioFlowState } from '../screens/scenario/ScenarioFlow';
 import WorkspaceScreen from '../screens/WorkspaceScreen';
 
@@ -29,9 +30,7 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
   return (
     <OverlayStackProvider>
       <StoreProvider>
-        <SnackbarProvider>
-          <MainTabContent session={session} onLogout={onLogout} />
-        </SnackbarProvider>
+        <MainTabContent session={session} onLogout={onLogout} />
       </StoreProvider>
     </OverlayStackProvider>
   );
@@ -49,6 +48,14 @@ function MainTabContent({ session, onLogout }: Props) {
   // count through refs, so it never works with stale values.
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  // Phase 9: project whose detail is open in the Workspace tab (null = list).
+  const [viewingProjectId, setViewingProjectId] = useState<string | null>(null);
+  const viewingRef = useRef(viewingProjectId);
+  viewingRef.current = viewingProjectId;
+  const changeFlow = (next: ScenarioFlowState | null) => {
+    setViewingProjectId(null);
+    setFlow(next);
+  };
   const stackRef = useOverlayStackRef();
 
   // Logout dialog (Req 9). logoutBusy disables the buttons. logoutBusyRef blocks a second
@@ -79,9 +86,12 @@ function MainTabContent({ session, onLogout }: Props) {
         flowOpen: false,
         openOverlays: stackRef.count(),
         tab: tabRef.current,
+        projectDetailOpen: tabRef.current === 'workspace' && viewingRef.current !== null,
       });
       if (action === 'closeTopOverlay') {
         stackRef.closeTop();
+      } else if (action === 'closeProjectDetail') {
+        setViewingProjectId(null);
       } else if (action === 'goDashboard') {
         setTab('dashboard');
       } else if (action === 'openLogout') {
@@ -93,28 +103,42 @@ function MainTabContent({ session, onLogout }: Props) {
   }, [flow, stackRef]);
 
   const renderTab = () => {
+    // Back button only for tabs with a back target (Dashboard has none).
+    const onBack = tabBackTarget(tab) !== null ? () => setTab(tabBackTarget(tab) ?? 'dashboard') : undefined;
     switch (tab) {
       case 'dashboard':
         return (
           <DashboardScreen
             session={session}
-            onStartScenario={() => setFlow({ step: 'new', projectId: null })}
-            onStartImport={() => setFlow({ step: 'import', projectId: null })}
-            onResumeScenario={(projectId, step) => setFlow({ step, projectId })}
+            onStartScenario={() => changeFlow({ step: 'new', projectId: null })}
+            onStartImport={() => changeFlow({ step: 'import', projectId: null })}
+            onResumeScenario={(projectId, step) => changeFlow({ step, projectId })}
           />
         );
       case 'workspace':
+        if (viewingProjectId !== null) {
+          return (
+            <ProjectDetailScreen
+              projectId={viewingProjectId}
+              session={session}
+              onBack={() => setViewingProjectId(null)}
+              isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
+            />
+          );
+        }
         return (
           <WorkspaceScreen
             session={session}
             isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
             onOpenDashboard={() => setTab('dashboard')}
+            onOpenProject={setViewingProjectId}
+            onBack={onBack}
           />
         );
       case 'history':
-        return <HistoryScreen />;
+        return <HistoryScreen onBack={onBack} />;
       case 'profil':
-        return <ProfileScreen session={session} onLogout={onLogout} />;
+        return <ProfileScreen session={session} onLogout={onLogout} onBack={onBack} />;
     }
   };
 
@@ -136,9 +160,9 @@ function MainTabContent({ session, onLogout }: Props) {
             <ScenarioFlow
               flow={flow}
               session={session}
-              onChange={setFlow}
+              onChange={changeFlow}
               onClose={() => {
-                setFlow(null);
+                changeFlow(null);
                 setTab('dashboard');
               }}
             />
@@ -148,7 +172,10 @@ function MainTabContent({ session, onLogout }: Props) {
         )}
       </View>
 
-      {!flow && !loading && <MainTabBar active={tab} onChange={setTab} />}
+      {!flow && !loading && <MainTabBar active={tab} onChange={(next) => {
+          setViewingProjectId(null);
+          setTab(next);
+        }} />}
 
       <LogoutDialog
         visible={logoutOpen}

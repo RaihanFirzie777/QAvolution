@@ -24,6 +24,10 @@ import {
   setActiveProduct as setActiveProductMutation,
   type Validated,
 } from './mutations';
+import {
+  clearSprintRange as clearSprintRangeMutation,
+  setSprintRange as setSprintRangeMutation,
+} from './sprintRange';
 import { deleteScenarioProject as deleteScenarioProjectCommand } from './deletion';
 import { removeSeedRecords } from './seedCleanup';
 import { createImportedProject, type ImportProjectInput } from './scenarioImport';
@@ -122,6 +126,9 @@ export type StoreContextValue = {
     input: ImportProjectInput,
     drafts: ImportedCaseDraft[],
   ) => Validated<{ projectId: string; imported: number }>;
+  // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD)
+  setSprintRange: (productId: string, start: string, end: string) => void;
+  clearSprintRange: (productId: string) => void;
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
@@ -248,6 +255,17 @@ export function StoreProvider({
 
   const setActiveProduct = useCallback(
     (productId: string | null) => dispatch((s) => setActiveProductMutation(s, productId)),
+    [dispatch],
+  );
+
+  const setSprintRange = useCallback(
+    (productId: string, start: string, end: string) =>
+      dispatch((s) => setSprintRangeMutation(s, productId, start, end)),
+    [dispatch],
+  );
+
+  const clearSprintRange = useCallback(
+    (productId: string) => dispatch((s) => clearSprintRangeMutation(s, productId)),
     [dispatch],
   );
 
@@ -475,6 +493,8 @@ export function StoreProvider({
       saveError,
       dispatch,
       setActiveProduct,
+      setSprintRange,
+      clearSprintRange,
       createTestCase,
       recordEvidence,
       archive,
@@ -496,6 +516,8 @@ export function StoreProvider({
       saveError,
       dispatch,
       setActiveProduct,
+      setSprintRange,
+      clearSprintRange,
       createTestCase,
       recordEvidence,
       archive,

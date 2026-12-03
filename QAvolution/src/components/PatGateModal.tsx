@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, ErrorText, Field, Input, Txt } from './ui';
+import { AppBar, Button, ErrorText, Field, Input, Txt } from './ui';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
@@ -250,9 +250,16 @@ export default function PatGateModal({
             gap: 12,
           }}
         >
-          <Txt variant="h2" accessibilityRole="header">
-            {t('gate.title')}
-          </Txt>
+          {/* Tombol back kiri atas: sama dengan "Batal" dan onRequestClose (handleCancel). */}
+          <View style={{ marginHorizontal: -20, marginTop: -20 }}>
+            <AppBar
+              title={t('gate.title')}
+              onBack={handleCancel}
+              backLabel={t('common.back')}
+              border={false}
+              safeTop={false}
+            />
+          </View>
 
           <Txt variant="sub">
             {isPassword

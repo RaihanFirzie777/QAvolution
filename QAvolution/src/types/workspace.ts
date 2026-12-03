@@ -57,6 +57,8 @@ export type AppState = {
   scenarioTestCases: ScenarioTestCase[];
   projectRuns: ProjectRun[];
   lastFolderUrlByProduct: Record<string, string>; // productId -> last Confluence folder link
+  // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD). Opsional, tanpa migrasi.
+  sprintRanges?: Record<string, { start: string; end: string }>;
 };
 
 export type SprintCounts = {
