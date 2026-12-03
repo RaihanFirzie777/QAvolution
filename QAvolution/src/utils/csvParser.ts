@@ -9,6 +9,37 @@ export const CSV_NOT_READABLE = 'File tidak dapat dibaca. Pastikan berkas adalah
 
 const BOM = '\uFEFF';
 
+export type CsvDelimiter = ',' | ';' | '\t';
+const DELIMITER_CANDIDATES: readonly CsvDelimiter[] = [',', ';', '\t'];
+const DETECT_MAX_LINES = 10;
+
+/**
+ * Mendeteksi pemisah kolom dari beberapa baris awal. Pemisah di dalam tanda kutip tidak dihitung.
+ * Pemisah dengan jumlah terbanyak menang. Bila seri (termasuk tanpa pemisah sama sekali), koma dipakai.
+ */
+export function detectDelimiter(text: string): CsvDelimiter {
+  const src = text.startsWith(BOM) ? text.slice(1) : text;
+  const counts: Record<CsvDelimiter, number> = { ',': 0, ';': 0, '\t': 0 };
+  let inQuotes = false;
+  let lines = 0;
+  for (let i = 0; i < src.length && lines < DETECT_MAX_LINES; i += 1) {
+    const ch = src[i];
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes) {
+      if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i += 1;
+        lines += 1;
+      } else if (ch === ',' || ch === ';' || ch === '\t') {
+        counts[ch] += 1;
+      }
+    }
+  }
+  let best: CsvDelimiter = ',';
+  for (const d of DELIMITER_CANDIDATES) if (counts[d] > counts[best]) best = d;
+  return best;
+}
+
 function fail(): CsvParseResult {
   return { ok: false, message: CSV_NOT_READABLE };
 }
@@ -23,7 +54,7 @@ function fail(): CsvParseResult {
  * - Baris yang hanya berisi satu field kosong (termasuk baris kosong) dibuang.
  * - Field di luar kutip tidak di-trim.
  */
-export function parseCsv(text: string): CsvParseResult {
+export function parseCsv(text: string, delimiter: CsvDelimiter = ','): CsvParseResult {
   const src = text.startsWith(BOM) ? text.slice(1) : text;
   const n = src.length;
   const rows: string[][] = [];
@@ -61,12 +92,12 @@ export function parseCsv(text: string): CsvParseResult {
       }
       if (!closed) return fail();
       const after = src[i];
-      if (after !== undefined && after !== ',' && after !== '\r' && after !== '\n') return fail();
+      if (after !== undefined && after !== delimiter && after !== '\r' && after !== '\n') return fail();
       atFieldStart = false;
       continue;
     }
 
-    if (ch === ',') {
+    if (ch === delimiter) {
       row.push(field);
       field = '';
       atFieldStart = true;

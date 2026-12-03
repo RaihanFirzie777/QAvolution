@@ -555,6 +555,7 @@ TC002,Logout,After login,Logged out,1. Click logout,`;
           'Test Steps',
           'Test Data',
         ]),
+        found: { delimiter: ',', columnCount: 2, columns: ['Function', 'Desc'] },
       });
     });
 
@@ -572,6 +573,7 @@ TC001,Login`;
           'Test Steps',
           'Test Data',
         ]),
+        found: { delimiter: ',', columnCount: 2, columns: ['Test Scenario ID', 'Function'] },
       });
     });
 

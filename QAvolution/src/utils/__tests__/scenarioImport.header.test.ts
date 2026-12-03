@@ -164,6 +164,7 @@ TC001,Login,Valid`;
       reason: 'header',
       message: 'Header file tidak sesuai template Scenario: Expected Result, Test Steps, Test Data',
       missing: ['Expected Result', 'Test Steps', 'Test Data'],
+      found: { delimiter: ',', columnCount: 3, columns: ['Test Scenario ID', 'Function', 'Test Scenario Desc'] },
     });
   });
 });

@@ -23,6 +23,7 @@ import { haptic } from '../../utils/haptics';
 import type { FileReadySource } from '../../utils/fileReadyModel';
 import {
   importCsvText,
+  type HeaderFound,
   validateImportForm,
   type ImportedCaseDraft,
   type ImportFormErrors,
@@ -48,7 +49,7 @@ type ReadyFile = { source: FileReadySource; summary: ImportSummary };
 type BusyAction = 'file' | 'link' | 'save';
 
 /** Pesan error impor. `summary` hadir bila tidak ada baris yang diimpor. */
-type ImportError = { message: string; missing?: string[]; summary?: ImportSummary };
+type ImportError = { message: string; missing?: string[]; found?: HeaderFound; summary?: ImportSummary };
 
 const SAVE_FAILED_MESSAGE = 'Data gagal disimpan.';
 
@@ -94,7 +95,7 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
       fail({ message: out.message, summary: out.summary });
       return;
     }
-    fail({ message: out.message, missing: out.missing });
+    fail({ message: out.message, missing: out.missing, found: out.reason === 'header' ? out.found : undefined });
   };
 
   const handlePickFile = () => {
@@ -294,6 +295,15 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
               <Notice text={tm(error.message)} tone="danger" icon="alert-circle-outline" />
               {error.missing && error.missing.length > 0 && (
                 <Txt variant="small">{t('sc.import.missing', { cols: error.missing.join(', ') })}</Txt>
+              )}
+              {error.found && (
+                <Txt variant="small">
+                  {t('sc.import.found', {
+                    delimiter: error.found.delimiter,
+                    count: String(error.found.columnCount),
+                    cols: error.found.columns.map((c) => `"${c}"`).join(', '),
+                  })}
+                </Txt>
               )}
               {error.summary && <ImportStats summary={error.summary} flush={false} />}
             </View>

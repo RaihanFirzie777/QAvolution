@@ -958,6 +958,44 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796297131766
       }
+    ],
+    "20.1 Deteksi pemisah kolom, cari baris header, dan tampilkan hasil bacaan di pesan error": [
+      {
+        "executionId": "dd1c9755-b722-46b7-8a11-543d16278776",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796314873242
+      },
+      {
+        "executionId": "dd1c9755-b722-46b7-8a11-543d16278776",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796315235274
+      }
+    ],
+    "20. Impor CSV dan link Sheets yang masih gagal": [
+      {
+        "executionId": "dd1c9755-b722-46b7-8a11-543d16278776",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796315235400
+      }
+    ],
+    "21.1 Perluas jendela pencarian header menjadi 50 baris dan perbaiki hasil bacaan di pesan error": [
+      {
+        "executionId": "50047953-934d-4529-897b-6cb8b04af19f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796317004391
+      },
+      {
+        "executionId": "50047953-934d-4529-897b-6cb8b04af19f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796317230824
+      }
+    ],
+    "21. Perluas pencarian baris header impor": [
+      {
+        "executionId": "50047953-934d-4529-897b-6cb8b04af19f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796317231860
+      }
     ]
   }
 }

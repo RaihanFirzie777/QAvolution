@@ -4,7 +4,7 @@
 import { PRODUCT_APPS } from '../constants/config';
 import type { ScenarioType } from '../types/scenario';
 import { parseConfluenceFolderUrl } from './confluenceFolderUrl';
-import { parseCsv, type CsvParseResult } from './csvParser';
+import { detectDelimiter, parseCsv, type CsvParseResult } from './csvParser';
 
 /** Nama kolom template. Dipakai sebagai kunci pemetaan dan sebagai teks pesan. */
 export const TEMPLATE_FIELDS = {
@@ -281,8 +281,67 @@ export function mapScenarioRows(
 /** Hasil akhir pipeline impor. */
 export type ImportOutcome =
   | { ok: true; drafts: ImportedCaseDraft[]; summary: ImportSummary }
-  | { ok: false; reason: 'unreadable' | 'header'; message: string; missing?: string[] }
+  | { ok: false; reason: 'unreadable'; message: string; missing?: string[] }
+  | { ok: false; reason: 'header'; message: string; missing: string[]; found: HeaderFound }
   | { ok: false; reason: 'empty'; message: string; summary: ImportSummary };
+
+/** Apa yang terbaca dari baris header yang diperiksa. Hanya nama kolom, tanpa isi baris data. */
+export type HeaderFound = {
+  delimiter: ',' | ';' | 'tab';
+  columnCount: number;
+  columns: string[];
+};
+
+/** Jumlah baris awal yang diperiksa untuk mencari baris header (judul dan ringkasan boleh di atasnya). */
+export const HEADER_SEARCH_MAX_ROWS = 50;
+/** Tanpa kecocokan, hasil bacaan memakai baris pertama dengan sedikitnya sejumlah sel berisi teks ini. */
+const HEADER_FALLBACK_MIN_TEXT_CELLS = 3;
+
+function countTextCells(row: string[]): number {
+  return row.filter((c) => c.replace(BOM, '').trim() !== '').length;
+}
+const HEADER_FOUND_MAX_COLUMNS = 8;
+const HEADER_FOUND_MAX_CHARS = 40;
+
+function truncateColumn(value: string): string {
+  const clean = value.replace(BOM, '').replace(/\s+/g, ' ').trim();
+  return clean.length > HEADER_FOUND_MAX_CHARS ? clean.slice(0, HEADER_FOUND_MAX_CHARS) : clean;
+}
+
+/**
+ * Mencari baris header pada HEADER_SEARCH_MAX_ROWS baris pertama: baris pertama yang memuat semua Header_Wajib.
+ * Bila tidak ada, mengembalikan baris dengan kecocokan terbanyak (seri: yang paling awal).
+ * Tanpa kecocokan sama sekali, mengembalikan baris pertama dengan sedikitnya tiga sel berisi teks.
+ */
+function locateHeaderRow(
+  rows: string[][],
+):
+  | { ok: true; index: HeaderIndex; rowIndex: number }
+  | { ok: false; missing: string[]; row: string[] } {
+  let best: { missing: string[]; row: string[] } | null = null;
+  let fallback: string[] | null = null;
+  const limit = Math.min(rows.length, HEADER_SEARCH_MAX_ROWS);
+  for (let r = 0; r < limit; r += 1) {
+    const result = checkTemplateHeader(rows[r]);
+    if (result.ok) return { ok: true, index: result.index, rowIndex: r };
+    // Hanya baris dengan sedikitnya satu kecocokan yang bersaing (seri: yang paling awal).
+    if (
+      result.missing.length < REQUIRED_HEADERS.length &&
+      (best === null || result.missing.length < best.missing.length)
+    ) {
+      best = { missing: result.missing, row: rows[r] };
+    }
+    if (fallback === null && countTextCells(rows[r]) >= HEADER_FALLBACK_MIN_TEXT_CELLS) {
+      fallback = rows[r];
+    }
+  }
+  if (best !== null) return { ok: false, ...best };
+  return {
+    ok: false,
+    missing: [...REQUIRED_HEADERS],
+    row: fallback ?? rows[0] ?? [],
+  };
+}
 
 /**
  * Pipeline murni: parseCsv -> checkTemplateHeader -> mapScenarioRows.
@@ -294,7 +353,8 @@ export function importCsvText(
   existingSourceIds: ReadonlySet<string>,
 ): ImportOutcome {
   // Baca CSV
-  const parseResult: CsvParseResult = parseCsv(text);
+  const delimiter = detectDelimiter(text);
+  const parseResult: CsvParseResult = parseCsv(text, delimiter);
   if (!parseResult.ok) {
     return {
       ok: false,
@@ -314,19 +374,26 @@ export function importCsvText(
   }
 
   // Periksa header
-  const headerResult = checkTemplateHeader(rows[0]);
-  if (!headerResult.ok) {
-    const missing = headerResult.missing.join(', ');
+  const located = locateHeaderRow(rows);
+  if (!located.ok) {
+    const missing = located.missing.join(', ');
+    const found: HeaderFound = {
+      delimiter: delimiter === '\t' ? 'tab' : delimiter,
+      columnCount: located.row.length,
+      columns: located.row.slice(0, HEADER_FOUND_MAX_COLUMNS).map(truncateColumn),
+    };
     return {
       ok: false,
       reason: 'header',
       message: `${IMPORT_MESSAGES.headerMismatch}: ${missing}`,
-      missing: headerResult.missing,
+      missing: located.missing,
+      found,
     };
   }
+  const headerResult = located;
 
-  // Pemetaan baris data
-  const dataRows = rows.slice(1);
+  // Pemetaan baris data (baris di atas header dibuang)
+  const dataRows = rows.slice(located.rowIndex + 1);
   const { drafts, summary } = mapScenarioRows(dataRows, headerResult.index, existingSourceIds);
 
   // Periksa apakah ada yang diimpor

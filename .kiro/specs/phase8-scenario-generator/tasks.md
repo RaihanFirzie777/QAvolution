@@ -487,6 +487,32 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Requirements: 14.5, 14.6_
     - _Design: 9. Body Screen Capture per device_
 
+- [x] 20. Impor CSV dan link Sheets yang masih gagal
+  - Setelah perbaikan 14.1, user masih tidak bisa generate dari file CSV maupun link Google Sheets. Sebelumnya semua enam kolom wajib dilaporkan hilang. Penyebab yang mungkin: pemisah kolom bukan koma (Excel regional Indonesia memakai titik koma, atau tab), atau baris header tidak berada di baris pertama (ada judul atau baris kosong di atas). `importCsvText` hanya memeriksa `rows[0]`.
+  - _Requirements: 4.2, 4.3, 5.5, 21.1, 21.2, 21.3_
+  - _Design: 2. Format, header, dan pemetaan, 3. Impor dari link Google Sheets_
+
+  - [x] 20.1 Deteksi pemisah kolom, cari baris header, dan tampilkan hasil bacaan di pesan error
+    - (a) Deteksi pemisah (koma, titik koma, tab) dari baris-baris awal teks, dengan memperhatikan tanda kutip, lalu parse memakai pemisah itu. Pemisah koma tetap default bila seri.
+    - (b) Cari baris header pada beberapa baris pertama (misalnya 10 baris): baris pertama yang memuat semua Header_Wajib setelah normalisasi. Baris di atasnya dibuang, baris di bawahnya menjadi data. Bila tidak ada, lapor header tidak cocok.
+    - (c) Pesan error header menyertakan apa yang terbaca: pemisah yang terdeteksi, jumlah kolom pada baris pertama, dan hingga 8 nama kolom pertama (dipotong 40 karakter, tanpa isi data baris). Tampilkan di layar impor di bawah pesan "Missing required columns" dengan i18n id dan en.
+    - (d) Tes: CSV berpemisah titik koma, CSV berpemisah tab, header di baris ke-3 setelah judul dan baris kosong, kutipan dengan pemisah di dalam sel, header BOM, header yang memang salah (pesan memuat hasil bacaan). Tes lama tidak dilemahkan.
+    - _Depends on: 14.1_
+    - _Requirements: 4.2, 4.3, 5.5, 21.1, 21.2, 21.3_
+    - _Design: 2. Format, header, dan pemetaan_
+
+- [x] 21. Perluas pencarian baris header impor
+  - Sheet user (tab UAT) memuat judul "TEST CASE SCENARIO" di baris 1, dua tabel ringkasan status di baris 4 sampai 12, lalu baris nama kolom (Test Scenario ID, Test Scenario Desc, Expected Result, Test Steps, Test Data, Jenis Scenario) di baris 14. Pencarian header 20.1 hanya memeriksa 10 baris pertama sehingga header tidak ditemukan dan layar impor menampilkan baris judul sebagai hasil bacaan.
+  - _Requirements: 4.2, 4.3, 5.5, 21.1, 21.2, 21.3_
+  - _Design: 2. Format, header, dan pemetaan_
+
+  - [x] 21.1 Perluas jendela pencarian header menjadi 50 baris dan perbaiki hasil bacaan di pesan error
+    - (a) Di `importCsvText` (QAvolution/src/utils/scenarioImport.ts) cari baris header pada 50 baris pertama, bukan 10. Baris di atas header dibuang, baris di bawahnya menjadi data.
+    - (b) Bila tidak ada baris yang memuat semua Header_Wajib, pilih baris dengan jumlah Header_Wajib yang cocok terbanyak. Bila tidak ada kecocokan sama sekali, tampilkan baris pertama yang memiliki sedikitnya tiga sel berisi teks, bukan baris pertama (judul). Hasil bacaan (`found`) tetap tanpa isi data baris.
+    - (c) Tes: header di baris 14 setelah judul dan dua tabel ringkasan (dengan baris kosong dan sel gabungan kosong), header di baris 50 terbaca, header di baris 51 tidak terbaca, hasil bacaan memilih baris dengan kecocokan terbanyak, dan tanpa kecocokan menampilkan baris pertama dengan sedikitnya tiga sel berisi teks. Tes lama tidak dilemahkan.
+    - _Depends on: 20.1_
+    - _Requirements: 4.2, 4.3, 5.5, 21.1, 21.2, 21.3_
+    - _Design: 2. Format, header, dan pemetaan_
 ## Task Dependency Graph
 
 ```json
@@ -514,7 +540,9 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     { "id": 19, "tasks": ["16.1"] },
     { "id": 20, "tasks": ["17.1"] },
     { "id": 21, "tasks": ["18.1"] },
-    { "id": 22, "tasks": ["19.1"] }
+    { "id": 22, "tasks": ["19.1"] },
+    { "id": 23, "tasks": ["20.1"] },
+    { "id": 24, "tasks": ["21.1"] }
   ]
 }
 ```
