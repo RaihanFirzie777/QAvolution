@@ -996,6 +996,49 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796317231860
       }
+    ],
+    "22.1 Tampilkan daftar TC di editor dan review sebagai dropdown tertutup": [
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319030605
+      },
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319289746
+      }
+    ],
+    "22.3 Pindahkan snackbar ke paling atas layar": [
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319031047
+      },
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319281851
+      }
+    ],
+    "22.2 Pindahkan form edit ke dalam dropdown TC yang diedit": [
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319312634
+      },
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319478336
+      }
+    ],
+    "22. Peningkatan tampilan daftar TC, form edit, dan snackbar": [
+      {
+        "executionId": "240f760e-72b3-4eb4-ba8e-339718996401",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796319478732
+      }
     ]
   }
 }

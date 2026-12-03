@@ -12,6 +12,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
 import HapusDialog from '../../components/HapusDialog';
+import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import {
   AppBar,
@@ -96,6 +97,9 @@ export function ScenarioEditorScreen({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sourceOpen, setSourceOpen] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const toggleOpen = (id: string) =>
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
 
@@ -141,6 +145,7 @@ export function ScenarioEditorScreen({
     setSteps(tc.steps.length > 0 ? tc.steps.map((s) => newStep(s)) : [newStep()]);
     setExpectedResult(tc.expectedResult);
     setErrors({});
+    setOpenIds((prev) => (prev.includes(tc.id) ? prev : [...prev, tc.id]));
     setFormOpen(true);
   };
 
@@ -212,6 +217,114 @@ export function ScenarioEditorScreen({
     }
   };
 
+  // Form tunggal untuk tambah (di bawah daftar) dan ubah (di dalam dropdown TC).
+  const renderForm = () => (
+    <View style={{ gap: 16 }}>
+      <Txt variant="title">{editingId ? t('sc.editor.editTitle') : t('sc.tcN', { n: testCases.length + 1 })}</Txt>
+
+      <Field label={t('sc.editor.jira')} error={err('jiraKey')}>
+        <Input
+          mono
+          value={jiraKey}
+          onChangeText={(v) => {
+            setJiraKey(v.toUpperCase());
+            clearError('jiraKey');
+          }}
+          placeholder={t('sc.editor.jiraPh')}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          invalid={!!errors.jiraKey}
+        />
+      </Field>
+
+      <Field label={t('sc.lbl.function')} error={err('functionName')}>
+        <Input
+          value={functionName}
+          onChangeText={(v) => {
+            setFunctionName(v);
+            clearError('functionName');
+          }}
+          placeholder={t('sc.editor.functionPh')}
+          invalid={!!errors.functionName}
+        />
+      </Field>
+
+      <Field label={t('sc.editor.name')} error={err('name')}>
+        <Input
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            clearError('name');
+          }}
+          placeholder={t('sc.editor.namePh')}
+          invalid={!!errors.name}
+        />
+      </Field>
+
+      <Field label={t('sc.lbl.testData')}>
+        <Input
+          value={testData}
+          onChangeText={setTestData}
+          placeholder={t('sc.editor.testDataPh')}
+          multiline
+          multilineMinHeight={72}
+        />
+      </Field>
+
+      <Field label={t('sc.lbl.testStep')} error={err('steps')}>
+        <View style={{ gap: 8 }}>
+          {steps.map((s, index) => (
+            <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Step n={index + 1} />
+              <Input
+                style={{ flex: 1 }}
+                value={s.text}
+                onChangeText={(v) => updateStep(s.key, v)}
+                placeholder={t('sc.editor.stepPh', { n: index + 1 })}
+                invalid={!!errors.steps}
+                multiline
+                multilineMinHeight={48}
+              />
+              {steps.length > 1 ? (
+                <IconButton
+                  icon="close"
+                  label={t('sc.editor.removeStepA11y', { n: index + 1 })}
+                  onPress={() => removeStep(s.key)}
+                />
+              ) : null}
+            </View>
+          ))}
+          <Button label={t('sc.editor.addStep')} variant="secondary" size="sm" onPress={addStep} />
+        </View>
+      </Field>
+
+      <Field label={t('sc.lbl.expected')} error={err('expectedResult')}>
+        <Input
+          value={expectedResult}
+          onChangeText={(v) => {
+            setExpectedResult(v);
+            clearError('expectedResult');
+          }}
+          placeholder={t('sc.editor.expectedPh')}
+          invalid={!!errors.expectedResult}
+          multiline
+          multilineMinHeight={72}
+        />
+      </Field>
+
+      {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label={t('common.cancel')} variant="secondary" onPress={cancelForm} />
+        <Button
+          label={editingId ? t('sc.editor.saveChanges') : t('common.save')}
+          onPress={submit}
+          style={{ flex: 1 }}
+        />
+      </View>
+    </View>
+  );
+
   const subtitle = [
     project.mode === 'ai' ? t('sc.editor.modeAi') : t('sc.editor.modeManual'),
     tm(project.status),
@@ -265,14 +378,21 @@ export function ScenarioEditorScreen({
             <EmptyState body={t('sc.editor.empty')} />
           ) : (
             testCases.map((tc, index) => (
-              <Card key={tc.id}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <Txt variant="id">{t('sc.tcN', { n: index + 1 })}</Txt>
-                  {tc.jiraKey ? <Tag label={tc.jiraKey} mono /> : null}
-                </View>
-                <Txt variant="rowTitle">{tc.name}</Txt>
-                <Txt variant="small">{t('sc.editor.functionLine', { name: tc.functionName })}</Txt>
-                {isDraft ? (
+              <ScenarioTcDropdown
+                key={tc.id}
+                order={tc.order}
+                name={tc.name}
+                expanded={openIds.includes(tc.id)}
+                onToggle={() => toggleOpen(tc.id)}
+              >
+                {tc.jiraKey ? (
+                  <View style={{ flexDirection: 'row' }}>
+                    <Tag label={tc.jiraKey} mono />
+                  </View>
+                ) : null}
+                <ScenarioTcFields tc={tc} />
+                {isDraft && formOpen && editingId === tc.id ? renderForm() : null}
+                {isDraft && !(formOpen && editingId === tc.id) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     <Button
                       label={t('common.edit')}
@@ -294,120 +414,13 @@ export function ScenarioEditorScreen({
                   </View>
                 ) : null}
                 {isDraft && deleteLocked ? <Txt variant="small">{t('sc.editor.deleteLocked')}</Txt> : null}
-              </Card>
+              </ScenarioTcDropdown>
             ))
           )}
 
           {isDraft && !formOpen ? <Button label={t('sc.editor.add')} onPress={openNew} /> : null}
 
-          {isDraft && formOpen ? (
-            <Card style={{ gap: 16 }}>
-              <Txt variant="title">
-                {editingId ? t('sc.editor.editTitle') : t('sc.tcN', { n: testCases.length + 1 })}
-              </Txt>
-
-              <Field label={t('sc.editor.jira')} error={err('jiraKey')}>
-                <Input
-                  mono
-                  value={jiraKey}
-                  onChangeText={(v) => {
-                    setJiraKey(v.toUpperCase());
-                    clearError('jiraKey');
-                  }}
-                  placeholder={t('sc.editor.jiraPh')}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  invalid={!!errors.jiraKey}
-                />
-              </Field>
-
-              <Field label={t('sc.lbl.function')} error={err('functionName')}>
-                <Input
-                  value={functionName}
-                  onChangeText={(v) => {
-                    setFunctionName(v);
-                    clearError('functionName');
-                  }}
-                  placeholder={t('sc.editor.functionPh')}
-                  invalid={!!errors.functionName}
-                />
-              </Field>
-
-              <Field label={t('sc.editor.name')} error={err('name')}>
-                <Input
-                  value={name}
-                  onChangeText={(v) => {
-                    setName(v);
-                    clearError('name');
-                  }}
-                  placeholder={t('sc.editor.namePh')}
-                  invalid={!!errors.name}
-                />
-              </Field>
-
-              <Field label={t('sc.lbl.testData')}>
-                <Input
-                  value={testData}
-                  onChangeText={setTestData}
-                  placeholder={t('sc.editor.testDataPh')}
-                  multiline
-                  multilineMinHeight={72}
-                />
-              </Field>
-
-              <Field label={t('sc.lbl.testStep')} error={err('steps')}>
-                <View style={{ gap: 8 }}>
-                  {steps.map((s, index) => (
-                    <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Step n={index + 1} />
-                      <Input
-                        style={{ flex: 1 }}
-                        value={s.text}
-                        onChangeText={(v) => updateStep(s.key, v)}
-                        placeholder={t('sc.editor.stepPh', { n: index + 1 })}
-                        invalid={!!errors.steps}
-                        multiline
-                        multilineMinHeight={48}
-                      />
-                      {steps.length > 1 ? (
-                        <IconButton
-                          icon="close"
-                          label={t('sc.editor.removeStepA11y', { n: index + 1 })}
-                          onPress={() => removeStep(s.key)}
-                        />
-                      ) : null}
-                    </View>
-                  ))}
-                  <Button label={t('sc.editor.addStep')} variant="secondary" size="sm" onPress={addStep} />
-                </View>
-              </Field>
-
-              <Field label={t('sc.lbl.expected')} error={err('expectedResult')}>
-                <Input
-                  value={expectedResult}
-                  onChangeText={(v) => {
-                    setExpectedResult(v);
-                    clearError('expectedResult');
-                  }}
-                  placeholder={t('sc.editor.expectedPh')}
-                  invalid={!!errors.expectedResult}
-                  multiline
-                  multilineMinHeight={72}
-                />
-              </Field>
-
-              {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label={t('common.cancel')} variant="secondary" onPress={cancelForm} />
-                <Button
-                  label={editingId ? t('sc.editor.saveChanges') : t('common.save')}
-                  onPress={submit}
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </Card>
-          ) : null}
+          {isDraft && formOpen && !editingId ? <Card>{renderForm()}</Card> : null}
 
           <Button label={t('sc.editor.review')} onPress={onReview} />
           {onBack ? <Button label={t('common.back')} variant="ghost" onPress={onBack} /> : null}

@@ -513,6 +513,34 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     - _Depends on: 20.1_
     - _Requirements: 4.2, 4.3, 5.5, 21.1, 21.2, 21.3_
     - _Design: 2. Format, header, dan pemetaan_
+
+- [x] 22. Peningkatan tampilan daftar TC, form edit, dan snackbar
+  - Permintaan user: (1) hasil generate scenario menampilkan daftar TC sebagai dropdown yang tertutup dengan judul "TC 01 - [Judul Scenario]" dan ikon panah ke bawah; (2) saat Edit Test Case ditekan, form edit tampil tepat di bawah TC yang bersangkutan di dalam dropdown, bukan di kartu terpisah di paling bawah layar; (3) snackbar tampil di paling atas layar, bukan di bawah.
+  - _Requirements: 2.1, 10.1, 20.2_
+  - _Design: 7. Layar run, R6_
+
+  - [x] 22.1 Tampilkan daftar TC di editor dan review sebagai dropdown tertutup
+    - (a) Di `QAvolution/src/screens/scenario/ScenarioEditorScreen.tsx` dan `QAvolution/src/screens/scenario/ScenarioReviewScreen.tsx`, tampilkan setiap test case sebagai dropdown yang tertutup secara bawaan. Header hanya memuat "TC 01 - <judul scenario>" (nomor dua digit sesuai `order`, judul dari `name`) dan ikon panah bawah yang berputar saat terbuka. Detail (function, test data, steps, expected result, jenis, tombol Edit dan Hapus) hanya tampil saat dropdown terbuka. Beberapa dropdown boleh terbuka bersamaan.
+    - (b) Gunakan atau perluas komponen dropdown yang sudah ada (`ProjectTestCaseDropdown.tsx`, `TcDropdown.tsx`, atau `RunTestCaseDropdown.tsx`) bila cocok, tanpa merusak pemakainya yang lain. Teks lewat i18n id dan en bila ada teks baru.
+    - (c) Tes untuk fungsi murni yang membentuk judul header (nomor dua digit, judul dipotong bila terlalu panjang) di QAvolution/src/utils/__tests__/ dan pastikan tes lama tetap lulus.
+    - _Depends on: 21.1_
+    - _Requirements: 2.1, 10.1_
+    - _Design: 7. Layar run_
+
+  - [x] 22.2 Pindahkan form edit ke dalam dropdown TC yang diedit
+    - (a) Saat Edit ditekan pada sebuah TC, dropdown TC itu terbuka dan form edit (field yang sama dengan form sekarang, tombol Batal dan Simpan Perubahan) tampil di bawah detail TC itu di dalam dropdown yang sama. Form tambah TC baru tetap berada di bawah daftar. Hanya satu form edit terbuka dalam satu waktu.
+    - (b) Setelah Simpan atau Batal, form edit menutup dan dropdown tetap terbuka pada TC itu. Snackbar dan validasi tetap seperti sekarang. Layar menggulir ke TC yang diedit bila perlu.
+    - (c) Jangan mengubah logika store (`updateScenarioTestCase`) atau validasi. Tes untuk logika murni bila ada yang berubah, dan pastikan tes lama tetap lulus.
+    - _Depends on: 22.1_
+    - _Requirements: 2.1, 10.1_
+    - _Design: 7. Layar run_
+
+  - [x] 22.3 Pindahkan snackbar ke paling atas layar
+    - (a) Di `QAvolution/src/components/SnackbarProvider.tsx`, posisikan snackbar di atas layar (di bawah area status bar dan tidak menutup header penting bila memungkinkan), dengan margin atas `insets.top` ditambah jarak kecil. Animasi masuk dari atas. Tetap hilang otomatis dan bisa ditutup.
+    - (b) Jangan mengubah pesan atau API `useSnackbar`. Pastikan snackbar tidak menghalangi sentuhan di area kosong (`pointerEvents="box-none"`).
+    - (c) Tes ringan bila ada fungsi murni yang bisa dipisah (misalnya perhitungan offset), dan pastikan tes i18n snackbar tetap lulus.
+    - _Requirements: 20.2_
+    - _Design: R6_
 ## Task Dependency Graph
 
 ```json
@@ -542,7 +570,9 @@ Batasan: paket baru hanya `expo-document-picker`. Empat Phase_1_Files tidak diub
     { "id": 21, "tasks": ["18.1"] },
     { "id": 22, "tasks": ["19.1"] },
     { "id": 23, "tasks": ["20.1"] },
-    { "id": 24, "tasks": ["21.1"] }
+    { "id": 24, "tasks": ["21.1"] },
+    { "id": 25, "tasks": ["22.1", "22.3"] },
+    { "id": 26, "tasks": ["22.2"] }
   ]
 }
 ```

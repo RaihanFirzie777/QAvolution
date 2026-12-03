@@ -1,5 +1,5 @@
 // src/components/SnackbarProvider.tsx
-// Snackbar global (Req 20.3 sampai 20.5, D15). Hanya satu pesan aktif: pesan baru
+// Snackbar global di paling atas layar (Req 20.3 sampai 20.5, D15). Hanya satu pesan aktif: pesan baru
 // menggantikan yang lama. Pesan hilang otomatis dan dapat ditutup lewat tombol X.
 // Container memakai pointerEvents="box-none", sehingga area kosong tidak menghalangi isi layar.
 //
@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n/I18nProvider';
 import { font, radius } from '../theme/palette';
 import { useTheme } from '../theme/ThemeProvider';
+import { SNACKBAR_SLIDE_OFFSET, snackbarTopMargin } from '../utils/snackbarLayout';
 
 /** Lama pesan tampil sebelum hilang otomatis (Req 20.5: "beberapa detik"). */
 export const SNACKBAR_DURATION_MS = 4000;
@@ -69,16 +70,18 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
     <SnackbarContext.Provider value={api}>
       {children}
       {message !== null ? (
-        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.overlay]}>
           <Animated.View
             accessibilityLiveRegion="polite"
             style={[
               styles.bar,
               {
                 backgroundColor: c.toastBg,
-                marginBottom: insets.bottom + 76,
+                marginTop: snackbarTopMargin(insets.top),
                 opacity,
-                transform: [{ translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+                transform: [
+                  { translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [SNACKBAR_SLIDE_OFFSET, 0] }) },
+                ],
               },
             ]}
           >
@@ -105,7 +108,9 @@ export function useSnackbar(): SnackbarApi {
 }
 
 const styles = StyleSheet.create({
+  overlay: { justifyContent: 'flex-start', zIndex: 9999, elevation: 9999 },
   bar: {
+    elevation: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

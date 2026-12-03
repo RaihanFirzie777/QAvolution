@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Tag, Txt } from '../../components/ui';
 import { PRODUCT_APPS } from '../../constants/config';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -35,9 +36,11 @@ function KV({ label, value }: { label: string; value: string }) {
 export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApproved }: ScenarioReviewScreenProps) {
   const { state, approveProject } = useStore();
   const { t, tm } = useI18n();
-  const { c } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const toggleOpen = (id: string) =>
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
@@ -102,24 +105,20 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
         {testCases.length === 0 ? <EmptyState body={t('sc.review.noCases')} /> : null}
 
         {testCases.map((tc) => (
-          <Card key={tc.id} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Txt variant="id">{t('sc.tcN', { n: tc.order })}</Txt>
-              {tc.jiraKey ? <Tag label={tc.jiraKey} mono /> : null}
-            </View>
-            <KV label={t('sc.lbl.function')} value={tc.functionName} />
-            <KV label={t('sc.lbl.scenario')} value={tc.name} />
-            <KV label={t('sc.lbl.testData')} value={tc.testData.trim() === '' ? t('common.none') : tc.testData} />
-            <View style={{ gap: 2 }}>
-              <Txt variant="label">{t('sc.lbl.steps')}</Txt>
-              {tc.steps.map((s, i) => (
-                <Txt key={i} variant="body" color={c.ink}>
-                  {i + 1}. {s}
-                </Txt>
-              ))}
-            </View>
-            <KV label={t('sc.lbl.expected')} value={tc.expectedResult} />
-          </Card>
+          <ScenarioTcDropdown
+            key={tc.id}
+            order={tc.order}
+            name={tc.name}
+            expanded={openIds.includes(tc.id)}
+            onToggle={() => toggleOpen(tc.id)}
+          >
+            {tc.jiraKey ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Tag label={tc.jiraKey} mono />
+              </View>
+            ) : null}
+            <ScenarioTcFields tc={tc} />
+          </ScenarioTcDropdown>
         ))}
 
         {disabledReason ? <Notice text={tm(disabledReason)} tone="warn" icon="alert-circle-outline" /> : null}
