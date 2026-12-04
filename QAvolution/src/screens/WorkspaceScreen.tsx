@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
 import { AppBar, Button, Card, Content, EmptyState, ListGroup, Row, Screen, SectionLabel, Stats, Tag, Txt, type Tone } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
+import { projectProgress } from '../store/projectProgress';
 import { useStore } from '../store/StoreProvider';
 import { workspaceGroups, workspaceSummary, type WorkspaceGroupKey } from '../store/workspaceSummary';
 import type { Session } from '../types/session';
@@ -82,6 +83,10 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
                         <Row
                           key={row.id}
                           title={row.title}
+                          subtitle={(() => {
+                            const p = projectProgress(state, row.id);
+                            return t('ws.progress', { pass: p.pass, fail: p.fail, blocked: p.blocked, total: p.total });
+                          })()}
                           trailing={
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                               <Tag label={t('ws.tcCount', { n: row.tcCount })} />

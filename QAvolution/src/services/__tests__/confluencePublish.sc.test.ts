@@ -58,6 +58,10 @@ function fakeClient(opts: FakeOpts = {}) {
       calls.push({ method: 'createPage', args: [page] });
       return opts.create ?? okR({ id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' });
     },
+    async updatePageBody(_b, _a, pageId, storageBody) {
+      calls.push({ method: 'updatePageBody', args: [pageId, storageBody] });
+      return okR(null);
+    },
     async uploadAttachment(_b, _a, pageId, file) {
       calls.push({ method: 'uploadAttachment', args: [pageId, file.filename] });
       return okR(null);
@@ -234,22 +238,22 @@ describe('Phase 9 Requirement 15.7 dan 15.10: kirim evidence per TC', () => {
     });
   }
 
+  // Sejak task 32.2 halaman tujuan selalu project.scPage.pageId. Pencarian judul tidak lagi dipakai
+  // oleh sendTcEvidence, sehingga default tes memakai PAGE9 dan fake tidak menjawab pencarian judul.
   function sendInput(overrides: Partial<TcEvidenceInput> = {}): TcEvidenceInput {
     return {
       results: [result(1, 1), result(2, 1), result(3, 1)],
       testCases: [tc(1), tc(2), tc(3)],
       projectTitle: TITLE,
       folderUrl: FOLDER,
+      pageId: 'PAGE9',
       testCaseNos: [1, 2, 3],
       ...overrides,
     };
   }
 
-  it('mencari halaman SC lewat judul, lalu hanya mengirim TC yang cocok ke halaman itu', async () => {
-    const f = fakeClient({
-      search: okR({ id: 'PAGE9', spaceKey: 'MOA' }),
-      body: okR(pageWithTc1And2()),
-    });
+  it('mengirim hanya TC yang cocok ke halaman pageId, tanpa pencarian judul', async () => {
+    const f = fakeClient({ body: okR(pageWithTc1And2()) });
     const out = await sendTcEvidence(sendInput(), depsFor(f.client));
 
     expect(out.ok).toBe(true);
@@ -265,6 +269,8 @@ describe('Phase 9 Requirement 15.7 dan 15.10: kirim evidence per TC', () => {
     expect(uploaded.map(([, name]) => name)).toEqual(['TC01_Huawei_1.jpg', 'TC02_Huawei_1.jpg']);
     expect(uploaded.every(([pageId]) => pageId === 'PAGE9')).toBe(true);
     expect(f.calls.find((c) => c.method === 'getPageBody')?.args).toEqual(['PAGE9']);
+    expect(f.count('findPageByTitle')).toBe(0);
+    expect(f.count('createPage')).toBe(0);
   });
 
   it('pageId yang sudah diketahui dipakai langsung tanpa pencarian judul', async () => {
@@ -278,10 +284,7 @@ describe('Phase 9 Requirement 15.7 dan 15.10: kirim evidence per TC', () => {
   });
 
   it('TC yang tidak cocok dilaporkan dan tidak diunggah, TC lain tetap terkirim', async () => {
-    const f = fakeClient({
-      search: okR({ id: 'PAGE9', spaceKey: 'MOA' }),
-      body: okR(pageWithTc1And2()),
-    });
+    const f = fakeClient({ body: okR(pageWithTc1And2()) });
     const out = await sendTcEvidence(sendInput({ testCaseNos: [3, 2] }), depsFor(f.client));
 
     expect(out.ok).toBe(true);
@@ -293,25 +296,29 @@ describe('Phase 9 Requirement 15.7 dan 15.10: kirim evidence per TC', () => {
     expect(f.uploads().map(([, name]) => name)).toEqual(['TC02_Huawei_1.jpg']);
   });
 
-  it('halaman SC belum ada di folder: pageMissing dan tidak ada unggahan', async () => {
-    const f = fakeClient({ search: okR(null) });
-    const out = await sendTcEvidence(sendInput(), depsFor(f.client));
+  // Perilaku berubah (task 32.2): tanpa pageId, sendTcEvidence berhenti sebelum memanggil Confluence.
+  // Sebelumnya halaman dicari lewat judul, dan halaman yang tidak ada dilaporkan sebagai pageMissing.
+  it('project tanpa pageId (belum disetujui atau data lama): pageMissing tanpa panggilan apa pun, tidak membuat halaman', async () => {
+    const f = fakeClient({ body: okR(pageWithTc1And2()) });
+    const out = await sendTcEvidence(sendInput({ pageId: undefined }), depsFor(f.client));
     expect(out).toMatchObject({ ok: false, reason: 'pageMissing' });
+    expect(f.calls).toHaveLength(0);
+    expect(f.count('createPage')).toBe(0);
     expect(f.count('uploadAttachment')).toBe(0);
   });
 
-  it('pencarian halaman gagal: searchFailed dan tidak ada unggahan', async () => {
-    const f = fakeClient({ search: netErr() });
+  // Perilaku berubah (task 32.2): pencarian judul sudah tidak dipakai. Kegagalan yang diuji sekarang
+  // adalah gagal membaca halaman tujuan.
+  it('gagal membaca halaman tujuan karena jaringan: searchFailed dan tidak ada unggahan', async () => {
+    const f = fakeClient({ body: netErr() });
     const out = await sendTcEvidence(sendInput(), depsFor(f.client));
     expect(out).toMatchObject({ ok: false, reason: 'searchFailed' });
     expect(f.count('uploadAttachment')).toBe(0);
+    expect(f.count('updatePageBody')).toBe(0);
   });
 
   it('TC tanpa evidence dilaporkan no_evidence dan tidak memicu unggahan', async () => {
-    const f = fakeClient({
-      search: okR({ id: 'PAGE9', spaceKey: 'MOA' }),
-      body: okR(pageWithTc1And2()),
-    });
+    const f = fakeClient({ body: okR(pageWithTc1And2()) });
     const out = await sendTcEvidence(sendInput({ results: [result(1, 0), result(2, 1)], testCaseNos: [1] }), depsFor(f.client));
     expect(out.ok).toBe(true);
     if (!out.ok) return;

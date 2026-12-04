@@ -186,7 +186,10 @@ export function datedPageTitle(projectTitle: string, confirmedAt: string): strin
  * Label dari katalog Daftar_Device (Android, iOS, Huawei) muncul lebih dulu sesuai urutan katalog.
  * Run tanpa evidence menghasilkan daftar kosong.
  */
-export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DEVICE_LABELS): string[] {
+export function deviceRowLabels(
+  run: Pick<ProjectRun, 'results'>,
+  catalog: readonly string[] = DEVICE_LABELS,
+): string[] {
   const used = new Set<string>();
   for (const r of run.results) for (const e of r.evidence) used.add(e.device);
 
@@ -212,7 +215,8 @@ export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DE
 // ---------- Body ----------
 
 export type BodyInput = {
-  run: ProjectRun;
+  /** Hanya `results` yang dipakai. Skeleton SC saat persetujuan memakai results tanpa evidence. */
+  run: Pick<ProjectRun, 'results'>;
   testCases: ScenarioTestCase[];
   /** Katalog Daftar_Device. Builder hanya membuat baris untuk device yang dipakai run (lihat deviceRowLabels). */
   deviceLabels: readonly string[];
@@ -221,9 +225,9 @@ export type BodyInput = {
 const MISSING_TEST_CASE = '(test case tidak ditemukan)';
 const EXPAND_OPEN =
   '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>';
-const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
+export const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
 
-function row(label: string, value: string): string {
+export function row(label: string, value: string): string {
   return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
 }
 
@@ -233,14 +237,14 @@ function jiraMacro(key: string): string {
   )}</ac:parameter></ac:structured-macro>`;
 }
 
-function evidenceParagraph(item: AttachmentPlanItem): string {
+export function evidenceParagraph(item: AttachmentPlanItem): string {
   const name = escapeXml(item.filename);
   return item.kind === 'image'
     ? `<p><ac:image ac:width="${CONFLUENCE_IMAGE_WIDTH}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
     : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
 }
 
-function expandBody(items: string[]): string {
+export function expandBody(items: string[]): string {
   return EXPAND_OPEN + (items.length === 0 ? '<p>-</p>' : items.join('')) + EXPAND_CLOSE;
 }
 
@@ -252,10 +256,9 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
   for (const tc of testCases) byId.set(tc.id, tc);
   const plans = planFor(run);
 
-  const parts: string[] = [
-    '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>',
-    '<p><em>--copy begin--</em></p>',
-  ];
+  // Tiap TC adalah satu section layout single column (seperti "Add section" di editor Confluence).
+  // Isinya: heading, "--copy begin--", tabel TC, lalu "--copy end--" di luar tabel.
+  const parts: string[] = [];
 
   run.results.forEach((res, i) => {
     const tc = byId.get(res.scenarioTestCaseId);
@@ -300,7 +303,14 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       row('Result', resultCell(res.result)),
       ...rowLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
     ];
-    parts.push(`<table><tbody>${rows.join('')}</tbody></table>`, '<p><br/></p>');
+    parts.push(
+      '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>',
+      '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>',
+      '<p><em>--copy begin--</em></p>',
+      `<table><tbody>${rows.join('')}</tbody></table>`,
+      '<p><em>--copy end--</em></p>',
+      '</ac:layout-cell></ac:layout-section></ac:layout>',
+    );
   });
 
   return parts.join('');

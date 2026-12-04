@@ -87,6 +87,16 @@ export interface ConfluenceClient {
     pageId: string,
     file: { uri: string; filename: string; contentType: string; kind: 'image' | 'video' },
   ): Promise<ClientResult<null>>;
+  /**
+   * Menulis ulang storage body halaman. Judul halaman dibaca ulang, dan versi dinaikkan satu
+   * dari versi yang dibaca saat itu (Confluence menolak tulisan tanpa versi berikutnya).
+   */
+  updatePageBody(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    storageBody: string,
+  ): Promise<ClientResult<null>>;
 }
 
 export const CONFLUENCE_MESSAGES = {
@@ -171,7 +181,7 @@ function isJsonRecord(v: unknown): v is Record<string, unknown> {
 }
 
 type RequestSpec = {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PUT';
   path: string;
   extraHeaders?: Record<string, string>;
   write?: boolean;
@@ -473,6 +483,37 @@ export function createConfluenceClient(
           ? links.base + links.webui
           : `${cleanBase(baseUrl)}/pages/viewpage.action?pageId=${json.id}`;
       return { ok: true, value: { id: json.id, url } };
+    },
+
+    async updatePageBody(baseUrl, auth, pageId, storageBody) {
+      const id = encodeURIComponent(pageId);
+      const current = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${id}?expand=version`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!current.ok) return current;
+      const json = parseJson(current.value);
+      const version = json && isJsonRecord(json.version) ? json.version.number : undefined;
+      if (!json || typeof json.title !== 'string' || json.title === '' || typeof version !== 'number') {
+        return fail({ kind: 'bad_response' }, auth.kind);
+      }
+      const body = JSON.stringify({
+        id: pageId,
+        type: 'page',
+        title: json.title,
+        version: { number: version + 1 },
+        body: { storage: { value: storageBody, representation: 'storage' } },
+      });
+      const r = await send(baseUrl, auth, {
+        method: 'PUT',
+        path: `/rest/api/content/${id}`,
+        extraHeaders: { 'Content-Type': 'application/json' },
+        write: true,
+        body,
+        timeoutMs: timeouts.requestMs,
+      });
+      return r.ok ? { ok: true, value: null } : r;
     },
 
     async uploadAttachment(baseUrl, auth, pageId, file) {

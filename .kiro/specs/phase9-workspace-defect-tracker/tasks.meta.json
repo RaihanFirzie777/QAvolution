@@ -988,6 +988,213 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796388097600
       }
+    ],
+    "27.1 Terapkan formatProjectHeaderLines di QAvolution/src/screens/scenario/ScenarioEditorScreen.tsx dan QAvolution/src/screens/scenario/ScenarioReviewScreen.tsx. Ikuti pola ProjectDetailScreen. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796392790125
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393378829
+      }
+    ],
+    "28.1 Selidiki penyebabnya (product id dari form, produk aktif, atau filter daftar) dan perbaiki. Tambah tes regresi. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796392790313
+      },
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796398741994
+      }
+    ],
+    "29.1 Ubah QAvolution/src/components/ConfluenceSettingsCard.tsx dan QAvolution/src/services/patValidator.ts: simpan PAT tidak lagi mewajibkan link folder valid; base URL tes koneksi diambil dari host link yang valid bila ada, jika tidak memakai CONFLUENCE_CONNECTION_TEST_URL. Perbarui tes patValidator. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796392790521
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393378421
+      }
+    ],
+    "29. PAT tanpa link folder": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393378621
+      }
+    ],
+    "27. Judul header editor dan review": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393378969
+      }
+    ],
+    "30.1 Cari (grep) kata automation, otomatis, run, dan Continue to run di QAvolution/src/i18n/locales/*.ts dan teks UI; ganti dengan istilah manual testing di id dan en; perbarui tes kamus yang terdampak. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393379160
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393787286
+      }
+    ],
+    "31.1 Ubah QAvolution/src/utils/confluenceBody.ts (buildConfluenceStorageBody) sesuai format di atas. Perbarui tes confluenceBody.* yang mengharapkan format lama, dengan alasan jelas. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393379329
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393788120
+      }
+    ],
+    "30. Istilah manual testing": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393787697
+      }
+    ],
+    "31. Section per TC di halaman Confluence": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393788440
+      }
+    ],
+    "32.1 Saat persetujuan di ScenarioReviewScreen.tsx dan store/publish: buat halaman skeleton (judul dari buildScPageTitle, cek checkScTitleFree, TC dengan NOT RUN). Tolak bila judul sudah dipakai. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393788895
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796395398330
+      }
+    ],
+    "33.1 ProjectDetailScreen.tsx menampilkan tombol Lanjutkan testing untuk Approved (dan Draft tetap Lanjutkan); membuka langkah run. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796393789347
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796394460961
+      }
+    ],
+    "33. Lanjutkan testing dari Workspace": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796394461126
+      }
+    ],
+    "32.2 Pada layar run (ScenarioRunScreen.tsx) hubungkan Kirim per TC dan Kirim semua ke sendTcEvidence agar memperbarui section TC di halaman (evidence dan kolom Result). Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796394461335
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796395395358
+      }
+    ],
+    "34.1 Jalankan tsc (hanya 2 error lama di EvidenceAnnotator.tsx boleh tersisa) dan jest penuh. Perbaiki kegagalan dari task 27 sampai 33.": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796395400779
+      },
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796395874366
+      }
+    ],
+    "34. Checkpoint tsc dan jest penuh (bug fixing)": [
+      {
+        "executionId": "aa7e1e53-b188-4ac5-9a50-a12af07ae8dd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796395874569
+      }
+    ],
+    "36.1 Simpan hasil TC per project (draft run yang tersimpan, progres Pass/Fail/Blocked dan evidence) setiap kali TC diubah atau evidence dikirim; hitung progres dari data tersimpan; tambahkan tombol \"Tandai selesai\" di detail project (status Approved -> Completed, hanya bila user menekan); hapus auto-complete di confirmRun untuk project yang belum ditandai user. Tes store: progres tersimpan dan terhitung ulang setelah serialize dan deserialize; Completed tidak berubah otomatis. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796398742125
+      },
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399360512
+      }
+    ],
+    "37.1 Ubah buildConfluenceStorageBody (QAvolution/src/utils/confluenceBody.ts) agar setiap blok TC berada di dalam <ac:layout><ac:layout-section ac:type=\"single\"><ac:layout-cell> ... </ac:layout-cell></ac:layout-section></ac:layout>. Pastikan applyTcUpdates (QAvolution/src/utils/confluenceTcUpdate.ts) tetap menemukan sel Result di dalam layout. Perbarui tes confluenceBody.* dan confluenceTcUpdate. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796398742456
+      },
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399360743
+      }
+    ],
+    "36. Progres testing tersimpan dan tampil di Workspace": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399360613
+      }
+    ],
+    "37. Section per TC di halaman Confluence memakai layout section": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399360811
+      }
+    ],
+    "38.1 Hubungkan sendTcEvidence (QAvolution/src/store/StoreProvider.tsx dan ScenarioRunScreen.tsx) ke penyimpanan progres 36.1: setelah berhasil, status TC dicatat di project. Jika halaman belum punya section untuk TC itu, tampilkan pesan jelas. Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399360926
+      },
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399627869
+      }
+    ],
+    "38. Kirim evidence per TC menyimpan progres dan memperbarui Result": [
+      {
+        "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796399627972
+      }
     ]
   }
 }

@@ -59,6 +59,11 @@ function makeRun(cases: { missing: boolean }[], testCases: ScenarioTestCase[], u
   } as unknown as ProjectRun;
 }
 
+// Satu blok TC: section layout single column, berisi heading, copy begin, tabel TC, copy end (urutan tetap).
+// Requirement 20.7: tiap TC dibungkus <ac:layout> agar Confluence menampilkannya sebagai section sendiri.
+const BLOCK_RE =
+  /<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell><p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE<\/strong><\/p><p><em>--copy begin--<\/em><\/p><table>.*?<\/table><p><em>--copy end--<\/em><\/p><\/ac:layout-cell><\/ac:layout-section><\/ac:layout>/g;
+
 function tables(body: string): string[] {
   return body.match(/<table>.*?<\/table>/g) ?? [];
 }
@@ -87,11 +92,11 @@ describe('Property 21: Template invariants', () => {
           const run = makeRun(cases, testCases, [...used].reverse());
           const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels });
 
-          expect(
-            body.startsWith(
-              '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p><p><em>--copy begin--</em></p>',
-            ),
-          ).toBe(true);
+          // Setiap TC adalah blok utuh: heading, "--copy begin--", tabel, "--copy end--".
+          // Body harus sama persis dengan gabungan blok itu, sehingga tidak ada bagian lain.
+          const blocks = body.match(BLOCK_RE) ?? [];
+          expect(blocks).toHaveLength(cases.length);
+          expect(blocks.join('')).toBe(body);
           expect(body).not.toContain('<th>');
 
           const tbls = tables(body);

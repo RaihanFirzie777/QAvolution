@@ -4,7 +4,7 @@
 // di EvidenceViewer. Tombol Hapus memakai HapusDialog.
 
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
@@ -17,9 +17,10 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
+import { allRecordedPassOrFail, projectProgress, savedResultOf } from '../store/projectProgress';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
-import { latestTestCaseResult } from '../store/testCaseStatus';
+import { statusGroup } from '../store/workspaceSummary';
 import type { EvidenceItem, ProjectMode, ProjectRun, ProjectStatus } from '../types/scenario';
 import type { Session } from '../types/session';
 import { haptic } from '../utils/haptics';
@@ -32,8 +33,11 @@ export type ProjectDetailScreenProps = {
   onBack: () => void;
   /** True bila project sedang dipakai ScenarioFlow. Menonaktifkan tombol Hapus. */
   isLocked?: (projectId: string) => boolean;
-  /** Lanjutkan project Draft ke langkah tersimpan (Req 9.13). */
-  onContinue?: (projectId: string, step: 'editor') => void;
+  /**
+   * Lanjutkan project: Draft ke editor (Req 9.13), Approved ke run (task 33.1).
+   * Completed tidak punya tombol.
+   */
+  onContinue?: (projectId: string, step: 'editor' | 'run') => void;
 };
 
 const STATUS_KEY: Record<ProjectStatus, string> = {
@@ -66,7 +70,7 @@ function newestFirst(runs: ProjectRun[]): ProjectRun[] {
 }
 
 export default function ProjectDetailScreen({ projectId, session, onBack, isLocked, onContinue }: ProjectDetailScreenProps) {
-  const { state, deleteScenarioProject } = useStore();
+  const { state, deleteScenarioProject, markProjectCompleted } = useStore();
   const { t } = useI18n();
   const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
@@ -129,6 +133,34 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   }
 
   const continueStep = draftContinueStep(project);
+  const progress = projectProgress(state, projectId);
+
+  // Tandai selesai hanya mengubah status saat ditekan. Bila belum semua TC Pass atau Fail, user diminta
+  // konfirmasi dulu; keputusan tetap di tangan user.
+  const completeProject = () => {
+    const finish = () => {
+      const out = markProjectCompleted(projectId);
+      if (out.ok) {
+        haptic.success();
+        snackbar.show(t('ws.complete.done'));
+      } else {
+        haptic.error();
+      }
+    };
+    if (allRecordedPassOrFail(progress)) {
+      finish();
+      return;
+    }
+    Alert.alert(
+      t('ws.complete.title'),
+      t('ws.complete.partial', { n: progress.total - progress.pass - progress.fail }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('ws.complete.button'), onPress: finish },
+      ],
+    );
+  };
+
   const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
     project.title,
     t(MODE_KEY[project.mode]),
@@ -145,12 +177,27 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
 
+        {project.status !== 'Draft' ? (
+          <Txt variant="small">
+            {`${t(`ws.status.${statusGroup(project.status)}`)} · ${t('ws.progress', {
+              pass: progress.pass,
+              fail: progress.fail,
+              blocked: progress.blocked,
+              total: progress.total,
+            })}`}
+          </Txt>
+        ) : null}
+
         {continueStep !== null && onContinue ? (
           <Button
             variant="primary"
-            label={t('sc.draft.continue')}
+            label={t(continueStep === 'run' ? 'sc.draft.continueTesting' : 'sc.draft.continue')}
             onPress={() => onContinue(projectId, continueStep)}
           />
+        ) : null}
+
+        {project.status === 'Approved' ? (
+          <Button variant="secondary" label={t('ws.complete.button')} onPress={completeProject} />
         ) : null}
 
         {runs.length > 0 ? (
@@ -171,7 +218,7 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               <ProjectTestCaseDropdown
                 key={tc.id}
                 testCase={tc}
-                status={latestTestCaseResult(state, tc.id)}
+                status={savedResultOf(state, tc.id, projectId)}
                 expanded={openCases.has(tc.id)}
                 onToggle={() => toggleCase(tc.id)}
               />

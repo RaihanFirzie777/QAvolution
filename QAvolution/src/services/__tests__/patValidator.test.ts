@@ -7,7 +7,7 @@ import {
   type SecureStoreLike,
 } from '../../utils/confluenceCredentials';
 import { patMetaKey } from '../../utils/patLock';
-import { validateAndStorePat, type PatValidatorDeps } from '../patValidator';
+import { resolveConnectionBaseUrl, validateAndStorePat, type PatValidatorDeps } from '../patValidator';
 import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, CONFLUENCE_CONNECTION_TEST_URL } from '../../constants/config';
 
 // Semua request lewat fake fetch. Tidak ada panggilan ke Confluence sungguhan.
@@ -110,7 +110,7 @@ function setup(reply: Reply, opts: { failSet?: boolean; seedOld?: boolean } = {}
   return { deps, ...f, secure, metaStore, save, markLocked };
 }
 
-// Validator tidak lagi menerima baseUrl; URL tes selalu CONFLUENCE_CONNECTION_TEST_URL (Requirement 18.7).
+// Tanpa baseUrl, validator memakai CONFLUENCE_CONNECTION_TEST_URL (Requirement 18.7).
 function run(deps: PatValidatorDeps, token: string, pn = PN) {
   return validateAndStorePat(deps, pn, token);
 }
@@ -316,5 +316,125 @@ describe('validateAndStorePat: connection test uses the fixed URL (Phase 9)', ()
     expect(result.ok).toBe(true);
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0].url).toBe('https://confluence.bri.co.id/rest/api/user/current');
+  });
+});
+
+// Phase 9 Requirement 18 (task 29.1): base URL tes koneksi dari link, atau URL tetap bila tidak ada link.
+describe('resolveConnectionBaseUrl: base URL for the connection test', () => {
+  const FIXED = CONFLUENCE_CONNECTION_TEST_URL;
+
+  it.each(['', '   '])('a blank link %j uses the fixed URL', (link) => {
+    expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: FIXED });
+  });
+
+  it('a valid folder link uses its host', () => {
+    expect(
+      resolveConnectionBaseUrl('https://wiki.bri.co.id/spaces/MOA/pages/2230651492/Judul+Folder'),
+    ).toEqual({ ok: true, baseUrl: 'https://wiki.bri.co.id' });
+  });
+
+  it('a valid viewpage link uses its host', () => {
+    expect(resolveConnectionBaseUrl('https://confluence.bri.co.id/pages/viewpage.action?pageId=123')).toEqual({
+      ok: true,
+      baseUrl: 'https://confluence.bri.co.id',
+    });
+  });
+
+  it.each(['https://confluence.bri.co.id/', 'https://confluence.bri.co.id'])(
+    'the root URL %s is accepted without the folder parser',
+    (link) => {
+      expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: 'https://confluence.bri.co.id' });
+    },
+  );
+
+  it.each([
+    'https://phishing.example.com/',
+    'https://phishing.example.com/spaces/MOA/pages/1/x',
+    'https://confluence.bri.co.id.evil.com/',
+  ])('a host outside the allowlist is rejected: %s', (link) => {
+    expect(resolveConnectionBaseUrl(link)).toEqual({
+      ok: false,
+      message: 'Link Confluence harus di domain BRI (*.bri.co.id)',
+    });
+  });
+
+  it('a link with credentials is rejected', () => {
+    expect(resolveConnectionBaseUrl('https://user:pw@confluence.bri.co.id/')).toEqual({
+      ok: false,
+      message: 'Link Confluence tidak boleh berisi username atau password',
+    });
+  });
+
+  it.each(['https://confluence.bri.co.id/foo/bar', 'http://confluence.bri.co.id/', 'bukan link'])(
+    'an unrecognized link on an allowed host or non-URL text falls back to the fixed URL: %s',
+    (link) => {
+      expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: FIXED });
+    },
+  );
+});
+
+describe('validateAndStorePat: base URL from the link', () => {
+  function fakeClient() {
+    const calls: string[] = [];
+    const client = {
+      async testConnection(baseUrl: string) {
+        calls.push(baseUrl);
+        return { ok: true as const, value: { displayName: 'Budi' } };
+      },
+    } as unknown as ConfluenceClient;
+    return { client, calls };
+  }
+
+  function depsWith(client: ConfluenceClient) {
+    const secure = memorySecureStore();
+    const metaStore = memoryMetaStore();
+    const credentials = createConfluenceCredentials(secure.store, metaStore.meta);
+    const deps: PatValidatorDeps = { client, credentials, now: () => NOW };
+    return { deps, secure, metaStore };
+  }
+
+  it('a valid PAT with a folder link is stored and tested against the link host', async () => {
+    const f = fakeClient();
+    const { deps, secure, metaStore } = depsWith(f.client);
+    const base = resolveConnectionBaseUrl('https://wiki.bri.co.id/spaces/MOA/pages/1/x');
+    if (!base.ok) throw new Error('link should resolve');
+    const result = await validateAndStorePat(deps, PN, NEW_PAT, base.baseUrl);
+
+    expect(f.calls).toEqual(['https://wiki.bri.co.id']);
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
+    expect(JSON.parse(metaStore.data.get(patMetaKey(PN)!)!)).toEqual({ lockedAt: NOW, lastVerifiedAt: NOW, expired: false });
+  });
+
+  it('a valid PAT with no link is stored without any link and tested against the fixed URL', async () => {
+    const f = fakeClient();
+    const { deps, secure } = depsWith(f.client);
+    const base = resolveConnectionBaseUrl('');
+    if (!base.ok) throw new Error('blank link should resolve');
+    const result = await validateAndStorePat(deps, PN, NEW_PAT, base.baseUrl);
+
+    expect(f.calls).toEqual([CONFLUENCE_CONNECTION_TEST_URL]);
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
+  });
+
+  it('a root URL is used as the test host and a valid PAT is saved', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', displayName: 'Budi' }),
+    });
+    const base = resolveConnectionBaseUrl('https://confluence.bri.co.id/');
+    if (!base.ok) throw new Error('root should resolve');
+    const result = await validateAndStorePat(t.deps, PN, NEW_PAT, base.baseUrl);
+
+    expect(result.ok).toBe(true);
+    expect(t.calls[0].url).toBe('https://confluence.bri.co.id/rest/api/user/current');
+    expect(t.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('a host outside the allowlist is rejected before any request or write', () => {
+    const base = resolveConnectionBaseUrl('https://phishing.example.com/spaces/MOA/pages/1/x');
+    expect(base.ok).toBe(false);
+    expect(base).toEqual({ ok: false, message: 'Link Confluence harus di domain BRI (*.bri.co.id)' });
   });
 });

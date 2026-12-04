@@ -53,6 +53,10 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
       rec('createPage', page.parentPageId);
       return { ok: true, value: { id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' } };
     },
+    async updatePageBody() {
+      rec('updatePageBody');
+      return { ok: true, value: null };
+    },
     async uploadAttachment() {
       rec('uploadAttachment');
       return { ok: true, value: null };

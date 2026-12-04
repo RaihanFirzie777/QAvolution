@@ -8,15 +8,18 @@ import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Tag, Txt } f
 import { PRODUCT_APPS } from '../../constants/config';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useI18n } from '../../i18n/I18nProvider';
+import { PUBLISH_MESSAGES } from '../../services/confluencePublish';
 import { openProductApp } from '../../services/openApp';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
+import type { ApprovalBlockReason } from '../../store/scenarioApproval';
 import type { Session } from '../../types/session';
 import { haptic } from '../../utils/haptics';
+import { formatProjectHeaderLines } from '../../utils/projectHeader';
 
 export type ScenarioReviewScreenProps = {
   projectId: string;
-  /** Sesi BRIAM tester. Dipakai untuk cek judul SC di Confluence sebelum persetujuan (Requirement 15.4). */
+  /** Sesi BRIAM tester. Dipakai untuk membuat halaman SC saat persetujuan (Requirement 15). */
   session: Session;
   /** Kembali ke langkah edit (hanya ditampilkan saat status Draft). */
   onBackToEdit: () => void;
@@ -45,7 +48,7 @@ export default function ScenarioReviewScreen({
   onApproved,
   onClose,
 }: ScenarioReviewScreenProps) {
-  const { state, approveProject, checkScTitle } = useStore();
+  const { state, approveProjectWithSc } = useStore();
   const { t, tm } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +77,32 @@ export default function ScenarioReviewScreen({
   const isDraft = project.status === 'Draft';
   const canContinue = (isDraft && ready.ok) || project.status === 'Approved';
   const disabledReason = isDraft && !ready.ok ? ready.message : null;
+  const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
+    project.title,
+    t(project.mode === 'ai' ? 'ws.mode.ai' : 'ws.mode.manual'),
+    t(`hist.project.status.${project.status}`),
+    testCases.length,
+  );
+
+  /** Pesan untuk penolakan persetujuan karena halaman SC (Requirement 15). Project tetap Draft. */
+  const scApprovalText = (reason: ApprovalBlockReason, message: string): string => {
+    switch (reason) {
+      case 'folderMissing':
+        return t('sc.err.folderRequired');
+      case 'duplicate':
+        return t('sc.err.scDuplicate');
+      case 'searchFailed':
+        return message === PUBLISH_MESSAGES.scSearchFailed
+          ? t('sc.err.scSearchFailed')
+          : `${t('sc.err.scSearchFailed')} ${tm(message)}`;
+      case 'createFailed':
+        return t('sc.err.scCreateFailed');
+      case 'busy':
+        return t('sc.review.approveBusy');
+      default:
+        return tm(message);
+    }
+  };
 
   const handleApprove = async () => {
     if (busy || !canContinue) return;
@@ -82,21 +111,12 @@ export default function ScenarioReviewScreen({
     setScError(null);
     try {
       if (isDraft) {
-        // Judul SC sudah ada di Confluence, atau pencarian gagal: project tidak disetujui (Requirement 15.4).
-        const check = await checkScTitle(project.id, session);
-        if (!check.ok) {
-          haptic.error();
-          setScError(
-            check.reason === 'duplicate'
-              ? t('sc.err.scDuplicate')
-              : `${t('sc.err.scSearchFailed')} ${tm(check.message)}`,
-          );
-          return;
-        }
-        const res = approveProject(project.id);
+        // Halaman SC dibuat dulu. Project disetujui hanya bila halaman berhasil dibuat (Requirement 15).
+        const res = await approveProjectWithSc(project.id, session);
         if (!res.ok) {
           haptic.error();
-          setError(Object.values(res.errors)[0] ?? t('sc.review.approveFail'));
+          if (res.reason === 'config' || res.reason === 'invalid') setError(tm(res.message));
+          else setScError(scApprovalText(res.reason, res.message));
           return;
         }
         haptic.success();
@@ -115,8 +135,9 @@ export default function ScenarioReviewScreen({
   return (
     <Screen>
       <AppBar
-        title={t('sc.review.title')}
-        subtitle={project.title}
+        title={headerTitle}
+        subtitle={headerSubtitle}
+        wrapTitle
         onBack={isDraft ? onBackToEdit : onClose}
         backLabel={isDraft ? t('sc.review.backToEdit') : t('common.back')}
       />
@@ -147,6 +168,7 @@ export default function ScenarioReviewScreen({
         ))}
 
         {disabledReason ? <Notice text={tm(disabledReason)} tone="warn" icon="alert-circle-outline" /> : null}
+        {busy && isDraft ? <Notice text={t('sc.review.creating')} tone="neutral" icon="sync-outline" /> : null}
         {error ? <Notice text={tm(error)} tone="danger" icon="alert-circle-outline" /> : null}
         {scError ? <Notice text={scError} tone="danger" icon="alert-circle-outline" /> : null}
 

@@ -37,8 +37,12 @@ import {
   confirmProjectRun,
   createProject as createProjectCommand,
   deleteScenarioTestCase as deleteScenarioTestCaseCommand,
+  markProjectCompleted as markProjectCompletedCommand,
+  recordTcSendDraft,
   SCENARIO_MESSAGES,
+  saveProjectDraft,
   scenarioTestCasesForProject,
+  setProjectScPage,
   setProjectStatus,
   setRunConfluence,
   updateScenarioTestCase as updateScenarioTestCaseCommand,
@@ -47,15 +51,16 @@ import {
 import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/config';
 import { confluenceClient } from '../services/confluence';
 import {
-  checkScTitleFree,
+  createScSkeleton,
+  PUBLISH_MESSAGES,
   publishRun as publishRunOrchestrator,
   retryPublish as retryPublishOrchestrator,
   sendTcEvidence as sendTcEvidenceOrchestrator,
   type PublishDeps,
   type PublishOutcome,
-  type ScTitleCheck,
   type TcSendOutcome,
 } from '../services/confluencePublish';
+import { createScPageForApproval, type ApprovalPageOutcome } from './scenarioApproval';
 import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
 import { expoEvidenceFs } from '../services/expoAdapters';
@@ -127,6 +132,10 @@ export type StoreContextValue = {
     tester: RunTester,
     folderUrl: string,
   ) => Validated<ProjectRun>;
+  /** Menyimpan draft hasil TC project (Pass/Fail/Blocked dan evidence). Tidak mengubah status. */
+  saveRunDraft: (projectId: string, results: RunTestCaseResult[]) => void;
+  /** Tombol "Tandai selesai": Approved -> Completed. Satu-satunya jalan ke Completed. */
+  markProjectCompleted: (projectId: string) => Validated<Project>;
   // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
   createProjectFromImport: (
     input: ImportProjectInput,
@@ -138,8 +147,9 @@ export type StoreContextValue = {
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
-  // Phase 9 Requirement 15: cek judul SC sebelum persetujuan, dan kirim evidence per TC
-  checkScTitle: (projectId: string, session: Session) => Promise<ScTitleCheck>;
+  // Phase 9 Requirement 15 (task 32.1): Setuju dan Lanjutkan membuat halaman SC lalu menyetujui project
+  approveProjectWithSc: (projectId: string, session: Session) => Promise<ApprovalPageOutcome>;
+  // Phase 9 Requirement 15: kirim evidence per TC
   sendTcEvidence: (args: SendTcArgs, session: Session) => Promise<TcSendOutcome>;
 };
 
@@ -168,7 +178,7 @@ function makePublishDeps(session: Session, save: PublishDeps['save']): PublishDe
 }
 
 export const PUBLISH_BUSY_MESSAGE = 'Sedang mengirim ke Confluence';
-export const PUBLISH_RUN_NOT_FOUND_MESSAGE = 'Hasil run tidak ditemukan';
+export const PUBLISH_RUN_NOT_FOUND_MESSAGE = 'Hasil testing tidak ditemukan';
 
 const LOADING_RESULT = { ok: false, errors: { form: 'Data masih dimuat' } } as const;
 
@@ -210,6 +220,7 @@ export function StoreProvider({
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
   const counterRef = useRef(0);
   const publishingRef = useRef<Set<string>>(new Set());
+  const approvingRef = useRef<Set<string>>(new Set());
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
   const removeEvidenceRef = useRef(removeEvidence);
@@ -439,6 +450,25 @@ export function StoreProvider({
     [commit, takeSeed],
   );
 
+  const saveRunDraft = useCallback(
+    (projectId: string, results: RunTestCaseResult[]) => {
+      // Draft disimpan setiap status atau evidence berubah. Tidak ada id baru yang dibuat di sini.
+      if (loadingRef.current) return;
+      commit(saveProjectDraft(stateRef.current, projectId, results));
+    },
+    [commit],
+  );
+
+  const markProjectCompleted = useCallback(
+    (projectId: string): Validated<Project> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = markProjectCompletedCommand(stateRef.current, projectId);
+      if (out.result.ok) commit(out.state);
+      return out.result;
+    },
+    [commit],
+  );
+
   const createProjectFromImport = useCallback(
     (
       input: ImportProjectInput,
@@ -498,19 +528,34 @@ export function StoreProvider({
   );
 
   /**
-   * Judul SC di folder project harus belum ada sebelum project disetujui (Requirement 15.4).
-   * Hanya dipanggil untuk project Draft oleh layar tinjauan. Simpan Draft tidak memanggilnya (A15).
+   * Setuju dan Lanjutkan (Requirement 15, task 32.1). Urutannya: buat halaman SC dengan semua TC
+   * NOT RUN (judul dicek di dalamnya), simpan pageId dan url di project, lalu setujui project.
+   * Bila halaman tidak dibuat, project tetap Draft. Project yang sedang disetujui tidak bisa diproses dua kali.
    */
-  const checkScTitle = useCallback((projectId: string, session: Session): Promise<ScTitleCheck> => {
-    const project = stateRef.current.projects.find((p) => p.id === projectId);
-    if (!project) {
-      return Promise.resolve({ ok: false, reason: 'searchFailed', message: SCENARIO_MESSAGES.projectNotFound });
-    }
-    return checkScTitleFree(
-      { projectTitle: project.title, folderUrl: project.confluenceFolderUrl },
-      makePublishDeps(session, () => undefined),
-    );
-  }, []);
+  const approveProjectWithSc = useCallback(
+    async (projectId: string, session: Session): Promise<ApprovalPageOutcome> => {
+      if (approvingRef.current.has(projectId)) {
+        return { ok: false, reason: 'busy', message: 'Persetujuan sedang berjalan' };
+      }
+      approvingRef.current.add(projectId);
+      try {
+        const made = await createScPageForApproval(stateRef.current, projectId, (input) =>
+          createScSkeleton(input, makePublishDeps(session, () => undefined)),
+        );
+        if (!made.ok) return made;
+        commit(setProjectScPage(stateRef.current, projectId, made.page));
+        const approved = approveProject(projectId);
+        if (!approved.ok) {
+          const message = Object.values(approved.errors)[0] ?? SCENARIO_MESSAGES.badTransition;
+          return { ok: false, reason: 'config', message };
+        }
+        return made;
+      } finally {
+        approvingRef.current.delete(projectId);
+      }
+    },
+    [approveProject, commit],
+  );
 
   /** Mengirim evidence TC yang dipilih ke halaman SC yang sudah ada. Tidak mengubah state run. */
   const sendTcEvidence = useCallback((args: SendTcArgs, session: Session): Promise<TcSendOutcome> => {
@@ -518,17 +563,28 @@ export function StoreProvider({
     if (!project) {
       return Promise.resolve({ ok: false, reason: 'config', message: SCENARIO_MESSAGES.projectNotFound });
     }
+    // Project tanpa halaman SC (belum disetujui, atau data lama) tidak boleh membuat halaman. Tidak ada panggilan jaringan.
+    if (!project.scPage) {
+      return Promise.resolve({ ok: false, reason: 'pageMissing', message: PUBLISH_MESSAGES.scPageMissing });
+    }
     return sendTcEvidenceOrchestrator(
       {
         results: args.results,
         testCases: scenarioTestCasesForProject(stateRef.current, args.projectId),
         projectTitle: project.title,
         folderUrl: args.folderUrl,
+        pageId: project.scPage.pageId,
         testCaseNos: args.testCaseNos,
       },
       makePublishDeps(session, () => undefined),
-    );
-  }, []);
+    ).then((out) => {
+      // Dicatat setelah pengiriman berhasil. Pengiriman gagal atau section yang hilang tidak mencatat.
+      if (!loadingRef.current) {
+        commit(recordTcSendDraft(stateRef.current, args.projectId, args.results, out));
+      }
+      return out;
+    });
+  }, [commit]);
 
   const publishRun = useCallback(
     (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),
@@ -561,9 +617,11 @@ export function StoreProvider({
       deleteScenarioProject,
       createProjectFromImport,
       confirmRun,
+      saveRunDraft,
+      markProjectCompleted,
       publishRun,
       retryPublish,
-      checkScTitle,
+      approveProjectWithSc,
       sendTcEvidence,
     }),
     [
@@ -586,9 +644,11 @@ export function StoreProvider({
       deleteScenarioProject,
       createProjectFromImport,
       confirmRun,
+      saveRunDraft,
+      markProjectCompleted,
       publishRun,
       retryPublish,
-      checkScTitle,
+      approveProjectWithSc,
       sendTcEvidence,
     ],
   );

@@ -52,9 +52,12 @@ describe('Property 21: Simpan ke Draft', () => {
 });
 
 describe('draftContinueStep', () => {
-  it('mengembalikan editor untuk Draft dan null untuk Approved dan Completed', () => {
+  // Approved (Dalam proses) kini punya langkah 'run' (Phase 9 task 33.1): project yang sudah
+  // disetujui dilanjutkan dari Workspace langsung ke testing. Completed tetap tanpa langkah
+  // karena sudah selesai dan tidak punya tombol Lanjutkan.
+  it('mengembalikan editor untuk Draft, run untuk Approved, dan null untuk Completed', () => {
     expect(draftContinueStep(project('Draft'))).toBe('editor');
-    expect(draftContinueStep(project('Approved'))).toBeNull();
+    expect(draftContinueStep(project('Approved'))).toBe('run');
     expect(draftContinueStep(project('Completed'))).toBeNull();
   });
 });

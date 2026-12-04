@@ -45,10 +45,14 @@ describe('Confluence caption for evidence', () => {
 
   const bodyOf = (evidence: EvidenceItem[]) =>
     buildConfluenceStorageBody({ run: run(evidence), testCases: [], deviceLabels: ['Huawei'] });
+  // Isi expand baris Screen Capture saja. Paragraf "--copy end--" setelah tabel memuat <em> dan
+  // bukan bagian dari caption, sehingga potongan dihentikan di </table>.
+  const expandOf = (evidence: EvidenceItem[]) =>
+    bodyOf(evidence).split('Screen Capture (Huawei)')[1].split('</table>')[0];
 
   it('evidence without device info: expand has only the image, no <em> and no "Perangkat"', () => {
     expect(attachmentPlan(run([base]))[0]).not.toHaveProperty('caption');
-    const expand = bodyOf([base]).split('Screen Capture (Huawei)')[1];
+    const expand = expandOf([base]);
     expect(expand).toContain('<p><ac:image ac:width="225"><ri:attachment ri:filename="');
     expect(expand).not.toContain('<em>');
     expect(expand).not.toContain('Perangkat');
@@ -63,7 +67,7 @@ describe('Confluence caption for evidence', () => {
     };
     const plan = attachmentPlan(run([marked]));
     expect(plan[0]).not.toHaveProperty('caption');
-    const expand = bodyOf([marked]).split('Screen Capture (Huawei)')[1];
+    const expand = expandOf([marked]);
     expect(expand).toContain('<p><ac:image ac:width="225"><ri:attachment ri:filename="');
     expect(expand).not.toContain('<em>');
     expect(expand).not.toContain('Perangkat');

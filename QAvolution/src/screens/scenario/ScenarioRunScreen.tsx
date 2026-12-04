@@ -7,7 +7,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import ConfluenceBadge from '../../components/ConfluenceBadge';
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
@@ -23,7 +22,6 @@ import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
 import { makeStyles } from '../../theme/ThemeProvider';
 import type { AttachmentFailureDetail, TcSendItem } from '../../services/confluencePublish';
-import type { ConfluenceStatus } from '../../types/confluence';
 import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
 import { tcNumber } from '../../utils/confluenceBody';
@@ -31,7 +29,6 @@ import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
 import { setOperationBusy } from '../../utils/operationBusy';
-import { runOnce } from '../../utils/singleFlight';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
@@ -52,28 +49,8 @@ type Props = {
   onBack?: () => void;
 };
 
-/** `message` berasal dari service (lewat tm); `messageKey` adalah kunci i18n milik layar ini. */
-type Outcome = {
-  status: ConfluenceStatus;
-  message?: string;
-  messageKey?: string;
-  pageUrl?: string;
-  /** Lampiran yang gagal pada publikasi ini (nama berkas dan jenis kegagalan). */
-  failures?: AttachmentFailureDetail[];
-};
-
 function failureKindKey(f: AttachmentFailureDetail): string {
   return f.empty ? 'sc.run.attachKind.file_empty' : `sc.run.attachKind.${f.kind}`;
-}
-
-/**
- * Kirim evidence per TC diizinkan selain saat upload berjalan. Setelah "Selesai & Upload", hanya bila
- * publikasi tidak membuat atau mengisi halaman (not_sent atau failed), sehingga lampiran tidak terkirim dua kali.
- */
-function canSendEvidence(uploading: boolean, uploaded: boolean, outcome: Outcome | null): boolean {
-  if (uploading) return false;
-  if (!uploaded) return true;
-  return outcome !== null && (outcome.status === 'not_sent' || outcome.status === 'failed');
 }
 
 export default function ScenarioRunScreen({
@@ -86,7 +63,7 @@ export default function ScenarioRunScreen({
   onClose,
   onBack,
 }: Props) {
-  const { state, confirmRun, publishRun, sendTcEvidence } = useStore();
+  const { state, confirmRun, sendTcEvidence } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
   const s = useStyles();
@@ -105,25 +82,19 @@ export default function ScenarioRunScreen({
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
   // Link folder Confluence (Req 13.3). Nilai awal dari project atau nilai terakhir per produk;
-  // dibaca oleh tombol "Selesai & Upload" (task 7.1) lewat prepareUpload(folderUrl).
+  // dibaca oleh tombol "Kirim" dan "Kirim semua" lewat prepareUpload(folderUrl).
   const [folderUrl, setFolderUrl] = useState<string>(() => (project ? folderUrlPrefill(state, project) : ''));
 
-  // Selesai & Upload (task 7.1). `uploading` menonaktifkan tombol; `uploaded` mencegah run ganda.
-  const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  // Hasil publish; setelah terisi, tombol Tutup menggantikan tombol upload.
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  // Guard runOnce: memblokir ketukan kedua sebelum re-render menonaktifkan tombol (D16).
-  const submittingRef = useRef(false);
-
   // Kirim evidence ke halaman SC yang sudah ada (Requirement 15.7 sampai 15.10). Nomor TC mulai 1.
+  // Layar ini tidak membuat halaman. "Kirim semua" juga menyimpan run sekali (confirmRun) bila project
+  // masih Approved, lalu mengirim semua TC. savedRef mencegah run tersimpan dua kali.
   // sendingRef mencegah dua pengiriman berjalan bersamaan sebelum render ulang.
   const [sendingNos, setSendingNos] = useState<number[]>([]);
   const [sendingAll, setSendingAll] = useState(false);
   const [sendNotes, setSendNotes] = useState<Record<string, string>>({});
   const [sendError, setSendError] = useState<string | null>(null);
   const sendingRef = useRef(false);
+  const savedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -167,6 +138,7 @@ export default function ScenarioRunScreen({
     const used = new Set<string>();
     Object.values(resultsRef.current).forEach((r) => r.evidence.forEach((e) => used.add(e.id)));
     state.projectRuns.forEach((run) => run.results.forEach((r) => r.evidence.forEach((e) => used.add(e.id))));
+    state.projects.forEach((p) => (p.draftResults ?? []).forEach((r) => r.evidence.forEach((e) => used.add(e.id))));
     let id = nextId('EVD', { now: Date.now(), counter: counterRef.current });
     counterRef.current += 1;
     while (used.has(id)) {
@@ -250,8 +222,9 @@ export default function ScenarioRunScreen({
   }
 
   /**
-   * Mengirim evidence satu atau semua TC ke halaman SC. Pencarian TC di halaman dilakukan di service.
-   * Selama pengiriman, penanda 'upload' aktif (Penundaan_Sesi). Penanda 'run' tidak diubah.
+   * Mengirim evidence satu atau semua TC ke halaman SC yang sudah ada. Pencarian dan pembacaan halaman
+   * dilakukan di service. "Kirim semua" menyimpan run sekali bila project masih Approved, lalu mengirim.
+   * Selama pengiriman, penanda 'upload' aktif (Penundaan_Sesi) dan back ditahan (onBusyChange).
    */
   async function runSend(testCaseNos: number[], all: boolean) {
     sendingRef.current = true;
@@ -259,16 +232,38 @@ export default function ScenarioRunScreen({
     setSendingAll(all);
     setSendError(null);
     setOperationBusy('upload', true);
+    onBusyChange(true);
     try {
       const prepared = prepareUpload(folderUrl);
       if (!prepared.ok) {
+        haptic.error();
         setSendError(tm(prepared.message));
         return;
       }
-      const results = buildRunResults(testCases, resultsRef.current);
-      const out = await sendTcEvidence({ projectId, results, folderUrl: prepared.folderUrl, testCaseNos }, session);
+      const runResults = buildRunResults(testCases, resultsRef.current);
+      if (all && !savedRef.current && project?.status === 'Approved') {
+        const saved = confirmRun(
+          projectId,
+          runResults,
+          new Date(),
+          { personalNumber: session.personalNumber, displayName: testerDisplayName },
+          prepared.folderUrl,
+        );
+        if (!saved.ok) {
+          haptic.error();
+          const first = Object.values(saved.errors)[0];
+          setSendError(first ? tm(first) : t('sc.confirm.saveFail'));
+          return;
+        }
+        savedRef.current = true;
+      }
+      const out = await sendTcEvidence(
+        { projectId, results: runResults, folderUrl: prepared.folderUrl, testCaseNos },
+        session,
+      );
       if (!mountedRef.current) return;
       if (!out.ok) {
+        haptic.error();
         setSendError(
           out.reason === 'pageMissing'
             ? t('sc.err.scMissing')
@@ -284,11 +279,16 @@ export default function ScenarioRunScreen({
         if (tc) notes[tc.id] = sendItemText(item);
       }
       setSendNotes((prev) => ({ ...prev, ...notes }));
+      if (out.pageError !== undefined) {
+        haptic.error();
+        setSendError(t('sc.send.resultFail', { msg: tm(out.pageError) }));
+      }
     } catch {
       if (mountedRef.current) setSendError(t('sc.confirm.publishUnexpected'));
     } finally {
       sendingRef.current = false;
       setOperationBusy('upload', false);
+      onBusyChange(false);
       if (mountedRef.current) {
         setSendingNos([]);
         setSendingAll(false);
@@ -297,69 +297,8 @@ export default function ScenarioRunScreen({
   }
 
   function handleSend(testCaseNos: number[], all: boolean) {
-    if (sendingRef.current || testCaseNos.length === 0 || !canSendEvidence(uploading, uploaded, outcome)) return;
+    if (sendingRef.current || testCaseNos.length === 0) return;
     void runSend(testCaseNos, all);
-  }
-
-  function handleUpload() {
-    if (uploaded) return;
-    void runOnce(submittingRef, () => runUpload());
-  }
-
-  async function runUpload() {
-    onBusyChange(true);
-    setUploading(true);
-    setUploadError(null);
-
-    try {
-      const prepared = prepareUpload(folderUrl);
-      if (!prepared.ok) {
-        haptic.error();
-        setUploadError(tm(prepared.message));
-        return;
-      }
-
-      const runResults = buildRunResults(testCases, resultsRef.current);
-      const saved = confirmRun(
-        projectId,
-        runResults,
-        new Date(),
-        { personalNumber: session.personalNumber, displayName: testerDisplayName },
-        prepared.folderUrl,
-      );
-      if (!saved.ok) {
-        haptic.error();
-        const first = Object.values(saved.errors)[0];
-        setUploadError(first ? tm(first) : t('sc.confirm.saveFail'));
-        return;
-      }
-
-      // Run sudah tersimpan; tombol tetap nonaktif agar tidak membuat run kedua.
-      if (mountedRef.current) setUploaded(true);
-      try {
-        const sent = await publishRun(saved.value.id, session);
-        if (sent.confluence.status === 'sent') haptic.success();
-        if (mountedRef.current) {
-          setOutcome({
-            status: sent.confluence.status,
-            message: sent.message,
-            messageKey:
-              sent.reason === 'duplicate'
-                ? 'sc.err.scDuplicate'
-                : sent.reason === 'searchFailed'
-                  ? 'sc.err.scSearchFailed'
-                  : undefined,
-            pageUrl: sent.confluence.pageUrl,
-            failures: sent.attachmentFailures,
-          });
-        }
-      } catch {
-        if (mountedRef.current) setOutcome({ status: 'failed', messageKey: 'sc.confirm.publishUnexpected' });
-      }
-    } finally {
-      onBusyChange(false);
-      if (mountedRef.current) setUploading(false);
-    }
   }
 
   if (!project) {
@@ -378,17 +317,17 @@ export default function ScenarioRunScreen({
   // Link tujuan diperiksa dengan parser link yang sama dengan publikasi (Requirement 15.9).
   const folderCheck = folderUrl.trim() === '' ? null : parseConfluenceFolderUrl(folderUrl);
   const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
-  // Kirim tidak boleh berjalan saat upload berjalan atau sudah selesai (run sudah tersimpan).
-  const sendBlocked = sendingNos.length > 0 || !canSendEvidence(uploading, uploaded, outcome);
+  // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
+  const sendBlocked = sendingNos.length > 0;
 
   return (
     <Screen>
       <AppBar
         title={project.title}
         onBack={() => {
-          // Selama upload berjalan, back tidak boleh menutup layar. Setelah upload selesai, tutup langsung.
-          if (uploading) return;
-          if (uploaded) onClose();
+          // Selama pengiriman berjalan, back tidak boleh menutup layar. Setelah run tersimpan, tutup langsung.
+          if (sendingRef.current) return;
+          if (savedRef.current) onClose();
           else (onBack ?? onClose)();
         }}
         backLabel={t('common.back')}
@@ -406,7 +345,7 @@ export default function ScenarioRunScreen({
             <Input
               value={folderUrl}
               onChangeText={setFolderUrl}
-              editable={!uploading && !uploaded}
+              editable={!sendBlocked}
               placeholder={t('sc.run.folderPh')}
               autoCapitalize="none"
               autoCorrect={false}
@@ -443,60 +382,17 @@ export default function ScenarioRunScreen({
           );
         })}
 
+        {sendError !== null && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
+
         {testCases.length > 0 ? (
           <Button
             label={t('sc.send.all')}
             icon="cloud-upload-outline"
-            variant="secondary"
             loading={sendingAll}
             disabled={sendBlocked}
             onPress={() => handleSend(testCases.map((_, i) => i + 1), true)}
           />
         ) : null}
-        {sendError !== null && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
-
-        {uploadError !== null && <Notice text={uploadError} tone="danger" icon="alert-circle-outline" />}
-
-        {outcome !== null && (
-          <Card>
-            <ConfluenceBadge status={outcome.status} />
-            <Txt variant="body">{outcome.messageKey ? t(outcome.messageKey) : tm(outcome.message ?? '')}</Txt>
-            {outcome.failures && outcome.failures.length > 0 ? (
-              <View>
-                <Txt variant="meta">{t('sc.run.attachFailTitle')}</Txt>
-                {outcome.failures.map((f) => (
-                  <Txt key={f.filename} variant="small" selectable>
-                    {f.status !== undefined
-                      ? t('sc.run.attachFailItemStatus', {
-                          name: f.filename,
-                          kind: t(failureKindKey(f)),
-                          status: f.status,
-                          code: f.code,
-                        })
-                      : t('sc.run.attachFailItem', { name: f.filename, kind: t(failureKindKey(f)), code: f.code })}
-                  </Txt>
-                ))}
-              </View>
-            ) : null}
-            {outcome.pageUrl ? (
-              <Txt variant="small" selectable>
-                {outcome.pageUrl}
-              </Txt>
-            ) : null}
-          </Card>
-        )}
-
-        {outcome === null ? (
-          <Button
-            label={t('sc.run.upload')}
-            loading={uploading}
-            loadingLabel={t('sc.run.uploading')}
-            onPress={() => void handleUpload()}
-            disabled={uploading || uploaded || sendingNos.length > 0}
-          />
-        ) : (
-          <Button label={t('common.close')} onPress={onClose} />
-        )}
       </Content>
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />

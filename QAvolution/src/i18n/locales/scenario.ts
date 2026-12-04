@@ -4,7 +4,7 @@ export default {
   id: {
     // Alur
     'sc.flow.discardTitle': 'Keluar dari scenario?',
-    'sc.flow.discardBody': 'Hasil run yang belum dikirim ke Confluence akan hilang.',
+    'sc.flow.discardBody': 'Hasil testing yang belum dikirim ke Confluence akan hilang.',
     'sc.flow.leave': 'Keluar',
     'sc.flow.backToDashboard': 'Kembali ke Dashboard',
 
@@ -56,6 +56,7 @@ export default {
     'sc.new.saveDraft': 'Simpan sebagai Draft',
     'sc.draft.save': 'Simpan ke Draft',
     'sc.draft.continue': 'Lanjutkan',
+    'sc.draft.continueTesting': 'Lanjutkan testing',
 
     // Editor
     'sc.editor.notFound': 'Project tidak ditemukan',
@@ -128,7 +129,7 @@ export default {
     'sc.run.appVersionPh': 'Contoh: 2.98.0',
     'sc.run.deviceAuto': 'Tercatat otomatis di setiap evidence: {info}',
     'sc.run.annotSaved': 'Evidence yang ditandai tersimpan',
-    'sc.run.runDevice': 'Perangkat run (untuk evidence dari overlay)',
+    'sc.run.runDevice': 'Perangkat testing (untuk evidence dari overlay)',
     'sc.run.dismissMessage': 'Tutup pesan',
     'sc.run.dismissWarning': 'Tutup peringatan',
     'sc.run.attachFailTitle': 'Lampiran yang gagal:',
@@ -149,8 +150,13 @@ export default {
     'sc.confluence.linkLabel': 'Link Confluence tujuan (folder atau halaman SC)',
     'sc.err.scDuplicate': 'SC dengan judul ini sudah ada di Confluence. Halaman tidak dibuat. Ganti judul project atau link folder, lalu coba lagi.',
     'sc.err.scSearchFailed': 'Pencarian judul SC di Confluence gagal. SC tidak dibuat. Periksa koneksi lalu coba lagi.',
-    'sc.err.scMissing': 'Halaman SC belum ada di folder tujuan. Buat SC lewat Selesai & Upload terlebih dahulu.',
+    'sc.err.scMissing': 'Project belum disetujui, jadi halaman SC belum ada. Setujui project dulu, lalu kirim evidence.',
+    'sc.send.resultFail': 'Evidence terkirim, tetapi kolom Result di halaman SC belum diperbarui. {msg}',
     'sc.err.tcNotFound': '{tc} tidak ditemukan di halaman SC. Evidence {tc} tidak dikirim.',
+    'sc.err.folderRequired': 'Isi link folder Confluence tujuan SC dulu. Project belum disetujui.',
+    'sc.err.scCreateFailed': 'Halaman SC gagal dibuat di Confluence. Project tetap Draft. Coba lagi.',
+    'sc.review.approveBusy': 'Persetujuan sedang berjalan. Tunggu sebentar.',
+    'sc.review.creating': 'Membuat halaman SC di Confluence...',
 
     // Konfirmasi
     'sc.confirm.title': 'Konfirmasi Hasil',
@@ -191,7 +197,7 @@ export default {
   en: {
     // Flow
     'sc.flow.discardTitle': 'Leave this scenario?',
-    'sc.flow.discardBody': 'Run results not yet sent to Confluence will be lost.',
+    'sc.flow.discardBody': 'Testing results not yet sent to Confluence will be lost.',
     'sc.flow.leave': 'Leave',
     'sc.flow.backToDashboard': 'Back to Dashboard',
 
@@ -243,6 +249,7 @@ export default {
     'sc.new.saveDraft': 'Save as Draft',
     'sc.draft.save': 'Save to Draft',
     'sc.draft.continue': 'Continue',
+    'sc.draft.continueTesting': 'Continue testing',
 
     // Editor
     'sc.editor.notFound': 'Project not found',
@@ -315,7 +322,7 @@ export default {
     'sc.run.appVersionPh': 'e.g. 2.98.0',
     'sc.run.deviceAuto': 'Recorded automatically on every evidence: {info}',
     'sc.run.annotSaved': 'Marked evidence saved',
-    'sc.run.runDevice': 'Run device (for overlay evidence)',
+    'sc.run.runDevice': 'Testing device (for overlay evidence)',
     'sc.run.dismissMessage': 'Dismiss message',
     'sc.run.dismissWarning': 'Dismiss warning',
     'sc.run.attachFailTitle': 'Failed attachments:',
@@ -336,8 +343,13 @@ export default {
     'sc.confluence.linkLabel': 'Target Confluence link (folder or SC page)',
     'sc.err.scDuplicate': 'An SC with this title already exists in Confluence. No page was created. Change the project title or the folder link, then try again.',
     'sc.err.scSearchFailed': 'Searching the SC title in Confluence failed. No SC was created. Check the connection and try again.',
-    'sc.err.scMissing': 'The SC page does not exist in the target folder yet. Create it first with Finish & Upload.',
+    'sc.err.scMissing': 'The project is not approved yet, so the SC page does not exist. Approve the project first, then send evidence.',
+    'sc.send.resultFail': 'Evidence was sent, but the Result column on the SC page was not updated. {msg}',
     'sc.err.tcNotFound': '{tc} was not found on the SC page. Evidence for {tc} was not sent.',
+    'sc.err.folderRequired': 'Enter the Confluence folder link for the SC first. The project has not been approved.',
+    'sc.err.scCreateFailed': 'The SC page could not be created in Confluence. The project stays Draft. Try again.',
+    'sc.review.approveBusy': 'Approval is already running. Wait a moment.',
+    'sc.review.creating': 'Creating the SC page in Confluence...',
 
     // Confirmation
     'sc.confirm.title': 'Confirm Results',

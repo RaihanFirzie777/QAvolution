@@ -227,6 +227,27 @@ describe('findTcSectionsOnPage', () => {
     expect(r.missing).toEqual([1, 2]);
   });
 
+  it('finds TC rows inside Confluence layout sections (Requirement 20.7)', () => {
+    // Halaman yang dibuat aplikasi: setiap TC ada di dalam satu <ac:layout> section.
+    expect(body.split('<ac:layout-cell>').length - 1).toBe(3);
+    const r = findTcSectionsOnPage(body, [
+      { testCaseNo: 1, title: TC_NAME },
+      { testCaseNo: 2, title: 'Logout dari Profil' },
+      { testCaseNo: 3, title: 'Reset Password' },
+    ]);
+    expect(r.missing).toEqual([]);
+    expect(r.sections.get(1)?.position).toBe(1);
+    expect(r.sections.get(3)?.position).toBe(3);
+
+    // Tabel tulisan tangan yang dibungkus layout juga tetap dikenali, dengan nomor TC dari sel No. Test Case.
+    const wrapped = `<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>${handBody([
+      'TC05 - Nama Lima',
+    ])}<p><em>--copy end--</em></p></ac:layout-cell></ac:layout-section></ac:layout>`;
+    const w = findTcSectionsOnPage(wrapped, [{ testCaseNo: 5, title: 'x' }]);
+    expect(w.missing).toEqual([]);
+    expect(w.sections.get(5)?.position).toBe(1);
+  });
+
   it('does not match a TC whose title is empty against a blank name', () => {
     const r = findTcSectionsOnPage(handBody(['TC01 - ']), [{ testCaseNo: 5, title: '   ' }]);
     expect(r.missing).toEqual([5]);

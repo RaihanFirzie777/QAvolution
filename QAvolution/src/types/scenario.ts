@@ -7,6 +7,12 @@ export type ProjectStatus = 'Draft' | 'Approved' | 'Completed';
 export type RunResult = 'Pass' | 'Fail' | 'Blocked';
 export type ScenarioType = 'Normal' | 'Variasi' | 'Abnormal';
 
+/** Halaman SC yang dibuat saat persetujuan project (Phase 9 Requirement 15). */
+export type ScPageRef = {
+  pageId: string;
+  pageUrl: string;
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -17,6 +23,14 @@ export type Project = {
   confluenceFolderUrl: string | null; // folder (parent page) link, parsed and allowlisted when stored
   status: ProjectStatus;
   createdAt: string; // ISO 8601
+  /** Opsional. Terisi saat Setuju dan Lanjutkan membuat halaman SC. Data lama tidak memilikinya. */
+  scPage?: ScPageRef;
+  /**
+   * Opsional. Draft hasil testing (Pass/Fail/Blocked dan evidence) yang disimpan setiap kali
+   * status atau evidence berubah, sehingga progres tetap ada saat user keluar dari layar run.
+   * Hanya berisi test case milik project ini, berurutan sesuai order. Data lama tidak memilikinya.
+   */
+  draftResults?: RunTestCaseResult[];
 };
 
 export type ScenarioTestCase = {

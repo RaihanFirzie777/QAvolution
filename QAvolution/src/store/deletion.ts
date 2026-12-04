@@ -5,7 +5,7 @@
 // mutates its inputs.
 
 import { isEvidencePath } from '../services/evidenceStorage';
-import type { Project, ProjectRun } from '../types/scenario';
+import type { Project, ProjectRun, RunTestCaseResult } from '../types/scenario';
 import type { AppState } from '../types/workspace';
 import type { Validated } from './mutations';
 import { SCENARIO_MESSAGES } from './scenario';
@@ -22,10 +22,21 @@ export function runsOfProject(state: AppState, projectId: string): ProjectRun[] 
  * (checked by isEvidencePath). Duplicates are removed; the first occurrence keeps its place.
  */
 export function evidenceUrisOfRuns(runs: ProjectRun[], documentDirectory: string | null): string[] {
+  return evidenceUrisOfResults(
+    runs.map((run) => run.results),
+    documentDirectory,
+  );
+}
+
+/** Sama seperti evidenceUrisOfRuns, untuk daftar hasil TC (run atau draft). */
+export function evidenceUrisOfResults(
+  lists: RunTestCaseResult[][],
+  documentDirectory: string | null,
+): string[] {
   const seen = new Set<string>();
   const uris: string[] = [];
-  for (const run of runs) {
-    for (const result of run.results) {
+  for (const results of lists) {
+    for (const result of results) {
       for (const item of result.evidence) {
         if (!isEvidencePath(item.uri, documentDirectory)) continue;
         if (seen.has(item.uri)) continue;
@@ -68,7 +79,11 @@ export function deleteScenarioProject(
   if (!project) {
     return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
   }
-  const evidenceUris = evidenceUrisOfRuns(runsOfProject(state, projectId), documentDirectory);
+  // Evidence dari run dan dari draft hasil (belum dikirim sebagai run) sama-sama dihapus.
+  const evidenceUris = evidenceUrisOfResults(
+    [...runsOfProject(state, projectId).map((run) => run.results), project.draftResults ?? []],
+    documentDirectory,
+  );
   const next: AppState = {
     ...state,
     projects: state.projects.filter((p) => p.id !== projectId),

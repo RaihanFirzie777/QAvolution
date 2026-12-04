@@ -21,6 +21,7 @@ import type {
   RunTestCaseResult,
   ScenarioTestCase,
   ScenarioType,
+  ScPageRef,
 } from '../types/scenario';
 import type {
   Activity,
@@ -136,6 +137,10 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+function isScPageRef(value: unknown): value is ScPageRef {
+  return isRecord(value) && hasStrings(value, ['pageId', 'pageUrl']);
+}
+
 function isProject(value: unknown): value is Project {
   if (
     !isRecord(value) ||
@@ -146,6 +151,10 @@ function isProject(value: unknown): value is Project {
   ) {
     return false;
   }
+  // scPage opsional: project tanpa field ini (data lama) tetap valid.
+  if ('scPage' in value && !isScPageRef(value.scPage)) return false;
+  // draftResults opsional dengan bentuk yang sama seperti hasil run (data lama tidak memilikinya).
+  if ('draftResults' in value && !isArrayOf(value.draftResults, isRunTestCaseResult)) return false;
   if (value.mode === 'manual') return value.frdText === null && value.trdText === null;
   return isNonBlankString(value.frdText) && isStringOrNull(value.trdText);
 }

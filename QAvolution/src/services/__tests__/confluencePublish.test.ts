@@ -74,6 +74,9 @@ function makeClient(opts: FakeOpts = {}) {
       calls.push({ method: 'createPage', auth, args: [page] });
       return opts.create ? opts.create(createN) : okR({ id: 'P1', url: 'https://confluence.bri.co.id/x/P1' });
     },
+    async updatePageBody() {
+      return { ok: true, value: null };
+    },
     async uploadAttachment(_b, auth, pageId, file) {
       events.push(`upload:${file.filename}`);
       calls.push({ method: 'uploadAttachment', auth, args: [pageId, file] });

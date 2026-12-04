@@ -105,6 +105,9 @@ function fakeClient(opts: {
       }
       return okR({ id: 'PAGE1', url: 'https://confluence.bri.co.id/x/PAGE1' });
     },
+    async updatePageBody() {
+      return { ok: true, value: null };
+    },
     async uploadAttachment(_b, _a, _pageId, file) {
       rec.uploads.push(file.filename);
       rec.events.push('upload');

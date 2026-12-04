@@ -612,6 +612,49 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
   - PAT salah: masukkan PAT yang salah, lalu tekan tes koneksi. Tampil pesan token tidak valid.
   - Jaringan: matikan VPN, lalu tekan tes koneksi. Tampil pesan jaringan.
   - OTP otomatis: di layar login, isi enam digit OTP. Verifikasi terkirim sendiri satu kali tanpa menekan tombol Verifikasi. Kurang dari enam digit tidak terkirim, dan tombol Verifikasi tetap berfungsi.
+- [x] 27. Judul header editor dan review
+  - Judul halaman edit (ScenarioEditorScreen) dan review (ScenarioReviewScreen) setelah Generate atau simpan project harus sama dengan Detail_Project: baris 1 nama project, baris 2 "<Mode> - <Status> - N Test Case".
+  - _Requirements: 16.1_
+  - _Design: 16 (formatProjectHeaderLines, utils/projectHeader.ts)_
+  - [x] 27.1 Terapkan formatProjectHeaderLines di QAvolution/src/screens/scenario/ScenarioEditorScreen.tsx dan QAvolution/src/screens/scenario/ScenarioReviewScreen.tsx. Ikuti pola ProjectDetailScreen. Jalankan tsc dan jest untuk berkas terkait.
+- [ ] 28. Qita tidak muncul di Dashboard dan Workspace
+  - Project Qita yang disimpan ke Draft saat produk aktif Qita tidak tampil di Dashboard Qita dan Workspace Qita.
+  - [ ] 28.1 Selidiki penyebabnya (product id dari form, produk aktif, atau filter daftar) dan perbaiki. Tambah tes regresi. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 29. PAT tanpa link folder
+  - Simpan PAT harus bisa dilakukan tanpa link folder yang valid. Tes koneksi memakai host dari link yang diisi (format link yang sudah dipakai: /x/ atau /spaces/...), dan untuk https://confluence.bri.co.id/ harus berhasil saat PAT valid.
+  - [x] 29.1 Ubah QAvolution/src/components/ConfluenceSettingsCard.tsx dan QAvolution/src/services/patValidator.ts: simpan PAT tidak lagi mewajibkan link folder valid; base URL tes koneksi diambil dari host link yang valid bila ada, jika tidak memakai CONFLUENCE_CONNECTION_TEST_URL. Perbarui tes patValidator. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 30. Istilah manual testing
+  - Semua kalimat automation diganti manual testing. Contoh: "Approved - Continue to run" menjadi "Approve - Continue to testing".
+  - [x] 30.1 Cari (grep) kata automation, otomatis, run, dan Continue to run di QAvolution/src/i18n/locales/*.ts dan teks UI; ganti dengan istilah manual testing di id dan en; perbarui tes kamus yang terdampak. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 31. Section per TC di halaman Confluence
+  - Tiap TC berada di section sendiri. Blok TC: heading "TEST SCENARIO DETAIL & SCREEN CAPTURE", paragraf "--copy begin--", tabel TC, lalu paragraf "--copy end--" sebelum section TC berikutnya.
+  - [x] 31.1 Ubah QAvolution/src/utils/confluenceBody.ts (buildConfluenceStorageBody) sesuai format di atas. Perbarui tes confluenceBody.* yang mengharapkan format lama, dengan alasan jelas. Jalankan tsc dan jest untuk berkas terkait.
+- [ ] 32. Halaman SC dibuat saat persetujuan, evidence dikirim per TC
+  - Saat Setuju dan Lanjutkan, halaman SC dibuat jika judul belum dipakai, dengan semua TC berstatus NOT RUN. Pada tahap testing, user mengirim evidence dan status per TC (tombol Kirim di tiap TC) atau semua TC sekaligus (tombol di luar daftar TC). Status Pass, Fail, atau Blocked diperbarui di halaman itu.
+  - [x] 32.1 Saat persetujuan di ScenarioReviewScreen.tsx dan store/publish: buat halaman skeleton (judul dari buildScPageTitle, cek checkScTitleFree, TC dengan NOT RUN). Tolak bila judul sudah dipakai. Jalankan tsc dan jest untuk berkas terkait.
+  - [x] 32.2 Pada layar run (ScenarioRunScreen.tsx) hubungkan Kirim per TC dan Kirim semua ke sendTcEvidence agar memperbarui section TC di halaman (evidence dan kolom Result). Jalankan tsc dan jest untuk berkas terkait.
+  - [ ] 32.3 Tes alur dengan fetch palsu (services/__tests__). Jalankan tsc dan jest untuk berkas terkait.
+- [x] 33. Lanjutkan testing dari Workspace
+  - Project Dalam proses (Approved) bisa dibuka dari Workspace dan langsung melanjutkan testing, tanpa ke Dashboard.
+  - [x] 33.1 ProjectDetailScreen.tsx menampilkan tombol Lanjutkan testing untuk Approved (dan Draft tetap Lanjutkan); membuka langkah run. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 34. Checkpoint tsc dan jest penuh (bug fixing)
+  - [x] 34.1 Jalankan tsc (hanya 2 error lama di EvidenceAnnotator.tsx boleh tersisa) dan jest penuh. Perbaiki kegagalan dari task 27 sampai 33.
+- [ ] 35. Verifikasi manual bug fixing Phase 9 (manual)
+  - Butir: judul edit dan review; Qita muncul di Dashboard dan Workspace; PAT tersimpan dan tes koneksi; istilah manual; section per TC dengan pemisah; SC dibuat saat Approve; Kirim per TC dan semua memperbarui Confluence; Lanjutkan testing dari Workspace.
+- [x] 36. Progres testing tersimpan dan tampil di Workspace
+  - Saat user keluar di tengah testing, status progres tersimpan: jumlah TC Pass, Fail, Blocked, dan evidence yang sudah terisi. Progres tampil di daftar Workspace dan di detail project (contoh "Dalam proses: 1/27 Pass"). Project tidak otomatis menjadi Completed. Status Completed hanya diubah user lewat tombol "Tandai selesai" saat semua TC sudah dicatat (Pass maupun Fail).
+  - _Requirements: 10.1, 20.5_
+  - [x] 36.1 Simpan hasil TC per project (draft run yang tersimpan, progres Pass/Fail/Blocked dan evidence) setiap kali TC diubah atau evidence dikirim; hitung progres dari data tersimpan; tambahkan tombol "Tandai selesai" di detail project (status Approved -> Completed, hanya bila user menekan); hapus auto-complete di confirmRun untuk project yang belum ditandai user. Tes store: progres tersimpan dan terhitung ulang setelah serialize dan deserialize; Completed tidak berubah otomatis. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 37. Section per TC di halaman Confluence memakai layout section
+  - Tiap TC dibungkus section Confluence (layout single column, seperti tombol "Add section" di editor). Blok TC: "TEST SCENARIO DETAIL & SCREEN CAPTURE", "--copy begin--", tabel TC, lalu "--copy end--" di luar tabel sebelum section berikutnya. Halaman yang dibuat saat approve harus memuat section ini untuk tiap TC.
+  - _Requirements: 20.7_
+  - [x] 37.1 Ubah buildConfluenceStorageBody (QAvolution/src/utils/confluenceBody.ts) agar setiap blok TC berada di dalam <ac:layout><ac:layout-section ac:type="single"><ac:layout-cell> ... </ac:layout-cell></ac:layout-section></ac:layout>. Pastikan applyTcUpdates (QAvolution/src/utils/confluenceTcUpdate.ts) tetap menemukan sel Result di dalam layout. Perbarui tes confluenceBody.* dan confluenceTcUpdate. Jalankan tsc dan jest untuk berkas terkait.
+- [x] 38. Kirim evidence per TC menyimpan progres dan memperbarui Result
+  - Saat TC dikirim (per TC atau semua), status TC di apps tersimpan dan progres di daftar project bertambah. Halaman Confluence menampilkan Result TC itu (Pass/Fail/Blocked).
+  - [x] 38.1 Hubungkan sendTcEvidence (QAvolution/src/store/StoreProvider.tsx dan ScenarioRunScreen.tsx) ke penyimpanan progres 36.1: setelah berhasil, status TC dicatat di project. Jika halaman belum punya section untuk TC itu, tampilkan pesan jelas. Jalankan tsc dan jest untuk berkas terkait.
+- [ ] 39. Verifikasi manual bug fixing Phase 9 part 2 (manual)
+  - Progres tersimpan saat keluar testing dan tampil di Workspace; Tandai selesai hanya oleh user; halaman Confluence punya section per TC dengan --copy end/begin di luar tabel; kirim evidence memperbarui Result.
+  - _Depends on: 36.1, 37.1, 38.1_
 ## Task Dependency Graph
 ```json
 {
@@ -650,7 +693,22 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 31, "tasks": ["24.2"] },
     { "id": 32, "tasks": ["25.2"] },
     { "id": 33, "tasks": ["25.3"] },
-    { "id": 34, "tasks": ["26"] }
+    { "id": 34, "tasks": ["26"] },
+    { "id": 35, "tasks": ["27.1"] },
+    { "id": 36, "tasks": ["28.1"] },
+    { "id": 37, "tasks": ["29.1"] },
+    { "id": 38, "tasks": ["30.1"] },
+    { "id": 39, "tasks": ["31.1"] },
+    { "id": 40, "tasks": ["32.1"] },
+    { "id": 41, "tasks": ["32.2"] },
+    { "id": 42, "tasks": ["32.3"] },
+    { "id": 43, "tasks": ["33.1"] },
+    { "id": 44, "tasks": ["34.1"] },
+    { "id": 45, "tasks": ["35"] },
+    { "id": 46, "tasks": ["36.1"] },
+    { "id": 47, "tasks": ["37.1"] },
+    { "id": 48, "tasks": ["38.1"] },
+    { "id": 49, "tasks": ["39"] }
   ]
 }
 ```

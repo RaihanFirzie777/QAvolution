@@ -8,10 +8,12 @@ import { haptic } from '../utils/haptics';
 import { useStore } from '../store/StoreProvider';
 import { confluenceClient, CONFLUENCE_MESSAGES } from '../services/confluence';
 import { resolveAuth } from '../services/confluencePublish';
-import { PAT_VALIDATOR_MESSAGES, validateAndStorePat } from '../services/patValidator';
-import { CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
+import {
+  PAT_VALIDATOR_MESSAGES,
+  resolveConnectionBaseUrl,
+  validateAndStorePat,
+} from '../services/patValidator';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
-import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { deriveLockState, maskedHint } from '../utils/patLock';
 import type { PatLockState } from '../utils/patLock';
 import PatGateModal from './PatGateModal';
@@ -114,17 +116,17 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       setTokenNote({ text: PAT_VALIDATOR_MESSAGES.tokenBlank, ok: false });
       return;
     }
-    // Link folder tetap wajib valid untuk menyimpan PAT, seperti sebelumnya.
-    const parsed = parseConfluenceFolderUrl(link);
-    if (!parsed.ok) {
+    // Link folder tidak wajib. Host dari link dipakai bila valid, selain itu URL tetap.
+    const base = resolveConnectionBaseUrl(link);
+    if (!base.ok) {
       haptic.error();
-      setTokenNote({ text: parsed.message, ok: false });
+      setTokenNote({ text: base.message, ok: false });
       return;
     }
     setTokenBusy(true);
     try {
-      // Validasi ke CONFLUENCE_CONNECTION_TEST_URL dulu; PAT yang ditolak tidak pernah ditulis.
-      const r = await validateAndStorePat(patDeps, pn, tokenInput);
+      // Validasi dulu; PAT yang ditolak tidak pernah ditulis.
+      const r = await validateAndStorePat(patDeps, pn, tokenInput, base.baseUrl);
       if (r.ok) {
         haptic.success();
         setTokenInput('');
@@ -148,12 +150,17 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const onTest = async () => {
     if (testing) return;
     setTestNote(null);
-    // Tes memakai URL tetap (Requirement 18.7), jadi link folder tidak diperiksa di sini.
+    const base = resolveConnectionBaseUrl(link);
+    if (!base.ok) {
+      haptic.error();
+      setTestNote({ text: base.message, ok: false });
+      return;
+    }
     setTesting(true);
     try {
       const r = await resolveAuth(
         confluenceClient,
-        CONFLUENCE_CONNECTION_TEST_URL,
+        base.baseUrl,
         session ? { tokenId: session.tokenId } : null,
         () => confluenceCredentials.load(pn),
         () => confluenceCredentials.markExpired(pn),

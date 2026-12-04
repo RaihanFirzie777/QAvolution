@@ -3,8 +3,9 @@
 // MainTabNavigator (Req 1.2, 5.3, 6.1, 7.2, 7.5, 7.6).
 //
 // - Memilih layar berdasarkan flow.step: new, import, editor, review, run.
-// - Menyimpan draft hasil run di state lokal. Draft hanya sampai ke store lewat
-//   confirmRun di tombol "Selesai & Upload" pada ScenarioRunScreen (tanpa step confirm).
+// - Draft hasil run dibaca dari store saat project dibuka dan disimpan ke store setiap status
+//   atau evidence berubah (saveRunDraft, Phase 9 Req 10.1). Keluar dari run tidak menghapus draft.
+//   Status Completed tidak diubah di sini; hanya tombol "Tandai selesai" yang melakukannya.
 // - Mengambil nama tampilan BRIAM sekali saat masuk run (fetchDisplayName).
 // - Phase 8 (D3): step run merender ScenarioRunScreen. GuidedRunScreen tidak lagi
 //   dirender (filenya tetap ada) dan overlay Phase 6 tidak dipasang pada step ini.
@@ -12,7 +13,7 @@
 
 import Constants from 'expo-constants';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Platform, View } from 'react-native';
+import { BackHandler, Platform, View } from 'react-native';
 
 import { AppBar, Button, Screen, Txt } from '../../components/ui';
 import { OVERLAY_ENABLED } from '../../constants/config';
@@ -22,8 +23,10 @@ import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } f
 import { fetchDisplayName } from '../../services/profile';
 import { isDeleteLocked } from '../../store/deletion';
 import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
+import { savedResultsOf } from '../../store/projectProgress';
 import { useStore } from '../../store/StoreProvider';
 import type { Session } from '../../types/session';
+import type { AppState } from '../../types/workspace';
 import { setOperationBusy } from '../../utils/operationBusy';
 import NewProjectScreen from './NewProjectScreen';
 import ScenarioEditorScreen from './ScenarioEditorScreen';
@@ -45,12 +48,32 @@ export type ScenarioFlowProps = {
 
 const FILL = { flex: 1 } as const;
 
+/** Draft tersimpan project dalam bentuk kunci id test case. Kosong bila tidak ada projectId. */
+function draftOf(state: AppState, projectId: string | null): RunDraft {
+  const draft: RunDraft = {};
+  if (!projectId) return draft;
+  for (const r of savedResultsOf(state, projectId)) draft[r.scenarioTestCaseId] = r;
+  return draft;
+}
+
 export default function ScenarioFlow({ flow, session, onChange, onClose }: ScenarioFlowProps) {
-  const { state } = useStore();
-  const { t } = useI18n();
+  const { state, saveRunDraft } = useStore();
   const { step, projectId } = flow;
 
-  const [results, setResults] = useState<RunDraft>({});
+  // Draft dibaca dari store (Req 10.1) dan dibaca ulang bila projectId berganti.
+  const [results, setResults] = useState<RunDraft>(() => draftOf(state, projectId));
+  const loadedProjectRef = useRef(projectId);
+  useEffect(() => {
+    if (loadedProjectRef.current === projectId) return;
+    loadedProjectRef.current = projectId;
+    setResults(draftOf(state, projectId));
+  }, [projectId, state]);
+
+  // Setiap perubahan draft juga disimpan ke store, sehingga tetap ada saat user keluar dari run.
+  const handleResultsChange = (next: RunDraft) => {
+    setResults(next);
+    if (projectId) saveRunDraft(projectId, Object.values(next));
+  };
   const [testerDisplayName, setTesterDisplayName] = useState<string | null>(null);
   const displayNameRequested = useRef(false);
   const mountedRef = useRef(true);
@@ -79,7 +102,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
     projectTitle: state.projects.find((p) => p.id === projectId)?.title ?? '',
     testCases: overlayTestCases,
     results,
-    onResultsChange: setResults,
+    onResultsChange: handleResultsChange,
     bridge: overlaySetup.bridge,
   });
   const overlayRef = useRef(overlay);
@@ -116,23 +139,12 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   }, [step, session.tokenId]);
 
   const project = projectId ? state.projects.find((p) => p.id === projectId) : undefined;
-  const hasDraft = Object.values(results).some((r) => r.result !== null || r.evidence.length > 0);
 
   // Keluar dari run: overlay dihentikan tanpa menunggu rekaman (R1.4). No-op bila tidak aktif.
+  // Draft hasil sudah tersimpan di store, jadi tidak ada dialog buang draft.
   const closeRun = () => {
     overlayRef.current.stopOverlay().catch(() => undefined);
     onClose();
-  };
-
-  const leaveRun = () => {
-    if (!hasDraft) {
-      closeRun();
-      return;
-    }
-    Alert.alert(t('sc.flow.discardTitle'), t('sc.flow.discardBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('sc.flow.leave'), style: 'destructive', onPress: closeRun },
-    ]);
   };
 
   /** Satu langkah mundur untuk tombol back Android. */
@@ -141,7 +153,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
     if (uploadBusyRef.current) return;
     switch (step) {
       case 'run':
-        leaveRun();
+        closeRun();
         return;
       case 'review':
         // Review hanya kembali ke edit selama project masih Draft.
@@ -229,7 +241,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
         <ScenarioRunScreen
           projectId={projectId}
           results={results}
-          onResultsChange={setResults}
+          onResultsChange={handleResultsChange}
           session={session}
           testerDisplayName={testerDisplayName}
           onBusyChange={(busy) => {

@@ -185,7 +185,9 @@ describe('R12.1: Phase 4 logic is unchanged by the optional source/partial field
     expect('source' in run.results[0].evidence[0]).toBe(false);
     expect('partial' in run.results[0].evidence[0]).toBe(false);
     expect([run.pass, run.fail, run.blocked, run.total]).toEqual([0, 1, 0, 1]);
-    expect(out.state.projects.find((p) => p.id === projectId)?.status).toBe('Completed');
+    // Konfirmasi run tidak lagi menandai project Completed (Phase 9 task 36.1, Requirement 20.5).
+    // Hanya tombol "Tandai selesai" (markProjectCompleted) yang mengubah status ke Completed.
+    expect(out.state.projects.find((p) => p.id === projectId)?.status).toBe('Approved');
     expect(out.state.projectRuns).toHaveLength(1);
     expect(out.state.activities.length).toBe(state.activities.length + 1);
     expect(out.state.lastFolderUrlByProduct.brimo).toBe(LINK);
