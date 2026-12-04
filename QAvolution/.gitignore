@@ -5,3 +5,28 @@ dist/
 
 android/
 ios/
+
+# QA automation scripts & artifacts
+current_body.html
+fix_result.txt
+fix_tc02_database.py
+inspect_tc02_ios.py
+list_tc01.py
+list_tc01_tc02.py
+rename_tc01_photos.py
+rename_tc03_tc04_tc05.py
+rename_tc345_result.txt
+status.txt
+steering_list.txt
+tc01_list.txt
+tc01_tc02_list.txt
+test_find_result.txt
+test_find_tc.py
+upload_result.txt
+upload_tc01_tc02.py
+update_confluence.py
+update_result.txt
+rename_sc.py
+rename_result.txt
+confluence_check.txt
+verify_confluence.ps1

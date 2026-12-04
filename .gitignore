@@ -22,5 +22,9 @@ Scenario_Creation/Scenario_Onboarding_Brimo/scripts/core/fetch_frd.py
 Scenario_Creation/Scenario_Onboarding_Brimo/scripts/core/write_sheets.py
 Scenario_Creation/Scenario_Onboarding_Brimo/scripts/utils/_read_cf.py
 Scenario_Creation/Scenario_Onboarding_Brimo/scripts/utils/_read_colors.py
-.gitignore
-.gitignore
+# QAvolution automation scripts & artifacts
+QAvolution/*.py
+QAvolution/*.txt
+QAvolution/*.html
+QAvolution/*.ps1
+QAvolution/*.json
