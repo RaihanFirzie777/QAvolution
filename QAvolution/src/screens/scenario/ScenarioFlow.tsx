@@ -214,6 +214,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       <View style={FILL}>
         <ScenarioReviewScreen
           projectId={projectId}
+          session={session}
           onBackToEdit={() => onChange({ step: 'editor', projectId })}
           onApproved={() => onChange({ step: 'run', projectId })}
           onClose={onClose}

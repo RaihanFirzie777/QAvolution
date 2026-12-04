@@ -11,10 +11,13 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { openProductApp } from '../../services/openApp';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
+import type { Session } from '../../types/session';
 import { haptic } from '../../utils/haptics';
 
 export type ScenarioReviewScreenProps = {
   projectId: string;
+  /** Sesi BRIAM tester. Dipakai untuk cek judul SC di Confluence sebelum persetujuan (Requirement 15.4). */
+  session: Session;
   /** Kembali ke langkah edit (hanya ditampilkan saat status Draft). */
   onBackToEdit: () => void;
   /** Dipanggil setelah persetujuan; openMessage berisi pesan jika aplikasi gagal dibuka. */
@@ -37,14 +40,17 @@ function KV({ label, value }: { label: string; value: string }) {
 
 export default function ScenarioReviewScreen({
   projectId,
+  session,
   onBackToEdit,
   onApproved,
   onClose,
 }: ScenarioReviewScreenProps) {
-  const { state, approveProject } = useStore();
+  const { state, approveProject, checkScTitle } = useStore();
   const { t, tm } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Penolakan karena judul SC di Confluence (Requirement 15.4). Sudah diterjemahkan.
+  const [scError, setScError] = useState<string | null>(null);
   const [openIds, setOpenIds] = useState<string[]>([]);
   const toggleOpen = (id: string) =>
     setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -73,8 +79,20 @@ export default function ScenarioReviewScreen({
     if (busy || !canContinue) return;
     setBusy(true);
     setError(null);
+    setScError(null);
     try {
       if (isDraft) {
+        // Judul SC sudah ada di Confluence, atau pencarian gagal: project tidak disetujui (Requirement 15.4).
+        const check = await checkScTitle(project.id, session);
+        if (!check.ok) {
+          haptic.error();
+          setScError(
+            check.reason === 'duplicate'
+              ? t('sc.err.scDuplicate')
+              : `${t('sc.err.scSearchFailed')} ${tm(check.message)}`,
+          );
+          return;
+        }
         const res = approveProject(project.id);
         if (!res.ok) {
           haptic.error();
@@ -130,6 +148,7 @@ export default function ScenarioReviewScreen({
 
         {disabledReason ? <Notice text={tm(disabledReason)} tone="warn" icon="alert-circle-outline" /> : null}
         {error ? <Notice text={tm(error)} tone="danger" icon="alert-circle-outline" /> : null}
+        {scError ? <Notice text={scError} tone="danger" icon="alert-circle-outline" /> : null}
 
         <Button
           label={t('sc.review.approve')}

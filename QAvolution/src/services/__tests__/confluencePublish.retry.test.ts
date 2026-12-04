@@ -32,6 +32,9 @@ function makeFake(uploadResults: ClientResult<null>[]) {
     async getPage(_b, _a, id) {
       return ok({ id, spaceKey: 'MOA' });
     },
+    async getPageBody() {
+      return ok('');
+    },
     async findPageByTitle() {
       return ok(null);
     },

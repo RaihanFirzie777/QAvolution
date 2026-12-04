@@ -71,7 +71,7 @@ export default function TcDropdown({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={2}>
+        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {label}
         </Txt>
         <ResultChip result={result} readOnly />

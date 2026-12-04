@@ -134,7 +134,8 @@ function contentTypeFor(ext: string, kind: 'image' | 'video'): string {
 }
 
 // Satu sumber nama berkas, dipakai attachmentPlan dan builder body.
-function planFor(run: ProjectRun): AttachmentPlanItem[][] {
+// Hanya `results` yang dipakai, sehingga draft run di layar run (sebelum disimpan) juga bisa dipakai.
+function planFor(run: Pick<ProjectRun, 'results'>): AttachmentPlanItem[][] {
   return run.results.map((r, i) =>
     r.evidence.map((e, idx) => {
       const ext = extensionFor(e.uri, e.type);
@@ -151,7 +152,7 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
   );
 }
 
-export function attachmentPlan(run: ProjectRun): AttachmentPlanItem[] {
+export function attachmentPlan(run: Pick<ProjectRun, 'results'>): AttachmentPlanItem[] {
   return planFor(run).flat();
 }
 

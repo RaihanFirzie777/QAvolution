@@ -53,7 +53,7 @@ export default function ProjectTestCaseDropdown({ testCase, status, expanded, on
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={2}>
+        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {formatTcLabel(testCase.order, testCase.name)}
         </Txt>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />

@@ -22,12 +22,15 @@ import { folderUrlPrefill, retagEvidenceDevice, scenarioTestCasesForProject } fr
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
 import { makeStyles } from '../../theme/ThemeProvider';
-import type { AttachmentFailureDetail } from '../../services/confluencePublish';
+import type { AttachmentFailureDetail, TcSendItem } from '../../services/confluencePublish';
 import type { ConfluenceStatus } from '../../types/confluence';
 import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
+import { tcNumber } from '../../utils/confluenceBody';
+import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
+import { setOperationBusy } from '../../utils/operationBusy';
 import { runOnce } from '../../utils/singleFlight';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
@@ -63,6 +66,16 @@ function failureKindKey(f: AttachmentFailureDetail): string {
   return f.empty ? 'sc.run.attachKind.file_empty' : `sc.run.attachKind.${f.kind}`;
 }
 
+/**
+ * Kirim evidence per TC diizinkan selain saat upload berjalan. Setelah "Selesai & Upload", hanya bila
+ * publikasi tidak membuat atau mengisi halaman (not_sent atau failed), sehingga lampiran tidak terkirim dua kali.
+ */
+function canSendEvidence(uploading: boolean, uploaded: boolean, outcome: Outcome | null): boolean {
+  if (uploading) return false;
+  if (!uploaded) return true;
+  return outcome !== null && (outcome.status === 'not_sent' || outcome.status === 'failed');
+}
+
 export default function ScenarioRunScreen({
   projectId,
   results,
@@ -73,7 +86,7 @@ export default function ScenarioRunScreen({
   onClose,
   onBack,
 }: Props) {
-  const { state, confirmRun, publishRun } = useStore();
+  const { state, confirmRun, publishRun, sendTcEvidence } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
   const s = useStyles();
@@ -103,6 +116,14 @@ export default function ScenarioRunScreen({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // Guard runOnce: memblokir ketukan kedua sebelum re-render menonaktifkan tombol (D16).
   const submittingRef = useRef(false);
+
+  // Kirim evidence ke halaman SC yang sudah ada (Requirement 15.7 sampai 15.10). Nomor TC mulai 1.
+  // sendingRef mencegah dua pengiriman berjalan bersamaan sebelum render ulang.
+  const [sendingNos, setSendingNos] = useState<number[]>([]);
+  const [sendingAll, setSendingAll] = useState(false);
+  const [sendNotes, setSendNotes] = useState<Record<string, string>>({});
+  const [sendError, setSendError] = useState<string | null>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -212,6 +233,74 @@ export default function ScenarioRunScreen({
     snackbar.show(t('sc.snack.evidenceDeviceChanged'));
   }
 
+  /** Teks hasil satu TC. Lampiran yang gagal ditulis per berkas, dengan jenis kegagalannya. */
+  function sendItemText(item: TcSendItem): string {
+    switch (item.status) {
+      case 'sent':
+        return t('sc.send.done');
+      case 'not_found':
+        return t('sc.err.tcNotFound', { tc: tcNumber(item.testCaseNo) });
+      case 'no_evidence':
+        return t('sc.send.noEvidence');
+      default:
+        return item.failures
+          .map((f) => t('sc.run.attachFailItem', { name: f.filename, kind: t(failureKindKey(f)), code: f.code }))
+          .join('\n');
+    }
+  }
+
+  /**
+   * Mengirim evidence satu atau semua TC ke halaman SC. Pencarian TC di halaman dilakukan di service.
+   * Selama pengiriman, penanda 'upload' aktif (Penundaan_Sesi). Penanda 'run' tidak diubah.
+   */
+  async function runSend(testCaseNos: number[], all: boolean) {
+    sendingRef.current = true;
+    setSendingNos(testCaseNos);
+    setSendingAll(all);
+    setSendError(null);
+    setOperationBusy('upload', true);
+    try {
+      const prepared = prepareUpload(folderUrl);
+      if (!prepared.ok) {
+        setSendError(tm(prepared.message));
+        return;
+      }
+      const results = buildRunResults(testCases, resultsRef.current);
+      const out = await sendTcEvidence({ projectId, results, folderUrl: prepared.folderUrl, testCaseNos }, session);
+      if (!mountedRef.current) return;
+      if (!out.ok) {
+        setSendError(
+          out.reason === 'pageMissing'
+            ? t('sc.err.scMissing')
+            : out.reason === 'searchFailed'
+              ? t('sc.err.scSearchFailed')
+              : tm(out.message),
+        );
+        return;
+      }
+      const notes: Record<string, string> = {};
+      for (const item of out.items) {
+        const tc = testCases[item.testCaseNo - 1];
+        if (tc) notes[tc.id] = sendItemText(item);
+      }
+      setSendNotes((prev) => ({ ...prev, ...notes }));
+    } catch {
+      if (mountedRef.current) setSendError(t('sc.confirm.publishUnexpected'));
+    } finally {
+      sendingRef.current = false;
+      setOperationBusy('upload', false);
+      if (mountedRef.current) {
+        setSendingNos([]);
+        setSendingAll(false);
+      }
+    }
+  }
+
+  function handleSend(testCaseNos: number[], all: boolean) {
+    if (sendingRef.current || testCaseNos.length === 0 || !canSendEvidence(uploading, uploaded, outcome)) return;
+    void runSend(testCaseNos, all);
+  }
+
   function handleUpload() {
     if (uploaded) return;
     void runOnce(submittingRef, () => runUpload());
@@ -254,6 +343,12 @@ export default function ScenarioRunScreen({
           setOutcome({
             status: sent.confluence.status,
             message: sent.message,
+            messageKey:
+              sent.reason === 'duplicate'
+                ? 'sc.err.scDuplicate'
+                : sent.reason === 'searchFailed'
+                  ? 'sc.err.scSearchFailed'
+                  : undefined,
             pageUrl: sent.confluence.pageUrl,
             failures: sent.attachmentFailures,
           });
@@ -280,6 +375,11 @@ export default function ScenarioRunScreen({
 
   const total = testCases.length;
   const done = testCases.filter((tc) => entryFor(tc.id).result !== null).length;
+  // Link tujuan diperiksa dengan parser link yang sama dengan publikasi (Requirement 15.9).
+  const folderCheck = folderUrl.trim() === '' ? null : parseConfluenceFolderUrl(folderUrl);
+  const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
+  // Kirim tidak boleh berjalan saat upload berjalan atau sudah selesai (run sudah tersimpan).
+  const sendBlocked = sendingNos.length > 0 || !canSendEvidence(uploading, uploaded, outcome);
 
   return (
     <Screen>
@@ -302,7 +402,7 @@ export default function ScenarioRunScreen({
 
       <Content>
         <Card>
-          <Field label={t('sc.run.folder')}>
+          <Field label={t('sc.confluence.linkLabel')}>
             <Input
               value={folderUrl}
               onChangeText={setFolderUrl}
@@ -311,9 +411,10 @@ export default function ScenarioRunScreen({
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
-              accessibilityLabel={t('sc.run.folder')}
+              accessibilityLabel={t('sc.confluence.linkLabel')}
             />
           </Field>
+          {folderError ? <Notice text={tm(folderError)} tone="danger" icon="alert-circle-outline" /> : null}
         </Card>
 
         {testCases.map((tc, index) => {
@@ -334,9 +435,25 @@ export default function ScenarioRunScreen({
               onOpenEvidence={setViewing}
               pickerMessage={messages[tc.id] ?? null}
               pickerBusy={busyId === tc.id}
+              onSend={() => handleSend([index + 1], false)}
+              sendBusy={sendingNos.includes(index + 1)}
+              sendDisabled={sendBlocked}
+              sendMessage={sendNotes[tc.id] ?? null}
             />
           );
         })}
+
+        {testCases.length > 0 ? (
+          <Button
+            label={t('sc.send.all')}
+            icon="cloud-upload-outline"
+            variant="secondary"
+            loading={sendingAll}
+            disabled={sendBlocked}
+            onPress={() => handleSend(testCases.map((_, i) => i + 1), true)}
+          />
+        ) : null}
+        {sendError !== null && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
 
         {uploadError !== null && <Notice text={uploadError} tone="danger" icon="alert-circle-outline" />}
 
@@ -375,7 +492,7 @@ export default function ScenarioRunScreen({
             loading={uploading}
             loadingLabel={t('sc.run.uploading')}
             onPress={() => void handleUpload()}
-            disabled={uploading || uploaded}
+            disabled={uploading || uploaded || sendingNos.length > 0}
           />
         ) : (
           <Button label={t('common.close')} onPress={onClose} />

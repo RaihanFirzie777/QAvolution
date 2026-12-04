@@ -12,7 +12,6 @@ import { validateAndStorePat, type PatValidatorDeps } from '../patValidator';
 // Feature: phase5-pat-lock, Property 5: Validator rejects an invalid PAT and never locks it
 // **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5, 3.2, 3.6**
 
-const BASE = 'https://confluence.bri.co.id';
 const OLD_PAT = 'old-pat-9Zk4xQ';
 const OLD_META = JSON.stringify({ lockedAt: 1, lastVerifiedAt: 1, expired: false });
 const NOW = 1_700_000_000_000;
@@ -143,7 +142,7 @@ describe('Property 5: Validator rejects an invalid PAT and never locks it', () =
         );
         const deps: PatValidatorDeps = { client, credentials, now: () => NOW };
 
-        const result = await validateAndStorePat(deps, pn, BASE, token);
+        const result = await validateAndStorePat(deps, pn, token);
 
         if (result.ok) return false;
         const expectedMessage = reply.throws ? UNREACHABLE : REJECTED;

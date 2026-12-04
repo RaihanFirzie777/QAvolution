@@ -20,9 +20,10 @@ import { draftContinueStep } from '../store/draftSave';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { latestTestCaseResult } from '../store/testCaseStatus';
-import type { EvidenceItem, ProjectRun, ProjectStatus } from '../types/scenario';
+import type { EvidenceItem, ProjectMode, ProjectRun, ProjectStatus } from '../types/scenario';
 import type { Session } from '../types/session';
 import { haptic } from '../utils/haptics';
+import { formatProjectHeaderLines } from '../utils/projectHeader';
 
 export type ProjectDetailScreenProps = {
   projectId: string;
@@ -39,6 +40,11 @@ const STATUS_KEY: Record<ProjectStatus, string> = {
   Draft: 'hist.project.status.Draft',
   Approved: 'hist.project.status.Approved',
   Completed: 'hist.project.status.Completed',
+};
+
+const MODE_KEY: Record<ProjectMode, string> = {
+  manual: 'ws.mode.manual',
+  ai: 'ws.mode.ai',
 };
 
 function productName(productId: string): string {
@@ -123,10 +129,16 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   }
 
   const continueStep = draftContinueStep(project);
+  const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
+    project.title,
+    t(MODE_KEY[project.mode]),
+    t(STATUS_KEY[project.status]),
+    testCases.length,
+  );
 
   return (
     <Screen>
-      <AppBar title={project.title} onBack={onBack} />
+      <AppBar title={headerTitle} subtitle={headerSubtitle} wrapTitle onBack={onBack} />
       <Content>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Tag label={productName(project.productId)} tone="brand" />

@@ -14,6 +14,7 @@ Lima butir tambahan (K8, Requirement 9 sampai 13) dikerjakan di task 12 sampai 1
 
 Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lewat `_Depends on:_` dan berada di gelombang berbeda: `screens/scenario/ScenarioFlow.tsx` (12.2, 12.3, 15.4), `screens/scenario/ScenarioImportScreen.tsx` (12.3, 15.4), `navigation/RootNavigator.tsx` (15.5, 16.1). Berkas lain di task ini hanya disentuh satu task: `i18n/locales/scenario.ts` (12.1), `i18n/locales/workspace.ts` dan `screens/WorkspaceScreen.tsx` (13.2), `i18n/locales/dashboard.ts` (14.1), `i18n/locales/auth.ts` (15.5), `screens/ProjectDetailScreen.tsx` dan `navigation/MainTabNavigator.tsx` (12.4).
 
+Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan: fungsi murni judul dan validasi duplikat serta data produk Qita (21.1, 22.1), pencarian Confluence, UI judul, dan queries (21.2, 21.4, 22.2), tombol Kirim dan field link serta checkpoint Qita (21.3, 22.3), checkpoint (21.5), lalu verifikasi manual (23). Berkas yang disentuh lebih dari satu task diberi urutan lewat `_Depends on:_`: komponen baris TC (21.4 sebelum 21.3), `i18n/locales/scenario.ts` hanya 21.3, `i18n/locales/workspace.ts` hanya 21.4, `constants/config.ts` dan `services/openApp.ts` hanya 22.1, `app.json` dan `AndroidManifest.xml` hanya 22.2. Task 19 dan 20 (logo produk) tidak berbagi berkas dengan task 21 sampai 23, jadi urutan gelombang tidak menghalangi keduanya.
 ## Tasks
 
 - [x] 1. Label menu dan judul Defect Tracker
@@ -241,7 +242,7 @@ Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lew
   - Jalankan `npx jest` di `QAvolution`. Semua tes harus lulus, termasuk `preservation.test.ts` dengan hash `LoginScreen.tsx` baru dan tiga hash lain tidak berubah, serta `sprintSummary` lama dan tesnya.
   - Periksa bahwa `STATE_VERSION` masih 2, `package.json` tidak berubah, dan jumlah kunci i18n id dan en sama. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
 
-- [ ] 9. Verifikasi manual di perangkat (manual)
+- [~] 9. Verifikasi manual di perangkat (manual)
   - Pemeriksaan oleh manusia di perangkat Android. Hasilnya dicatat per butir.
   - _Depends on: 8_
   - _Requirements: 1.1, 1.5, 2.1, 2.5, 2.6, 2.8, 3.1, 3.3, 3.7, 3.9, 4.1, 4.2, 4.3, 4.4, 4.8, 5.1, 6.3, 7.1, 7.6, 7.9, 7.15, 7.16, 7.17, 7.18_
@@ -429,7 +430,7 @@ Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lew
   - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
   - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` (empat hash tidak berubah dari nilai setelah task 4.6) dan tes `workspaceSummary` lama.
   - Periksa bahwa `STATE_VERSION` masih 2, `package.json` tidak berubah, `utils/tokenStorage.ts`, `services/briam.ts`, `constants/theme.ts`, dan `screens/LoginScreen.tsx` tidak berubah (`git diff`), dan jumlah kunci i18n id dan en sama. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
-- [ ] 18. Verifikasi manual di perangkat untuk lima butir baru (manual)
+- [~] 18. Verifikasi manual di perangkat untuk lima butir baru (manual)
   - Task terpisah dari task 9. Task 9 memverifikasi Requirement 1 sampai 7 dan sedang menunggu giliran manusia, sehingga memperluasnya mengubah lingkup task yang sudah berjalan. Butir baru juga membutuhkan perangkat fisik untuk skenario waktu dan kill. Task 18 melengkapi task 9 dan tidak menggantikan pemeriksaannya.
   - Pemeriksaan oleh manusia di perangkat Android. Hasilnya dicatat per butir.
   - _Depends on: 17_
@@ -447,31 +448,31 @@ Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lew
   - Operasi penting: di luar langkah run, mulai impor yang lama (atau jaringan dibuat lambat) menjelang 10 menit, sesi tidak berakhir selama proses, lalu berjalan normal setelah selesai dan jendela 10 menit dimulai ulang dari saat selesai.
   - Batas yang diketahui: aktif hanya di dalam modal (kalender, PatGateModal, EvidenceViewer) atau mengetik terus selama 10 menit. Catat apakah sesi berakhir, sebagai masukan untuk penanda modal (Q9 sudah dijawab lewat penundaan langkah run, K9).
   - Kill: login, lalu matikan paksa dari daftar aplikasi terbaru dan buka lagi. Layar login tampil tanpa snackbar, login ulang termasuk OTP. Data project, state Workspace, dan PAT Confluence masih ada setelah login ulang. Aplikasi yang hanya dipindah ke latar belakang (tanpa kill) tidak logout bila kurang dari 10 menit.
-- [ ] 19. Logo produk di Dashboard
+- [x] 19. Logo produk di Dashboard
   - Tampilkan logo BRImo dan Qita di Product_Picker Dashboard (Requirement 14, D25). Tanpa paket baru, tanpa mengubah berkas gambar, `STATE_VERSION` tetap 2, `PRODUCT_APPS` dan `ProductApp` tidak berubah.
   - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11_
   - _Design: 14. Logo produk di Dashboard, D25_
-  - [ ] 19.1 Tulis constants/productLogos.ts dan tesnya
+  - [x] 19.1 Tulis constants/productLogos.ts dan tesnya
     - Ekspor `getProductLogo(productId: string): ImageSourcePropType | null`. `brimo` mengembalikan `require('../../assets/logo-brimo.png')`, `qita` mengembalikan `require('../../assets/logo-qita.png')`, id lain (termasuk string kosong) mengembalikan `null`. Periksa path relatif dari `QAvolution/src/constants` ke `QAvolution/assets` sebelum menulis. Jangan mengubah `constants/config.ts`, `types/product.ts`, dan berkas gambar.
     - Tes di QAvolution/src/constants/__tests__/productLogos.test.ts: aset di-mock lewat `jest.mock` atau `moduleNameMapper` yang sudah ada di jest-expo (periksa konfigurasi Jest dulu, jangan menambah paket). Periksa bahwa `brimo` dan `qita` tidak `null` dan berbeda satu sama lain, serta id tidak dikenal dan string kosong menghasilkan `null`. Periksa juga bahwa setiap id di `PRODUCT_APPS` terdaftar.
     - Jalankan tsc dan jest untuk berkas terkait.
     - _Requirements: 14.1, 14.4, 14.8, 14.9, 14.10_
     - _Design: 14. Logo produk di Dashboard, D25_
-  - [ ] 19.2 Ubah components/AppCard.tsx dan screens/DashboardScreen.tsx
+  - [x] 19.2 Ubah components/AppCard.tsx dan screens/DashboardScreen.tsx
     - `AppCard`: prop opsional `logo?: ImageSourcePropType`. Bila ada, ganti Tile inisial dengan pembungkus 40x40 (sudut membulat sama dengan Tile, `overflow: 'hidden'`) berisi `Image` penuh ukuran, `resizeMode="contain"`, dan `accessibilityLabel` yang memuat `name`. Bila tidak ada, tampilkan Tile inisial seperti sebelumnya. Sorotan `selected`, `subtitle`, `trailing`, dan `onPress` tidak berubah, dan sorotan tidak menutupi logo. Cek pemakai lain `AppCard` dengan pencarian teks supaya perilaku tanpa `logo` tetap sama.
     - `DashboardScreen`: di Product_Picker (`ListGroup` > `AppCard`) teruskan `logo={getProductLogo(app.id) ?? undefined}`. Jangan mengubah Workspace dan layar lain, dan jangan menambah kunci i18n kecuali label aksesibilitas memang butuh teks baru (bila ya, id dan en dengan jumlah kunci sama).
     - Jalankan tsc dan jest untuk berkas terkait.
     - _Depends on: 19.1_
     - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7, 14.8_
     - _Design: 14. Logo produk di Dashboard, D25_
-  - [ ] 19.3 Checkpoint tsc dan jest penuh
+  - [x] 19.3 Checkpoint tsc dan jest penuh
     - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
     - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
     - Periksa dengan `git diff` bahwa `STATE_VERSION` masih 2, `package.json`, `constants/config.ts`, `types/product.ts`, dan berkas di `assets/` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
     - _Depends on: 19.2_
     - _Requirements: 14.8, 14.9, 14.11_
     - _Design: Testing Strategy, D25_
-- [ ] 20. Verifikasi manual logo produk di perangkat (manual)
+- [~] 20. Verifikasi manual logo produk di perangkat (manual)
   - Pemeriksaan oleh manusia di perangkat. Task terpisah dari task 18 supaya lingkup task 18 tidak berubah. Hasil dicatat per butir.
   - _Depends on: 19.3_
   - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7_
@@ -480,6 +481,137 @@ Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lew
   - Latar logo BRImo: periksa bahwa pola kotak-kotak transparan tidak terlihat di logo BRImo (terang dan gelap bila ada tema). Bila terlihat, catat sebagai temuan. Berkas gambar tidak diubah di fase ini.
   - Kartu terpilih: pilih BRImo lalu Qita. Kartu terpilih tetap jelas disorot dan logo tidak tertutup. Kartu tidak terpilih tampil normal.
   - Cadangan dan layar lain: Workspace dan layar lain tidak menampilkan logo dan tidak berubah. Bila ada produk tanpa logo (mis. id uji), kartunya tetap memakai Tile inisial.
+- [x] 21. Validasi nama SC dan judul Confluence, judul detail project, dan judul TC
+  - Requirement 15 dan 16 (K9, D26, D27): tolak SC ganda, judul SC tanpa tanggal dan jam, pengiriman evidence per TC ke halaman SC yang sudah ada dengan link tujuan yang dapat diganti, header detail project berbaris dua, dan judul TC yang dibungkus. Tanpa paket baru, `STATE_VERSION` tetap 2, dan tanpa mengubah Phase_1_Files. Asumsi A15 menunggu konfirmasi user: Draft boleh disimpan walau judul sudah ada, validasi hanya untuk membuat SC di Confluence dan menyimpan berstatus Dalam proses.
+  - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12, 15.13, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8_
+  - _Design: 15. Validasi nama SC dan judul Confluence, 16. Judul detail project dan judul TC, D26, D27, Property 24, Property 25, Property 26, Property 27_
+  - [x] 21.1 Tulis fungsi murni judul dan validasi duplikat di utils/scTitle.ts dan utils/projectHeader.ts, beserta tes
+    - `utils/scTitle.ts`: `buildScTitle(projectTitle)` mengembalikan `SC - <judul>` tanpa tanggal dan jam, `normalizeTitle(s)` (huruf kecil, spasi dilipat dan dipangkas), `isDuplicateTitle(title, existingTitles)`, dan `matchTcInPage(tc, pageTcs)` yang mencocokkan lewat nomor TC dahulu, lalu judul ternormalisasi, dan mengembalikan `{ found, index }`. Cek `utils/scenarioTcTitle.ts` dan `utils/confluenceBody.ts` dulu dan pakai ulang fungsi yang sudah ada bila cocok. Tanpa impor React atau native.
+    - `utils/projectHeader.ts`: `formatProjectSubtitle(mode, status, tcCount, t)` menghasilkan `<Mode> - <Status> - <N> Test Case`, status diterjemahkan lewat kunci i18n.
+    - Tes di QAvolution/src/utils/__tests__/scTitle.test.ts dan QAvolution/src/utils/__tests__/projectHeader.test.ts: contoh tetap (judul tanpa tanggal dan jam, duplikat berbeda huruf besar dan spasi, TC cocok lewat nomor, TC cocok lewat judul, TC tidak ditemukan, "Manual Mode - Draft - 5 Test Case") dan Property 24 sampai 27 dengan fast-check (`numRuns` 100).
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 15.1, 15.2, 15.4, 15.5, 15.10, 15.11, 16.2, 16.3, 16.4, 16.7_
+    - _Design: 15. Validasi nama SC dan judul Confluence, D26, D27, Property 24, Property 25, Property 26, Property 27_
+  - [x] 21.2 Tulis pencarian judul SC dan pencarian TC di halaman SC di services/confluenceSearch.ts dengan tes fetch palsu
+    - Ekspor `findPageByTitle(fetchFn, target, title)` yang mengembalikan `{ exists, pageId? }` dan `readScTcs(fetchFn, pageUrlOrId)` yang mengembalikan daftar `{ number, title }` TC di halaman SC. `fetchFn` disuntikkan. Pakai pola autentikasi dan penanganan kesalahan yang sama dengan `services/confluence.ts` dan `services/confluencePublish.ts` (baca dulu), tanpa mengubah kedua berkas itu. Kesalahan jaringan dan 401 atau 404 dikembalikan sebagai hasil terketik, bukan melempar.
+    - Sambungkan pembuatan SC di jalur publish yang sudah ada: panggil `findPageByTitle` sebelum membuat halaman. Bila `exists`, hentikan dengan kesalahan `duplicate` tanpa membuat halaman. Bila pencarian gagal, hentikan dengan `searchFailed` tanpa membuat halaman. Perubahan di `services/confluencePublish.ts` sekecil mungkin dan tes lama tidak dilemahkan. Pembuatan scenario di aplikasi tidak bergantung pada hasil ini (Requirement 15.6).
+    - Tes di QAvolution/src/services/__tests__/confluenceSearch.test.ts dengan fetch palsu: judul ada, judul tidak ada, kesalahan jaringan, 401 dan 404, halaman SC dengan beberapa TC, halaman tanpa TC, dan pembuatan SC berhenti tanpa memanggil endpoint tulis saat duplikat.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 21.1_
+    - _Requirements: 15.2, 15.3, 15.6, 15.10, 15.11, 15.13_
+    - _Design: 15. Validasi nama SC dan judul Confluence, D26_
+  - [x] 21.3 Tambah tombol Kirim per TC, tombol kirim semua, field link Confluence yang bisa diganti di layar run, dan tolak simpan Dalam proses bila judul ada
+    - Di screens/scenario/ScenarioRunScreen.tsx: field Link_Confluence_Tujuan (nilai awal dari tautan project, dapat diganti, divalidasi dengan fungsi tautan yang sudah ada di `utils/confluenceFolderUrl.ts`), tombol "Kirim" per TC, dan satu tombol "Kirim semua" di luar daftar TC. Pengiriman satu TC memakai `readScTcs` dan `matchTcInPage` pada halaman tujuan, lalu jalur unggah evidence yang sudah ada. Bila TC tidak ditemukan, tampilkan pesan yang menyebut TC itu dan jangan kirim. "Kirim semua" melaporkan TC yang gagal tanpa menghentikan TC lain. Pakai penanda `upload` di `utils/operationBusy.ts` selama pengiriman dan jangan mengubah penanda `run`.
+    - Tombol "Kirim" per TC memakai komponen baris TC yang sudah diubah di 21.4. Jangan memindahkan tombol Open in Confluence dan Send/Resend yang ada di Run_Card.
+    - Penyimpanan berstatus Dalam proses (transisi Draft ke Approved di layar atau store persetujuan yang sudah ada, cari dengan pencarian `setProjectStatus` dan `validateReadyForApproval`): panggil `findPageByTitle` dengan `buildScTitle`, tolak dengan pesan duplikat bila ada, dan jangan memeriksa simpan Draft (A15). Bila pencarian gagal, jangan lanjut dan tampilkan kesalahan yang dapat diulang.
+    - Tambah kunci i18n di i18n/locales/scenario.ts untuk id dan en dengan jumlah kunci sama: `sc.send.tc` ("Kirim" / "Send"), `sc.send.all` ("Kirim semua" / "Send all"), `sc.confluence.linkLabel`, `sc.err.scDuplicate`, `sc.err.scSearchFailed`, dan `sc.err.tcNotFound`. Tes kamus di QAvolution/src/i18n/__tests__/scConfluenceKeys.test.ts.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 21.2, 21.4_
+    - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.7, 15.8, 15.9, 15.10, 15.12_
+    - _Design: 15. Validasi nama SC dan judul Confluence, D26_
+  - [x] 21.4 UI judul detail project berbaris dua dan judul TC yang dibungkus
+    - screens/ProjectDetailScreen.tsx: header dua baris, baris 1 nama project dan baris 2 dari `formatProjectSubtitle` (mode, status diterjemahkan, jumlah TC dari `scenarioTestCasesForProject`). Nama project panjang tidak dipotong ke satu baris.
+    - Komponen baris TC (`TcDropdown` di components/ dan `ProjectTestCaseDropdown`, cari dengan pencarian teks): hapus `numberOfLines` dan `ellipsizeMode` pada judul TC, beri `flexShrink: 1` agar judul membungkus ke baris bawah di samping chip dan ikon, nama lengkap tampil. Jangan mengubah perilaku buka dan tutup dan chip hasil.
+    - Kunci i18n untuk mode di i18n/locales/workspace.ts (id dan en, jumlah kunci sama) dan pakai kunci status Workspace yang sudah ada (`ws.status.*`) bila cocok. Tes kamus di QAvolution/src/i18n/__tests__/projectHeaderKeys.test.ts.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 21.1_
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.8_
+    - _Design: 16. Judul detail project dan judul TC, D27_
+  - [x] 21.5 Checkpoint tsc dan jest penuh
+    - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+    - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
+    - Periksa dengan `git diff` bahwa `STATE_VERSION` masih 2, `package.json`, `utils/tokenStorage.ts`, `services/briam.ts`, `constants/theme.ts`, dan `screens/LoginScreen.tsx` tidak berubah, dan jumlah kunci i18n id dan en sama. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 21.1, 21.2, 21.3, 21.4_
+    - _Requirements: 8.1, 8.3, 8.5, 8.6, 8.7, 8.8, 8.9, 15.13_
+    - _Design: Testing Strategy, D26, D27_
+- [x] 22. Tautan toko Qita dan deteksi aplikasi terpasang
+  - Requirement 17 (D28, A16): Qita by BRI memakai paket `id.co.bri.brimons` dan tautan Play Store, BRImo dev memakai paket produksi `id.co.bri.brimo`, tiap produk mencoba paket terpasang lalu market, dan paket didaftarkan di `queries`. Asumsi A16 menunggu konfirmasi user. Tanpa paket baru dan tanpa mengubah `STATE_VERSION`.
+  - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8_
+  - _Design: 17. Tautan toko Qita dan deteksi aplikasi, D28_
+  - [x] 22.1 Ubah productApps dan openApp (androidAltPackages, Qita) dengan tes
+    - Baca `constants/config.ts` (`PRODUCT_APPS`), `types/product.ts`, dan `services/openApp.ts` dulu. Qita: `androidPackage` `id.co.bri.brimons` (dan `androidAltPackages` bila perlu), tautan toko `https://play.google.com/store/apps/details?id=id.co.bri.brimons`. BRImo dev: paket sama dengan produksi, `id.co.bri.brimo`. Tambah `androidAltPackages?: string[]` di tipe produk bila belum ada, sebagai field opsional.
+    - Pisahkan urutan kandidat buka aplikasi (paket utama, paket alternatif, lalu `market://details?id=<paket>`, lalu tautan https Play Store) menjadi fungsi murni di berkas `.ts` agar dapat diuji. `openApp` memakai fungsi itu. Perilaku produk lain tidak berubah, dan tes lama yang mengacu ke paket produk diperbarui tanpa dilemahkan.
+    - Tes di QAvolution/src/services/__tests__/openApp.test.ts (atau berkas tes `openApp` yang sudah ada): urutan kandidat Qita, tautan Play Store Qita, BRImo dev sama dengan produksi, dan produk tanpa paket alternatif.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.6, 17.8_
+    - _Design: 17. Tautan toko Qita dan deteksi aplikasi, D28_
+  - [x] 22.2 Daftarkan paket di app.json dan AndroidManifest queries
+    - Tambah `id.co.bri.brimons` ke `manifestQueries` di `QAvolution/app.json` bersama `id.co.bri.brimo` yang sudah ada, dan ke `<queries>` di `QAvolution/android/app/src/main/AndroidManifest.xml` bila folder `android` ada. Bila folder `android` tidak ada (dibuat saat prebuild), catat di hasil task. Jangan mengubah bagian lain dan jangan menambah paket npm.
+    - Validasi JSON `app.json` dengan `node -e "JSON.parse(require('fs').readFileSync('app.json','utf8'))"`.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 17.5, 17.7, 17.8_
+    - _Design: 17. Tautan toko Qita dan deteksi aplikasi, D28_
+  - [x] 22.3 Checkpoint tsc dan jest penuh
+    - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+    - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
+    - Periksa dengan `git diff` bahwa `STATE_VERSION` dan `package.json` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 22.1, 22.2_
+    - _Requirements: 8.1, 8.3, 8.6, 8.7, 17.8_
+    - _Design: Testing Strategy, D28_
+- [~] 23. Verifikasi manual di perangkat untuk validasi SC, judul, dan Qita (manual)
+  - Pemeriksaan oleh manusia di perangkat Android. Task terpisah dari task 18 dan 20 supaya lingkup keduanya tidak berubah. Hasil dicatat per butir. Deteksi aplikasi terpasang hanya dapat diuji di APK atau dev build yang dibuild ulang (bukan Expo Go).
+  - _Depends on: 21.5, 22.3_
+  - _Requirements: 15.2, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 16.1, 16.2, 16.5, 16.6, 17.4, 17.5, 17.7_
+  - _Design: Testing Strategy, D26, D27, D28_
+  - SC ganda: buat SC dengan judul yang sudah ada di folder tujuan. Pembuatan ditolak dengan pesan duplikat dan tidak ada halaman baru di Confluence. Dengan judul baru, SC dibuat dengan judul `SC - <judul project>` tanpa tanggal dan jam.
+  - Simpan Dalam proses: setujui project (Dalam proses) dengan judul yang sudah ada, penyimpanan ditolak. Simpan ke Draft dengan judul yang sama tetap berhasil (A15). Scenario hasil Generate tetap muncul di aplikasi walau SC sudah ada di Confluence.
+  - Kirim per TC: di layar run, tekan "Kirim" pada satu TC, evidence TC itu masuk ke TC yang benar di halaman SC yang sudah ada. Tekan "Kirim semua", semua TC terkirim, TC yang tidak ditemukan dilaporkan.
+  - Ganti link: ganti Link_Confluence_Tujuan ke halaman SC lain, lalu kirim. Evidence masuk ke halaman yang baru, dan TC dicocokkan lewat nomor atau judul. Link yang tidak valid menampilkan kesalahan.
+  - Judul detail project: baris 1 nama project, baris 2 "Manual Mode - Draft - N Test Case" (status mengikuti project, bahasa id dan en). Judul TC panjang di dropdown membungkus ke baris bawah dan tidak terpotong.
+  - Qita dan BRImo: pada APK atau dev build yang dibuild ulang, tombol buka Qita membuka aplikasi bila terpasang (`id.co.bri.brimons`) dan membuka Play Store bila belum. BRImo dev membuka paket `id.co.bri.brimo`. Di Expo Go, catat bahwa deteksi tidak berlaku dan tautan toko dipakai.
+- [x] 24. Tes koneksi ke confluence.bri.co.id
+  - Requirement 18 (K10.2, D29): tes koneksi PAT memakai URL tetap `https://confluence.bri.co.id/` dari konstanta, bukan dari link folder project. Tanpa paket baru, `STATE_VERSION` tetap 2, dan allowlist host tidak diubah.
+  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9_
+  - _Design: 18. Tes koneksi Confluence, D29, Property 29_
+  - [x] 24.1 Ubah pemanggilan tes koneksi di patValidator.ts dan ConfluenceSettingsCard.tsx memakai CONFLUENCE_CONNECTION_TEST_URL
+    - Tambah `export const CONFLUENCE_CONNECTION_TEST_URL = 'https://confluence.bri.co.id/'` di `constants/config.ts`. Baca dulu `services/patValidator.ts` dan `components/ConfluenceSettingsCard.tsx`, lalu ubah pemanggilan tes koneksi (`testConnection`) agar memakai konstanta itu, bukan host dari link folder project. Sukses menampilkan `connectedAs`. Gagal menampilkan pesan token tidak valid, jaringan atau VPN, atau host. Validasi PAT dan allowlist host tidak diubah. Pakai kunci i18n yang sudah ada bila cocok, dan bila menambah kunci, id dan en berjumlah sama.
+    - Tes di QAvolution/src/services/__tests__/ (mis. `patValidator.test.ts` atau berkas tes yang sudah ada) dengan fetch palsu: panggilan memakai `CONFLUENCE_CONNECTION_TEST_URL` apa pun link folder yang diberikan (Property 29), sukses dengan `connectedAs`, 401, kesalahan jaringan, dan host.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8_
+    - _Design: 18. Tes koneksi Confluence, D29, Property 29_
+  - [x] 24.2 Checkpoint tsc dan jest penuh
+    - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+    - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
+    - Periksa dengan `git diff` bahwa `STATE_VERSION` dan `package.json` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 24.1_
+    - _Requirements: 18.7, 18.8, 18.9_
+    - _Design: Testing Strategy, D29_
+- [x] 25. Kirim OTP otomatis
+  - Requirement 19 (K10.3, D30): verifikasi OTP terkirim sendiri saat enam digit terisi. Perubahan terbatas pada `components/ui/OtpInput.tsx` dan fungsi murni baru. `screens/LoginScreen.tsx` dan `handleOtp` tidak diubah, sehingga hash di `preservation.test.ts` tetap.
+  - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7_
+  - _Design: 19. Kirim OTP otomatis, D30, Property 28_
+  - [x] 25.1 Tulis utils/otpAutoSubmit.ts dan tesnya
+    - Ekspor `shouldAutoSubmitOtp(value: string, length: number, lastSubmitted: string | null): boolean` yang bernilai `true` hanya bila `value.length === length` dan `value !== lastSubmitted`. Fungsi murni tanpa impor React atau native.
+    - Tes di QAvolution/src/utils/__tests__/otpAutoSubmit.test.ts: contoh (kurang dari enam digit, enam digit, nilai sama dikirim lagi, nilai berubah) dan Property 28 dengan fast-check (`numRuns` 100).
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 19.1, 19.2, 19.3, 19.5_
+    - _Design: 19. Kirim OTP otomatis, D30, Property 28_
+  - [x] 25.2 Ubah components/ui/OtpInput.tsx memanggil onSubmit tepat sekali saat nilai lengkap
+    - Baca dulu `components/ui/OtpInput.tsx` dan cara `LoginScreen.tsx` memakainya. Tambah efek yang memanggil `shouldAutoSubmitOtp(value, 6, lastSubmittedRef.current)`. Bila hasilnya `true`, catat nilai di `ref` lalu panggil `onSubmit` satu kali. Reset `ref` saat nilai kurang dari enam digit. Jangan mengubah `screens/LoginScreen.tsx` dan jangan mengubah `handleOtp`. Bila `onSubmit` tidak dapat tersambung ke `handleOtp` tanpa mengubah `LoginScreen.tsx`, berhenti dan laporkan sebagai pertanyaan. Tombol Verifikasi tetap berfungsi.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 25.1_
+    - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.6_
+    - _Design: 19. Kirim OTP otomatis, D30_
+  - [x] 25.3 Checkpoint tsc dan jest penuh
+    - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+    - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
+    - Periksa dengan `git diff` bahwa `STATE_VERSION`, `package.json`, dan `screens/LoginScreen.tsx` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 25.2_
+    - _Requirements: 19.6, 19.7_
+    - _Design: Testing Strategy, D30_
+- [ ] 26. Verifikasi tes koneksi dan auto-submit OTP di perangkat (manual)
+  - Pemeriksaan oleh manusia di perangkat Android. Hasil dicatat per butir.
+  - _Depends on: 24.2, 25.3_
+  - _Requirements: 18.2, 18.3, 18.4, 18.5, 19.1, 19.4_
+  - _Design: Testing Strategy, D29, D30_
+  - Tes koneksi sukses: dengan PAT valid dan VPN aktif, tekan tombol tes koneksi di pengaturan PAT. Tampil "Terhubung sebagai <nama>".
+  - PAT salah: masukkan PAT yang salah, lalu tekan tes koneksi. Tampil pesan token tidak valid.
+  - Jaringan: matikan VPN, lalu tekan tes koneksi. Tampil pesan jaringan.
+  - OTP otomatis: di layar login, isi enam digit OTP. Verifikasi terkirim sendiri satu kali tanpa menekan tombol Verifikasi. Kurang dari enam digit tidak terkirim, dan tombol Verifikasi tetap berfungsi.
 ## Task Dependency Graph
 ```json
 {
@@ -508,7 +640,17 @@ Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lew
     { "id": 21, "tasks": ["19.1"] },
     { "id": 22, "tasks": ["19.2"] },
     { "id": 23, "tasks": ["19.3"] },
-    { "id": 24, "tasks": ["20"] }
+    { "id": 24, "tasks": ["20"] },
+    { "id": 25, "tasks": ["21.1", "22.1"] },
+    { "id": 26, "tasks": ["21.2", "21.4", "22.2"] },
+    { "id": 27, "tasks": ["21.3", "22.3"] },
+    { "id": 28, "tasks": ["21.5"] },
+    { "id": 29, "tasks": ["23"] },
+    { "id": 30, "tasks": ["24.1", "25.1"] },
+    { "id": 31, "tasks": ["24.2"] },
+    { "id": 32, "tasks": ["25.2"] },
+    { "id": 33, "tasks": ["25.3"] },
+    { "id": 34, "tasks": ["26"] }
   ]
 }
 ```

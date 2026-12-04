@@ -9,6 +9,7 @@ import { useStore } from '../store/StoreProvider';
 import { confluenceClient, CONFLUENCE_MESSAGES } from '../services/confluence';
 import { resolveAuth } from '../services/confluencePublish';
 import { PAT_VALIDATOR_MESSAGES, validateAndStorePat } from '../services/patValidator';
+import { CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { deriveLockState, maskedHint } from '../utils/patLock';
@@ -113,7 +114,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       setTokenNote({ text: PAT_VALIDATOR_MESSAGES.tokenBlank, ok: false });
       return;
     }
-    // Validator memerlukan host Confluence dari link folder yang sudah valid.
+    // Link folder tetap wajib valid untuk menyimpan PAT, seperti sebelumnya.
     const parsed = parseConfluenceFolderUrl(link);
     if (!parsed.ok) {
       haptic.error();
@@ -122,8 +123,8 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
     }
     setTokenBusy(true);
     try {
-      // Validasi ke Confluence dulu; PAT yang ditolak tidak pernah ditulis.
-      const r = await validateAndStorePat(patDeps, pn, parsed.link.baseUrl, tokenInput);
+      // Validasi ke CONFLUENCE_CONNECTION_TEST_URL dulu; PAT yang ditolak tidak pernah ditulis.
+      const r = await validateAndStorePat(patDeps, pn, tokenInput);
       if (r.ok) {
         haptic.success();
         setTokenInput('');
@@ -147,17 +148,12 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const onTest = async () => {
     if (testing) return;
     setTestNote(null);
-    const parsed = parseConfluenceFolderUrl(link);
-    if (!parsed.ok) {
-      haptic.error();
-      setTestNote({ text: parsed.message, ok: false });
-      return;
-    }
+    // Tes memakai URL tetap (Requirement 18.7), jadi link folder tidak diperiksa di sini.
     setTesting(true);
     try {
       const r = await resolveAuth(
         confluenceClient,
-        parsed.link.baseUrl,
+        CONFLUENCE_CONNECTION_TEST_URL,
         session ? { tokenId: session.tokenId } : null,
         () => confluenceCredentials.load(pn),
         () => confluenceCredentials.markExpired(pn),

@@ -41,6 +41,10 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
       rec('getPage', id);
       return { ok: true, value: { id, spaceKey: 'MOA' } };
     },
+    async getPageBody() {
+      rec('getPageBody');
+      return { ok: true, value: '' };
+    },
     async findPageByTitle() {
       rec('findPageByTitle');
       return { ok: true, value: null };

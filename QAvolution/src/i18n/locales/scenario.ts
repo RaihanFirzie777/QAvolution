@@ -141,6 +141,16 @@ export default {
     'sc.run.attachKind.file_empty': 'berkas kosong (0 byte)',
     'sc.run.attachKind.server_response': 'respons server',
     'sc.confirm.overlayEvidence': 'Evidence dari overlay: {n}',
+    // Phase 9 Requirement 15: kirim evidence per TC dan validasi judul SC
+    'sc.send.tc': 'Kirim',
+    'sc.send.all': 'Kirim semua',
+    'sc.send.done': 'Evidence terkirim ke halaman SC',
+    'sc.send.noEvidence': 'Belum ada evidence untuk dikirim',
+    'sc.confluence.linkLabel': 'Link Confluence tujuan (folder atau halaman SC)',
+    'sc.err.scDuplicate': 'SC dengan judul ini sudah ada di Confluence. Halaman tidak dibuat. Ganti judul project atau link folder, lalu coba lagi.',
+    'sc.err.scSearchFailed': 'Pencarian judul SC di Confluence gagal. SC tidak dibuat. Periksa koneksi lalu coba lagi.',
+    'sc.err.scMissing': 'Halaman SC belum ada di folder tujuan. Buat SC lewat Selesai & Upload terlebih dahulu.',
+    'sc.err.tcNotFound': '{tc} tidak ditemukan di halaman SC. Evidence {tc} tidak dikirim.',
 
     // Konfirmasi
     'sc.confirm.title': 'Konfirmasi Hasil',
@@ -318,6 +328,16 @@ export default {
     'sc.run.attachKind.file_empty': 'empty file (0 bytes)',
     'sc.run.attachKind.server_response': 'server response',
     'sc.confirm.overlayEvidence': 'Overlay evidence: {n}',
+    // Phase 9 Requirement 15: kirim evidence per TC dan validasi judul SC
+    'sc.send.tc': 'Send',
+    'sc.send.all': 'Send all',
+    'sc.send.done': 'Evidence sent to the SC page',
+    'sc.send.noEvidence': 'No evidence to send yet',
+    'sc.confluence.linkLabel': 'Target Confluence link (folder or SC page)',
+    'sc.err.scDuplicate': 'An SC with this title already exists in Confluence. No page was created. Change the project title or the folder link, then try again.',
+    'sc.err.scSearchFailed': 'Searching the SC title in Confluence failed. No SC was created. Check the connection and try again.',
+    'sc.err.scMissing': 'The SC page does not exist in the target folder yet. Create it first with Finish & Upload.',
+    'sc.err.tcNotFound': '{tc} was not found on the SC page. Evidence for {tc} was not sent.',
 
     // Confirmation
     'sc.confirm.title': 'Confirm Results',

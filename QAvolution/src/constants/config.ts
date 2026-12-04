@@ -26,6 +26,7 @@ export const PRODUCT_APPS: ProductApp[] = [
   {
     id: 'brimo',
     name: 'BRImo',
+    // Varian dev BRImo memakai paket yang sama dengan produksi.
     androidPackage: 'id.co.bri.brimo',
     iosScheme: 'brimo://', // TODO: konfirmasi
     playStoreUrl: 'https://play.google.com/store/apps/details?id=id.co.bri.brimo',
@@ -34,9 +35,9 @@ export const PRODUCT_APPS: ProductApp[] = [
   {
     id: 'qita',
     name: 'Qita by BRI',
-    androidPackage: '', // TODO: konfirmasi
+    androidPackage: 'id.co.bri.brimons',
     iosScheme: null, // TODO: konfirmasi
-    playStoreUrl: null, // TODO: konfirmasi
+    playStoreUrl: 'https://play.google.com/store/apps/details?id=id.co.bri.brimons',
     appStoreUrl: null, // TODO: konfirmasi
   },
 ];
@@ -65,6 +66,10 @@ export const OVERLAY_ENABLED = false;
 // Phase 4: sufiks host yang boleh menerima sesi BRIAM / token Confluence.
 // Entri dengan titik di depan cocok untuk subdomain, dan host persis tanpa titik (bri.co.id).
 export const CONFLUENCE_ALLOWED_HOST_SUFFIXES: readonly string[] = ['.bri.co.id'];
+
+// Phase 9 (Requirement 18, D29): URL tetap untuk tes koneksi PAT. Tes koneksi tidak memakai host
+// dari link folder project. Host ini tetap harus lolos CONFLUENCE_ALLOWED_HOST_SUFFIXES.
+export const CONFLUENCE_CONNECTION_TEST_URL = 'https://confluence.bri.co.id/';
 
 // Phase 5: alamat backend gateway (log FE). Ubah ke IP LAN komputer bila memakai perangkat fisik.
 // Emulator Android memakai 10.0.2.2 untuk localhost mesin host.

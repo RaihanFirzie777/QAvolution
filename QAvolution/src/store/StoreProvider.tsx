@@ -37,6 +37,8 @@ import {
   confirmProjectRun,
   createProject as createProjectCommand,
   deleteScenarioTestCase as deleteScenarioTestCaseCommand,
+  SCENARIO_MESSAGES,
+  scenarioTestCasesForProject,
   setProjectStatus,
   setRunConfluence,
   updateScenarioTestCase as updateScenarioTestCaseCommand,
@@ -45,10 +47,14 @@ import {
 import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/config';
 import { confluenceClient } from '../services/confluence';
 import {
+  checkScTitleFree,
   publishRun as publishRunOrchestrator,
   retryPublish as retryPublishOrchestrator,
+  sendTcEvidence as sendTcEvidenceOrchestrator,
   type PublishDeps,
   type PublishOutcome,
+  type ScTitleCheck,
+  type TcSendOutcome,
 } from '../services/confluencePublish';
 import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
@@ -132,7 +138,34 @@ export type StoreContextValue = {
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
+  // Phase 9 Requirement 15: cek judul SC sebelum persetujuan, dan kirim evidence per TC
+  checkScTitle: (projectId: string, session: Session) => Promise<ScTitleCheck>;
+  sendTcEvidence: (args: SendTcArgs, session: Session) => Promise<TcSendOutcome>;
 };
+
+export type SendTcArgs = {
+  projectId: string;
+  results: RunTestCaseResult[];
+  folderUrl: string;
+  testCaseNos: number[];
+};
+
+/** Dependensi publikasi dari store. Sesi dari pemanggil; kredensial dibaca dari penyimpanan aman. */
+function makePublishDeps(session: Session, save: PublishDeps['save']): PublishDeps {
+  return {
+    client: confluenceClient,
+    allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
+    deviceLabels: DEVICE_LABELS,
+    session: { tokenId: session.tokenId },
+    loadToken: () => confluenceCredentials.load(session.personalNumber),
+    onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),
+    fileExists: evidenceExists,
+    fileSize: evidenceFileSize,
+    uploadRetries: 2,
+    save,
+    now: () => new Date(),
+  };
+}
 
 export const PUBLISH_BUSY_MESSAGE = 'Sedang mengirim ke Confluence';
 export const PUBLISH_RUN_NOT_FOUND_MESSAGE = 'Hasil run tidak ditemukan';
@@ -443,19 +476,7 @@ export function StoreProvider({
       const project = stateRef.current.projects.find((p) => p.id === run.projectId);
       const testCases = stateRef.current.scenarioTestCases.filter((t) => t.projectId === run.projectId);
       const store = (c: PublishOutcome['confluence']) => commit(setRunConfluence(stateRef.current, runId, c));
-      const deps: PublishDeps = {
-        client: confluenceClient,
-        allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
-        deviceLabels: DEVICE_LABELS,
-        session: { tokenId: session.tokenId },
-        loadToken: () => confluenceCredentials.load(session.personalNumber),
-        onPatRejected: () => confluenceCredentials.markExpired(session.personalNumber),
-        fileExists: evidenceExists,
-        fileSize: evidenceFileSize,
-        uploadRetries: 2,
-        save: store,
-        now: () => new Date(),
-      };
+      const deps = makePublishDeps(session, store);
       publishingRef.current.add(runId);
       try {
         const outcome = await orchestrator(
@@ -475,6 +496,39 @@ export function StoreProvider({
     },
     [commit],
   );
+
+  /**
+   * Judul SC di folder project harus belum ada sebelum project disetujui (Requirement 15.4).
+   * Hanya dipanggil untuk project Draft oleh layar tinjauan. Simpan Draft tidak memanggilnya (A15).
+   */
+  const checkScTitle = useCallback((projectId: string, session: Session): Promise<ScTitleCheck> => {
+    const project = stateRef.current.projects.find((p) => p.id === projectId);
+    if (!project) {
+      return Promise.resolve({ ok: false, reason: 'searchFailed', message: SCENARIO_MESSAGES.projectNotFound });
+    }
+    return checkScTitleFree(
+      { projectTitle: project.title, folderUrl: project.confluenceFolderUrl },
+      makePublishDeps(session, () => undefined),
+    );
+  }, []);
+
+  /** Mengirim evidence TC yang dipilih ke halaman SC yang sudah ada. Tidak mengubah state run. */
+  const sendTcEvidence = useCallback((args: SendTcArgs, session: Session): Promise<TcSendOutcome> => {
+    const project = stateRef.current.projects.find((p) => p.id === args.projectId);
+    if (!project) {
+      return Promise.resolve({ ok: false, reason: 'config', message: SCENARIO_MESSAGES.projectNotFound });
+    }
+    return sendTcEvidenceOrchestrator(
+      {
+        results: args.results,
+        testCases: scenarioTestCasesForProject(stateRef.current, args.projectId),
+        projectTitle: project.title,
+        folderUrl: args.folderUrl,
+        testCaseNos: args.testCaseNos,
+      },
+      makePublishDeps(session, () => undefined),
+    );
+  }, []);
 
   const publishRun = useCallback(
     (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),
@@ -509,6 +563,8 @@ export function StoreProvider({
       confirmRun,
       publishRun,
       retryPublish,
+      checkScTitle,
+      sendTcEvidence,
     }),
     [
       state,
@@ -532,6 +588,8 @@ export function StoreProvider({
       confirmRun,
       publishRun,
       retryPublish,
+      checkScTitle,
+      sendTcEvidence,
     ],
   );
 

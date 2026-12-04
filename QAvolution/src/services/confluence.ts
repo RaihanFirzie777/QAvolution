@@ -68,6 +68,8 @@ export interface ConfluenceClient {
     auth: ConfluenceAuth,
   ): Promise<ClientResult<{ displayName: string | null }>>;
   getPage(baseUrl: string, auth: ConfluenceAuth, pageId: string): Promise<ClientResult<PageRef>>;
+  /** Storage body (format XML Confluence) halaman. Dipakai untuk mencocokkan TC di halaman SC. */
+  getPageBody(baseUrl: string, auth: ConfluenceAuth, pageId: string): Promise<ClientResult<string>>;
   findPageByTitle(
     baseUrl: string,
     auth: ConfluenceAuth,
@@ -412,6 +414,20 @@ export function createConfluenceClient(
       if (!r.ok) return r;
       const ref = toPageRef(parseJson(r.value));
       return ref ? { ok: true, value: ref } : fail({ kind: 'bad_response' }, auth.kind);
+    },
+
+    async getPageBody(baseUrl, auth, pageId) {
+      const r = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}?expand=body.storage`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) return r;
+      const json = parseJson(r.value);
+      const body = json && isJsonRecord(json.body) ? json.body : null;
+      const storage = body && isJsonRecord(body.storage) ? body.storage : null;
+      if (!storage || typeof storage.value !== 'string') return fail({ kind: 'bad_response' }, auth.kind);
+      return { ok: true, value: storage.value };
     },
 
     async findPageByTitle(baseUrl, auth, spaceKey, title) {

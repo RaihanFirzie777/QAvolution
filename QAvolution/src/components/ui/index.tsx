@@ -479,9 +479,21 @@ type AppBarProps = {
   border?: boolean;
   /** Tambah padding safe-area atas. Matikan jika sudah ada header lain di atasnya. */
   safeTop?: boolean;
+  /** Judul dan subtitle dibungkus ke baris berikutnya, tidak dipotong. Default: dipotong satu baris. */
+  wrapTitle?: boolean;
 };
 
-export function AppBar({ title, subtitle, onBack, backLabel, right, left, border = true, safeTop = true }: AppBarProps) {
+export function AppBar({
+  title,
+  subtitle,
+  onBack,
+  backLabel,
+  right,
+  left,
+  border = true,
+  safeTop = true,
+  wrapTitle = false,
+}: AppBarProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -504,11 +516,11 @@ export function AppBar({ title, subtitle, onBack, backLabel, right, left, border
       )}
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt variant="title" numberOfLines={1} accessibilityRole="header">
+        <Txt variant="title" numberOfLines={wrapTitle ? undefined : 1} accessibilityRole="header">
           {title}
         </Txt>
         {subtitle ? (
-          <Txt variant="meta" numberOfLines={1}>
+          <Txt variant="meta" numberOfLines={wrapTitle ? undefined : 1}>
             {subtitle}
           </Txt>
         ) : null}

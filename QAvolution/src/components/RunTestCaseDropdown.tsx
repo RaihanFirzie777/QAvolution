@@ -44,6 +44,14 @@ type Props = {
   pickerMessage?: string | null;
   /** Nonaktifkan aksi tambah evidence saat picker sedang berjalan. */
   pickerBusy?: boolean;
+  /** Opsional. Bila ada, tombol "Kirim" ditampilkan di bawah evidence untuk mengirim TC ini ke halaman SC. */
+  onSend?: () => void;
+  /** Tombol kirim menunggu hasil (loading). */
+  sendBusy?: boolean;
+  /** Nonaktifkan tombol kirim, misalnya saat pengiriman TC lain atau upload berjalan. */
+  sendDisabled?: boolean;
+  /** Hasil kirim TC ini (sukses, TC tidak ditemukan, atau kegagalan lampiran). */
+  sendMessage?: string | null;
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -88,6 +96,10 @@ export default function RunTestCaseDropdown({
   onOpenEvidence,
   pickerMessage,
   pickerBusy = false,
+  onSend,
+  sendBusy = false,
+  sendDisabled = false,
+  sendMessage = null,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -115,7 +127,7 @@ export default function RunTestCaseDropdown({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={2}>
+        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {formatTcLabel(index + 1, testCase.name)}
         </Txt>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
@@ -221,6 +233,23 @@ export default function RunTestCaseDropdown({
               ))
             )}
           </View>
+
+          {onSend ? (
+            <View style={s.fieldRow}>
+              <View style={s.buttonRow}>
+                <Button
+                  label={t('sc.send.tc')}
+                  icon="cloud-upload-outline"
+                  variant="secondary"
+                  size="sm"
+                  loading={sendBusy}
+                  disabled={sendDisabled || sendBusy}
+                  onPress={onSend}
+                />
+              </View>
+              {sendMessage ? <Notice text={sendMessage} /> : null}
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>

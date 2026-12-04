@@ -5,6 +5,7 @@
 import type { ConfluenceClient, ConfluenceError } from './confluence';
 import type { ConfluenceCredentials } from '../utils/confluenceCredentials';
 import { patMetaKey } from '../utils/patLock';
+import { CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
 
 export type PatValidationResult =
   | { ok: true; displayName: string | null; message: string }
@@ -45,14 +46,14 @@ function messageForError(error: ConfluenceError, fallback: string): string {
 }
 
 /**
- * Memeriksa PAT lewat GET /rest/api/user/current (Bearer, tanpa cookie).
+ * Memeriksa PAT lewat GET /rest/api/user/current (Bearer, tanpa cookie) ke
+ * CONFLUENCE_CONNECTION_TEST_URL, bukan host dari link folder (Requirement 18.7).
  * Hanya jika valid, PAT disimpan lalu ditandai terkunci. Pada kondisi gagal,
  * tidak ada penulisan sama sekali.
  */
 export async function validateAndStorePat(
   deps: PatValidatorDeps,
   personalNumber: string,
-  baseUrl: string,
   token: string,
 ): Promise<PatValidationResult> {
   const trimmed = typeof token === 'string' ? token.trim() : '';
@@ -61,7 +62,7 @@ export async function validateAndStorePat(
     return { ok: false, message: PAT_VALIDATOR_MESSAGES.pnInvalid };
   }
 
-  const checked = await deps.client.testConnection(baseUrl, { kind: 'pat', token: trimmed });
+  const checked = await deps.client.testConnection(CONFLUENCE_CONNECTION_TEST_URL, { kind: 'pat', token: trimmed });
   if (!checked.ok) {
     return { ok: false, message: messageForError(checked.error, checked.message) };
   }
