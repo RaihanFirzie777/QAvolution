@@ -24,6 +24,7 @@ import { isDeleteLocked } from '../../store/deletion';
 import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
 import type { Session } from '../../types/session';
+import { setOperationBusy } from '../../utils/operationBusy';
 import NewProjectScreen from './NewProjectScreen';
 import ScenarioEditorScreen from './ScenarioEditorScreen';
 import ScenarioImportScreen from './ScenarioImportScreen';
@@ -91,6 +92,15 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       mountedRef.current = false;
     };
   }, []);
+
+  // Penanda operasi untuk SessionGuard (Req 12.16-12.18): 'run' aktif selama step run,
+  // dilepas saat step berganti atau unmount. 'upload' dilepas juga saat unmount.
+  useEffect(() => {
+    if (step !== 'run') return;
+    setOperationBusy('run', true);
+    return () => setOperationBusy('run', false);
+  }, [step]);
+  useEffect(() => () => setOperationBusy('upload', false), []);
 
   // Nama tampilan diminta sekali, saat pertama kali masuk run. Hasil null bila gagal.
   useEffect(() => {
@@ -163,6 +173,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       <View style={FILL}>
         <NewProjectScreen
           onCreated={(createdId) => onChange({ step: 'editor', projectId: createdId })}
+          onSavedDraft={onClose}
           onCancel={onClose}
         />
       </View>
@@ -174,6 +185,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       <View style={FILL}>
         <ScenarioImportScreen
           onImported={(importedId) => onChange({ step: 'review', projectId: importedId })}
+          onSavedDraft={onClose}
           onCancel={onClose}
         />
       </View>
@@ -221,6 +233,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
           testerDisplayName={testerDisplayName}
           onBusyChange={(busy) => {
             uploadBusyRef.current = busy;
+            setOperationBusy('upload', busy);
           }}
           onClose={onClose}
           onBack={stepBack}

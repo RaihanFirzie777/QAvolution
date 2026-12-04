@@ -27,14 +27,17 @@ export type NewProjectScreenProps = {
   productId?: string;
   /** Dipanggil setelah project Draft tersimpan; flow lanjut ke `editor`. */
   onCreated: (projectId: string) => void;
+  /** Dipanggil setelah `Simpan ke Draft` berhasil; flow menutup ke Dashboard tanpa membuka editor. */
+  onSavedDraft?: () => void;
   /** Opsional: menutup form tanpa menyimpan. */
   onCancel?: () => void;
 };
 
 type FieldKey = 'title' | 'mode' | 'frdText' | 'confluenceFolderUrl' | 'productId' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
+type SubmitKind = 'continue' | 'draft';
 
-export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectScreenProps) {
+export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel }: NewProjectScreenProps) {
   const { state, createProject } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
@@ -47,7 +50,7 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
   const [trdText, setTrdText] = useState('');
   const [folderUrl, setFolderUrl] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<SubmitKind | null>(null);
   const savingRef = useRef(false);
 
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
@@ -80,18 +83,18 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
     });
   };
 
-  const submit = () => {
+  const submit = (kind: SubmitKind) => {
     void runOnce(savingRef, async () => {
-      setSaving(true);
+      setSaving(kind);
       try {
-        saveProject();
+        saveProject(kind);
       } finally {
-        setSaving(false);
+        setSaving(null);
       }
     });
   };
 
-  const saveProject = () => {
+  const saveProject = (kind: SubmitKind) => {
     const pre: FieldErrors = {};
     if (!product) pre.productId = SCENARIO_MESSAGES.productUnknown;
     if (Object.keys(pre).length > 0) {
@@ -110,8 +113,13 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
     if (result.ok) {
       setErrors({});
       haptic.success();
-      snackbar.show(t('sc.snack.projectSaved'));
-      onCreated(result.value.id);
+      if (kind === 'draft') {
+        snackbar.show(t('sc.snack.draftSaved'));
+        onSavedDraft?.();
+      } else {
+        snackbar.show(t('sc.snack.projectSaved'));
+        onCreated(result.value.id);
+      }
     } else {
       haptic.error();
       setErrors(result.errors as FieldErrors);
@@ -204,15 +212,24 @@ export function NewProjectScreen({ productId, onCreated, onCancel }: NewProjectS
 
             {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
 
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {onCancel ? <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} /> : null}
               <Button
-                label={AI_GENERATION_ENABLED && mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
-                loading={saving}
+                label={t('sc.draft.save')}
+                variant="secondary"
+                loading={saving === 'draft'}
                 loadingLabel={t('common.saving')}
-                disabled={saving}
-                onPress={submit}
-                style={{ flex: 1 }}
+                disabled={saving !== null}
+                onPress={() => submit('draft')}
+                style={{ flex: 1, minWidth: 120 }}
+              />
+              <Button
+                label={AI_GENERATION_ENABLED && mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
+                loading={saving === 'continue'}
+                loadingLabel={t('common.saving')}
+                disabled={saving !== null}
+                onPress={() => submit('continue')}
+                style={{ flex: 1, minWidth: 120 }}
               />
             </View>
           </Card>

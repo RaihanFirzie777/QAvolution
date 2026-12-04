@@ -495,6 +495,209 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796333817514
       }
+    ],
+    "12.1 Tulis store/draftSave.ts dan kunci i18n Simpan ke Draft": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363281296
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363544407
+      }
+    ],
+    "13.1 Perluas store/workspaceSummary.ts dengan statusGroup dan workspaceGroups, beserta tes": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363281493
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363544500
+      }
+    ],
+    "14.1 Ubah `dash.scenarioTitle` di i18n/locales/dashboard.ts dan perluas tes kamus": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363281866
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363544602
+      }
+    ],
+    "15.1 Tulis utils/sessionTimeout.ts dan tesnya": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363282305
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363545062
+      }
+    ],
+    "15.2 Tulis utils/operationBusy.ts dan tesnya": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363282878
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363545762
+      }
+    ],
+    "14. Judul menu Scenario": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363544660
+      }
+    ],
+    "12.2 Tambah tombol Simpan ke Draft di screens/scenario/NewProjectScreen.tsx dan wiring di ScenarioFlow.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363546763
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364010673
+      }
+    ],
+    "13.2 Tampilkan tiga bagian di screens/WorkspaceScreen.tsx dan kunci i18n di i18n/locales/workspace.ts": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363547763
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364010915
+      }
+    ],
+    "15.3 Tulis components/SessionGuard.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796363548268
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364011355
+      }
+    ],
+    "13. Status project di Workspace": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364011090
+      }
+    ],
+    "12.3 Tambah tombol Simpan ke Draft di screens/scenario/ScenarioImportScreen.tsx dan wiring di ScenarioFlow.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364011617
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338039
+      }
+    ],
+    "12.4 Tombol Lanjutkan di screens/ProjectDetailScreen.tsx dan navigation/MainTabNavigator.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364011852
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338272
+      }
+    ],
+    "15.5 Sambungkan Penjaga_Sesi di navigation/RootNavigator.tsx dan kunci i18n auth.session.expired": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364012161
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338438
+      }
+    ],
+    "12. Simpan ke Draft": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338354
+      }
+    ],
+    "15.4 Tandai Operasi_Penting dan Langkah_Run di screens/scenario/ScenarioFlow.tsx dan screens/scenario/ScenarioImportScreen.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338529
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365098628
+      }
+    ],
+    "16.1 Bersihkan sesi saat Cold_Start di navigation/RootNavigator.tsx": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796364338632
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365099604
+      }
+    ],
+    "15. Sesi habis karena tidak aktif": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365098710
+      }
+    ],
+    "16. Logout otomatis saat aplikasi di-kill": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365099668
+      }
+    ],
+    "17. Checkpoint tes dan typecheck": [
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365099818
+      },
+      {
+        "executionId": "0d5cb12f-7a9e-464e-a128-82965e3a509f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796365673859
+      }
     ]
   }
 }

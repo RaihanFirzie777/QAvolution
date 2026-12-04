@@ -25,6 +25,7 @@ import {
   Tag,
   Txt,
 } from '../components/ui';
+import { getProductLogo } from '../constants/productLogos';
 import { PRODUCT_APPS, SPRINT_WORKING_DAYS, type ProductApp } from '../constants/config';
 import { openProductApp } from '../services/openApp';
 import { setActiveProduct } from '../store/mutations';
@@ -165,6 +166,7 @@ export default function DashboardScreen({
                     name={app.name}
                     subtitle={selected ? t('dash.activeProduct') : t('dash.tapToSelect')}
                     selected={selected}
+                    logo={getProductLogo(app.id)}
                     loading={openingId === app.id}
                     onPress={() => handleSelect(app.id)}
                     trailing={

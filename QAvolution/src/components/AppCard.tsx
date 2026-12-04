@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Image, View, type ImageSourcePropType } from 'react-native';
 import { Row, Tile } from './ui';
 import { useTheme } from '../theme/ThemeProvider';
+import { radius } from '../theme/palette';
 
 type Props = {
   name: string;
@@ -10,6 +11,8 @@ type Props = {
   loading?: boolean;
   /** Produk sedang aktif: inisial berwarna brand dan baris disorot. */
   selected?: boolean;
+  /** Logo produk; bila kosong dipakai Tile inisial. */
+  logo?: ImageSourcePropType | null;
   trailing?: React.ReactNode;
   onPress: () => void;
 };
@@ -24,14 +27,30 @@ function initials(name: string): string {
 }
 
 /** Baris produk. Taruh di dalam <ListGroup>. */
-export default function AppCard({ name, subtitle, meta, loading = false, selected = false, trailing, onPress }: Props) {
+export default function AppCard({ name, subtitle, meta, loading = false, selected = false, logo, trailing, onPress }: Props) {
   const { c } = useTheme();
+  const leading = logo ? (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.md,
+        overflow: 'hidden',
+        borderWidth: selected ? 2 : 0,
+        borderColor: c.brand,
+      }}
+    >
+      <Image source={logo} accessible={false} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    </View>
+  ) : (
+    <Tile text={initials(name)} tone={selected ? 'brand' : 'neutral'} />
+  );
   return (
     <Row
       onPress={onPress}
       disabled={loading}
       selected={selected}
-      leading={<Tile text={initials(name)} tone={selected ? 'brand' : 'neutral'} />}
+      leading={leading}
       title={name}
       subtitle={subtitle}
       meta={meta}

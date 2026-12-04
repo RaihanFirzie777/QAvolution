@@ -7,7 +7,7 @@
 // - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case
 //   disimpan bersamaan, lalu review dibuka. Impor gagal tidak memanggil store.
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import FileReadyCard from '../../components/FileReadyCard';
@@ -29,12 +29,15 @@ import {
   type ImportFormErrors,
   type ImportSummary,
 } from '../../utils/scenarioImport';
+import { setOperationBusy } from '../../utils/operationBusy';
 import { runOnce } from '../../utils/singleFlight';
 import { parseSpreadsheetLink } from '../../utils/spreadsheetLink';
 
 export type ScenarioImportScreenProps = {
   /** Dipanggil setelah project dan test case tersimpan. Flow membuka review. */
   onImported: (projectId: string) => void;
+  /** Dipanggil setelah Simpan ke Draft berhasil; flow menutup ke Dashboard tanpa membuka review. */
+  onSavedDraft?: () => void;
   /** Menutup layar tanpa perubahan. */
   onCancel: () => void;
 };
@@ -46,14 +49,14 @@ type PendingImport = { drafts: ImportedCaseDraft[]; summary: ImportSummary };
 type ReadyFile = { source: FileReadySource; summary: ImportSummary };
 
 /** Aksi yang sedang berjalan. Menentukan tombol mana yang menampilkan indikator loading. */
-type BusyAction = 'file' | 'link' | 'save';
+type BusyAction = 'file' | 'link' | 'save' | 'draft';
 
 /** Pesan error impor. `summary` hadir bila tidak ada baris yang diimpor. */
 type ImportError = { message: string; missing?: string[]; found?: HeaderFound; summary?: ImportSummary };
 
 const SAVE_FAILED_MESSAGE = 'Data gagal disimpan.';
 
-export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioImportScreenProps) {
+export default function ScenarioImportScreen({ onImported, onSavedDraft, onCancel }: ScenarioImportScreenProps) {
   const { createProjectFromImport } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
@@ -65,6 +68,12 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
   const [link, setLink] = useState('');
   const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
   const busy = busyAction !== null;
+  // Penanda operasi untuk SessionGuard (Req 12.16-12.18); dilepas saat selesai atau unmount.
+  useEffect(() => {
+    if (busyAction === null) return;
+    setOperationBusy('import', true);
+    return () => setOperationBusy('import', false);
+  }, [busyAction]);
   // Guard sinkron untuk runOnce; setBusyAction belum terbaca saat dua ketukan terjadi bersamaan.
   const busyRef = useRef(false);
   const [error, setError] = useState<ImportError | null>(null);
@@ -155,10 +164,10 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
     });
   };
 
-  const handleToReview = () => {
+  const handleSave = (kind: 'save' | 'draft') => {
     if (!pending || !form.ok) return;
     void runOnce(busyRef, async () => {
-      setBusyAction('save');
+      setBusyAction(kind);
       try {
         const saved = createProjectFromImport(
           {
@@ -173,6 +182,11 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
           return;
         }
         haptic.success();
+        if (kind === 'draft') {
+          snackbar.show(t('sc.snack.draftSaved'));
+          onSavedDraft?.();
+          return;
+        }
         snackbar.show(t('sc.snack.projectSaved'));
         onImported(saved.value.projectId);
       } finally {
@@ -316,12 +330,21 @@ export default function ScenarioImportScreen({ onImported, onCancel }: ScenarioI
               <SectionLabel text={t('sc.import.resultTitle')} />
               <ImportStats summary={pending.summary} />
               <Button
+                label={t('sc.draft.save')}
+                icon="save-outline"
+                variant="secondary"
+                loading={busyAction === 'draft'}
+                loadingLabel={t('common.saving')}
+                disabled={busy}
+                onPress={() => handleSave('draft')}
+              />
+              <Button
                 label={t('sc.import.toReview')}
                 icon="arrow-forward"
                 loading={busyAction === 'save'}
                 loadingLabel={t('sc.import.saving')}
                 disabled={busy}
-                onPress={handleToReview}
+                onPress={() => handleSave('save')}
               />
             </Card>
           )}

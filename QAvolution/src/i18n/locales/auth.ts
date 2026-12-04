@@ -21,6 +21,7 @@ export default {
     'auth.demo.title': 'Mode demo (tanpa BRIAM)',
     'auth.demo.fill': 'Isi otomatis',
     'auth.logout.success': 'Berhasil logout',
+    'auth.session.expired': 'Sesi habis, silakan login kembali',
   },
   en: {
     'auth.title': 'Sign in',
@@ -43,5 +44,6 @@ export default {
     'auth.demo.title': 'Demo mode (no BRIAM)',
     'auth.demo.fill': 'Autofill',
     'auth.logout.success': 'Logged out successfully',
+    'auth.session.expired': 'Session expired, please log in again',
   },
 } satisfies { id: Record<string, string>; en: Record<string, string> };
