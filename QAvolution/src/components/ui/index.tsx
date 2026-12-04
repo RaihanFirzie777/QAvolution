@@ -72,6 +72,8 @@ type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   size?: 'md' | 'sm';
   icon?: IconName;
   loading?: boolean;
+  /** Teks pengganti label saat `loading`, ditampilkan di samping spinner. Tanpa ini, hanya spinner. */
+  loadingLabel?: string;
   block?: boolean;
   /** Default: tap ringan untuk primary, tanpa getar untuk lainnya. */
   haptics?: boolean;
@@ -84,6 +86,7 @@ export function Button({
   size = 'md',
   icon,
   loading,
+  loadingLabel,
   disabled,
   block,
   haptics,
@@ -119,16 +122,20 @@ export function Button({
       ]}
       {...rest}
     >
-      {loading ? (
+      {loading && !loadingLabel ? (
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {icon && <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={fg} />}
+          {loading ? (
+            <ActivityIndicator size="small" color={fg} />
+          ) : (
+            icon && <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={fg} />
+          )}
           <Text
             numberOfLines={1}
             style={{ fontFamily: variant === 'ghost' ? font.medium : font.semibold, fontSize: size === 'sm' ? 13 : 15, color: fg }}
           >
-            {label}
+            {loading && loadingLabel ? loadingLabel : label}
           </Text>
         </>
       )}

@@ -20,6 +20,7 @@ export default {
     'auth.err.otp': 'Masukkan 6 digit kode OTP dari authenticator.',
     'auth.demo.title': 'Mode demo (tanpa BRIAM)',
     'auth.demo.fill': 'Isi otomatis',
+    'auth.logout.success': 'Berhasil logout',
   },
   en: {
     'auth.title': 'Sign in',
@@ -41,5 +42,6 @@ export default {
     'auth.err.otp': 'Enter the 6-digit OTP code from your authenticator.',
     'auth.demo.title': 'Demo mode (no BRIAM)',
     'auth.demo.fill': 'Autofill',
+    'auth.logout.success': 'Logged out successfully',
   },
 } satisfies { id: Record<string, string>; en: Record<string, string> };

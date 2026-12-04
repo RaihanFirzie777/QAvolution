@@ -15,6 +15,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { I18nProvider, useI18n } from './src/i18n/I18nProvider';
 import { ToastProvider } from './src/components/ui/Toast';
+import { SnackbarProvider } from './src/components/SnackbarProvider';
 import AnimatedSplash from './src/components/brand/AnimatedSplash';
 
 // Tahan splash bawaan sampai font siap dan splash animasi menggantikannya.
@@ -57,7 +58,9 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={splash ? 'light' : isDark ? 'light' : 'dark'} />
-      <RootNavigator />
+      <SnackbarProvider>
+        <RootNavigator />
+      </SnackbarProvider>
       {splash && <AnimatedSplash onReady={hideNative} onDone={done} label={t('splash.label')} />}
     </View>
   );

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+﻿import fc from 'fast-check';
 import { attachmentPlan, buildConfluenceStorageBody, textToStorage } from '../confluenceBody';
 import type { EvidenceItem, ProjectRun, ScenarioTestCase } from '../../types/scenario';
 
@@ -21,7 +21,7 @@ const seedsArb = fc.array(
 );
 
 const REF =
-  /<ac:image ac:height="225"><ri:attachment ri:filename="([^"]*)"\/><\/ac:image>|<ac:link><ri:attachment ri:filename="([^"]*)"\/><\/ac:link>/g;
+  /<ac:image ac:width="225"><ri:attachment ri:filename="([^"]*)"\/><\/ac:image>|<ac:link><ri:attachment ri:filename="([^"]*)"\/><\/ac:link>/g;
 
 describe('Property 23: Evidence placement', () => {
   it('references each evidence item once, in its own table and device expand, in order', () => {
@@ -75,8 +75,11 @@ describe('Property 23: Evidence placement', () => {
 
         const tbls = body.match(/<table>.*?<\/table>/g) ?? [];
         expect(tbls).toHaveLength(results.length);
+        // Baris Screen Capture hanya untuk device yang dipakai evidence run (Requirement 14.5, 14.6).
+        const usedLabels = labels.filter((l) => results.some((r) => r.evidence.some((e) => e.device === l)));
         tbls.forEach((t, i) => {
-          labels.forEach((label) => {
+          expect((t.match(/Screen Capture \(/g) ?? []).length).toBe(usedLabels.length);
+          usedLabels.forEach((label) => {
             const rowRe = new RegExp(
               `<tr><td><strong>Screen Capture \\(${textToStorage(label)}\\)</strong></td><td>(.*?)</td></tr>`,
             );

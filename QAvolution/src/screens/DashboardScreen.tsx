@@ -3,9 +3,11 @@
 // (Req 2, 3, 4). MainTabNavigator owns only the tab bar; this screen renders its own AppBar.
 
 import React, { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../components/AppCard';
+import CalendarPicker from '../components/CalendarPicker';
 import { BrandIcon } from '../components/brand/Brand';
 import {
   AppBar,
@@ -13,6 +15,7 @@ import {
   Card,
   Content,
   EmptyState,
+  Field,
   ListGroup,
   Notice,
   Row,
@@ -25,11 +28,24 @@ import {
 import { PRODUCT_APPS, SPRINT_WORKING_DAYS, type ProductApp } from '../constants/config';
 import { openProductApp } from '../services/openApp';
 import { setActiveProduct } from '../store/mutations';
-import { quickHistory, sprintSummary } from '../store/selectors';
+import { quickHistory } from '../store/selectors';
+import { sprintScenarioSummary } from '../store/sprintScenarioSummary';
 import { projectsForResume } from '../store/scenario';
-import { computeSprintWindow, formatSprintDate } from '../utils/sprint';
+import { sprintRangeFor } from '../store/sprintRange';
+import { useSnackbar } from '../components/SnackbarProvider';
+import {
+  computeSprintWindow,
+  countWorkingDays,
+  formatSprintDate,
+  formatSprintInput,
+  validateSprintRange,
+  windowFromRange,
+  type SprintRangeError,
+} from '../utils/sprint';
 import { useStore } from '../store/StoreProvider';
 import { useI18n } from '../i18n/I18nProvider';
+import { font, radius } from '../theme/palette';
+import { useTheme } from '../theme/ThemeProvider';
 import type { Activity } from '../types/workspace';
 import type { Session } from '../utils/tokenStorage';
 import type { ScenarioStep } from './scenario/ScenarioFlow';
@@ -39,6 +55,8 @@ type Props = {
   onStartScenario?: (productId: string) => void;
   /** Opens a Draft project at `editor` or an Approved project at `run`. */
   onResumeScenario?: (projectId: string, step: ScenarioStep) => void;
+  /** Phase 8: opens the import screen (Tombol_Generate). Only called when a Draft project exists. */
+  onStartImport?: () => void;
   /** Logged-in session; its personal number is shown in the app bar. */
   session?: Session;
 };
@@ -56,7 +74,25 @@ function formatTimestamp(iso: string, locale: string): string {
   });
 }
 
-export default function DashboardScreen({ onStartScenario, onResumeScenario, session }: Props = {}) {
+/** ISO YYYY-MM-DD to a local-midnight Date; null when unreadable. */
+function isoToDate(iso: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/** Local Date to ISO YYYY-MM-DD. */
+function dateToIso(d: Date): string {
+  const p = (n: number) => (n < 10 ? `0${n}` : String(n));
+  return `${String(d.getFullYear()).padStart(4, '0')}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export default function DashboardScreen({
+  onStartScenario,
+  onResumeScenario,
+  onStartImport,
+  session,
+}: Props = {}) {
   const { state, dispatch } = useStore();
   const { t, tm } = useI18n();
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -85,6 +121,11 @@ export default function DashboardScreen({ onStartScenario, onResumeScenario, ses
       return;
     }
     setPendingStart(true);
+  };
+
+  // Generate membuka form project dan impor. Project Draft dibuat di layar itu (Revisi R1).
+  const handleGenerate = () => {
+    onStartImport?.();
   };
 
   const handleOpen = async (app: ProductApp) => {
@@ -154,6 +195,12 @@ export default function DashboardScreen({ onStartScenario, onResumeScenario, ses
           <SectionLabel text={t('dash.scenarioTitle')} />
           <Button label={t('dash.newScenario')} icon="add" onPress={handleStartScenario} />
           {pendingStart && <Notice text={t('dash.noProduct')} tone="danger" icon="alert-circle-outline" />}
+          <Button
+            label={t('dash.generate')}
+            icon="document-text-outline"
+            variant="secondary"
+            onPress={handleGenerate}
+          />
         </View>
 
         {resumable.length > 0 && (
@@ -185,15 +232,123 @@ export default function DashboardScreen({ onStartScenario, onResumeScenario, ses
   );
 }
 
+/** Field-shaped button showing the chosen date; opens a CalendarPicker on press. */
+function DateField({
+  value,
+  placeholder,
+  invalid,
+  accessibilityLabel,
+  onPress,
+}: {
+  value: Date | null;
+  placeholder: string;
+  invalid?: boolean;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={{
+        minHeight: 48,
+        borderWidth: 1,
+        borderRadius: radius.md,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: c.surface,
+        borderColor: invalid ? c.danger : c.lineStrong,
+      }}
+    >
+      <Text style={{ fontFamily: font.regular, fontSize: 15, color: value ? c.ink : c.placeholder }}>
+        {value ? formatSprintDate(value) : placeholder}
+      </Text>
+      <Ionicons name="calendar-outline" size={20} color={c.ink2} />
+    </Pressable>
+  );
+}
+
 type SectionsProps = { productId: string; productName: string };
 
 function ActiveProductSections({ productId, productName }: SectionsProps) {
-  const { state } = useStore();
+  const { state, setSprintRange, clearSprintRange } = useStore();
   const { t, tm, locale } = useI18n();
+  const snackbar = useSnackbar();
 
+  const [editing, setEditing] = useState(false);
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [picker, setPicker] = useState<'start' | 'end' | null>(null);
+  const [errors, setErrors] = useState<SprintRangeError>({});
+
+  // Custom range (Req 7.6) when stored, otherwise the automatic window (Req 7.7).
   // Recomputed on every render so the window and counts always reflect today (Req 4.5).
-  const sprintWindow = computeSprintWindow(new Date());
-  const counts = sprintSummary(state, productId, sprintWindow);
+  const customRange = sprintRangeFor(state, productId);
+  const customStart = customRange ? isoToDate(customRange.start) : null;
+  const customEnd = customRange ? isoToDate(customRange.end) : null;
+  const sprintWindow =
+    customStart && customEnd ? windowFromRange(customStart, customEnd) : computeSprintWindow(new Date());
+  const workingDayCount =
+    customStart && customEnd ? countWorkingDays(customStart, customEnd) : SPRINT_WORKING_DAYS;
+
+  const openForm = () => {
+    setStartDate(customStart);
+    setEndDate(customEnd);
+    setPicker(null);
+    setErrors({});
+    setEditing(true);
+  };
+
+  // D18: a start date after the chosen end date clears the end date (shown as required on save).
+  const handlePickStart = (d: Date) => {
+    setStartDate(d);
+    if (endDate && d.getTime() > endDate.getTime()) setEndDate(null);
+    setErrors((e) => ({ ...e, start: undefined, order: undefined }));
+    setPicker(null);
+  };
+
+  const handlePickEnd = (d: Date) => {
+    setEndDate(d);
+    setErrors((e) => ({ ...e, end: undefined, order: undefined }));
+    setPicker(null);
+  };
+
+  const handleSave = () => {
+    const result = validateSprintRange({
+      start: startDate ? formatSprintInput(startDate) : '',
+      end: endDate ? formatSprintInput(endDate) : '',
+    });
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+    setSprintRange(productId, dateToIso(result.start), dateToIso(result.end));
+    setErrors({});
+    setEditing(false);
+    snackbar.show(t('dash.sprintSaved'));
+  };
+
+  const handleReset = () => {
+    clearSprintRange(productId);
+    setErrors({});
+    setEditing(false);
+    snackbar.show(t('dash.sprintResetDone'));
+  };
+
+  const errorText = (code?: 'required' | 'invalid' | 'end_before_start'): string | undefined =>
+    code === 'required'
+      ? t('dash.sprintErrRequired')
+      : code === 'invalid'
+        ? t('dash.sprintErrInvalid')
+        : code === 'end_before_start'
+          ? t('dash.sprintErrOrder')
+          : undefined;
+
+  const counts = sprintScenarioSummary(state, productId, sprintWindow);
   const history: Activity[] = quickHistory(state, productId);
 
   return (
@@ -207,14 +362,65 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
             <Txt variant="rowTitle">
               {formatSprintDate(sprintWindow.startDate)} – {formatSprintDate(sprintWindow.endDate)}
             </Txt>
-            <Txt variant="small">{t('dash.sprintDays', { n: SPRINT_WORKING_DAYS })}</Txt>
+            <Txt variant="small">{t('dash.sprintDays', { n: workingDayCount })}</Txt>
           </View>
+          {editing ? (
+            <View style={{ gap: 12 }}>
+              <Field label={t('dash.sprintStart')} error={errorText(errors.start)}>
+                <DateField
+                  value={startDate}
+                  placeholder={t('dash.sprintSelectDate')}
+                  invalid={!!errors.start}
+                  accessibilityLabel={t('dash.sprintStart')}
+                  onPress={() => setPicker('start')}
+                />
+              </Field>
+              <Field
+                label={t('dash.sprintEnd')}
+                error={errorText(errors.end ?? errors.order)}
+              >
+                <DateField
+                  value={endDate}
+                  placeholder={t('dash.sprintSelectDate')}
+                  invalid={!!errors.end || !!errors.order}
+                  accessibilityLabel={t('dash.sprintEnd')}
+                  onPress={() => setPicker('end')}
+                />
+              </Field>
+              <CalendarPicker
+                visible={picker === 'start'}
+                value={startDate}
+                title={t('dash.sprintPickStart')}
+                onSelect={handlePickStart}
+                onClose={() => setPicker(null)}
+              />
+              <CalendarPicker
+                visible={picker === 'end'}
+                value={endDate}
+                minDate={startDate}
+                title={t('dash.sprintPickEnd')}
+                onSelect={handlePickEnd}
+                onClose={() => setPicker(null)}
+              />
+              <Button label={t('dash.sprintSave')} onPress={handleSave} />
+              <Button label={t('dash.sprintReset')} variant="secondary" onPress={handleReset} />
+              <Button label={t('dash.sprintCancel')} variant="ghost" onPress={() => setEditing(false)} />
+            </View>
+          ) : (
+            <Button
+              label={t('dash.sprintSet')}
+              icon="calendar-outline"
+              variant="secondary"
+              size="sm"
+              onPress={openForm}
+            />
+          )}
           <Stats
             items={[
-              { label: t('dash.statRequirement'), value: counts.requirements },
+              { label: t('dash.statProject'), value: counts.projects },
               { label: t('dash.statTestCase'), value: counts.testCases },
-              { label: t('result.Pass'), value: counts.passEvidence, tone: 'ok' },
-              { label: t('result.Fail'), value: counts.failEvidence, tone: 'danger' },
+              { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
+              { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
             ]}
           />
         </Card>

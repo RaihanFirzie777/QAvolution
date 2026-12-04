@@ -11,6 +11,7 @@ export default {
     'common.done': 'Selesai',
     'common.retry': 'Coba lagi',
     'common.loading': 'Memuat data...',
+    'common.saving': 'Menyimpan...',
     'common.open': 'Buka',
     'common.yes': 'Ya',
     'common.none': '-',
@@ -24,7 +25,7 @@ export default {
 
     'tab.dashboard': 'Dashboard',
     'tab.workspace': 'Workspace',
-    'tab.history': 'History',
+    'tab.history': 'Defect Tracker',
     'tab.profil': 'Profil',
 
     'pref.title': 'Tampilan & bahasa',
@@ -37,6 +38,18 @@ export default {
     'pref.lang.en': 'English',
 
     'splash.label': 'QAvolution sedang dimuat',
+
+    'cal.dow.mon': 'Sen',
+    'cal.dow.tue': 'Sel',
+    'cal.dow.wed': 'Rab',
+    'cal.dow.thu': 'Kam',
+    'cal.dow.fri': 'Jum',
+    'cal.dow.sat': 'Sab',
+    'cal.dow.sun': 'Min',
+    'cal.select': 'Pilih',
+    'cal.prevMonth': 'Bulan sebelumnya',
+    'cal.nextMonth': 'Bulan berikutnya',
+    'cal.today': 'Hari ini',
   },
   en: {
     'common.save': 'Save',
@@ -49,6 +62,7 @@ export default {
     'common.done': 'Done',
     'common.retry': 'Try again',
     'common.loading': 'Loading data...',
+    'common.saving': 'Saving...',
     'common.open': 'Open',
     'common.yes': 'Yes',
     'common.none': '-',
@@ -62,7 +76,7 @@ export default {
 
     'tab.dashboard': 'Dashboard',
     'tab.workspace': 'Workspace',
-    'tab.history': 'History',
+    'tab.history': 'Defect Tracker',
     'tab.profil': 'Profile',
 
     'pref.title': 'Appearance & language',
@@ -75,5 +89,17 @@ export default {
     'pref.lang.en': 'English',
 
     'splash.label': 'QAvolution is loading',
+
+    'cal.dow.mon': 'Mon',
+    'cal.dow.tue': 'Tue',
+    'cal.dow.wed': 'Wed',
+    'cal.dow.thu': 'Thu',
+    'cal.dow.fri': 'Fri',
+    'cal.dow.sat': 'Sat',
+    'cal.dow.sun': 'Sun',
+    'cal.select': 'Select',
+    'cal.prevMonth': 'Previous month',
+    'cal.nextMonth': 'Next month',
+    'cal.today': 'Today',
   },
 } satisfies { id: Record<string, string>; en: Record<string, string> };

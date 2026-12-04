@@ -68,6 +68,9 @@ const EXACT: Record<string, string> = {
   // store/scenario.ts
   'Judul project wajib diisi': 'Project title is required',
   'Produk tidak ditemukan': 'Product not found',
+  // utils/scenarioImport.ts (form Tombol_Generate)
+  'Produk wajib dipilih': 'Product is required',
+  'Tidak ada test case yang dapat diimpor': 'No test case can be imported',
   'Pilih cara membuat scenario': 'Choose how to create the scenario',
   'Dokumen FRD wajib diisi': 'FRD document is required',
   'Function wajib diisi': 'Function is required',
@@ -120,6 +123,7 @@ const PATTERNS: [RegExp, (...g: string[]) => string][] = [
   [/^Tautan toko untuk (.+) belum tersedia\.$/, (n) => `Store link for ${n} is not available yet.`],
   [/^Tidak dapat membuka (.+)\.$/, (n) => `Could not open ${n}.`],
   [/^(Pass|Fail|Blocked) untuk (.+)$/, (s, rest) => `${s} for ${rest}`],
+  [/^File evidence kosong: (.+)$/, (n) => `Evidence file is empty: ${n}`],
 ];
 
 export function translateMessage(message: string): string {

@@ -1,4 +1,4 @@
-import {
+﻿import {
   attachmentPlan,
   buildConfluenceStorageBody,
   datedPageTitle,
@@ -7,9 +7,10 @@ import {
   resultCell,
   tcNumber,
 } from '../confluenceBody';
+import { DEVICE_LABELS } from '../../constants/config';
 import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../../types/scenario';
 
-const LABELS = ['Huawei', 'Fold', 'iOS'] as const;
+const LABELS = DEVICE_LABELS;
 
 function tc(over: Partial<ScenarioTestCase> = {}): ScenarioTestCase {
   return {
@@ -68,11 +69,24 @@ const JIRA = (k: string) =>
   `<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">${k}</ac:parameter></ac:structured-macro>`;
 const EXPAND = (inner: string) =>
   `<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>${inner}</ac:rich-text-body></ac:structured-macro>`;
+const IMG = (name: string) => `<p><ac:image ac:width="225"><ri:attachment ri:filename="${name}"/></ac:image></p>`;
 const ROW = (l: string, v: string) => `<tr><td><strong>${l}</strong></td><td>${v}</td></tr>`;
 
 describe('buildConfluenceStorageBody examples', () => {
-  it('reproduces the user template (TC01, Jira key, Pass, three device rows)', () => {
-    const body = build(run([{ result: 'Pass' }]), [tc({ jiraKey: 'SQABRIMO26-7385' })]);
+  it('reproduces the user template (TC01, Jira key, Pass, three device rows for three used devices)', () => {
+    const body = build(
+      run([
+        {
+          result: 'Pass',
+          evidence: [
+            ev({ id: 'a', device: 'Android', uri: 'file:///x/a.png' }),
+            ev({ id: 'b', device: 'iOS', uri: 'file:///x/b.png' }),
+            ev({ id: 'c', device: 'Huawei', uri: 'file:///x/c.png' }),
+          ],
+        },
+      ]),
+      [tc({ jiraKey: 'SQABRIMO26-7385' })],
+    );
     const scenario = 'Login Menggunakan Username dan Password Terdaftar';
     const expected =
       '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>' +
@@ -85,12 +99,18 @@ describe('buildConfluenceStorageBody examples', () => {
       ROW('Steps', '<ol><li>Masukkan Username dan Password</li><li>Klik Button &quot;Login&quot;</li></ol>') +
       ROW('Expected Result', 'Login Sukses') +
       ROW('Result', 'PASS | <s>FAILED</s>') +
-      ROW('Screen Capture (Huawei)', EXPAND('<p>-</p>')) +
-      ROW('Screen Capture (Fold)', EXPAND('<p>-</p>')) +
-      ROW('Screen Capture (iOS)', EXPAND('<p>-</p>')) +
+      ROW('Screen Capture (Android)', EXPAND(IMG('TC01_Android_1.png'))) +
+      ROW('Screen Capture (iOS)', EXPAND(IMG('TC01_iOS_2.png'))) +
+      ROW('Screen Capture (Huawei)', EXPAND(IMG('TC01_Huawei_3.png'))) +
       '</tbody></table><p><br/></p>';
     expect(body).toBe(expected);
     expect(body).not.toContain('<th>');
+  });
+
+  it('renders no Screen Capture rows for a run without evidence', () => {
+    const body = build(run([{ result: 'Pass' }]), [tc()]);
+    expect(body).not.toContain('Screen Capture');
+    expect(body).toContain(ROW('Result', 'PASS | <s>FAILED</s>'));
   });
 
   it('omits the Jira macro without jiraKey', () => {
@@ -126,45 +146,66 @@ describe('buildConfluenceStorageBody examples', () => {
     );
   });
 
-  it('places images and videos in their device expand and keeps "-" for empty devices', () => {
+  it('places images and videos in their device expand and only creates rows for used devices', () => {
     const body = build(
       run([
         {
           result: 'Pass',
           evidence: [
-            ev({ id: 'a', device: 'Fold', uri: 'file:///x/a.png' }),
-            ev({ id: 'b', device: 'Fold', type: 'video', uri: 'file:///x/b.mov' }),
+            ev({ id: 'a', device: 'iOS', uri: 'file:///x/a.png' }),
+            ev({ id: 'b', device: 'iOS', type: 'video', uri: 'file:///x/b.mov' }),
           ],
         },
       ]),
       [tc()],
     );
+    expect(body).toContain(
+      ROW(
+        'Screen Capture (iOS)',
+        EXPAND(
+          '<p><ac:image ac:width="225"><ri:attachment ri:filename="TC01_iOS_1.png"/></ac:image></p>' +
+            '<p><ac:link><ri:attachment ri:filename="TC01_iOS_2.mov"/></ac:link></p>',
+        ),
+      ),
+    );
+    expect(body).not.toContain('Screen Capture (Android)');
+    expect(body).not.toContain('Screen Capture (Huawei)');
+    expect(body.match(/Screen Capture \(/g)).toHaveLength(1);
+  });
+
+  it('keeps "-" in a used device row that has no evidence for this test case', () => {
+    const body = build(
+      run([
+        { id: 'tc1', result: 'Pass', evidence: [ev({ device: 'Android' })] },
+        { id: 'tc2', result: 'Pass', evidence: [ev({ id: 'e2', testCaseId: 'tc2', device: 'Huawei' })] },
+      ]),
+      [tc(), tc({ id: 'tc2', order: 2 })],
+    );
     expect(body).toContain(ROW('Screen Capture (Huawei)', EXPAND('<p>-</p>')));
+    expect(body).toContain(ROW('Screen Capture (Android)', EXPAND('<p>-</p>')));
+  });
+
+  it('gives evidence with a device outside the catalog its own row after catalog devices', () => {
+    const body = build(
+      run([
+        {
+          result: 'Pass',
+          evidence: [ev({ id: 's', device: 'Samsung' }), ev({ id: 'h', device: 'Huawei' })],
+        },
+      ]),
+      [tc()],
+    );
     expect(body).toContain(
       ROW(
-        'Screen Capture (Fold)',
+        'Screen Capture (Samsung)',
         EXPAND(
-          '<p><ac:image ac:height="225"><ri:attachment ri:filename="TC01_Fold_1.png"/></ac:image></p>' +
-            '<p><ac:link><ri:attachment ri:filename="TC01_Fold_2.mov"/></ac:link></p>',
+          '<p><ac:image ac:width="225"><ri:attachment ri:filename="TC01_Samsung_1.jpg"/></ac:image></p>',
         ),
       ),
     );
-    expect(body).toContain(ROW('Screen Capture (iOS)', EXPAND('<p>-</p>')));
+    expect(body.indexOf('Screen Capture (Huawei)')).toBeLessThan(body.indexOf('Screen Capture (Samsung)'));
+    expect(body.match(/ri:filename=/g)).toHaveLength(2);
   });
-
-  it('puts evidence with an unknown device in the first device row with a note', () => {
-    const body = build(run([{ result: 'Pass', evidence: [ev({ device: 'Samsung' })] }]), [tc()]);
-    expect(body).toContain(
-      ROW(
-        'Screen Capture (Huawei)',
-        EXPAND(
-          '<p>(Samsung)</p><p><ac:image ac:height="225"><ri:attachment ri:filename="TC01_Samsung_1.jpg"/></ac:image></p>',
-        ),
-      ),
-    );
-    expect(body.match(/ri:filename=/g)).toHaveLength(1);
-  });
-
   it('numbers TC99 and TC100', () => {
     expect(tcNumber(1)).toBe('TC01');
     expect(tcNumber(99)).toBe('TC99');
@@ -251,5 +292,17 @@ describe('attachmentPlan content types', () => {
       'TC01_Device_2.jpg',
       'TC02_iOS_1.jpg',
     ]);
+  });
+});
+
+describe('evidence image sizing', () => {
+  it('writes ac:width="225" on ac:image and never ac:height', () => {
+    const body = build(run([{ result: 'Pass', evidence: [ev()] }]), [tc()]);
+    const images = body.match(/<ac:image\b[^>]*>/g) ?? [];
+    expect(images.length).toBeGreaterThan(0);
+    for (const tag of images) {
+      expect(tag).toContain('ac:width="225"');
+      expect(tag).not.toContain('ac:height');
+    }
   });
 });

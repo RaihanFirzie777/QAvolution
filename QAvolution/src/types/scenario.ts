@@ -5,6 +5,7 @@ import type { ConfluenceState } from './confluence';
 export type ProjectMode = 'manual' | 'ai';
 export type ProjectStatus = 'Draft' | 'Approved' | 'Completed';
 export type RunResult = 'Pass' | 'Fail' | 'Blocked';
+export type ScenarioType = 'Normal' | 'Variasi' | 'Abnormal';
 
 export type Project = {
   id: string;
@@ -28,6 +29,8 @@ export type ScenarioTestCase = {
   steps: string[]; // at least one non-blank step
   expectedResult: string;
   order: number; // contiguous 1..N per project
+  sourceId?: string; // Test Scenario ID dari sumber impor; bukan ID aplikasi, bukan jiraKey
+  scenarioType?: ScenarioType; // Jenis Scenario dari sumber impor; kosong bila tidak dikenali
 };
 
 /** Info perangkat yang tercatat otomatis saat evidence diambil. */
@@ -45,7 +48,7 @@ export type EvidenceItem = {
   testCaseId: string; // ScenarioTestCase.id
   type: 'image' | 'video';
   uri: string; // file in documentDirectory/evidence/
-  device: string; // a label of DEVICE_LABELS, re-taggable before confirmation
+  device: string; // a label of DEVICE_LABELS (Android, iOS, Huawei), re-taggable before confirmation
   capturedAt: string; // ISO 8601
   source?: 'manual' | 'overlay'; // kosong dianggap manual (Phase 4)
   partial?: boolean; // true hanya untuk video parsial dari overlay

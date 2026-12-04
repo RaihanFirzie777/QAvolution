@@ -103,3 +103,26 @@ describe('evidenceStorage', () => {
     await expect(storage.exists('x')).resolves.toBe(false);
   });
 });
+
+describe('evidenceStorage.size', () => {
+  it('returns the port size, null without the port, and null when the port throws', async () => {
+    const base = makeFakeFs('file:///docs/');
+    const withSize = createEvidenceStorage(
+      { ...base, size: async (uri) => (uri.endsWith('empty.jpg') ? 0 : 614_400) },
+      () => 'E',
+    );
+    expect(await withSize.size('file:///docs/evidence/a.jpg')).toBe(614_400);
+    expect(await withSize.size('file:///docs/evidence/empty.jpg')).toBe(0);
+    expect(await createEvidenceStorage(base, () => 'E').size('file:///docs/evidence/a.jpg')).toBeNull();
+    const failing = createEvidenceStorage(
+      {
+        ...base,
+        size: async () => {
+          throw new Error('info');
+        },
+      },
+      () => 'E',
+    );
+    expect(await failing.size('file:///docs/evidence/a.jpg')).toBeNull();
+  });
+});

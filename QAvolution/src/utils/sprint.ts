@@ -119,3 +119,106 @@ export function formatSprintDate(date: Date): string {
     year: 'numeric',
   });
 }
+
+// ---------------------------------------------------------------------------
+// Rentang sprint kustom (Phase 9, Requirement 7)
+// ---------------------------------------------------------------------------
+
+export interface SprintRangeInput {
+  start: string; // teks DD/MM/YYYY
+  end: string; // teks DD/MM/YYYY
+}
+
+export type SprintRangeError = {
+  start?: 'required' | 'invalid';
+  end?: 'required' | 'invalid';
+  order?: 'end_before_start';
+};
+
+const SPRINT_DATE_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+const SPRINT_MIN_YEAR = 2000;
+const SPRINT_MAX_YEAR = 2100;
+
+// DD/MM/YYYY ketat. Mengembalikan tengah malam lokal, atau null bila tidak valid.
+export function parseSprintDate(text: string): Date | null {
+  if (typeof text !== 'string') return null;
+  const match = SPRINT_DATE_PATTERN.exec(text);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (year < SPRINT_MIN_YEAR || year > SPRINT_MAX_YEAR) return null;
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+// Date -> DD/MM/YYYY (waktu lokal).
+export function formatSprintInput(d: Date): string {
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${String(d.getFullYear()).padStart(4, '0')}`;
+}
+
+export function validateSprintRange(
+  input: SprintRangeInput,
+):
+  | { ok: true; start: Date; end: Date }
+  | { ok: false; errors: SprintRangeError } {
+  const errors: SprintRangeError = {};
+  const startText = typeof input?.start === 'string' ? input.start.trim() : '';
+  const endText = typeof input?.end === 'string' ? input.end.trim() : '';
+
+  let start: Date | null = null;
+  let end: Date | null = null;
+
+  if (startText === '') errors.start = 'required';
+  else {
+    start = parseSprintDate(startText);
+    if (!start) errors.start = 'invalid';
+  }
+  if (endText === '') errors.end = 'required';
+  else {
+    end = parseSprintDate(endText);
+    if (!end) errors.end = 'invalid';
+  }
+
+  if (start && end && end.getTime() < start.getTime()) {
+    errors.order = 'end_before_start';
+  }
+
+  if (errors.start || errors.end || errors.order || !start || !end) {
+    return { ok: false, errors };
+  }
+  return { ok: true, start, end };
+}
+
+// Hari kerja Senin-Jumat inklusif, tanpa OFFICE_HOLIDAYS. Mengembalikan tengah malam lokal.
+function weekdaysBetween(start: Date, end: Date): Date[] {
+  const result: Date[] = [];
+  let cursor = localMidnight(start);
+  const last = localMidnight(end).getTime();
+  while (cursor.getTime() <= last) {
+    const weekday = cursor.getDay();
+    if (weekday !== 0 && weekday !== 6) result.push(cursor);
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+  }
+  return result;
+}
+
+export function countWorkingDays(start: Date, end: Date): number {
+  return weekdaysBetween(start, end).length;
+}
+
+// Window kustom: awal hari start sampai akhir hari end (waktu lokal).
+export function windowFromRange(start: Date, end: Date): SprintWindow {
+  return {
+    startDate: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0),
+    endDate: new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999),
+    workingDays: weekdaysBetween(start, end),
+  };
+}

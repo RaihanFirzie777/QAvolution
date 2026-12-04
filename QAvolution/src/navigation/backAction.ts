@@ -4,7 +4,7 @@
 // Nilai tab sama dengan MainTab di MainTabBar.tsx, ditulis ulang di sini agar
 // modul ini tidak mengimpor react-native.
 
-export type BackAction = 'none' | 'closeTopOverlay' | 'goDashboard' | 'openLogout';
+export type BackAction = 'none' | 'closeTopOverlay' | 'closeProjectDetail' | 'goDashboard' | 'openLogout';
 
 export type BackInput = {
   // true bila ScenarioFlow terbuka (flow !== null). Back ditangani ScenarioFlow sendiri.
@@ -13,16 +13,20 @@ export type BackInput = {
   openOverlays: number;
   // Tab aktif pada Main_Menu.
   tab: 'dashboard' | 'workspace' | 'history' | 'profil';
+  // Phase 9: true bila detail project terbuka di tab Workspace. Opsional, default false.
+  projectDetailOpen?: boolean;
 };
 
 // Urutan keputusan:
 // 1. Scenario_Flow terbuka: 'none' (listener Main_Menu tidak menangani).
 // 2. Ada overlay terbuka: tutup yang teratas, tetap di tab.
-// 3. Tab bukan Dashboard: pindah ke Dashboard.
-// 4. Selain itu: buka dialog logout. Tidak ada nilai yang berarti keluar aplikasi.
+// 3. Detail project terbuka: tutup detail, kembali ke daftar Workspace.
+// 4. Tab bukan Dashboard: pindah ke Dashboard.
+// 5. Selain itu: buka dialog logout. Tidak ada nilai yang berarti keluar aplikasi.
 export function resolveBackAction(input: BackInput): BackAction {
   if (input.flowOpen) return 'none';
   if (input.openOverlays > 0) return 'closeTopOverlay';
+  if (input.projectDetailOpen === true) return 'closeProjectDetail';
   if (input.tab !== 'dashboard') return 'goDashboard';
   return 'openLogout';
 }

@@ -12,6 +12,8 @@ import { useTheme } from '../theme/ThemeProvider';
 export type ProfileScreenProps = {
   session: Session;
   onLogout: () => void;
+  /** Back button of the tab AppBar (to Dashboard). Omitted: no button. */
+  onBack?: () => void;
 };
 
 /** Waktu login dalam format tanggal & jam sesuai bahasa; nilai mentah bila tidak valid. */
@@ -32,7 +34,7 @@ function initialsOf(name: string | null): string | null {
   return letters !== '' ? letters : null;
 }
 
-export default function ProfileScreen({ session, onLogout }: ProfileScreenProps) {
+export default function ProfileScreen({ session, onLogout, onBack }: ProfileScreenProps) {
   const { t, locale } = useI18n();
   const { c } = useTheme();
   const [displayName, setDisplayName] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export default function ProfileScreen({ session, onLogout }: ProfileScreenProps)
 
   return (
     <Screen>
-      <AppBar title={t('prof.title')} />
+      <AppBar title={t('prof.title')} onBack={onBack} backLabel={t('common.back')} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

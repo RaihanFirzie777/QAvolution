@@ -7,6 +7,8 @@ export interface EvidenceFs {
   copy(from: string, to: string): Promise<void>;
   delete(uri: string): Promise<void>; // idempoten
   exists(uri: string): Promise<boolean>;
+  /** Ukuran berkas dalam byte, atau null bila tidak ada/tidak terbaca. Opsional. */
+  size?(uri: string): Promise<number | null>;
 }
 
 export type CopyResult = { ok: true; uri: string } | { ok: false; message: string };
@@ -48,6 +50,7 @@ export function createEvidenceStorage(
   importMedia(sourceUri: string, type: 'image' | 'video'): Promise<CopyResult>;
   remove(uri: string): Promise<void>;
   exists(uri: string): Promise<boolean>;
+  size(uri: string): Promise<number | null>;
   registerExisting(uri: string): Promise<CopyResult>;
 } {
   return {
@@ -83,6 +86,17 @@ export function createEvidenceStorage(
         return await fs.exists(uri);
       } catch {
         return false;
+      }
+    },
+
+    // null bila port tidak mendukung ukuran atau pembacaan gagal. Tidak pernah melempar.
+    async size(uri) {
+      if (!fs.size) return null;
+      try {
+        const n = await fs.size(uri);
+        return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null;
+      } catch {
+        return null;
       }
     },
 

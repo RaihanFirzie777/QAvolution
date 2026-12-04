@@ -1,7 +1,8 @@
-// src/utils/confluenceBody.ts
+﻿// src/utils/confluenceBody.ts
 // Phase 4: pure builder for the Confluence storage-format body (one two-column table per test case).
 // Tanpa React dan tanpa modul native.
-import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
+import type { ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
+import { DEVICE_LABELS } from '../constants/config';
 
 // ---------- Teks dan escaping ----------
 
@@ -65,7 +66,7 @@ export function sanitizeDevice(device: string): string {
   return cleaned === '' ? 'Device' : cleaned;
 }
 
-// Asumsi (Open Question 3 di requirements): tampilan Blocked dan Not run belum dikonfirmasi pengguna.
+// Tampilan Blocked dan Not run sesuai Daftar_Device (Android, iOS, Huawei).
 export function resultCell(result: RunResult | null): string {
   switch (result) {
     case 'Pass':
@@ -89,25 +90,7 @@ export type AttachmentPlanItem = {
   kind: 'image' | 'video';
   filename: string;
   contentType: string;
-  /** Keterangan di atas lampiran (info perangkat, tanda coretan). Hanya ada bila evidence membawa info itu. */
-  caption?: string;
 };
-
-// Keterangan evidence untuk halaman Confluence. Kosong untuk evidence lama tanpa info,
-// sehingga body untuk data Phase 4-7 tidak berubah.
-function captionFor(e: EvidenceItem): string | undefined {
-  const parts: string[] = [];
-  const info = e.deviceInfo;
-  if (info) {
-    const hp = [info.manufacturer, info.model].filter((s): s is string => !!s && s.trim() !== '').join(' ');
-    const os = [info.osName, info.osVersion].filter((s) => !!s && s.trim() !== '').join(' ');
-    const app = info.appVersion ? [info.appName, info.appVersion].filter(Boolean).join(' ') : '';
-    const line = [hp, os, app].filter((s) => s !== '').join(' \u00b7 ');
-    if (line !== '') parts.push(`Perangkat: ${line}`);
-  }
-  if (e.annotatedFrom) parts.push('(ditandai)');
-  return parts.length > 0 ? parts.join(' ') : undefined;
-}
 
 function extensionFor(uri: string, kind: 'image' | 'video'): string {
   const lastSegment = uri.split(/[\\/]/).pop() ?? '';
@@ -119,8 +102,8 @@ function extensionFor(uri: string, kind: 'image' | 'video'): string {
   return kind === 'image' ? 'jpg' : 'mp4';
 }
 
-// Tinggi tampil gambar di halaman Confluence (piksel). Hanya mengatur tampilan; berkas asli tidak diubah.
-export const CONFLUENCE_IMAGE_HEIGHT = 225;
+// Lebar tampil gambar di halaman Confluence (piksel); tinggi mengikuti rasio. Hanya mengatur tampilan; berkas asli tidak diubah.
+export const CONFLUENCE_IMAGE_WIDTH = 225;
 
 // Tipe konten harus sesuai ekstensi berkas yang diunggah. Tipe yang tidak cocok dengan isi/nama
 // berkas membuat Confluence tidak mengenali lampiran sebagai gambar.
@@ -155,7 +138,7 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
   return run.results.map((r, i) =>
     r.evidence.map((e, idx) => {
       const ext = extensionFor(e.uri, e.type);
-      const item: AttachmentPlanItem = {
+      return {
         testCaseNo: i + 1,
         evidenceId: e.id,
         uri: e.uri,
@@ -164,9 +147,6 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
         filename: `${tcNumber(i + 1)}_${sanitizeDevice(e.device)}_${idx + 1}.${ext}`,
         contentType: contentTypeFor(ext, e.type),
       };
-      const caption = captionFor(e);
-      if (caption) item.caption = caption;
-      return item;
     }),
   );
 }
@@ -198,11 +178,42 @@ export function datedPageTitle(projectTitle: string, confirmedAt: string): strin
   return `${pageTitle(projectTitle)} (${formatPageDate(confirmedAt)})`;
 }
 
+// ---------- Device_Terpakai ----------
+
+/**
+ * Label device yang dipakai evidence run, untuk baris "Screen Capture (<device>)".
+ * Label dari katalog Daftar_Device (Android, iOS, Huawei) muncul lebih dulu sesuai urutan katalog.
+ * Run tanpa evidence menghasilkan daftar kosong.
+ */
+export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DEVICE_LABELS): string[] {
+  const used = new Set<string>();
+  for (const r of run.results) for (const e of r.evidence) used.add(e.device);
+
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const label of catalog) {
+    if (used.has(label) && !seen.has(label)) {
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+  for (const r of run.results) {
+    for (const e of r.evidence) {
+      if (!seen.has(e.device)) {
+        seen.add(e.device);
+        labels.push(e.device);
+      }
+    }
+  }
+  return labels;
+}
+
 // ---------- Body ----------
 
 export type BodyInput = {
   run: ProjectRun;
   testCases: ScenarioTestCase[];
+  /** Katalog Daftar_Device. Builder hanya membuat baris untuk device yang dipakai run (lihat deviceRowLabels). */
   deviceLabels: readonly string[];
 };
 
@@ -223,13 +234,9 @@ function jiraMacro(key: string): string {
 
 function evidenceParagraph(item: AttachmentPlanItem): string {
   const name = escapeXml(item.filename);
-  const caption = item.caption ? `<p><em>${textToStorage(item.caption)}</em></p>` : '';
-  return (
-    caption +
-    (item.kind === 'image'
-      ? `<p><ac:image ac:height="${CONFLUENCE_IMAGE_HEIGHT}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
-      : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`)
-  );
+  return item.kind === 'image'
+    ? `<p><ac:image ac:width="${CONFLUENCE_IMAGE_WIDTH}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
+    : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
 }
 
 function expandBody(items: string[]): string {
@@ -237,7 +244,9 @@ function expandBody(items: string[]): string {
 }
 
 export function buildConfluenceStorageBody(input: BodyInput): string {
-  const { run, testCases, deviceLabels } = input;
+  const { run, testCases } = input;
+  // Baris Screen Capture hanya untuk Device_Terpakai dalam run (Requirement 14.5 dan 14.6).
+  const rowLabels = deviceRowLabels(run, input.deviceLabels);
   const byId = new Map<string, ScenarioTestCase>();
   for (const tc of testCases) byId.set(tc.id, tc);
   const plans = planFor(run);
@@ -273,15 +282,11 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       fn = scenario = inputData = steps = expected = MISSING_TEST_CASE;
     }
 
-    // Evidence per baris perangkat; label yang tidak dikenal masuk ke baris pertama dengan keterangan.
-    const perDevice: string[][] = deviceLabels.map(() => []);
+    // Setiap device evidence sudah ada di rowLabels, sehingga evidence selalu masuk barisnya sendiri.
+    const perDevice: string[][] = rowLabels.map(() => []);
     for (const item of plans[i]) {
-      const idx = deviceLabels.indexOf(item.device);
-      if (idx >= 0) {
-        perDevice[idx].push(evidenceParagraph(item));
-      } else if (perDevice.length > 0) {
-        perDevice[0].push(`<p>(${textToStorage(item.device)})</p>`, evidenceParagraph(item));
-      }
+      const idx = rowLabels.indexOf(item.device);
+      if (idx >= 0) perDevice[idx].push(evidenceParagraph(item));
     }
 
     const rows = [
@@ -292,7 +297,7 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       row('Steps', steps),
       row('Expected Result', expected),
       row('Result', resultCell(res.result)),
-      ...deviceLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
+      ...rowLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
     ];
     parts.push(`<table><tbody>${rows.join('')}</tbody></table>`, '<p><br/></p>');
   });

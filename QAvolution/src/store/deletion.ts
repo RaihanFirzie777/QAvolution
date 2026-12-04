@@ -79,7 +79,7 @@ export function deleteScenarioProject(
 }
 
 /** Step alur scenario. Sama dengan ScenarioStep di screens/scenario/ScenarioFlow.tsx. */
-export type DeleteLockStep = 'new' | 'editor' | 'review' | 'run' | 'confirm';
+export type DeleteLockStep = 'new' | 'import' | 'editor' | 'review' | 'run';
 
 /**
  * Bentuk minimal ScenarioFlowState di screens/scenario/ScenarioFlow.tsx. Didefinisikan
@@ -88,7 +88,7 @@ export type DeleteLockStep = 'new' | 'editor' | 'review' | 'run' | 'confirm';
 export type DeleteLockFlow = { step: DeleteLockStep; projectId: string | null };
 
 /** Step alur yang mengunci hapus scenario (Req 15.1, 15.3; Keputusan Desain D10). */
-export const DELETE_LOCK_STEPS: readonly DeleteLockStep[] = ['run', 'confirm'];
+export const DELETE_LOCK_STEPS: readonly DeleteLockStep[] = ['run'];
 
 /** Test case hanya bisa dihapus bila project-nya masih Draft (Req 14.1, 14.8). */
 export function canDeleteTestCase(project: Pick<Project, 'status'>): boolean {

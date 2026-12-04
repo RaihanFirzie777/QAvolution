@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { font, radius } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
+import { maskOtp } from '../../utils/otpMask';
 
 type Props = {
   value: string;
@@ -19,6 +20,7 @@ export default function OtpInput({ value, onChange, onSubmit, editable = true, i
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, length - 1);
+  const masked = maskOtp(value, length);
 
   return (
     <View>
@@ -34,7 +36,7 @@ export default function OtpInput({ value, onChange, onSubmit, editable = true, i
                 on && { borderWidth: 2 },
               ]}
             >
-              <Text style={[styles.digit, { color: c.ink }]}>{value[i] ?? ''}</Text>
+              <Text style={[styles.digit, { color: c.ink }]}>{masked[i]}</Text>
             </View>
           );
         })}
@@ -52,6 +54,7 @@ export default function OtpInput({ value, onChange, onSubmit, editable = true, i
         autoFocus
         editable={editable}
         caretHidden
+        secureTextEntry
         accessibilityLabel={accessibilityLabel}
         style={styles.overlay}
       />

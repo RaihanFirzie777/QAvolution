@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Tag, Txt } from '../../components/ui';
 import { PRODUCT_APPS } from '../../constants/config';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -18,6 +19,8 @@ export type ScenarioReviewScreenProps = {
   onBackToEdit: () => void;
   /** Dipanggil setelah persetujuan; openMessage berisi pesan jika aplikasi gagal dibuka. */
   onApproved: (openMessage: string | null) => void;
+  /** Opsional. Menutup alur; dipakai tombol back AppBar untuk project non-Draft dan notFound. */
+  onClose?: () => void;
 };
 
 function KV({ label, value }: { label: string; value: string }) {
@@ -32,12 +35,19 @@ function KV({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApproved }: ScenarioReviewScreenProps) {
+export default function ScenarioReviewScreen({
+  projectId,
+  onBackToEdit,
+  onApproved,
+  onClose,
+}: ScenarioReviewScreenProps) {
   const { state, approveProject } = useStore();
   const { t, tm } = useI18n();
-  const { c } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const toggleOpen = (id: string) =>
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
@@ -46,7 +56,7 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
   if (!project) {
     return (
       <Screen>
-        <AppBar title={t('sc.review.title')} />
+        <AppBar title={t('sc.review.title')} onBack={onClose} backLabel={t('common.back')} />
         <Content>
           <Notice text={t('sc.editor.notFound')} tone="danger" icon="alert-circle-outline" />
         </Content>
@@ -89,8 +99,8 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
       <AppBar
         title={t('sc.review.title')}
         subtitle={project.title}
-        onBack={isDraft ? onBackToEdit : undefined}
-        backLabel={t('sc.review.backToEdit')}
+        onBack={isDraft ? onBackToEdit : onClose}
+        backLabel={isDraft ? t('sc.review.backToEdit') : t('common.back')}
       />
       <Content>
         <Card style={{ gap: 12 }}>
@@ -102,24 +112,20 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
         {testCases.length === 0 ? <EmptyState body={t('sc.review.noCases')} /> : null}
 
         {testCases.map((tc) => (
-          <Card key={tc.id} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <Txt variant="id">{t('sc.tcN', { n: tc.order })}</Txt>
-              {tc.jiraKey ? <Tag label={tc.jiraKey} mono /> : null}
-            </View>
-            <KV label={t('sc.lbl.function')} value={tc.functionName} />
-            <KV label={t('sc.lbl.scenario')} value={tc.name} />
-            <KV label={t('sc.lbl.testData')} value={tc.testData.trim() === '' ? t('common.none') : tc.testData} />
-            <View style={{ gap: 2 }}>
-              <Txt variant="label">{t('sc.lbl.steps')}</Txt>
-              {tc.steps.map((s, i) => (
-                <Txt key={i} variant="body" color={c.ink}>
-                  {i + 1}. {s}
-                </Txt>
-              ))}
-            </View>
-            <KV label={t('sc.lbl.expected')} value={tc.expectedResult} />
-          </Card>
+          <ScenarioTcDropdown
+            key={tc.id}
+            order={tc.order}
+            name={tc.name}
+            expanded={openIds.includes(tc.id)}
+            onToggle={() => toggleOpen(tc.id)}
+          >
+            {tc.jiraKey ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Tag label={tc.jiraKey} mono />
+              </View>
+            ) : null}
+            <ScenarioTcFields tc={tc} />
+          </ScenarioTcDropdown>
         ))}
 
         {disabledReason ? <Notice text={tm(disabledReason)} tone="warn" icon="alert-circle-outline" /> : null}

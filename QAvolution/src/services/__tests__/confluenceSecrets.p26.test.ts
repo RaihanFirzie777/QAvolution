@@ -4,7 +4,7 @@ import type { ConfluenceAuth, ConfluenceState } from '../../types/confluence';
 import type { ProjectRun } from '../../types/scenario';
 import type { AppState } from '../../types/workspace';
 import { createConfluenceCredentials, type SecureStoreLike } from '../../utils/confluenceCredentials';
-import { createConfluenceClient, type ConfluenceClient, type FetchLike } from '../confluence';
+import { createConfluenceClient, type ConfluenceClient, type FetchLike, type UploadLike } from '../confluence';
 import { publishRun, retryPublish, type PublishDeps, type PublishInput } from '../confluencePublish';
 
 jest.mock('expo-secure-store', () => ({
@@ -100,6 +100,27 @@ function makeFetch(behavior: Behavior, secrets: string[], requests: Req[]): Fetc
           });
         });
     }
+  };
+}
+
+/** Port unggah yang mengikuti skrip fetch yang sama (hitungan dan catatan request dibagi). */
+function uploadFrom(fetchImpl: FetchLike, secrets: string[]): UploadLike {
+  return async (req) => {
+    let res: Response;
+    try {
+      res = await fetchImpl(req.url, { method: 'POST', headers: req.headers });
+    } catch (e) {
+      // Transport nyata hanya bisa menggaungkan kredensial yang ia terima di header request ini.
+      const given = JSON.stringify(req.headers);
+      let message = e instanceof Error ? e.message : String(e);
+      for (const s of secrets) if (!given.includes(s)) message = message.split(s).join('x');
+      throw new Error(message);
+    }
+    return {
+      status: res.status,
+      headers: { 'content-type': res.headers.get('content-type') ?? '' },
+      body: await res.text(),
+    };
   };
 }
 
@@ -221,10 +242,12 @@ describe('Property 26: credentials never leak', () => {
       fc.asyncProperty(tokenIdArb, patArb, behaviorArb, async (tokenId, token, behavior) => {
         const secrets = [tokenId, token];
         const requests: Req[] = [];
+        const fetchImpl = makeFetch(behavior, secrets, requests);
         const client = createConfluenceClient(
           { allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES },
-          makeFetch(behavior, secrets, requests),
+          fetchImpl,
           { requestMs: 1, videoUploadMs: 1 },
+          uploadFrom(fetchImpl, secrets),
         );
         const auths: ConfluenceAuth[] = [
           { kind: 'sso', tokenId },
@@ -258,10 +281,12 @@ describe('Property 26: credentials never leak', () => {
       fc.asyncProperty(tokenIdArb, patArb, behaviorArb, modeArb, fc.boolean(), async (tokenId, token, behavior, mode, retry) => {
         const secrets = [tokenId, token];
         const requests: Req[] = [];
+        const fetchImpl = makeFetch(behavior, secrets, requests);
         const realClient = createConfluenceClient(
           { allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES },
-          makeFetch(behavior, secrets, requests),
+          fetchImpl,
           { requestMs: 1, videoUploadMs: 1 },
+          uploadFrom(fetchImpl, secrets),
         );
         const client: ConfluenceClient = realClient;
 

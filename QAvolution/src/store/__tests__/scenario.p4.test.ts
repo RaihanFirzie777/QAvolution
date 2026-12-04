@@ -92,6 +92,81 @@ function strip(tc: ScenarioTestCase) {
 describe('Property 4: Test-case normalization and validation', () => {
   // Feature: phase4-scenario-testing, Property 4: Test-case normalization and validation
   // **Validates: Requirements 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.13, 2.14**
+  
+  it('preserves sourceId and scenarioType on update', () => {
+    // Task 3.2: Verify that updateScenarioTestCase preserves sourceId and scenarioType
+    // **Validates: Requirements 17.3, 8.7**
+    const input: ScenarioTestCaseInput = {
+      jiraKey: '',
+      functionName: 'Updated Function',
+      name: 'Updated Test Case',
+      testData: 'Updated Data',
+      steps: ['Updated Step'],
+      expectedResult: 'Updated Expected',
+    };
+    const existing: ScenarioTestCase = {
+      id: 'STC-1',
+      projectId: 'PRJ-1',
+      order: 1,
+      functionName: 'Original Function',
+      name: 'Original Test Case',
+      testData: 'Original Data',
+      steps: ['Original Step'],
+      expectedResult: 'Original Expected',
+      sourceId: 'TEST-ID-001',
+      scenarioType: 'Normal',
+    };
+    const state = stateWith({ scenarioTestCases: [existing] });
+    const out = updateScenarioTestCase(state, 'STC-1', input);
+    
+    expect(out.result.ok).toBe(true);
+    if (!out.result.ok) return;
+    
+    const updated = out.result.value;
+    // Verify that the basic fields are updated
+    expect(updated.functionName).toBe('Updated Function');
+    expect(updated.name).toBe('Updated Test Case');
+    // Verify that sourceId and scenarioType are preserved
+    expect(updated.sourceId).toBe('TEST-ID-001');
+    expect(updated.scenarioType).toBe('Normal');
+    // Verify that id, projectId, and order are unchanged
+    expect(updated.id).toBe('STC-1');
+    expect(updated.projectId).toBe('PRJ-1');
+    expect(updated.order).toBe(1);
+  });
+
+  it('omits sourceId and scenarioType when updating if original does not have them', () => {
+    // Verify that optional fields are only written when they exist
+    const input: ScenarioTestCaseInput = {
+      jiraKey: '',
+      functionName: 'Updated Function',
+      name: 'Updated Test Case',
+      testData: 'Updated Data',
+      steps: ['Updated Step'],
+      expectedResult: 'Updated Expected',
+    };
+    const existing: ScenarioTestCase = {
+      id: 'STC-1',
+      projectId: 'PRJ-1',
+      order: 1,
+      functionName: 'Original Function',
+      name: 'Original Test Case',
+      testData: 'Original Data',
+      steps: ['Original Step'],
+      expectedResult: 'Original Expected',
+    };
+    const state = stateWith({ scenarioTestCases: [existing] });
+    const out = updateScenarioTestCase(state, 'STC-1', input);
+    
+    expect(out.result.ok).toBe(true);
+    if (!out.result.ok) return;
+    
+    const updated = out.result.value;
+    // Verify that optional fields are not present
+    expect('sourceId' in updated).toBe(false);
+    expect('scenarioType' in updated).toBe(false);
+  });
+
   it('stores trimmed fields, uppercased Jira key, no blank steps (add)', () => {
     fc.assert(
       fc.property(validInput, (raw) => {

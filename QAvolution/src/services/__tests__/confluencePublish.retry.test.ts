@@ -98,7 +98,7 @@ function makeDeps(client: ConfluenceClient, extra: Partial<PublishDeps> = {}): P
   return {
     client,
     allowedHostSuffixes: ['.bri.co.id'],
-    deviceLabels: ['Huawei', 'Fold', 'iOS'],
+    deviceLabels: ['Android', 'iOS', 'Huawei'],
     session: { tokenId: 'SESS' },
     async loadToken() {
       return { token: 'pat-fixture-token' };

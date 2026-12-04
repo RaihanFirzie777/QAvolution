@@ -16,7 +16,7 @@ import type { ConfluenceAuth, ConfluenceState } from '../../types/confluence';
 import type { ProjectRun, ScenarioTestCase } from '../../types/scenario';
 import { attachmentPlan, datedPageTitle } from '../../utils/confluenceBody';
 
-const LABELS = ['Huawei', 'Fold', 'iOS'] as const;
+const LABELS = ['Android', 'iOS', 'Huawei'] as const;
 const NOW = new Date('2025-03-04T05:06:07.000Z');
 const FOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/SC+-+Fast+Onboarding+Qita+dari+Feature+QRIS+BRImo';
 const TITLE = 'Fast Onboarding BRImo';

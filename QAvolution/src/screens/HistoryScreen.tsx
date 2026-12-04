@@ -9,11 +9,16 @@ import DefectPlaceholder from '../components/DefectPlaceholder';
 import { AppBar, Screen } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function HistoryScreen() {
+export type HistoryScreenProps = {
+  /** Back button of the tab AppBar (to Dashboard). Omitted: no button. */
+  onBack?: () => void;
+};
+
+export default function HistoryScreen({ onBack }: HistoryScreenProps = {}) {
   const { t } = useI18n();
   return (
     <Screen>
-      <AppBar title={t('hist.defect.title')} />
+      <AppBar title={t('hist.defect.title')} onBack={onBack} backLabel={t('common.back')} />
       <View style={{ flex: 1, padding: 16 }}>
         <DefectPlaceholder />
       </View>

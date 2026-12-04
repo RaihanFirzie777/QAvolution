@@ -1,12 +1,48 @@
 // Phase 4: klien REST Confluence (v1). Sesi BRIAM dikirim sebagai cookie
 // iPlanetDirectoryPro, token pribadi (PAT) sebagai cadangan, tidak pernah keduanya.
-// Tanpa console, tanpa throw; pesan hanya dari konstanta dan nomor status.
+// Tanpa throw; pesan hanya dari konstanta dan nomor status. Satu-satunya console adalah
+// console.warn "[confluence-attach]" saat transport unggah lampiran melempar (nama dan pesan
+// exception, dengan URI, path, dan kredensial disensor).
 import { CONFLUENCE_ALLOWED_HOST_SUFFIXES } from '../constants/config';
 import type { ConfluenceAuth } from '../types/confluence';
 import { isAllowedHost, parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import type { FolderLink } from '../utils/confluenceFolderUrl';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** Satu unggah multipart: berkas lokal `fileUri` dikirim sebagai field `fieldName` dengan nama `filename`. */
+export type UploadRequest = {
+  url: string;
+  fileUri: string;
+  filename: string;
+  fieldName: 'file';
+  mimeType: string;
+  headers: Record<string, string>;
+};
+export type UploadResponse = { status: number; headers: Record<string, string>; body: string };
+/** Port unggah lampiran. Default: FileSystem.uploadAsync (lihat expoAdapters.ts). */
+export type UploadLike = (req: UploadRequest) => Promise<UploadResponse>;
+
+// Dimuat saat dipakai agar modul ini tetap bisa diuji tanpa modul native Expo.
+const expoUpload: UploadLike = (req) => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const adapters = require('./expoAdapters') as typeof import('./expoAdapters');
+  return adapters.expoAttachmentUpload(req);
+};
+
+const ATTACH_LOG_PREFIX = '[confluence-attach]';
+
+/** Nama dan pesan exception tanpa URI, path absolut, atau nilai kredensial. */
+function describeThrown(e: unknown, secrets: string[]): string {
+  const name = e instanceof Error ? e.name : typeof e;
+  let message = e instanceof Error ? e.message : String(e);
+  for (const s of secrets) if (s !== '') message = message.split(s).join('<redacted>');
+  message = message
+    .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s'"]*/gi, '<uri>')
+    .replace(/(?:\/[^\s/'"]+){2,}\/?/g, '<path>');
+  if (message.length > 200) message = message.slice(0, 200) + '...';
+  return `name=${name} message=${JSON.stringify(message)}`;
+}
 
 export type ConfluenceConfig = { allowedHostSuffixes: readonly string[] };
 
@@ -16,7 +52,7 @@ export type ConfluenceError =
   | { kind: 'http'; status: number; duplicateTitle: boolean } // termasuk 401 saat memakai token
   | { kind: 'network' }
   | { kind: 'timeout' }
-  | { kind: 'bad_response' };
+  | { kind: 'bad_response'; status?: number }; // status diisi untuk redirect/HTML agar bisa didiagnosis
 
 export type ClientResult<T> =
   | { ok: true; value: T }
@@ -137,7 +173,9 @@ type RequestSpec = {
   path: string;
   extraHeaders?: Record<string, string>;
   write?: boolean;
-  body?: string | FormData;
+  body?: string;
+  /** Bila ada, request dikirim lewat port unggah (multipart), bukan fetch. */
+  upload?: { fileUri: string; filename: string; mimeType: string };
   timeoutMs: number;
   /** HTTP 403 dianggap sesi ditolak (hanya testConnection). */
   forbiddenIsSso?: boolean;
@@ -145,11 +183,51 @@ type RequestSpec = {
 
 type RawOk = { status: number; text: string };
 
+/** Respons dari fetch atau port unggah, dalam bentuk yang sama untuk klasifikasi. */
+type RawResponse = { status: number; contentType: string; opaqueRedirect: boolean; text: () => Promise<string> };
+
+function headerValue(headers: Record<string, string> | undefined, name: string): string {
+  if (!headers) return '';
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === name);
+  return key === undefined ? '' : String(headers[key] ?? '');
+}
+
 export function createConfluenceClient(
   config: ConfluenceConfig,
   fetchImpl: FetchLike = (url, init) => fetch(url, init),
   timeouts: { requestMs: number; videoUploadMs: number; imageUploadMs?: number } = CONFLUENCE_TIMEOUTS,
+  uploadImpl: UploadLike = expoUpload,
 ): ConfluenceClient {
+  async function viaFetch(url: string, headers: Record<string, string>, spec: RequestSpec, signal: AbortSignal): Promise<RawResponse> {
+    const init: RequestInit = { method: spec.method, headers, credentials: 'omit', redirect: 'manual', signal };
+    if (spec.body !== undefined) init.body = spec.body;
+    const res = await fetchImpl(url, init);
+    return {
+      status: res.status,
+      contentType: (res.headers?.get?.('content-type') ?? '').toLowerCase(),
+      opaqueRedirect: (res as { type?: string }).type === 'opaqueredirect',
+      text: () => res.text(),
+    };
+  }
+
+  async function viaUpload(url: string, headers: Record<string, string>, upload: NonNullable<RequestSpec['upload']>): Promise<RawResponse> {
+    const res = await uploadImpl({
+      url,
+      fileUri: upload.fileUri,
+      filename: upload.filename,
+      fieldName: 'file',
+      mimeType: upload.mimeType,
+      headers,
+    });
+    const body = typeof res.body === 'string' ? res.body : '';
+    return {
+      status: res.status,
+      contentType: headerValue(res.headers, 'content-type').toLowerCase(),
+      opaqueRedirect: false,
+      text: async () => body,
+    };
+  }
+
   /** Cek allowlist, kirim request, klasifikasikan respons. Tidak pernah throw. */
   async function send(
     baseUrl: string,
@@ -176,30 +254,30 @@ export function createConfluenceClient(
 
     const controller = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, spec.timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // uploadAsync tidak bisa di-abort, jadi batas waktu juga ditegakkan lewat Promise.race.
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+        reject(new Error('timeout'));
+      }, spec.timeoutMs);
+    });
 
     try {
-      const init: RequestInit = {
-        method: spec.method,
-        headers,
-        credentials: 'omit',
-        redirect: 'manual',
-        signal: controller.signal,
-      };
-      if (spec.body !== undefined) init.body = spec.body;
-
-      const res = await fetchImpl(cleanBase(baseUrl) + spec.path, init);
+      const url = cleanBase(baseUrl) + spec.path;
+      const work = spec.upload
+        ? viaUpload(url, headers, spec.upload)
+        : viaFetch(url, headers, spec, controller.signal);
+      work.catch(() => undefined); // penolakan setelah timeout tidak boleh menjadi unhandled rejection
+      const res = await Promise.race([work, deadline]);
       const status = res.status;
-      const contentType = (res.headers?.get?.('content-type') ?? '').toLowerCase();
-      const isRedirect =
-        (status >= 300 && status < 400) || (res as { type?: string }).type === 'opaqueredirect' || status === 0;
+      const contentType = res.contentType;
+      const isRedirect = (status >= 300 && status < 400) || res.opaqueRedirect || status === 0;
       const isHtml = contentType.includes('text/html');
 
       if (isRedirect || isHtml) {
-        return fail(auth.kind === 'sso' ? { kind: 'sso_rejected' } : { kind: 'bad_response' }, auth.kind);
+        return fail(auth.kind === 'sso' ? { kind: 'sso_rejected' } : { kind: 'bad_response', status }, auth.kind);
       }
 
       if (status === 401 && auth.kind === 'sso') return fail({ kind: 'sso_rejected' }, auth.kind);
@@ -220,7 +298,13 @@ export function createConfluenceClient(
         return fail({ kind: 'http', status, duplicateTitle }, auth.kind);
       }
       return { ok: true, value: { status, text } };
-    } catch {
+    } catch (e) {
+      if (spec.upload) {
+        const secrets = auth.kind === 'sso' ? [auth.tokenId] : [auth.token];
+        console.warn(
+          `${ATTACH_LOG_PREFIX} request error file=${spec.upload.filename} timedOut=${timedOut} ${describeThrown(e, secrets)}`,
+        );
+      }
       return fail({ kind: timedOut ? 'timeout' : 'network' }, auth.kind);
     } finally {
       clearTimeout(timer);
@@ -376,17 +460,11 @@ export function createConfluenceClient(
     },
 
     async uploadAttachment(baseUrl, auth, pageId, file) {
-      const form = new FormData();
-      form.append('file', {
-        uri: file.uri,
-        name: file.filename,
-        type: file.contentType,
-      } as unknown as Blob);
       const r = await send(baseUrl, auth, {
         method: 'POST',
         path: `/rest/api/content/${encodeURIComponent(pageId)}/child/attachment`,
         write: true,
-        body: form,
+        upload: { fileUri: file.uri, filename: file.filename, mimeType: file.contentType },
         timeoutMs: file.kind === 'video' ? timeouts.videoUploadMs : (timeouts.imageUploadMs ?? timeouts.requestMs),
       });
       return r.ok ? { ok: true, value: null } : r;

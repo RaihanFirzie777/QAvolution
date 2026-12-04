@@ -3,6 +3,7 @@
 
 import fc from 'fast-check';
 import {
+  createEmptyState,
   deserialize,
   loadState,
   migrateState,
@@ -223,8 +224,20 @@ describe('Property 13: corrupt-state fallback unchanged', () => {
     );
   });
 
-  it('loadState reseeds and overwrites for null storage, garbage and invalid JSON', async () => {
-    for (const initial of [null, 'not json {', '{"version":2}', '[]', 'null']) {
+  // Diubah mengikuti Revisi R3 (phase8-scenario-generator): storage null (instalasi baru)
+  // sekarang menghasilkan state kosong, seeded: false, dan tidak ada penulisan.
+  // Sebelumnya kasus null ini ikut diuji sebagai reseed.
+  it('loadState starts empty and writes nothing for null storage (R3)', async () => {
+    const storage = memoryStorage(null);
+    const { state, seeded } = await loadState(storage, NOW);
+    expect(seeded).toBe(false);
+    expect(state).toEqual(createEmptyState());
+    expect(storage.value).toBeNull();
+  });
+
+  it('loadState reseeds and overwrites garbage and invalid JSON', async () => {
+    // Kasus null dipisahkan ke tes di atas (Revisi R3); asersi reseed di sini tidak berubah.
+    for (const initial of ['not json {', '{"version":2}', '[]', 'null']) {
       const storage = memoryStorage(initial);
       const { state, seeded }: { state: AppState; seeded: boolean } = await loadState(storage, NOW);
       expect(seeded).toBe(true);
