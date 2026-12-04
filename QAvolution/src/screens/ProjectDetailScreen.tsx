@@ -16,6 +16,7 @@ import { PRODUCT_APPS } from '../constants/config';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
+import { draftContinueStep } from '../store/draftSave';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { latestTestCaseResult } from '../store/testCaseStatus';
@@ -30,6 +31,8 @@ export type ProjectDetailScreenProps = {
   onBack: () => void;
   /** True bila project sedang dipakai ScenarioFlow. Menonaktifkan tombol Hapus. */
   isLocked?: (projectId: string) => boolean;
+  /** Lanjutkan project Draft ke langkah tersimpan (Req 9.13). */
+  onContinue?: (projectId: string, step: 'editor') => void;
 };
 
 const STATUS_KEY: Record<ProjectStatus, string> = {
@@ -56,7 +59,7 @@ function newestFirst(runs: ProjectRun[]): ProjectRun[] {
   });
 }
 
-export default function ProjectDetailScreen({ projectId, session, onBack, isLocked }: ProjectDetailScreenProps) {
+export default function ProjectDetailScreen({ projectId, session, onBack, isLocked, onContinue }: ProjectDetailScreenProps) {
   const { state, deleteScenarioProject } = useStore();
   const { t } = useI18n();
   const snackbar = useSnackbar();
@@ -119,6 +122,8 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     );
   }
 
+  const continueStep = draftContinueStep(project);
+
   return (
     <Screen>
       <AppBar title={project.title} onBack={onBack} />
@@ -127,6 +132,14 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           <Tag label={productName(project.productId)} tone="brand" />
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
+
+        {continueStep !== null && onContinue ? (
+          <Button
+            variant="primary"
+            label={t('sc.draft.continue')}
+            onPress={() => onContinue(projectId, continueStep)}
+          />
+        ) : null}
 
         {runs.length > 0 ? (
           runs.map((run) => (

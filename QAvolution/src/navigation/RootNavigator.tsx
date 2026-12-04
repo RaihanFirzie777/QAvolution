@@ -1,12 +1,13 @@
 // src/navigation/RootNavigator.tsx
-// Memuat sesi tersimpan, lalu memilih LoginScreen atau MainTabNavigator.
+// Menghapus sesi tersimpan saat cold start, lalu memilih LoginScreen atau MainTabNavigator.
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import LoginScreen from '../screens/LoginScreen';
 import MainTabNavigator from './MainTabNavigator';
 import { logoutBriam } from '../services/briam';
-import { clearSession, loadSession, Session } from '../utils/tokenStorage';
+import { clearSession, Session } from '../utils/tokenStorage';
 import { FadeIn } from '../components/ui';
+import SessionGuard from '../components/SessionGuard';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useSnackbar } from '../components/SnackbarProvider';
@@ -16,13 +17,20 @@ export default function RootNavigator() {
   const snackbar = useSnackbar();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  // Cold start (termasuk setelah di-kill pengguna atau dimatikan OS): sesi tersimpan
+  // TIDAK dipulihkan; hapus sekali lalu tampilkan login (A14). Kegagalan clearSession
+  // diabaikan tanpa snackbar. Pindah ke latar belakang lalu kembali tidak me-mount
+  // ulang RootNavigator, jadi efek ini tidak jalan lagi (aturan 10 menit di SessionGuard).
+  // PAT Confluence disimpan di key terpisah dan tidak tersentuh.
   useEffect(() => {
-    loadSession()
-      .then(setSession)
-      .catch(() => setSession(null))
+    clearSession()
+      .catch(() => undefined)
       .finally(() => setReady(true));
   }, []);
-  const logout = async () => {
+  // Mengakhiri sesi: cabut token BRIAM, hapus sesi lokal, lalu null-kan state.
+  // Snackbar hanya tampil bila clearSession sukses, kecuali showOnFailure (sesi habis).
+  // Bila clearSession melempar, error diteruskan (perilaku logout lama).
+  const endSession = async (messageKey: string, showOnFailure: boolean) => {
     const token = session?.tokenId;
     try {
       if (token) await logoutBriam(token);
@@ -31,17 +39,36 @@ export default function RootNavigator() {
     }
     try {
       await clearSession();
-    } finally {
+    } catch (e) {
+      if (showOnFailure) {
+        // Sesi habis: pengguna tetap harus login ulang.
+        setSession(null);
+        snackbar.show(t(messageKey));
+        return;
+      }
       setSession(null);
+      throw e;
     }
-    // Hanya tercapai bila clearSession selesai tanpa error (bila melempar, error tetap diteruskan).
-    snackbar.show(t('auth.logout.success'));
+    setSession(null);
+    snackbar.show(t(messageKey));
+  };
+  const logout = () => endSession('auth.logout.success', false);
+  const handleExpire = () => {
+    endSession('auth.session.expired', true).catch(() => {
+      /* sudah ditangani di endSession */
+    });
   };
   // Saat memuat sesi, splash animasi masih menutupi layar; cukup tampilkan latar.
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
     <FadeIn key={session ? 'main' : 'login'}>
-      {session ? <MainTabNavigator session={session} onLogout={logout} /> : <LoginScreen onLoggedIn={setSession} />}
+      {session ? (
+        <SessionGuard active={session !== null} onExpire={handleExpire}>
+          <MainTabNavigator session={session} onLogout={logout} />
+        </SessionGuard>
+      ) : (
+        <LoginScreen onLoggedIn={setSession} />
+      )}
     </FadeIn>
   );
 }

@@ -5,12 +5,13 @@
 // The screen draws its own AppBar; MainTabNavigator owns only the tab bar.
 
 import React, { useMemo } from 'react';
+import { View } from 'react-native';
 
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
-import { AppBar, Button, Card, Content, EmptyState, ListGroup, Row, Screen, SectionLabel, Stats, Tag } from '../components/ui';
+import { AppBar, Button, Card, Content, EmptyState, ListGroup, Row, Screen, SectionLabel, Stats, Tag, Txt, type Tone } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
 import { useStore } from '../store/StoreProvider';
-import { workspaceSummary } from '../store/workspaceSummary';
+import { workspaceGroups, workspaceSummary, type WorkspaceGroupKey } from '../store/workspaceSummary';
 import type { Session } from '../types/session';
 
 export type WorkspaceScreenProps = {
@@ -26,6 +27,8 @@ export type WorkspaceScreenProps = {
   onBack?: () => void;
 };
 
+const GROUP_TONE: Record<WorkspaceGroupKey, Tone> = { done: 'ok', inProgress: 'brand', draft: 'neutral' };
+
 /** Product of the active product id, or undefined when none is set or the id is unknown. */
 function findActiveProduct(activeProductId: string | null): ProductApp | undefined {
   return PRODUCT_APPS.find((p) => p.id === activeProductId);
@@ -38,6 +41,10 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
   const activeProduct = findActiveProduct(state.activeProductId);
   const summary = useMemo(
     () => workspaceSummary(state, activeProduct ? activeProduct.id : null),
+    [state, activeProduct],
+  );
+  const groups = useMemo(
+    () => workspaceGroups(state, activeProduct ? activeProduct.id : null),
     [state, activeProduct],
   );
 
@@ -61,21 +68,34 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
           />
         ) : (
           <>
-            <SectionLabel text={t('ws.projects')} count={summary.total} />
-            {summary.rows.length === 0 ? (
+            {summary.total === 0 ? (
               <EmptyState title={t('ws.noProject')} body={t('ws.noProjectBody')} />
             ) : (
-              <ListGroup>
-                {summary.rows.map((row) => (
-                  <Row
-                    key={row.id}
-                    title={row.title}
-                    trailing={<Tag label={t('ws.tcCount', { n: row.tcCount })} />}
-                    chevron
-                    onPress={() => onOpenProject?.(row.id)}
-                  />
-                ))}
-              </ListGroup>
+              groups.map((group) => (
+                <View key={group.key} style={{ marginBottom: 12 }}>
+                  <SectionLabel text={t(`ws.group.${group.key}`)} count={group.count} />
+                  {group.rows.length === 0 ? (
+                    <Txt variant="sub">{t('ws.group.empty')}</Txt>
+                  ) : (
+                    <ListGroup>
+                      {group.rows.map((row) => (
+                        <Row
+                          key={row.id}
+                          title={row.title}
+                          trailing={
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <Tag label={t('ws.tcCount', { n: row.tcCount })} />
+                              <Tag label={t(`ws.status.${group.key}`)} tone={GROUP_TONE[group.key]} />
+                            </View>
+                          }
+                          chevron
+                          onPress={() => onOpenProject?.(row.id)}
+                        />
+                      ))}
+                    </ListGroup>
+                  )}
+                </View>
+              ))
             )}
           </>
         )}

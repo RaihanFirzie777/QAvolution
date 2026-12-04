@@ -54,6 +54,8 @@ export default {
     'sc.new.trdPh': 'Tempel isi dokumen TRD',
     'sc.new.generate': 'Generate',
     'sc.new.saveDraft': 'Simpan sebagai Draft',
+    'sc.draft.save': 'Simpan ke Draft',
+    'sc.draft.continue': 'Lanjutkan',
 
     // Editor
     'sc.editor.notFound': 'Project tidak ditemukan',
@@ -162,6 +164,7 @@ export default {
     'sc.snack.testCaseUpdated': 'Test case diperbarui',
     'sc.snack.testCaseDeleted': 'Test case dihapus',
     'sc.snack.projectSaved': 'Project disimpan',
+    'sc.snack.draftSaved': 'Project disimpan ke Draft',
     'sc.snack.projectDeleted': 'Project dihapus',
     'sc.snack.evidenceAdded': 'Evidence ditambahkan',
     'sc.snack.evidenceDeleted': 'Evidence dihapus',
@@ -228,6 +231,8 @@ export default {
     'sc.new.trdPh': 'Paste the TRD content',
     'sc.new.generate': 'Generate',
     'sc.new.saveDraft': 'Save as Draft',
+    'sc.draft.save': 'Save to Draft',
+    'sc.draft.continue': 'Continue',
 
     // Editor
     'sc.editor.notFound': 'Project not found',
@@ -336,6 +341,7 @@ export default {
     'sc.snack.testCaseUpdated': 'Test case updated',
     'sc.snack.testCaseDeleted': 'Test case deleted',
     'sc.snack.projectSaved': 'Project saved',
+    'sc.snack.draftSaved': 'Project saved to Draft',
     'sc.snack.projectDeleted': 'Project deleted',
     'sc.snack.evidenceAdded': 'Evidence added',
     'sc.snack.evidenceDeleted': 'Evidence deleted',

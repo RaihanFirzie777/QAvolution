@@ -122,6 +122,7 @@ function MainTabContent({ session, onLogout }: Props) {
               projectId={viewingProjectId}
               session={session}
               onBack={() => setViewingProjectId(null)}
+              onContinue={(id, step) => changeFlow({ step, projectId: id })}
               isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
             />
           );

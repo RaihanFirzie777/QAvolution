@@ -10,6 +10,10 @@ Batasan: tidak ada paket baru. Tiga Phase_1_Files (`services/briam.ts`, `utils/t
 
 Berkas yang disentuh lebih dari satu task diberi urutan lewat `_Depends on:_` dan berada di gelombang berbeda: `i18n/locales/workspace.ts` (2.3, 3.1), `navigation/MainTabNavigator.tsx` (3.3, 4.5, 6.1), `screens/WorkspaceScreen.tsx` (2.3, 4.5), `screens/scenario/ScenarioFlow.tsx` (4.1), `App.tsx` (6.1), `navigation/RootNavigator.tsx` (6.4), `screens/DashboardScreen.tsx` dan `i18n/locales/dashboard.ts` (7.5, 10.3), `i18n/locales/common.ts` (1.1), `i18n/locales/history.ts` (1.2), `i18n/locales/auth.ts` (6.2), `screens/LoginScreen.tsx` dan `src/__tests__/preservation.test.ts` (4.6, setelah 6.4).
 
+Lima butir tambahan (K8, Requirement 9 sampai 13) dikerjakan di task 12 sampai 18, dengan urutan: simpan ke Draft (12), status Workspace (13), judul menu (14), sesi habis (15), logout saat kill (16), checkpoint (17), dan verifikasi manual terpisah (18, tidak digabung ke task 9 karena task 9 memverifikasi Requirement 1 sampai 7 dan sudah menunggu giliran manusia). Asumsi A10 sampai A14 sudah dikonfirmasi dan Q5 sampai Q9 sudah dijawab (K9). Task 12 sampai 16 mengikuti jawaban itu, termasuk penundaan sesi selama langkah run di task 15. Perubahan sesi hanya di `navigation/RootNavigator.tsx` dan berkas baru; `utils/tokenStorage.ts`, `services/briam.ts`, `constants/theme.ts`, dan `screens/LoginScreen.tsx` tidak boleh diubah.
+
+Berkas yang disentuh lebih dari satu task di task 12 sampai 16 diberi urutan lewat `_Depends on:_` dan berada di gelombang berbeda: `screens/scenario/ScenarioFlow.tsx` (12.2, 12.3, 15.4), `screens/scenario/ScenarioImportScreen.tsx` (12.3, 15.4), `navigation/RootNavigator.tsx` (15.5, 16.1). Berkas lain di task ini hanya disentuh satu task: `i18n/locales/scenario.ts` (12.1), `i18n/locales/workspace.ts` dan `screens/WorkspaceScreen.tsx` (13.2), `i18n/locales/dashboard.ts` (14.1), `i18n/locales/auth.ts` (15.5), `screens/ProjectDetailScreen.tsx` dan `navigation/MainTabNavigator.tsx` (12.4).
+
 ## Tasks
 
 - [x] 1. Label menu dan judul Defect Tracker
@@ -308,8 +312,175 @@ Berkas yang disentuh lebih dari satu task diberi urutan lewat `_Depends on:_` da
     - _Requirements: 8.1, 8.3, 8.5, 8.6, 8.7_
     - _Design: Testing Strategy_
 
+- [x] 12. Simpan ke Draft
+  - Tombol sekunder "Simpan ke Draft" di `NewProjectScreen` dan `ScenarioImportScreen`, tombol Lanjutkan untuk project Draft di Detail_Project, dan kunci i18n-nya (K8.1, A10). `createProject` tidak diubah karena sudah selalu menghasilkan Draft.
+  - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13_
+  - _Design: 9. Simpan ke Draft, D19, Property 21_
+  - [x] 12.1 Tulis store/draftSave.ts dan kunci i18n Simpan ke Draft
+    - `draftContinueStep(project)` mengembalikan `'editor'` untuk status `Draft` dan `null` untuk `Approved` dan `Completed`. Pakai tipe `Project` yang ada. Jangan ubah `createProject`, `projectsForResume`, dan `sc.new.saveDraft`.
+    - Tambah di i18n/locales/scenario.ts untuk id dan en: `sc.draft.save` ("Simpan ke Draft" / "Save to Draft"), `sc.snack.draftSaved` ("Project disimpan ke Draft" / "Project saved to Draft"), dan `sc.draft.continue` ("Lanjutkan" / "Continue"). Jumlah kunci id dan en tetap sama.
+    - Tes di QAvolution/src/store/__tests__/draftSave.test.ts: Property 21 dengan fast-check, `createProject` yang berhasil selalu berstatus Draft, dan project itu muncul di `projectsForResume`. Tes kamus di QAvolution/src/i18n/__tests__/draftKeys.test.ts: tiga kunci ada, tidak kosong, berbeda untuk id dan en, dan `sc.new.saveDraft` tidak berubah.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 9.10, 9.11, 9.12, 9.13_
+    - _Design: 9. Simpan ke Draft, Property 21_
+  - [x] 12.2 Tambah tombol Simpan ke Draft di screens/scenario/NewProjectScreen.tsx dan wiring di ScenarioFlow.tsx
+    - Beri `submit` satu parameter (`'continue'` atau `'draft'`). Validasi dan `createProject` tidak berubah. `'draft'` memanggil prop baru `onSavedDraft?.()` dan snackbar `sc.snack.draftSaved`, tanpa `onCreated` dan tanpa `sc.snack.projectSaved`. Tombol baru `variant="secondary"` memakai `sc.draft.save` dan `disabled={saving}`. Tombol "Batal" dan tombol utama tidak berubah.
+    - Di screens/scenario/ScenarioFlow.tsx teruskan `onSavedDraft={onClose}` ke `NewProjectScreen`. Jangan ubah bagian lain berkas itu.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 12.1_
+    - _Requirements: 9.1, 9.3, 9.4, 9.5, 9.6, 9.7, 9.9, 9.12_
+    - _Design: 9. Simpan ke Draft, D19_
+  - [x] 12.3 Tambah tombol Simpan ke Draft di screens/scenario/ScenarioImportScreen.tsx dan wiring di ScenarioFlow.tsx
+    - Beri `handleToReview` parameter yang sama (`'continue'` atau `'draft'`), tetap memanggil `createProjectFromImport` di dalam `runOnce(busyRef, ...)`. Tombol "Simpan ke Draft" (`sc.draft.save`, secondary) berada di Card hasil impor di samping `sc.import.toReview`, dengan `busyAction` `'draft'` untuk loading, dan keduanya `disabled={busy}`. Prop baru `onSavedDraft?.()` dan snackbar `sc.snack.draftSaved`.
+    - Hasil impor kosong tetap tidak menampilkan kedua tombol. Di screens/scenario/ScenarioFlow.tsx teruskan `onSavedDraft={onClose}` ke `ScenarioImportScreen`.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 12.1, 12.2_
+    - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.8, 9.9_
+    - _Design: 9. Simpan ke Draft, D19_
+  - [x] 12.4 Tombol Lanjutkan di screens/ProjectDetailScreen.tsx dan navigation/MainTabNavigator.tsx
+    - Prop baru `onContinue?: (projectId: string, step: 'editor') => void`. Bila `draftContinueStep(project) !== null`, tampilkan tombol `sc.draft.continue` yang memanggil `onContinue(project.id, 'editor')`. Tidak tampil untuk `Approved` dan `Completed`.
+    - Di `MainTabNavigator` teruskan penangan resume yang sama dengan yang dipakai Dashboard (`onResumeScenario`) sehingga ScenarioFlow terbuka di langkah `editor`. Pastikan bagian resume Dashboard tetap menampilkan Draft baru (tanpa mengubah `DashboardScreen.tsx`).
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 12.1_
+    - _Requirements: 9.10, 9.11_
+    - _Design: 9. Simpan ke Draft, D19_
+- [x] 13. Status project di Workspace
+  - Pengelompokan Selesai, Dalam proses, dan Draft di Layar_Workspace (K8.2, A11). Fungsi `workspaceSummary` dan tesnya tidak berubah.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10_
+  - _Design: 10. Status di Workspace, D20, Property 20_
+  - [x] 13.1 Perluas store/workspaceSummary.ts dengan statusGroup dan workspaceGroups, beserta tes
+    - Tambah `WorkspaceGroupKey`, `WorkspaceGroup`, `statusGroup(status)` (Completed ke `done`, Approved ke `inProgress`, Draft ke `draft`), dan `workspaceGroups(state, productId)` yang selalu mengembalikan tiga grup berurutan `done`, `inProgress`, `draft`. Pakai `workspaceSummary` yang ada sebagai sumber baris dan urutan. Jangan ubah `workspaceSummary`, `WorkspaceRow`, dan `WorkspaceSummary`.
+    - Perluas QAvolution/src/store/__tests__/workspaceSummary.test.ts tanpa mengubah tes lama: contoh (tanpa produk, produk tanpa project, satu project per status, urutan di dalam grup, produk lain tidak ikut) dan Property 20 dengan fast-check.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.8_
+    - _Design: 10. Status di Workspace, D20, Property 20_
+  - [x] 13.2 Tampilkan tiga bagian di screens/WorkspaceScreen.tsx dan kunci i18n di i18n/locales/workspace.ts
+    - Bila Produk_Aktif ada dan Total_Project lebih dari 0, render tiga bagian dari `workspaceGroups` dengan `SectionLabel` berisi judul dan jumlah, baris nama dan jumlah TC, dan chip status. Bagian kosong menampilkan jumlah 0 dan `ws.group.empty`. Keadaan tanpa produk dan tanpa project tetap seperti sebelumnya, tanpa bagian. Menekan baris tetap memanggil `onOpenProject`.
+    - Tambah kunci `ws.group.done`, `ws.group.inProgress`, `ws.group.draft`, `ws.group.empty`, `ws.status.done`, `ws.status.inProgress`, `ws.status.draft` untuk id dan en dengan jumlah kunci sama. Tes kamus di QAvolution/src/i18n/__tests__/workspaceGroups.test.ts.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 13.1_
+    - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.9, 10.10_
+    - _Design: 10. Status di Workspace, D20_
+- [x] 14. Judul menu Scenario
+  - Judul bagian Dashboard menjadi "Project Scenario" / "Scenario Projects" (K8.3, A12). Alternatif "Kelola Project" ditolak (D21).
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
+  - _Design: 11. Judul menu Scenario, D21_
+  - [x] 14.1 Ubah `dash.scenarioTitle` di i18n/locales/dashboard.ts dan perluas tes kamus
+    - id: "Project Scenario". en: "Scenario Projects". Jangan ubah `dash.newScenario`, `dash.generate`, dan `DashboardScreen.tsx`.
+    - Perluas QAvolution/src/i18n/__tests__/dashboard.labels.test.ts: dua nilai baru, dua tombol tidak berubah, jumlah kunci id dan en sama. Cari 'Scenario Testing' di src/**/__tests__/ dan perbarui tes lama tanpa melemahkan.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
+    - _Design: 11. Judul menu Scenario, D21_
+- [x] 15. Sesi habis karena tidak aktif
+  - Fungsi waktu murni (dengan status ditunda), penanda penundaan dari dua sumber (operasi berjalan dan langkah run aktif), Penjaga_Sesi, penandaan di unggah, impor, dan langkah run, lalu sambungan di `RootNavigator` (K8.4, K9, A13). Tanpa mengubah `tokenStorage.ts`, `briam.ts`, `theme.ts`, dan `LoginScreen.tsx`.
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 12.12, 12.13, 12.14, 12.15, 12.16, 12.17, 12.18_
+  - _Design: 12. Sesi habis, D22, D23, Property 15, Property 16, Property 17, Property 18, Property 19, Property 22, Property 23_
+  - [x] 15.1 Tulis utils/sessionTimeout.ts dan tesnya
+    - Ekspor `SESSION_IDLE_TIMEOUT_MS = 10 * 60 * 1000`, `isSessionExpired(lastActivityAt, now, timeoutMs = SESSION_IDLE_TIMEOUT_MS, deferred = false)`, `msUntilExpiry(lastActivityAt, now, timeoutMs = SESSION_IDLE_TIMEOUT_MS)`, dan `endDeferral(lastActivityAt, endedAt)` yang mengembalikan `Math.max(lastActivityAt, endedAt)`. `now < lastActivityAt` bukan habis dan sisa waktunya `timeoutMs`. Bila `deferred` bernilai `true`, `isSessionExpired` selalu `false`. Saat penundaan berakhir, pemanggil memperbarui `lastActivityAt` ke `endDeferral(lastActivityAt, endedAt)`. Tanpa impor React atau native.
+    - Tes di QAvolution/src/utils/__tests__/sessionTimeout.test.ts: contoh batas 599.999 ms false dan 600.000 ms true, jam mundur, dan Property 15 sampai 18 dengan fast-check (`numRuns` 100). Tambah properti penundaan: (Property 22) tidak pernah kedaluwarsa selama ditunda, berapa pun selisih waktunya; (Property 23) setelah penundaan berakhir di `endedAt` tanpa aktivitas, `isSessionExpired` bernilai `false` pada `endedAt + timeout - 1` dan `true` tepat pada `endedAt + timeout`. Tambah contoh tetap: ditunda 30 menit, penundaan berakhir, 599.999 ms kemudian belum habis, 600.000 ms kemudian habis.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 12.1, 12.4, 12.5, 12.14, 12.16_
+    - _Design: 12. Sesi habis, Property 15, Property 16, Property 17, Property 18, Property 22, Property 23_
+  - [x] 15.2 Tulis utils/operationBusy.ts dan tesnya
+    - Ekspor `setOperationBusy(name, busy)`, `isOperationBusy()`, `subscribeOperationBusy(listener)` (mengembalikan fungsi berhenti langganan, listener dipanggil hanya saat nilai gabungan berubah), dan `resetOperationBusy()` untuk tes. Himpunan nama, tanpa React. Himpunan mendukung dua sumber penundaan: (a) operasi sedang berjalan (nama `upload` dan `import`) dan (b) langkah run aktif (nama `run`). Nilai gabungan `true` selama ada satu nama busy.
+    - Tes di QAvolution/src/utils/__tests__/operationBusy.test.ts: contoh dua nama bersamaan, panggilan ganda, berhenti langganan, contoh `upload` selesai saat `run` masih aktif (tetap busy, listener belum dipanggil), dan Property 19 dengan fast-check memakai nama `upload`, `import`, dan `run`. Panggil `resetOperationBusy()` di `beforeEach`.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 12.7, 12.8, 12.14, 12.18_
+    - _Design: 12. Sesi habis, D23, Property 19_
+  - [x] 15.3 Tulis components/SessionGuard.tsx
+    - Props `onExpire` dan `children`. `View` `flex: 1`, `collapsable={false}`, `onStartShouldSetResponderCapture` yang menulis `Date.now()` ke `ref` lalu mengembalikan `false` (tidak mengonsumsi sentuhan, tanpa `setState`).
+    - Satu timer untuk `msUntilExpiry`, dipasang ulang untuk sisa waktu bila belum habis. Keputusan memakai `isSessionExpired(last, now, SESSION_IDLE_TIMEOUT_MS, isOperationBusy())`: selama ditunda (operasi berjalan atau langkah run aktif) timer tidak memicu `onExpire`, juga saat aplikasi di latar belakang. `AppState` `'change'` ke `active` menjalankan pengecekan yang sama. `subscribeOperationBusy`: saat tidak busy lagi, `ref` diatur ke `endDeferral(ref, Date.now())` dan timer dipasang ulang (jendela penuh dari berakhirnya penundaan); saat busy, timer dibatalkan. Jam mundur mengatur ulang `ref`. `onExpire` dipanggil sekali (penjaga `ref`), dibaca lewat `ref` terbaru. Cleanup membatalkan timer, listener `AppState`, dan langganan.
+    - Jangan impor dari `tokenStorage.ts` dan jangan ubah berkas Phase 1.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 15.1, 15.2_
+    - _Requirements: 12.2, 12.3, 12.5, 12.6, 12.7, 12.12, 12.13, 12.16, 12.17_
+    - _Design: 12. Sesi habis, D22, Baseline Tambahan (e)_
+  - [x] 15.4 Tandai Operasi_Penting dan Langkah_Run di screens/scenario/ScenarioFlow.tsx dan screens/scenario/ScenarioImportScreen.tsx
+    - `ScenarioFlow`: di `onBusyChange` yang sudah ada panggil juga `setOperationBusy('upload', busy)`, dan `setOperationBusy('upload', false)` di cleanup unmount. `uploadBusyRef` tidak diubah.
+    - `ScenarioFlow` (langkah run, K9): tambah satu efek atas `flow.step`. Bila `flow.step === 'run'`, panggil `setOperationBusy('run', true)` dan kembalikan cleanup `setOperationBusy('run', false)`. Penanda harus menyala sejak langkah run mulai dan padam saat langkah itu berakhir (kembali ke langkah lain, menutup flow, atau unmount), terpisah dari `uploadBusyRef` dan penanda `upload`. Unggah yang selesai saat pengguna masih di langkah run tidak boleh memadamkan penanda `run`.
+    - `ScenarioImportScreen`: efek atas `busy` memanggil `setOperationBusy('import', busy)` dan `false` di cleanup. Jangan mengubah tombol, simpan, dan impor.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 12.3, 15.2_
+    - _Requirements: 12.7, 12.9, 12.17, 12.18_
+    - _Design: 12. Sesi habis, D23_
+  - [x] 15.5 Sambungkan Penjaga_Sesi di navigation/RootNavigator.tsx dan kunci i18n auth.session.expired
+    - Tambah fungsi `expire`: `logoutBriam(token)` (kesalahan diabaikan), `clearSession()` dalam `try/catch` dengan `setSession(null)` di `finally`, lalu `snackbar.show(t('auth.session.expired'))` tanpa syarat keberhasilan `clearSession`. Abaikan panggilan kedua selama berjalan. Render: `session ? <SessionGuard onExpire={expire}><MainTabNavigator ... /></SessionGuard> : <LoginScreen ... />`. Jangan ubah `logout` dan efek pemuatan sesi (itu task 16.1).
+    - Tambah `auth.session.expired` di i18n/locales/auth.ts: id "Sesi habis, silakan login kembali", en "Session expired, please log in again". Tes kamus di QAvolution/src/i18n/__tests__/sessionExpiredMessage.test.ts: ada, tidak kosong, berbeda dari `auth.logout.success`, dan jumlah kunci id dan en sama.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 15.3_
+    - _Requirements: 12.3, 12.10, 12.11, 12.12, 12.13, 12.15_
+    - _Design: 12. Sesi habis, D22_
+- [x] 16. Logout otomatis saat aplikasi di-kill
+  - Sesi tersimpan tidak dipulihkan saat Cold_Start (K8.5, A14), tanpa mengubah `tokenStorage.ts`.
+  - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8_
+  - _Design: 13. Logout saat kill, D24_
+  - [x] 16.1 Bersihkan sesi saat Cold_Start di navigation/RootNavigator.tsx
+    - Ganti efek awal `loadSession()...` dengan `clearSession().catch(() => undefined).finally(() => setReady(true))`. `session` tetap `null`. Hapus impor `loadSession` bila tidak terpakai lagi. Jangan tampilkan snackbar di jalur ini dan jangan ubah `logout`, `expire`, dan `SessionGuard`.
+    - Tidak ada cabang keputusan, jadi tidak ada fungsi murni baru (Requirement 13.8). Bila saat mengerjakan ternyata ada cabang, pisahkan sebagai fungsi murni di berkas `.ts` baru dengan tes. Pastikan `preservation.test.ts` tetap lulus tanpa perubahan hash.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 15.5_
+    - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.7, 13.8_
+    - _Design: 13. Logout saat kill, D24_
+- [x] 17. Checkpoint tes dan typecheck
+  - Pastikan Requirement 9 sampai 13 lolos tes dan pemeriksaan tipe sebelum verifikasi manual.
+  - _Depends on: 12.1, 12.2, 12.3, 12.4, 13.1, 13.2, 14.1, 15.1, 15.2, 15.3, 15.4, 15.5, 16.1_
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
+  - _Design: Testing Strategy, Dampak pada Tes dan Kode yang Ada_
+  - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+  - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` (empat hash tidak berubah dari nilai setelah task 4.6) dan tes `workspaceSummary` lama.
+  - Periksa bahwa `STATE_VERSION` masih 2, `package.json` tidak berubah, `utils/tokenStorage.ts`, `services/briam.ts`, `constants/theme.ts`, dan `screens/LoginScreen.tsx` tidak berubah (`git diff`), dan jumlah kunci i18n id dan en sama. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+- [ ] 18. Verifikasi manual di perangkat untuk lima butir baru (manual)
+  - Task terpisah dari task 9. Task 9 memverifikasi Requirement 1 sampai 7 dan sedang menunggu giliran manusia, sehingga memperluasnya mengubah lingkup task yang sudah berjalan. Butir baru juga membutuhkan perangkat fisik untuk skenario waktu dan kill. Task 18 melengkapi task 9 dan tidak menggantikan pemeriksaannya.
+  - Pemeriksaan oleh manusia di perangkat Android. Hasilnya dicatat per butir.
+  - _Depends on: 17_
+  - _Requirements: 9.1, 9.2, 9.4, 9.5, 9.6, 9.7, 9.9, 9.10, 9.11, 10.2, 10.3, 10.5, 10.6, 10.7, 11.1, 12.2, 12.3, 12.6, 12.7, 12.10, 12.16, 12.17, 12.18, 13.1, 13.2, 13.5, 13.6_
+  - _Design: Testing Strategy, Baseline Tambahan (e)_
+  - Simpan ke Draft (manual): isi form valid di `NewProjectScreen`, tekan "Simpan ke Draft". Flow menutup ke Dashboard, snackbar "Project disimpan ke Draft", project muncul di resume Dashboard dan bagian Draft Workspace. Form kosong atau tidak valid menampilkan kesalahan seperti tombol "Simpan" dan tidak menyimpan. Tekan dua kali cepat: hanya satu project. Tombol utama masih membuka editor. Periksa tiga tombol muat di layar sempit.
+  - Simpan ke Draft (Generate): impor file atau tautan, lalu "Simpan ke Draft". Project dan test case tersimpan sebagai Draft, flow menutup, snackbar tampil. Impor tanpa test case tidak menampilkan kedua tombol. Tombol "Lanjut ke review" masih membuka review.
+  - Lanjutkan: dari Workspace buka project Draft, tekan "Lanjutkan", editor terbuka. Project Approved dan Completed tidak punya tombol itu.
+  - Workspace status: tiga bagian Selesai, Dalam proses, Draft dengan jumlah benar dan jumlahnya sama dengan Total Project. Project baru berstatus Draft, setelah disetujui pindah ke Dalam proses, setelah run dikonfirmasi pindah ke Selesai. Bagian kosong menampilkan keterangan. Produk tanpa project dan tanpa produk aktif tidak menampilkan bagian. Tekan baris membuka detail.
+  - Judul menu: bagian Dashboard berjudul "Project Scenario" (id) dan "Scenario Projects" (en), tombol "Buat Project Manual" atau "Create Project Manual" dan "Generate" tidak berubah.
+  - Sesi habis: biarkan aplikasi terbuka di layar biasa (bukan langkah run) tanpa menyentuh selama 10 menit, layar login tampil dengan snackbar "Sesi habis, silakan login kembali" (bukan "Berhasil logout"). Pada 9 menit, sentuh layar, lalu tunggu 10 menit lagi sebelum sesi berakhir. Scroll dan ketik tetap lancar, tombol tetap bekerja.
+  - Langkah run menunda sesi (K9): buka project Approved sampai layar run (`ScenarioRunScreen`) tampil, lalu biarkan terbuka lebih dari 10 menit tanpa sentuhan (ulangi dengan QAvolution di latar belakang selama menjalankan test case di aplikasi lain). Pastikan sesi TIDAK habis, draft run masih ada, dan unggah masih bisa dijalankan. Mulai unggah di layar run dan pastikan tidak terputus.
+  - Setelah meninggalkan langkah run (K9): tutup langkah run (kembali atau tutup flow, atau selesai unggah lalu keluar), lalu biarkan 10 menit tanpa sentuhan. Pastikan sesi habis tepat sekitar 10 menit setelah meninggalkan langkah run (bukan 10 menit sejak sentuhan terakhir di layar run) dan snackbar "Sesi habis, silakan login kembali" tampil. Pastikan PAT Confluence yang tersimpan masih ada setelah login ulang.
+  - Latar belakang: di luar langkah run, pindah ke aplikasi lain lebih dari 10 menit, kembali, sesi langsung berakhir. Pindah kurang dari 10 menit, sesi tetap.
+  - Operasi penting: di luar langkah run, mulai impor yang lama (atau jaringan dibuat lambat) menjelang 10 menit, sesi tidak berakhir selama proses, lalu berjalan normal setelah selesai dan jendela 10 menit dimulai ulang dari saat selesai.
+  - Batas yang diketahui: aktif hanya di dalam modal (kalender, PatGateModal, EvidenceViewer) atau mengetik terus selama 10 menit. Catat apakah sesi berakhir, sebagai masukan untuk penanda modal (Q9 sudah dijawab lewat penundaan langkah run, K9).
+  - Kill: login, lalu matikan paksa dari daftar aplikasi terbaru dan buka lagi. Layar login tampil tanpa snackbar, login ulang termasuk OTP. Data project, state Workspace, dan PAT Confluence masih ada setelah login ulang. Aplikasi yang hanya dipindah ke latar belakang (tanpa kill) tidak logout bila kurang dari 10 menit.
+- [ ] 19. Logo produk di Dashboard
+  - Tampilkan logo BRImo dan Qita di Product_Picker Dashboard (Requirement 14, D25). Tanpa paket baru, tanpa mengubah berkas gambar, `STATE_VERSION` tetap 2, `PRODUCT_APPS` dan `ProductApp` tidak berubah.
+  - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11_
+  - _Design: 14. Logo produk di Dashboard, D25_
+  - [ ] 19.1 Tulis constants/productLogos.ts dan tesnya
+    - Ekspor `getProductLogo(productId: string): ImageSourcePropType | null`. `brimo` mengembalikan `require('../../assets/logo-brimo.png')`, `qita` mengembalikan `require('../../assets/logo-qita.png')`, id lain (termasuk string kosong) mengembalikan `null`. Periksa path relatif dari `QAvolution/src/constants` ke `QAvolution/assets` sebelum menulis. Jangan mengubah `constants/config.ts`, `types/product.ts`, dan berkas gambar.
+    - Tes di QAvolution/src/constants/__tests__/productLogos.test.ts: aset di-mock lewat `jest.mock` atau `moduleNameMapper` yang sudah ada di jest-expo (periksa konfigurasi Jest dulu, jangan menambah paket). Periksa bahwa `brimo` dan `qita` tidak `null` dan berbeda satu sama lain, serta id tidak dikenal dan string kosong menghasilkan `null`. Periksa juga bahwa setiap id di `PRODUCT_APPS` terdaftar.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 14.1, 14.4, 14.8, 14.9, 14.10_
+    - _Design: 14. Logo produk di Dashboard, D25_
+  - [ ] 19.2 Ubah components/AppCard.tsx dan screens/DashboardScreen.tsx
+    - `AppCard`: prop opsional `logo?: ImageSourcePropType`. Bila ada, ganti Tile inisial dengan pembungkus 40x40 (sudut membulat sama dengan Tile, `overflow: 'hidden'`) berisi `Image` penuh ukuran, `resizeMode="contain"`, dan `accessibilityLabel` yang memuat `name`. Bila tidak ada, tampilkan Tile inisial seperti sebelumnya. Sorotan `selected`, `subtitle`, `trailing`, dan `onPress` tidak berubah, dan sorotan tidak menutupi logo. Cek pemakai lain `AppCard` dengan pencarian teks supaya perilaku tanpa `logo` tetap sama.
+    - `DashboardScreen`: di Product_Picker (`ListGroup` > `AppCard`) teruskan `logo={getProductLogo(app.id) ?? undefined}`. Jangan mengubah Workspace dan layar lain, dan jangan menambah kunci i18n kecuali label aksesibilitas memang butuh teks baru (bila ya, id dan en dengan jumlah kunci sama).
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 19.1_
+    - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7, 14.8_
+    - _Design: 14. Logo produk di Dashboard, D25_
+  - [ ] 19.3 Checkpoint tsc dan jest penuh
+    - Jalankan `node node_modules/typescript/bin/tsc --noEmit` di `QAvolution`. Hasil hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
+    - Jalankan `npx jest` di `QAvolution`. Seluruh suite harus lulus, termasuk `preservation.test.ts` tanpa perubahan hash.
+    - Periksa dengan `git diff` bahwa `STATE_VERSION` masih 2, `package.json`, `constants/config.ts`, `types/product.ts`, dan berkas di `assets/` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+    - _Depends on: 19.2_
+    - _Requirements: 14.8, 14.9, 14.11_
+    - _Design: Testing Strategy, D25_
+- [ ] 20. Verifikasi manual logo produk di perangkat (manual)
+  - Pemeriksaan oleh manusia di perangkat. Task terpisah dari task 18 supaya lingkup task 18 tidak berubah. Hasil dicatat per butir.
+  - _Depends on: 19.3_
+  - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7_
+  - _Design: 14. Logo produk di Dashboard, D25_
+  - Logo tampil: buka Dashboard, bagian "Pilih Produk" menampilkan logo BRImo dan logo Qita di kartu masing-masing, ukuran sama, tidak terpotong dan tidak melar.
+  - Latar logo BRImo: periksa bahwa pola kotak-kotak transparan tidak terlihat di logo BRImo (terang dan gelap bila ada tema). Bila terlihat, catat sebagai temuan. Berkas gambar tidak diubah di fase ini.
+  - Kartu terpilih: pilih BRImo lalu Qita. Kartu terpilih tetap jelas disorot dan logo tidak tertutup. Kartu tidak terpilih tampil normal.
+  - Cadangan dan layar lain: Workspace dan layar lain tidak menampilkan logo dan tidak berubah. Bila ada produk tanpa logo (mis. id uji), kartunya tetap memakai Tile inisial.
 ## Task Dependency Graph
-
 ```json
 {
   "waves": [
@@ -327,7 +498,17 @@ Berkas yang disentuh lebih dari satu task diberi urutan lewat `_Depends on:_` da
     { "id": 11, "tasks": ["11.1"] },
     { "id": 12, "tasks": ["11.2"] },
     { "id": 13, "tasks": ["11.3"] },
-    { "id": 14, "tasks": ["11.4"] }
+    { "id": 14, "tasks": ["11.4"] },
+    { "id": 15, "tasks": ["12.1", "13.1", "14.1", "15.1", "15.2"] },
+    { "id": 16, "tasks": ["12.2", "13.2", "15.3"] },
+    { "id": 17, "tasks": ["12.3", "12.4", "15.5"] },
+    { "id": 18, "tasks": ["15.4", "16.1"] },
+    { "id": 19, "tasks": ["17"] },
+    { "id": 20, "tasks": ["18"] },
+    { "id": 21, "tasks": ["19.1"] },
+    { "id": 22, "tasks": ["19.2"] },
+    { "id": 23, "tasks": ["19.3"] },
+    { "id": 24, "tasks": ["20"] }
   ]
 }
 ```
