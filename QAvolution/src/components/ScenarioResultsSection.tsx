@@ -4,12 +4,13 @@
 // by projectRunsNewestFirst(state) (Req 1.4); this component renders them in the given order.
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '../constants/theme';
+import { useI18n } from '../i18n/I18nProvider';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ProjectRun, ScenarioTestCase } from '../types/scenario';
 import RunCard from './RunCard';
+import { EmptyState, SectionLabel } from './ui';
 
 type Props = {
   /** Project runs, newest first. Pass projectRunsNewestFirst(state). */
@@ -22,13 +23,12 @@ type Props = {
 
 /** Workspace section that shows every confirmed scenario run as a RunCard. */
 export default function ScenarioResultsSection({ runs, testCaseById, session, onOpenEvidence }: Props) {
+  const { t } = useI18n();
   return (
-    <View style={styles.section}>
-      <Text style={styles.title}>Hasil Scenario</Text>
+    <View style={{ marginBottom: 8 }}>
+      <SectionLabel text={t('hist.runs.title')} />
       {runs.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>Belum ada hasil scenario</Text>
-        </View>
+        <EmptyState body={t('hist.runs.empty')} />
       ) : (
         runs.map((run) => (
           <RunCard
@@ -43,17 +43,3 @@ export default function ScenarioResultsSection({ runs, testCaseById, session, on
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  section: { marginBottom: 8 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 8, marginBottom: 10 },
-  emptyCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingVertical: 32,
-    alignItems: 'center',
-  },
-  emptyText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-});

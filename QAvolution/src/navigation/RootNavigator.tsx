@@ -1,17 +1,19 @@
 // src/navigation/RootNavigator.tsx
-// Memilih LoginScreen atau MainTabNavigator.
+// Memuat sesi tersimpan, lalu memilih LoginScreen atau MainTabNavigator.
 // Sesi tidak dipulihkan setelah aplikasi dimatikan (kill app) dan berakhir otomatis
 // setelah INACTIVITY_TIMEOUT_MS tanpa sentuhan.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import LoginScreen from '../screens/LoginScreen';
 import MainTabNavigator from './MainTabNavigator';
 import { logoutBriam } from '../services/briam';
 import { clearSessionQuietly, loadSession, Session } from '../utils/tokenStorage';
 import { useInactivityLogout } from '../utils/inactivity';
-import { colors } from '../constants/theme';
+import { FadeIn } from '../components/ui';
+import { useTheme } from '../theme/ThemeProvider';
 
 export default function RootNavigator() {
+  const { c } = useTheme();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const sessionRef = useRef<Session | null>(null);
@@ -38,17 +40,13 @@ export default function RootNavigator() {
 
   const touchProps = useInactivityLogout(session !== null, logout);
 
-  if (!ready) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bg1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.accent2} />
-      </View>
-    );
-  }
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   return (
-    <View style={{ flex: 1 }} {...touchProps}>
-      {session ? <MainTabNavigator session={session} onLogout={logout} /> : <LoginScreen onLoggedIn={setSession} />}
-    </View>
+    <FadeIn key={session ? 'main' : 'login'}>
+      <View style={{ flex: 1 }} {...touchProps}>
+        {session ? <MainTabNavigator session={session} onLogout={logout} /> : <LoginScreen onLoggedIn={setSession} />}
+      </View>
+    </FadeIn>
   );
 }

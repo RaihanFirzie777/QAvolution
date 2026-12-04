@@ -30,6 +30,16 @@ export type ScenarioTestCase = {
   order: number; // contiguous 1..N per project
 };
 
+/** Info perangkat yang tercatat otomatis saat evidence diambil. */
+export type DeviceInfo = {
+  manufacturer: string | null; // mis. "Xiaomi"
+  model: string | null; // mis. "2201117TY"
+  osName: string | null; // mis. "Android"
+  osVersion: string | null; // mis. "13"
+  appName?: string; // aplikasi produk yang diuji, mis. "BRImo"
+  appVersion?: string; // diisi tester; tidak bisa dibaca otomatis dari Expo Go
+};
+
 export type EvidenceItem = {
   id: string;
   testCaseId: string; // ScenarioTestCase.id
@@ -39,6 +49,8 @@ export type EvidenceItem = {
   capturedAt: string; // ISO 8601
   source?: 'manual' | 'overlay'; // kosong dianggap manual (Phase 4)
   partial?: boolean; // true hanya untuk video parsial dari overlay
+  deviceInfo?: DeviceInfo; // kosong untuk evidence lama
+  annotatedFrom?: string; // id evidence asli bila ini salinan yang sudah ditandai (coretan/shape)
 };
 
 export type RunTestCaseResult = {

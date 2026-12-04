@@ -3,15 +3,18 @@
 // The closed row shows the label, a read-only result chip, and a chevron. The open
 // row adds TcDetail: test case fields, the result, and evidence grouped by type.
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors } from '../constants/theme';
 import { evidenceExists } from '../services/evidenceFiles';
 import { groupEvidence } from '../services/overlay/historyEvidence';
 import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenario';
+import { useI18n } from '../i18n/I18nProvider';
+import { makeStyles, useTheme } from '../theme/ThemeProvider';
+import { radius } from '../theme/palette';
 import EvidenceThumb from './EvidenceThumb';
 import ResultChip from './ResultChip';
+import { Txt } from './ui';
 import { detailFields, formatTcLabel } from './tcDropdownModel';
 
 type Props = {
@@ -26,6 +29,27 @@ type Props = {
   onOpenEvidence: (item: EvidenceItem) => void;
 };
 
+const useStyles = makeStyles((c) => ({
+  wrap: {
+    backgroundColor: c.surface,
+    borderColor: c.line,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
+  detail: {
+    borderTopColor: c.line,
+    borderTopWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  fieldRow: { marginBottom: 10, gap: 2 },
+  group: { marginTop: 4 },
+  thumbRow: { flexDirection: 'row', flexWrap: 'wrap' },
+}));
+
 export default function TcDropdown({
   index,
   testCase,
@@ -35,25 +59,23 @@ export default function TcDropdown({
   onToggle,
   onOpenEvidence,
 }: Props) {
+  const { c } = useTheme();
+  const s = useStyles();
   const label = formatTcLabel(index + 1, testCase?.name);
 
   return (
-    <View style={styles.wrap}>
+    <View style={s.wrap}>
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        style={({ pressed }) => [styles.header, { opacity: pressed ? 0.8 : 1 }]}
+        style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Text style={styles.label} numberOfLines={2}>
+        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={2}>
           {label}
-        </Text>
+        </Txt>
         <ResultChip result={result} readOnly />
-        <Ionicons
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color={colors.muted}
-        />
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
       </Pressable>
       {expanded ? (
         <TcDetail testCase={testCase} result={result} evidence={evidence} onOpenEvidence={onOpenEvidence} />
@@ -64,42 +86,55 @@ export default function TcDropdown({
 
 type DetailProps = Pick<Props, 'testCase' | 'result' | 'evidence' | 'onOpenEvidence'>;
 
+/** Display key for each field label produced by detailFields(). */
+const FIELD_KEYS: Record<string, string> = {
+  Function: 'cmp.tc.function',
+  Scenario: 'cmp.tc.scenario',
+  'Data test': 'cmp.tc.data',
+  'Test step': 'cmp.tc.steps',
+  'Expected result': 'cmp.tc.expected',
+};
+
 function TcDetail({ testCase, result, evidence, onOpenEvidence }: DetailProps) {
+  const { t } = useI18n();
+  const s = useStyles();
   const rows = detailFields(testCase);
   const groups = groupEvidence(evidence);
   const hasEvidence = groups.screenshots.length > 0 || groups.videos.length > 0;
 
   return (
-    <View style={styles.detail}>
+    <View style={s.detail}>
       {rows.map((row) => (
-        <View key={row.label} style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>{row.label}</Text>
+        <View key={row.label} style={s.fieldRow}>
+          <Txt variant="label">{FIELD_KEYS[row.label] ? t(FIELD_KEYS[row.label]) : row.label}</Txt>
           {row.lines.map((line, lineIndex) => (
-            <Text key={`${row.label}-${lineIndex}`} style={styles.fieldValue}>
+            <Txt key={`${row.label}-${lineIndex}`} variant="body">
               {row.label === 'Test step' && row.lines.length > 1 ? `${lineIndex + 1}. ${line}` : line}
-            </Text>
+            </Txt>
           ))}
         </View>
       ))}
 
-      <View style={styles.fieldRow}>
-        <Text style={styles.fieldLabel}>Hasil</Text>
-        <ResultChip result={result} readOnly />
+      <View style={s.fieldRow}>
+        <Txt variant="label">{t('cmp.tc.result')}</Txt>
+        <View style={{ alignSelf: 'flex-start' }}>
+          <ResultChip result={result} readOnly />
+        </View>
       </View>
 
-      <View style={styles.fieldRow}>
-        <Text style={styles.fieldLabel}>Evidence</Text>
+      <View style={s.fieldRow}>
+        <Txt variant="label">{t('cmp.tc.evidence')}</Txt>
         {hasEvidence ? (
           <>
             {groups.screenshots.length > 0 ? (
-              <EvidenceGroup title="Screenshot" items={groups.screenshots} onOpenEvidence={onOpenEvidence} />
+              <EvidenceGroup title={t('cmp.tc.screenshot')} items={groups.screenshots} onOpenEvidence={onOpenEvidence} />
             ) : null}
             {groups.videos.length > 0 ? (
-              <EvidenceGroup title="Video" items={groups.videos} onOpenEvidence={onOpenEvidence} />
+              <EvidenceGroup title={t('cmp.tc.video')} items={groups.videos} onOpenEvidence={onOpenEvidence} />
             ) : null}
           </>
         ) : (
-          <Text style={styles.empty}>Tidak ada evidence</Text>
+          <Txt variant="small">{t('cmp.tc.noEvidence')}</Txt>
         )}
       </View>
     </View>
@@ -113,10 +148,13 @@ type GroupProps = {
 };
 
 function EvidenceGroup({ title, items, onOpenEvidence }: GroupProps) {
+  const s = useStyles();
   return (
-    <View style={styles.group}>
-      <Text style={styles.groupTitle}>{title}</Text>
-      <View style={styles.thumbRow}>
+    <View style={s.group}>
+      <Txt variant="small" style={{ marginBottom: 6 }}>
+        {title}
+      </Txt>
+      <View style={s.thumbRow}>
         {items.map((item) => (
           <EvidenceThumb
             key={item.id}
@@ -129,34 +167,3 @@ function EvidenceGroup({ title, items, onOpenEvidence }: GroupProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 14,
-    marginBottom: 8,
-    overflow: 'hidden',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-  },
-  label: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  detail: {
-    borderTopColor: colors.cardBorder,
-    borderTopWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  fieldRow: { marginBottom: 10 },
-  fieldLabel: { color: colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 2 },
-  fieldValue: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  empty: { color: colors.muted, fontSize: 13 },
-  group: { marginTop: 4 },
-  groupTitle: { color: colors.text, fontSize: 12, fontWeight: '700', marginBottom: 6 },
-  thumbRow: { flexDirection: 'row', flexWrap: 'wrap' },
-});

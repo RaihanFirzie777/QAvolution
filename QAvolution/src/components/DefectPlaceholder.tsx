@@ -3,29 +3,11 @@
 // Read-only: no Pressable or other touchable controls.
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../constants/theme';
+import { EmptyState } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function DefectPlaceholder() {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Segera Hadir</Text>
-      <Text style={styles.description}>Pemantauan defect yang ditemukan akan tersedia di sini.</Text>
-    </View>
-  );
+  const { t } = useI18n();
+  return <EmptyState title={t('cmp.defect.title')} body={t('cmp.defect.body')} />;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-  },
-  title: { color: colors.accent, fontSize: 14, fontWeight: '800' },
-  description: { color: colors.muted, fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 },
-});

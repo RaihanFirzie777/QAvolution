@@ -3,21 +3,20 @@
 // Scenario results moved to the Workspace tab (Req 1.6). Activity data stays in the store (Req 7.6).
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import DefectPlaceholder from '../components/DefectPlaceholder';
-import { colors } from '../constants/theme';
+import { AppBar, Screen } from '../components/ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function HistoryScreen() {
+  const { t } = useI18n();
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Defect</Text>
-      <DefectPlaceholder />
-    </View>
+    <Screen>
+      <AppBar title={t('hist.defect.title')} />
+      <View style={{ flex: 1, padding: 16 }}>
+        <DefectPlaceholder />
+      </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800', marginBottom: 16 },
-});

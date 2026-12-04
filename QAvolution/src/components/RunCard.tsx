@@ -5,20 +5,18 @@
 // Several rows can be open at once (Req 4.10). All rows start closed (Req 4.7).
 
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { PRODUCT_APPS } from '../constants/config';
-import { colors } from '../constants/theme';
+import { useI18n } from '../i18n/I18nProvider';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
 import { useStore } from '../store/StoreProvider';
+import { haptic } from '../utils/haptics';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ProjectRun, ScenarioTestCase } from '../types/scenario';
 import ConfluenceBadge from './ConfluenceBadge';
-import { RESULT_COLORS } from './ResultChip';
 import TcDropdown from './TcDropdown';
-
-const OPEN_LINK_FAILED = 'Tidak dapat membuka tautan Confluence';
-const NO_SESSION = 'Sesi login tidak tersedia';
+import { Button, Card, ErrorText, Stats, Tag, Txt } from './ui';
 
 type Props = {
   run: ProjectRun;
@@ -33,58 +31,22 @@ function productName(productId: string): string {
   return PRODUCT_APPS.find((p) => p.id === productId)?.name ?? productId;
 }
 
-/** Indonesian date + time; returns the raw value if it is not a valid date. */
-function formatTimestamp(iso: string): string {
+/** Localized date + time; returns the raw value if it is not a valid date. */
+function formatTimestamp(iso: string, locale: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('id-ID');
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale);
 }
 
-function CountChip({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <View style={[styles.countChip, { borderColor: color }]}>
-      <Text style={[styles.countChipText, { color }]}>
-        {label} {value}
-      </Text>
-    </View>
-  );
-}
-
-function ActionButton({
-  label,
-  onPress,
-  busy = false,
-}: {
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.actionBtn,
-        busy && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.actionInner}>
-        {busy ? <ActivityIndicator size="small" color={colors.accent2} /> : null}
-        <Text style={styles.actionText}>{label}</Text>
-      </View>
-    </Pressable>
-  );
-}
+/** Pesan lokal (key i18n) atau pesan dari service (diterjemahkan lewat tm). */
+type Msg = { text: string; local: boolean };
 
 /** One confirmed Project Run: header, counts, Confluence badge and actions, and test case rows. */
 export default function RunCard({ run, session, testCaseById, onOpenEvidence }: Props) {
   const { publishRun, retryPublish } = useStore();
+  const { t, tm, locale } = useI18n();
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Msg | null>(null);
   const status = run.confluence.status;
 
   const toggle = (id: string) => {
@@ -100,10 +62,14 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
     const url = run.confluence.pageUrl;
     setMessage(null);
     if (!url) {
-      setMessage(OPEN_LINK_FAILED);
+      haptic.error();
+      setMessage({ text: 'hist.openLinkFailed', local: true });
       return;
     }
-    Linking.openURL(url).catch(() => setMessage(OPEN_LINK_FAILED));
+    Linking.openURL(url).catch(() => {
+      haptic.error();
+      setMessage({ text: 'hist.openLinkFailed', local: true });
+    });
   };
 
   const send = async (kind: 'publish' | 'retry') => {
@@ -113,9 +79,12 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
     try {
       const outcome =
         kind === 'publish' ? await publishRun(run.id, session) : await retryPublish(run.id, session);
-      setMessage(outcome.message);
+      if (outcome.confluence.status === 'sent') haptic.success();
+      else haptic.error();
+      setMessage({ text: outcome.message, local: false });
     } catch {
-      setMessage(CONFLUENCE_MESSAGES.network);
+      haptic.error();
+      setMessage({ text: CONFLUENCE_MESSAGES.network, local: false });
     } finally {
       setBusy(false);
     }
@@ -123,41 +92,42 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
 
   let action: React.ReactNode;
   if (status === 'sent') {
-    action = <ActionButton label="Buka di Confluence" onPress={openPage} />;
+    action = <Button variant="secondary" size="sm" label={t('hist.open')} onPress={openPage} />;
   } else if (!session) {
-    action = <Text style={styles.noSession}>{NO_SESSION}</Text>;
+    action = <Txt variant="small">{t('hist.noSession')}</Txt>;
   } else if (status === 'not_sent') {
-    action = <ActionButton label="Kirim ke Confluence" busy={busy} onPress={() => send('publish')} />;
+    action = <Button size="sm" label={t('hist.send')} loading={busy} onPress={() => send('publish')} />;
   } else {
-    action = <ActionButton label="Kirim ulang" busy={busy} onPress={() => send('retry')} />;
+    action = <Button size="sm" label={t('hist.resend')} loading={busy} onPress={() => send('retry')} />;
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.productBadge}>
-          <Text style={styles.productBadgeText}>{productName(run.productId)}</Text>
-        </View>
-        <Text style={styles.timestamp}>{formatTimestamp(run.finishedAt)}</Text>
+    <Card style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Tag label={productName(run.productId)} tone="brand" />
+        <Txt variant="meta" style={{ flexShrink: 1, textAlign: 'right' }}>
+          {formatTimestamp(run.finishedAt, locale)}
+        </Txt>
       </View>
-      <Text style={styles.runTitle}>{run.title}</Text>
+      <Txt variant="rowTitle">{run.title}</Txt>
 
-      <View style={styles.countRow}>
-        <CountChip label="Pass" value={run.pass} color={RESULT_COLORS.Pass} />
-        <CountChip label="Fail" value={run.fail} color={RESULT_COLORS.Fail} />
-        <CountChip label="Blocked" value={run.blocked} color={RESULT_COLORS.Blocked} />
-        <CountChip label="Total" value={run.total} color={colors.accent} />
-      </View>
+      <Stats
+        flush={false}
+        items={[
+          { label: t('result.Pass'), value: run.pass, tone: 'ok' },
+          { label: t('result.Fail'), value: run.fail, tone: 'danger' },
+          { label: t('result.Blocked'), value: run.blocked, tone: 'warn' },
+          { label: t('hist.total'), value: run.total },
+        ]}
+      />
 
-      <View style={styles.badgeRow}>
-        <ConfluenceBadge status={status} />
-      </View>
-      {run.confluence.lastError ? <Text style={styles.errorText}>{run.confluence.lastError}</Text> : null}
+      <ConfluenceBadge status={status} />
+      {run.confluence.lastError ? <ErrorText text={tm(run.confluence.lastError)} /> : null}
 
-      <View style={styles.actionRow}>{action}</View>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>{action}</View>
+      {message ? <Txt variant="sub">{message.local ? t(message.text) : tm(message.text)}</Txt> : null}
 
-      <View style={styles.tcList}>
+      <View style={{ marginTop: 2 }}>
         {run.results.map((r, index) => (
           <TcDropdown
             key={r.scenarioTestCaseId}
@@ -171,56 +141,6 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
           />
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  productBadge: {
-    backgroundColor: 'rgba(56,189,248,0.18)',
-    borderColor: colors.accent,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  productBadgeText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
-  timestamp: { color: colors.muted, fontSize: 11, flexShrink: 1, marginLeft: 8, textAlign: 'right' },
-  runTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 10 },
-  countRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  countChip: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    backgroundColor: colors.inputBg,
-  },
-  countChipText: { fontSize: 12, fontWeight: '700' },
-  badgeRow: { marginTop: 10 },
-  errorText: { color: colors.danger, fontSize: 12, marginTop: 6, lineHeight: 17 },
-  noSession: { color: colors.muted, fontSize: 13, fontStyle: 'italic' },
-  message: { color: colors.text, fontSize: 12, marginTop: 8, lineHeight: 17 },
-  actionRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
-  actionBtn: {
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  actionInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  actionText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  disabled: { opacity: 0.5 },
-  pressed: { opacity: 0.7 },
-  tcList: { marginTop: 12 },
-});

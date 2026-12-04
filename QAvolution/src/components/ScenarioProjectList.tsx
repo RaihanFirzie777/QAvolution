@@ -5,18 +5,19 @@
 // This component renders them in the given order.
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PRODUCT_APPS } from '../constants/config';
-import { colors } from '../constants/theme';
+import { useI18n } from '../i18n/I18nProvider';
 import type { Project, ProjectStatus } from '../types/scenario';
+import { Button, Card, EmptyState, Tag, Txt } from './ui';
 
 export const SCENARIO_LOCKED_MESSAGE = 'Scenario sedang berjalan. Hapus tidak dapat dilakukan.';
 
-const STATUS_LABEL: Record<ProjectStatus, string> = {
-  Draft: 'Draft',
-  Approved: 'Disetujui',
-  Completed: 'Selesai',
+const STATUS_KEY: Record<ProjectStatus, string> = {
+  Draft: 'hist.project.status.Draft',
+  Approved: 'hist.project.status.Approved',
+  Completed: 'hist.project.status.Completed',
 };
 
 type Props = {
@@ -33,12 +34,10 @@ function productName(productId: string): string {
 }
 
 export default function ScenarioProjectList({ projects, onDelete, isLocked }: Props) {
+  const { t } = useI18n();
+
   if (projects.length === 0) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.emptyText}>Belum ada scenario project</Text>
-      </View>
-    );
+    return <EmptyState body={t('hist.projects.empty')} />;
   }
 
   return (
@@ -46,87 +45,30 @@ export default function ScenarioProjectList({ projects, onDelete, isLocked }: Pr
       {projects.map((project) => {
         const locked = isLocked(project.id);
         return (
-          <View key={project.id} style={styles.card}>
-            <Text style={styles.title} numberOfLines={2}>
+          <Card key={project.id} style={{ marginBottom: 12 }}>
+            <Txt variant="rowTitle" numberOfLines={2}>
               {project.title}
-            </Text>
-            <View style={styles.badgeRow}>
-              <View style={styles.productBadge}>
-                <Text style={styles.productBadgeText}>{productName(project.productId)}</Text>
-              </View>
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusBadgeText}>{STATUS_LABEL[project.status]}</Text>
-              </View>
+            </Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Tag label={productName(project.productId)} tone="brand" />
+              <Tag label={t(STATUS_KEY[project.status])} />
             </View>
 
-            {locked ? <Text style={styles.lockedText}>{SCENARIO_LOCKED_MESSAGE}</Text> : null}
+            {locked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}
 
-            <View style={styles.actionRow}>
-              <Pressable
-                onPress={() => onDelete(project.id)}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+              <Button
+                variant="danger"
+                size="sm"
+                label={t('hist.project.delete')}
+                accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
                 disabled={locked}
-                accessibilityRole="button"
-                accessibilityLabel={`Hapus ${project.title}`}
-                accessibilityState={{ disabled: locked }}
-                style={({ pressed }) => [
-                  styles.deleteButton,
-                  locked && styles.deleteButtonDisabled,
-                  pressed && !locked && styles.pressed,
-                ]}
-              >
-                <Text style={[styles.deleteText, locked && styles.deleteTextDisabled]}>Hapus</Text>
-              </Pressable>
+                onPress={() => onDelete(project.id)}
+              />
             </View>
-          </View>
+          </Card>
         );
       })}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 12,
-  },
-  emptyText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  productBadge: {
-    backgroundColor: 'rgba(56,189,248,0.18)',
-    borderColor: colors.accent,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  productBadgeText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
-  statusBadge: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  statusBadgeText: { color: colors.text, fontSize: 12, fontWeight: '600' },
-  lockedText: { color: colors.muted, fontSize: 12, marginTop: 10, lineHeight: 17 },
-  actionRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
-  deleteButton: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteButtonDisabled: { borderColor: colors.cardBorder, opacity: 0.5 },
-  deleteText: { color: colors.danger, fontSize: 14, fontWeight: '700' },
-  deleteTextDisabled: { color: colors.muted },
-  pressed: { opacity: 0.7 },
-});

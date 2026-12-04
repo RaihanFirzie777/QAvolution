@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QAvolution · Prototipe UI v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --surface-2: #F9FAFB;
+    --ink: #101828;
+    --ink-2: #475467;
+    --ink-3: #667085;
+    --line: #E4E7EC;
+    --line-strong: #D0D5DD;
+    --brand: #00529C;
+    --brand-press: #003F78;
+    --brand-tint: #EAF2FA;
+    --ok: #067647;
+    --ok-bg: #ECFDF3;
+    --warn: #93370D;
+    --warn-bg: #FFFAEB;
+    --warn-line: #FEDF89;
+    --danger: #B42318;
+    --danger-bg: #FEF3F2;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: #E9ECF0; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  h1, h2, h3, h4, p { margin: 0; }
+
+  /* ---------- Halaman review ---------- */
+  .page { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: 376px 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 860px) { .page { grid-template-columns: 1fr; justify-items: center; } }
+  .side h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .side .lede { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin-bottom: 20px; max-width: 560px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
+  .jump button { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: var(--mono); }
+  .jump button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); }
+  .side h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--surface); border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+  th { background: var(--surface-2); font-weight: 600; color: var(--ink-2); border-top: 0; }
+
+  /* ---------- Bingkai ponsel ---------- */
+  .phone { width: 376px; height: 760px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 30px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .status { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 500; background: var(--surface); }
+  .view { flex: 1; display: none; flex-direction: column; min-height: 0; }
+  .view.active { display: flex; }
+  .scroll { flex: 1; overflow-y: auto; }
+
+  /* ---------- Tipografi & elemen dasar ---------- */
+  .wordmark { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--brand); }
+  .h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .label { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; }
+  .body { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+  .small { font-size: 12px; color: var(--ink-3); }
+  .mono { font-family: var(--mono); }
+  .icon { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon-sm { width: 16px; height: 16px; }
+
+  .btn { height: 48px; width: 100%; border-radius: 8px; border: 1px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-press); }
+  .btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+  .btn-secondary:hover { background: var(--surface-2); }
+  .btn-ghost { background: none; color: var(--ink-2); height: 40px; font-weight: 500; }
+  .btn-danger { background: var(--surface); color: var(--danger); border-color: var(--line-strong); }
+  .btn-sm { height: 36px; font-size: 13px; border-radius: 6px; }
+  .btn-text { border: 0; background: none; color: var(--brand); font-size: 14px; font-weight: 500; cursor: pointer; padding: 6px 4px; display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Form ---------- */
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 500; }
+  .input { height: 48px; width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 0 14px; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+  .input::placeholder { color: #98A2B3; }
+  .input:focus, .otp input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(0,82,156,.15); }
+  .input.invalid { border-color: var(--danger); }
+  .input-wrap { position: relative; }
+  .input-wrap .input { padding-right: 104px; }
+  .reveal { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; border-radius: 6px; }
+  .reveal:hover { background: var(--brand-tint); }
+  .error-text { font-size: 13px; color: var(--danger); }
+  .otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .otp input { height: 56px; width: 100%; text-align: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--ink); outline: none; }
+
+  .auth { padding: 28px 24px 20px; display: flex; flex-direction: column; gap: 28px; background: var(--bg); }
+  .auth-head { display: flex; flex-direction: column; gap: 6px; }
+  .demo { border: 1px solid var(--warn-line); background: var(--warn-bg); border-radius: 8px; padding: 12px 14px; font-size: 13px; color: var(--warn); }
+  .demo-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .demo dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  .demo dt { color: #B54708; }
+  .demo dd { margin: 0; font-family: var(--mono); }
+  .demo .chip-btn { height: 30px; padding: 0 10px; border-radius: 6px; background: #fff; border: 1px solid var(--warn-line); color: var(--warn); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .foot { margin-top: auto; font-size: 12px; color: var(--ink-3); }
+
+  /* ---------- App bar ---------- */
+  .appbar { flex: none; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 16px 12px; display: flex; align-items: center; gap: 8px; min-height: 56px; }
+  .appbar .title { font-size: 16px; font-weight: 600; flex: 1; }
+  .appbar .sub { font-size: 12px; color: var(--ink-3); font-weight: 400; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 8px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); position: relative; }
+  .icon-btn:hover { background: var(--surface-2); }
+  .dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+  .back { border: 0; background: none; display: inline-flex; align-items: center; gap: 2px; color: var(--brand); font-size: 14px; font-weight: 500; cursor: pointer; padding: 8px 4px 8px 0; }
+
+  .content { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .section { display: flex; flex-direction: column; gap: 8px; }
+  .section + .section { margin-top: 12px; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+  /* ---------- Daftar ---------- */
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-top: 1px solid var(--line); width: 100%; background: none; text-align: left; cursor: pointer; }
+  .row:first-child { border-top: 0; }
+  .row:hover { background: var(--surface-2); }
+  .row-static { cursor: default; }
+  .row-static:hover { background: none; }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .row-title { font-size: 15px; font-weight: 600; }
+  .row-sub { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+  .row-meta { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+  .chev { color: var(--ink-3); }
+  .tile { width: 40px; height: 40px; border-radius: 8px; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .tile-brimo { background: var(--brand); color: #fff; }
+  .tile-qita { background: #F2F4F7; color: var(--ink-2); border: 1px solid var(--line); }
+  .step { width: 28px; height: 28px; border-radius: 6px; flex: none; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 500; background: var(--brand-tint); color: var(--brand); }
+
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--brand); }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; border-radius: 4px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); white-space: nowrap; }
+  .tag-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+  .tag-danger { color: var(--danger); background: var(--danger-bg); border-color: #FECDCA; }
+  .tag-ok { color: var(--ok); background: var(--ok-bg); border-color: #ABEFC6; }
+
+  /* ---------- Workspace ---------- */
+  .ws-head { background: var(--surface); border-bottom: 1px solid var(--line); padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px; flex: none; }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; background: #F2F4F7; border-radius: 8px; padding: 3px; }
+  .segmented button { border: 0; background: none; height: 34px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+  .ws-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .ws-summary .row-sub { font-size: 13px; }
+
+  /* ---------- Folder TC ---------- */
+  .folder { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .folder-top { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; text-align: left; }
+  .folder-top .caret { transition: transform .15s ease; color: var(--ink-3); }
+  .folder.open .folder-top .caret { transform: rotate(90deg); }
+  .folder-inner { display: none; border-top: 1px solid var(--line); background: var(--surface-2); padding: 10px; flex-direction: column; gap: 8px; }
+  .folder.open .folder-inner { display: flex; }
+  .tc { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .tc-head { display: flex; justify-content: space-between; align-items: center; }
+  .tc-id { font-family: var(--mono); font-size: 12px; color: var(--brand); font-weight: 500; }
+  .tc-title { font-size: 14px; font-weight: 500; line-height: 1.4; }
+  .tc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-3); }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+  .state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .state-ok { color: var(--ok); }
+  .state-wait { color: #B54708; }
+
+  /* ---------- Akun ---------- */
+  .profile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; font-weight: 600; font-size: 16px; flex: none; }
+  .kv { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0; }
+  .kv div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  .kv div:first-child { border-top: 0; }
+  .kv dt { color: var(--ink-2); flex: none; }
+  .kv dd { margin: 0; font-weight: 500; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+  .empty { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 28px 20px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+  .empty strong { font-size: 15px; font-weight: 600; }
+
+  /* ---------- Tab bar ---------- */
+  .tabbar { flex: none; display: none; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 6px 4px 14px; }
+  .tabbar.show { display: grid; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--ink-3); cursor: pointer; position: relative; }
+  .tab .icon { width: 22px; height: 22px; }
+  .tab[aria-current="page"] { color: var(--brand); font-weight: 600; }
+  .tab[aria-current="page"]::before { content: ""; position: absolute; top: -7px; left: 30%; right: 30%; height: 2px; background: var(--brand); border-radius: 2px; }
+
+  /* ---------- Toast ---------- */
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 84px; background: var(--ink); color: #fff; font-size: 13px; padding: 12px 14px; border-radius: 8px; opacity: 0; transform: translateY(8px); transition: opacity .15s ease, transform .15s ease; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+</svg>
+
+<main class="page">
+
+  <!-- ================= PONSEL ================= -->
+  <div class="phone" id="phone">
+    <div class="status"><span>09:41</span><span>5G · 98%</span></div>
+
+    <!-- Login -->
+    <section class="view" data-view="login">
+      <div class="scroll auth">
+        <span class="wordmark">QAvolution</span>
+        <div class="auth-head">
+          <h1 class="h1">Masuk</h1>
+          <p class="body">Gunakan akun BRIAM Anda.</p>
+        </div>
+        <form class="stack" id="form-login" novalidate>
+          <div class="field">
+            <label for="pn">Personal Number</label>
+            <input id="pn" class="input mono" inputmode="numeric" placeholder="00123456" autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="pw">Password</label>
+            <div class="input-wrap">
+              <input id="pw" class="input" type="password" autocomplete="current-password">
+              <button type="button" class="reveal" id="reveal">Lihat</button>
+            </div>
+          </div>
+          <p class="error-text" id="login-err" role="alert" hidden>Isi Personal Number dan Password.</p>
+          <button class="btn btn-primary" type="submit">Lanjut</button>
+        </form>
+        <div class="demo">
+          <div class="demo-head"><strong>Mode demo</strong><button class="chip-btn" id="autofill" type="button">Isi otomatis</button></div>
+          <dl>
+            <dt>Personal Number</dt><dd>00123456</dd>
+            <dt>Password</dt><dd>qavolution123</dd>
+            <dt>OTP</dt><dd>123456</dd>
+          </dl>
+        </div>
+        <p class="foot">QAvolution v1.0 · BRI</p>
+      </div>
+    </section>
+
+    <!-- OTP -->
+    <section class="view" data-view="otp">
+      <div class="scroll auth">
+        <span class="wordmark">QAvolution</span>
+        <div class="auth-head">
+          <h1 class="h1">Kode OTP</h1>
+          <p class="body">Masukkan 6 digit dari aplikasi authenticator untuk <span class="mono" style="color:var(--ink)" id="otp-pn">00123456</span>.</p>
+        </div>
+        <form class="stack" id="form-otp" novalidate>
+          <div class="otp" id="otp">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 5">
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+          </div>
+          <p class="error-text" id="otp-err" role="alert" hidden>Masukkan 6 digit kode OTP.</p>
+          <button class="btn btn-primary" type="submit">Verifikasi</button>
+          <button class="btn btn-ghost" type="button" data-go="login">Ganti akun</button>
+        </form>
+        <p class="foot">QAvolution v1.0 · BRI</p>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="view" data-view="dashboard">
+      <header class="appbar">
+        <div style="flex:1">
+          <div class="title">Halo, John</div>
+          <div class="sub mono">PN 00123456 · QA Manual</div>
+        </div>
+        <button class="icon-btn" aria-label="Notifikasi, 1 baru" data-toast="Notifikasi belum ada di prototipe."><svg class="icon"><use href="#i-bell"/></svg><span class="dot"></span></button>
+      </header>
+      <div class="scroll">
+        <div class="content">
+          <div class="section">
+            <div class="section-head"><h2 class="label">PRODUK</h2><span class="small mono">2</span></div>
+            <div class="list">
+              <button class="row" data-open-product="brimo">
+                <span class="tile tile-brimo">B</span>
+                <span class="row-main">
+                  <span class="row-title">BRImo</span>
+                  <span class="row-sub">Retail banking · Sprint 34</span>
+                  <span class="row-meta">86 test case · 4 modul aktif</span>
+                </span>
+                <svg class="icon chev"><use href="#i-right"/></svg>
+              </button>
+              <button class="row" data-open-product="qita">
+                <span class="tile tile-qita">Q</span>
+                <span class="row-main">
+                  <span class="row-title">Qita by BRI</span>
+                  <span class="row-sub">Wholesale · Regression staging</span>
+                  <span class="row-meta">42 test case · 3 modul aktif</span>
+                </span>
+                <svg class="icon chev"><use href="#i-right"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="section">
+            <h2 class="label">SPRINT 34 · BRIMO</h2>
+            <div class="list">
+              <div class="row row-static" style="flex-direction:column;align-items:stretch;gap:10px">
+                <div class="section-head"><span class="row-title">Coverage</span><span class="mono" style="font-weight:500">94%</span></div>
+                <div class="bar"><span style="width:94%"></span></div>
+                <span class="row-sub">18 skenario BI-Fast siap diekspor ke BDD untuk QEN.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <h2 class="label">TERAKHIR DIBUKA</h2>
+            <div class="list">
+              <button class="row" data-go="tcstudio" data-product="brimo">
+                <svg class="icon" style="color:var(--ink-3)"><use href="#i-folder"/></svg>
+                <span class="row-main">
+                  <span class="row-title" style="font-size:14px">Transfer BI-Fast Off-Us</span>
+                  <span class="row-meta">BRImo · 10 menit lalu</span>
+                </span>
+                <svg class="icon chev"><use href="#i-right"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace -->
+    <section class="view" data-view="workspace">
+      <header class="appbar" style="border-bottom:0">
+        <div class="title">Workspace</div>
+      </header>
+      <div class="ws-head">
+        <div class="segmented" role="group" aria-label="Pilih produk">
+          <button data-product-switch="brimo">BRImo</button>
+          <button data-product-switch="qita">Qita by BRI</button>
+        </div>
+        <div class="ws-summary">
+          <span class="row-main">
+            <span class="row-title" data-p="name">BRImo</span>
+            <span class="row-sub" data-p="desc">Retail banking · Sprint 34</span>
+          </span>
+          <button class="btn btn-secondary btn-sm" style="width:auto;padding:0 12px" data-p-open>
+            <svg class="icon icon-sm"><use href="#i-ext"/></svg>Buka app
+          </button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="content">
+          <div class="list">
+            <button class="row" data-go="analyzer">
+              <span class="step">1</span>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">Requirement Analyzer</span>
+                <span class="row-sub">Baca FRD atau user story, lalu tandai scope dan celah logika bisnis.</span>
+              </span>
+              <svg class="icon chev"><use href="#i-right"/></svg>
+            </button>
+            <button class="row" data-go="tcstudio">
+              <span class="step">2</span>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">Test Case Studio</span>
+                <span class="row-sub">Test case per folder modul: positive, negative, dan edge case.</span>
+              </span>
+              <svg class="icon chev"><use href="#i-right"/></svg>
+            </button>
+            <button class="row" data-go="evidence">
+              <span class="step">3</span>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">Evidence &amp; Reporting</span>
+                <span class="row-sub">Kumpulkan screenshot, rekap PASS/FAIL, dan ringkasan defect.</span>
+              </span>
+              <svg class="icon chev"><use href="#i-right"/></svg>
+            </button>
+          </div>
+          <p class="small" data-p="openhint">Buka app akan membuka BRImo, atau Play Store jika belum terpasang.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Test Case Studio -->
+    <section class="view" data-view="tcstudio">
+      <header class="appbar">
+        <button class="back" data-go="workspace"><svg class="icon"><use href="#i-left"/></svg>Workspace</button>
+        <div class="title" style="text-align:center">Test Case Studio</div>
+        <button class="btn-text" data-toast="Membuat folder belum ada di prototipe."><svg class="icon icon-sm"><use href="#i-plus"/></svg>Folder</button>
+      </header>
+      <div class="scroll">
+        <div class="content" id="tc-brimo">
+          <div class="section-head"><h2 class="label">FOLDER MODUL · BRIMO</h2><span class="small mono">3</span></div>
+
+          <div class="folder open">
+            <button class="folder-top" aria-expanded="true">
+              <svg class="icon caret"><use href="#i-right"/></svg>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">Transfer BI-Fast Off-Us</span>
+                <span class="row-meta">18 skenario · 4 edge case · coverage 94%</span>
+              </span>
+            </button>
+            <div class="folder-inner">
+              <div class="tc">
+                <div class="tc-head"><span class="tc-id">TC-BF-01</span><span class="tag tag-warn">Edge case</span></div>
+                <p class="tc-title">Transfer tepat di limit harian Rp100.000.000</p>
+                <div class="tc-foot"><span>Boundary limit</span><span class="state state-ok">Disetujui</span></div>
+              </div>
+              <div class="tc">
+                <div class="tc-head"><span class="tc-id">TC-BF-02</span><span class="tag tag-danger">Negative</span></div>
+                <p class="tc-title">Rekening tujuan dormant setelah debit berhasil</p>
+                <div class="tc-foot"><span>Auto-reversal 3 menit</span><span class="state state-wait">Menunggu review</span></div>
+              </div>
+              <button class="btn btn-secondary btn-sm" data-toast="Ekspor belum ada di prototipe.">Ekspor 18 skenario ke QEN (.feature)</button>
+            </div>
+          </div>
+
+          <div class="folder">
+            <button class="folder-top" aria-expanded="false">
+              <svg class="icon caret"><use href="#i-right"/></svg>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">QRIS Cross-Border</span>
+                <span class="row-meta">24 skenario · 6 edge case</span>
+              </span>
+            </button>
+            <div class="folder-inner"><p class="small">Daftar test case QRIS Cross-Border.</p></div>
+          </div>
+
+          <div class="folder">
+            <button class="folder-top" aria-expanded="false">
+              <svg class="icon caret"><use href="#i-right"/></svg>
+              <span class="row-main">
+                <span class="row-title" style="font-size:14px">Biometric &amp; Security Auth</span>
+                <span class="row-meta">14 skenario · 2 edge case</span>
+              </span>
+            </button>
+            <div class="folder-inner"><p class="small">Daftar test case Biometric &amp; Security Auth.</p></div>
+          </div>
+        </div>
+
+        <div class="content" id="tc-qita" hidden>
+          <h2 class="label">FOLDER MODUL · QITA BY BRI</h2>
+          <div class="empty">
+            <strong>Belum ada data contoh</strong>
+            <p class="body">Prototipe ini hanya berisi folder untuk BRImo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Requirement Analyzer & Evidence (belum ada isi) -->
+    <section class="view" data-view="analyzer">
+      <header class="appbar">
+        <button class="back" data-go="workspace"><svg class="icon"><use href="#i-left"/></svg>Workspace</button>
+        <div class="title" style="text-align:center;margin-right:72px">Requirement Analyzer</div>
+      </header>
+      <div class="scroll"><div class="content">
+        <div class="empty"><strong>Belum tersedia</strong><p class="body">Unggah FRD atau user story, lalu hasil analisis scope dan celah logika tampil di sini.</p></div>
+      </div></div>
+    </section>
+
+    <section class="view" data-view="evidence">
+      <header class="appbar">
+        <button class="back" data-go="workspace"><svg class="icon"><use href="#i-left"/></svg>Workspace</button>
+        <div class="title" style="text-align:center;margin-right:72px">Evidence &amp; Reporting</div>
+      </header>
+      <div class="scroll"><div class="content">
+        <div class="empty"><strong>Belum tersedia</strong><p class="body">Screenshot hasil uji dan rekap PASS/FAIL per sprint akan tampil di sini.</p></div>
+      </div></div>
+    </section>
+
+    <!-- History -->
+    <section class="view" data-view="history">
+      <header class="appbar"><div class="title">History</div></header>
+      <div class="scroll">
+        <div class="content">
+          <div class="list">
+            <div class="row row-static" style="align-items:flex-start">
+              <span class="row-main">
+                <span class="section-head"><span class="row-title" style="font-size:14px">Arsip Sprint 33</span><span class="tag">BRImo</span></span>
+                <span class="row-sub">78 test case, diekspor ke Excel dan Xray.</span>
+                <span class="row-meta">28 Nov 2026 · 14.20 · John Doe</span>
+              </span>
+            </div>
+            <div class="row row-static" style="align-items:flex-start">
+              <span class="row-main">
+                <span class="section-head"><span class="row-title" style="font-size:14px">Requirement Analyzer</span><span class="tag">Qita</span></span>
+                <span class="row-sub">FRD Wholesale Payroll Batch Approval. 3 celah ditemukan.</span>
+                <span class="row-meta">25 Nov 2026 · 10.15 · John Doe</span>
+              </span>
+            </div>
+            <div class="row row-static" style="align-items:flex-start">
+              <span class="row-main">
+                <span class="section-head"><span class="row-title" style="font-size:14px">Arsip Sprint 32</span><span class="tag">BRImo</span></span>
+                <span class="row-sub">65 test case. Regression suite stabil.</span>
+                <span class="row-meta">14 Nov 2026 · 16.00 · John Doe</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Akun -->
+    <section class="view" data-view="akun">
+      <header class="appbar"><div class="title">Akun</div></header>
+      <div class="scroll">
+        <div class="content">
+          <div class="profile">
+            <span class="avatar">JD</span>
+            <span class="row-main">
+              <span class="row-title">John Doe</span>
+              <span class="row-sub">Quality Assurance Digital Banking</span>
+            </span>
+          </div>
+          <dl class="kv">
+            <div><dt>Personal Number</dt><dd class="mono">00123456</dd></div>
+            <div><dt>Email</dt><dd>john.doe@corp.bri.co.id</dd></div>
+            <div><dt>Login BRIAM</dt><dd><span class="tag tag-ok">Terhubung</span></dd></div>
+            <div><dt>Login sejak</dt><dd id="login-at">-</dd></div>
+            <div><dt>Mode</dt><dd>Demo</dd></div>
+          </dl>
+          <h2 class="label" style="margin-top:8px">PREFERENSI</h2>
+          <dl class="kv">
+            <div><dt>Format ekspor</dt><dd>Gherkin <span class="mono">.feature</span></dd></div>
+          </dl>
+          <p class="small">File .feature bisa langsung diserahkan ke tim automation QEN.</p>
+          <button class="btn btn-danger" style="margin-top:8px" data-logout>Keluar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab bar -->
+    <nav class="tabbar" id="tabbar" aria-label="Navigasi utama">
+      <button class="tab" data-tab="dashboard"><svg class="icon"><use href="#i-home"/></svg>Dashboard</button>
+      <button class="tab" data-tab="workspace"><svg class="icon"><use href="#i-folder"/></svg>Workspace</button>
+      <button class="tab" data-tab="history"><svg class="icon"><use href="#i-clock"/></svg>History</button>
+      <button class="tab" data-tab="akun"><svg class="icon"><use href="#i-user"/></svg>Akun</button>
+    </nav>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <!-- ================= PANEL REVIEW ================= -->
+  <aside class="side">
+    <h1>QAvolution: prototipe UI v2</h1>
+    <p class="lede">Gabungan struktur menu dari <span class="mono">mobile-ui-prototype</span> dengan gaya visual v1. Semua tombol di ponsel bisa diklik. Data selain login adalah data contoh.</p>
+
+    <div class="jump" id="jump" aria-label="Lompat ke layar">
+      <button data-jump="login">login</button>
+      <button data-jump="otp">otp</button>
+      <button data-jump="dashboard">dashboard</button>
+      <button data-jump="workspace">workspace</button>
+      <button data-jump="tcstudio">tc studio</button>
+      <button data-jump="history">history</button>
+      <button data-jump="akun">akun</button>
+    </div>
+
+    <h2>Diambil dari prototipe</h2>
+    <table style="margin-bottom:24px">
+      <tr><th>Bagian</th><th>Isi</th></tr>
+      <tr><td>Navigasi</td><td>4 tab: Dashboard, Workspace, History, Akun.</td></tr>
+      <tr><td>Dashboard</td><td>Daftar produk dengan jumlah test case dan modul, ringkasan sprint, item terakhir dibuka.</td></tr>
+      <tr><td>Workspace</td><td>3 menu berurutan: Requirement Analyzer, Test Case Studio, Evidence &amp; Reporting.</td></tr>
+      <tr><td>Test Case Studio</td><td>Folder per modul yang bisa dibuka-tutup, test case dengan ID, tipe, teknik, dan status.</td></tr>
+      <tr><td>History, Akun</td><td>Arsip sprint dan sesi analisis; profil, SSO, format ekspor default.</td></tr>
+    </table>
+
+    <h2>Diubah dari prototipe</h2>
+    <table>
+      <tr><th>Sebelum</th><th>Sesudah</th></tr>
+      <tr><td>Emoji sebagai ikon (📱 🏢 📂 🔔 ⚡ 🕒)</td><td>Ikon garis SVG dengan satu gaya. Produk memakai inisial.</td></tr>
+      <tr><td>Login: PN, password, dan OTP dalam satu layar</td><td>Dua langkah seperti aplikasi sekarang, karena BRIAM baru meminta OTP setelah password diterima.</td></tr>
+      <tr><td>"Switch Produk ▾" di header biru</td><td>Segmented control BRImo / Qita di Workspace, plus tombol "Buka app" (fitur buka aplikasi yang sudah ada).</td></tr>
+      <tr><td>Badge hijau dan kuning untuk jumlah TC</td><td>Teks netral. Warna hanya dipakai untuk status: disetujui, menunggu review, negative, edge case.</td></tr>
+      <tr><td>Kartu bergeser saat hover</td><td>Baris dalam satu daftar, hanya latar yang berubah saat hover.</td></tr>
+      <tr><td>Judul seksi huruf besar 11px</td><td>Label 12px. Isi utama 14–15px agar terbaca di ponsel.</td></tr>
+      <tr><td>"Masuk ke Dashboard", "Keluar dari Akun (Logout)", "⚡ Export 18 BDD BI-Fast ke QEN"</td><td>"Lanjut", "Keluar", "Ekspor 18 skenario ke QEN (.feature)".</td></tr>
+      <tr><td>"AI QA Assistant • Mobile Gateway"</td><td>"Gunakan akun BRIAM Anda."</td></tr>
+      <tr><td>Nomor urut folder di judul ("1. Transfer…")</td><td>Nomor dihapus. Urutan sudah terlihat dari posisi.</td></tr>
+      <tr><td>Folder Qita tidak ada, tetapi dashboard menyebut 42 TC</td><td>TC Studio Qita menampilkan keadaan kosong yang jujur.</td></tr>
+    </table>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const phone = document.getElementById('phone');
+  const tabbar = document.getElementById('tabbar');
+  const toastEl = document.getElementById('toast');
+  const TAB_OF = { dashboard: 'dashboard', workspace: 'workspace', tcstudio: 'workspace', analyzer: 'workspace', evidence: 'workspace', history: 'history', akun: 'akun' };
+  const PRODUCTS = {
+    brimo: { name: 'BRImo', desc: 'Retail banking · Sprint 34', hint: 'Buka app akan membuka BRImo, atau Play Store jika belum terpasang.', canOpen: true },
+    qita:  { name: 'Qita by BRI', desc: 'Wholesale · Regression staging', hint: 'Package Qita belum diisi di config.ts, jadi Buka app belum bisa dipakai.', canOpen: false },
+  };
+  let product = 'brimo';
+  let toastTimer;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function setProduct(id) {
+    product = id;
+    const p = PRODUCTS[id];
+    phone.querySelectorAll('[data-product-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.productSwitch === id)));
+    phone.querySelector('[data-p="name"]').textContent = p.name;
+    phone.querySelector('[data-p="desc"]').textContent = p.desc;
+    phone.querySelector('[data-p="openhint"]').textContent = p.hint;
+    document.getElementById('tc-brimo').hidden = id !== 'brimo';
+    document.getElementById('tc-qita').hidden = id !== 'qita';
+  }
+
+  function go(view) {
+    phone.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
+    const tab = TAB_OF[view];
+    tabbar.classList.toggle('show', !!tab);
+    tabbar.querySelectorAll('.tab').forEach(t => { if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    document.querySelectorAll('[data-jump]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.jump === view)));
+    const active = phone.querySelector(`.view[data-view="${view}"] .scroll`);
+    if (active) active.scrollTop = 0;
+    if (view === 'otp') setTimeout(() => phone.querySelector('#otp input').focus(), 0);
+  }
+
+  // Navigasi umum
+  phone.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.go) { if (t.dataset.product) setProduct(t.dataset.product); go(t.dataset.go); }
+    if (t.dataset.tab) go(t.dataset.tab);
+    if (t.dataset.openProduct) { setProduct(t.dataset.openProduct); go('workspace'); }
+    if (t.dataset.productSwitch) setProduct(t.dataset.productSwitch);
+    if (t.dataset.toast) toast(t.dataset.toast);
+    if (t.hasAttribute('data-p-open')) toast(PRODUCTS[product].canOpen ? 'Membuka BRImo…' : 'Tautan toko untuk Qita by BRI belum tersedia.');
+    if (t.hasAttribute('data-logout')) { document.getElementById('pw').value = ''; go('login'); }
+    if (t.classList.contains('folder-top')) {
+      const f = t.parentElement;
+      f.classList.toggle('open');
+      t.setAttribute('aria-expanded', String(f.classList.contains('open')));
+    }
+  });
+  document.getElementById('jump').addEventListener('click', e => {
+    const b = e.target.closest('[data-jump]');
+    if (b) go(b.dataset.jump);
+  });
+
+  // Login
+  const pn = document.getElementById('pn'), pw = document.getElementById('pw'), loginErr = document.getElementById('login-err');
+  document.getElementById('reveal').addEventListener('click', e => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    e.currentTarget.textContent = show ? 'Sembunyikan' : 'Lihat';
+  });
+  document.getElementById('autofill').addEventListener('click', () => {
+    pn.value = '00123456'; pw.value = 'qavolution123';
+    loginErr.hidden = true; pn.classList.remove('invalid'); pw.classList.remove('invalid');
+  });
+  document.getElementById('form-login').addEventListener('submit', e => {
+    e.preventDefault();
+    const missing = !pn.value.trim() || !pw.value;
+    loginErr.hidden = !missing;
+    pn.classList.toggle('invalid', !pn.value.trim());
+    pw.classList.toggle('invalid', !pw.value);
+    if (missing) return;
+    document.getElementById('otp-pn').textContent = pn.value.trim();
+    go('otp');
+  });
+
+  // OTP
+  const boxes = [...document.querySelectorAll('#otp input')], otpErr = document.getElementById('otp-err');
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', () => {
+      box.value = box.value.replace(/\D/g, '').slice(0, 1);
+      if (box.value && boxes[i + 1]) boxes[i + 1].focus();
+    });
+    box.addEventListener('keydown', e => { if (e.key === 'Backspace' && !box.value && boxes[i - 1]) boxes[i - 1].focus(); });
+    box.addEventListener('paste', e => {
+      const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (!d) return;
+      e.preventDefault();
+      d.split('').forEach((c, j) => { boxes[j].value = c; });
+      boxes[d.length - 1].focus();
+    });
+  });
+  document.getElementById('form-otp').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = boxes.map(b => b.value).join('');
+    otpErr.hidden = /^\d{6}$/.test(code);
+    if (!otpErr.hidden) return;
+    boxes.forEach(b => { b.value = ''; });
+    document.getElementById('login-at').textContent = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    go('dashboard');
+  });
+
+  setProduct('brimo');
+  go('dashboard');
+})();
+</script>
+</body>
+</html>

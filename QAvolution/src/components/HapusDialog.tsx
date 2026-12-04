@@ -1,14 +1,12 @@
-import React from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Modal, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../constants/theme';
+
+import { Button, Txt } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
+import { makeStyles, useTheme } from '../theme/ThemeProvider';
+import { radius } from '../theme/palette';
+import { haptic } from '../utils/haptics';
 
 // Dialog konfirmasi sebelum data scenario dihapus (Phase 7, Requirement 13.2, 14.2).
 // Tombol "Hapus" dan "Batal" nonaktif saat busy, agar penghapusan tidak terkirim dua kali.
@@ -24,6 +22,21 @@ export type HapusDialogProps = {
 
 export const HAPUS_WARNING = 'Tindakan ini tidak dapat dibatalkan.';
 
+const useStyles = makeStyles((c) => ({
+  overlay: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: c.overlay },
+  sheet: {
+    backgroundColor: c.surface,
+    borderColor: c.line,
+    borderWidth: 1,
+    borderRadius: radius.xl,
+    padding: 20,
+    gap: 10,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  flex: { flex: 1 },
+}));
+
 export default function HapusDialog({
   visible,
   title,
@@ -32,6 +45,14 @@ export default function HapusDialog({
   onConfirm,
   onCancel,
 }: HapusDialogProps) {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  const s = useStyles();
+
+  useEffect(() => {
+    if (visible) haptic.warning();
+  }, [visible]);
+
   return (
     <Modal
       visible={visible}
@@ -40,97 +61,40 @@ export default function HapusDialog({
       statusBarTranslucent
       onRequestClose={onCancel}
     >
-      <View style={styles.overlay}>
-        <View style={styles.sheet} accessibilityViewIsModal>
-          <View style={styles.header}>
-            <Ionicons name="trash-outline" size={18} color={colors.danger} />
-            <Text style={styles.title} accessibilityRole="header">
+      <View style={s.overlay}>
+        <View style={s.sheet} accessibilityViewIsModal>
+          <View style={s.header}>
+            <Ionicons name="trash-outline" size={18} color={c.danger} />
+            <Txt variant="title" style={{ flexShrink: 1 }} accessibilityRole="header">
               {title}
-            </Text>
+            </Txt>
           </View>
 
-          <Text style={styles.message}>{message}</Text>
-          <Text style={styles.warning}>{HAPUS_WARNING}</Text>
+          <Txt variant="body" color={c.ink}>
+            {message}
+          </Txt>
+          <Txt variant="sub" color={c.danger}>
+            {t('cmp.del.warning')}
+          </Txt>
 
-          <View style={styles.btnRow}>
-            <Pressable
+          <View style={s.btnRow}>
+            <Button
+              label={t('common.cancel')}
+              variant="secondary"
               onPress={onCancel}
               disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel="Batal"
-              accessibilityState={{ disabled: busy }}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                styles.flex,
-                (pressed || busy) && styles.pressed,
-              ]}
-            >
-              <Text style={styles.secondaryText}>Batal</Text>
-            </Pressable>
-            <Pressable
+              style={s.flex}
+            />
+            <Button
+              label={t('common.delete')}
+              variant="danger"
               onPress={onConfirm}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel="Hapus"
-              accessibilityState={{ disabled: busy, busy }}
-              style={({ pressed }) => [
-                styles.dangerBtn,
-                styles.flex,
-                (pressed || busy) && styles.pressed,
-              ]}
-            >
-              {busy ? (
-                <ActivityIndicator size="small" color={colors.danger} />
-              ) : (
-                <Text style={styles.dangerText}>Hapus</Text>
-              )}
-            </Pressable>
+              loading={busy}
+              style={s.flex}
+            />
           </View>
         </View>
       </View>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: 'rgba(6,19,48,0.85)',
-  },
-  sheet: {
-    backgroundColor: colors.bg2,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 22,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  message: { color: colors.text, fontSize: 14, marginTop: 10 },
-  warning: { color: colors.danger, fontSize: 13, marginTop: 8 },
-  btnRow: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  dangerBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(255,107,107,0.12)',
-  },
-  dangerText: { color: colors.danger, fontWeight: '700', fontSize: 14 },
-  secondaryBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-  },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  pressed: { opacity: 0.7 },
-  flex: { flex: 1 },
-});

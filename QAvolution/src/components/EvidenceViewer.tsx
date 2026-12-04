@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, StyleSheet, Text, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { colors } from '../constants/theme';
+import { Button } from './ui';
+import { font } from '../theme/palette';
+import { useI18n } from '../i18n/I18nProvider';
+import { formatDeviceInfo } from '../services/deviceInfo';
 import type { EvidenceItem } from '../types/scenario';
 
 type Props = {
@@ -10,9 +13,12 @@ type Props = {
   onClose: () => void;
 };
 
-const VIDEO_ERROR = 'Video tidak dapat diputar.';
+// Penampil media selalu berlatar gelap (di mode terang maupun gelap) agar foto/video terlihat jelas.
+const BACKDROP = 'rgba(6,27,58,0.96)';
+const ERROR_COLOR = '#F97066';
 
 function VideoBody({ uri }: { uri: string }) {
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
   const player = useVideoPlayer(uri, (p) => {
@@ -29,18 +35,16 @@ function VideoBody({ uri }: { uri: string }) {
   if (failed) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{VIDEO_ERROR}</Text>
-        <Pressable
+        <Text style={styles.error}>{t('cmp.viewer.videoError')}</Text>
+        <Button
+          variant="secondary"
+          label={t('cmp.viewer.openOther')}
+          accessibilityLabel={t('cmp.viewer.openOtherA11y')}
           onPress={() => {
             Linking.openURL(uri).catch(() => setOpenFailed(true));
           }}
-          accessibilityRole="button"
-          accessibilityLabel="Buka video di aplikasi lain"
-          style={styles.linkBtn}
-        >
-          <Text style={styles.linkText}>Buka di aplikasi lain</Text>
-        </Pressable>
-        {openFailed ? <Text style={styles.error}>{VIDEO_ERROR}</Text> : null}
+        />
+        {openFailed ? <Text style={styles.error}>{t('cmp.viewer.videoError')}</Text> : null}
       </View>
     );
   }
@@ -49,6 +53,7 @@ function VideoBody({ uri }: { uri: string }) {
 }
 
 export default function EvidenceViewer({ item, onClose }: Props) {
+  const { t } = useI18n();
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
@@ -62,7 +67,7 @@ export default function EvidenceViewer({ item, onClose }: Props) {
           {item === null ? null : item.type === 'image' ? (
             imageFailed ? (
               <View style={styles.center}>
-                <Text style={styles.error}>Evidence tidak ditemukan</Text>
+                <Text style={styles.error}>{t('cmp.ev.missing')}</Text>
               </View>
             ) : (
               <Image
@@ -70,50 +75,27 @@ export default function EvidenceViewer({ item, onClose }: Props) {
                 style={styles.media}
                 resizeMode="contain"
                 onError={() => setImageFailed(true)}
-                accessibilityLabel={`Evidence perangkat ${item.device}`}
+                accessibilityLabel={t('cmp.viewer.imageA11y', { device: item.device })}
               />
             )
           ) : (
             <VideoBody key={item.id} uri={item.uri} />
           )}
         </View>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Tutup"
-          style={styles.close}
-        >
-          <Text style={styles.closeText}>Tutup</Text>
-        </Pressable>
+        {item && formatDeviceInfo(item.deviceInfo) !== '' ? (
+          <Text style={styles.info}>{t('cmp.viewer.deviceInfo', { info: formatDeviceInfo(item.deviceInfo) })}</Text>
+        ) : null}
+        <Button variant="secondary" label={t('common.close')} onPress={onClose} style={{ alignSelf: 'center', minWidth: 140 }} />
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(6,19,48,0.96)', padding: 16, justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: BACKDROP, padding: 16, paddingBottom: 32, justifyContent: 'center' },
   body: { flex: 1, marginBottom: 12 },
   media: { flex: 1, width: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  error: { color: colors.danger, fontSize: 15, textAlign: 'center' },
-  linkBtn: {
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  linkText: { color: colors.accent2, fontWeight: '700' },
-  close: {
-    alignSelf: 'center',
-    minHeight: 44,
-    paddingHorizontal: 28,
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-  },
-  closeText: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  error: { color: ERROR_COLOR, fontFamily: font.regular, fontSize: 15, textAlign: 'center' },
+  info: { color: '#B4C3D6', fontFamily: font.mono, fontSize: 12, textAlign: 'center', marginBottom: 12 },
 });

@@ -10,9 +10,10 @@
 
 import Constants from 'expo-constants';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Platform, View } from 'react-native';
 
-import { colors } from '../../constants/theme';
+import { Button, Screen, Txt } from '../../components/ui';
+import { useI18n } from '../../i18n/I18nProvider';
 import { useRunOverlay } from '../../hooks/useRunOverlay';
 import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
 import { removeEvidenceFromDraft } from '../../services/overlay/draftEvidence';
@@ -39,11 +40,11 @@ export type ScenarioFlowProps = {
   onClose: () => void;
 };
 
-const DISCARD_TITLE = 'Keluar dari scenario?';
-const DISCARD_BODY = 'Hasil run yang belum dikirim ke Confluence akan hilang.';
+const FILL = { flex: 1 } as const;
 
 export default function ScenarioFlow({ flow, session, onChange, onClose }: ScenarioFlowProps) {
   const { state } = useStore();
+  const { t } = useI18n();
   const { step, projectId } = flow;
 
   const [results, setResults] = useState<RunDraft>({});
@@ -69,9 +70,9 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       bridge: native ? createDefaultOverlayBridge() : createOverlayBridge(null),
     };
   });
-  const overlayTestCases = scenarioTestCasesForProject(state, projectId ?? '').map((t) => ({
-    id: t.id,
-    name: t.name,
+  const overlayTestCases = scenarioTestCasesForProject(state, projectId ?? '').map((tc) => ({
+    id: tc.id,
+    name: tc.name,
   }));
   const overlay = useRunOverlay({
     projectId: projectId ?? '',
@@ -125,9 +126,9 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
       closeRun();
       return;
     }
-    Alert.alert(DISCARD_TITLE, DISCARD_BODY, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: closeRun },
+    Alert.alert(t('sc.flow.discardTitle'), t('sc.flow.discardBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('sc.flow.leave'), style: 'destructive', onPress: closeRun },
     ]);
   };
 
@@ -185,7 +186,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 
   if (step === 'new') {
     return (
-      <View style={styles.fill}>
+      <View style={FILL}>
         <NewProjectScreen
           onCreated={(createdId) => onChange({ step: 'editor', projectId: createdId })}
           onCancel={onClose}
@@ -200,7 +201,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 
   if (step === 'editor') {
     return (
-      <View style={styles.fill}>
+      <View style={FILL}>
         <ScenarioEditorScreen
           projectId={projectId}
           onReview={() => onChange({ step: 'review', projectId })}
@@ -213,7 +214,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 
   if (step === 'review') {
     return (
-      <View style={styles.fill}>
+      <View style={FILL}>
         <ScenarioReviewScreen
           projectId={projectId}
           onBackToEdit={() => onChange({ step: 'editor', projectId })}
@@ -228,7 +229,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 
   if (step === 'run') {
     return (
-      <View style={styles.fill}>
+      <View style={FILL}>
         <GuidedRunScreen
           projectId={projectId}
           results={results}
@@ -247,7 +248,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   // step === 'confirm'. Saat finishedAt belum ada, efek di atas mengembalikan ke run.
   if (finishedAt === null) return null;
   return (
-    <View style={styles.fill}>
+    <View style={FILL}>
       <RunConfirmationScreen
         projectId={projectId}
         results={results}
@@ -266,32 +267,13 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
 }
 
 function MissingProject({ onClose }: { onClose: () => void }) {
+  const { t, tm } = useI18n();
   return (
-    <View style={[styles.fill, styles.center]}>
-      <Text style={styles.message}>{SCENARIO_MESSAGES.projectNotFound}</Text>
-      <Pressable
-        onPress={onClose}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      >
-        <Text style={styles.buttonText}>Kembali ke Dashboard</Text>
-      </Pressable>
-    </View>
+    <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
+      <Txt variant="title" style={{ textAlign: 'center' }}>
+        {tm(SCENARIO_MESSAGES.projectNotFound)}
+      </Txt>
+      <Button label={t('sc.flow.backToDashboard')} variant="secondary" onPress={onClose} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  message: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  button: {
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-  },
-  buttonText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  pressed: { opacity: 0.75 },
-});

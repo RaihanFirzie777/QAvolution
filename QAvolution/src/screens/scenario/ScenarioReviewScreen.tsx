@@ -1,13 +1,16 @@
 // Phase 4: tinjauan read-only sebelum project disetujui (Req 4, 5).
 
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Tag, Txt } from '../../components/ui';
 import { PRODUCT_APPS } from '../../constants/config';
-import { colors } from '../../constants/theme';
+import { useTheme } from '../../theme/ThemeProvider';
+import { useI18n } from '../../i18n/I18nProvider';
 import { openProductApp } from '../../services/openApp';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
+import { haptic } from '../../utils/haptics';
 
 export type ScenarioReviewScreenProps = {
   projectId: string;
@@ -17,8 +20,22 @@ export type ScenarioReviewScreenProps = {
   onApproved: (openMessage: string | null) => void;
 };
 
+function KV({ label, value }: { label: string; value: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 2 }}>
+      <Txt variant="label">{label}</Txt>
+      <Txt variant="body" color={c.ink}>
+        {value}
+      </Txt>
+    </View>
+  );
+}
+
 export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApproved }: ScenarioReviewScreenProps) {
   const { state, approveProject } = useStore();
+  const { t, tm } = useI18n();
+  const { c } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,9 +45,12 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
 
   if (!project) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.error}>Project tidak ditemukan</Text>
-      </View>
+      <Screen>
+        <AppBar title={t('sc.review.title')} />
+        <Content>
+          <Notice text={t('sc.editor.notFound')} tone="danger" icon="alert-circle-outline" />
+        </Content>
+      </Screen>
     );
   }
 
@@ -47,9 +67,11 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
       if (isDraft) {
         const res = approveProject(project.id);
         if (!res.ok) {
-          setError(Object.values(res.errors)[0] ?? 'Project tidak dapat disetujui');
+          haptic.error();
+          setError(Object.values(res.errors)[0] ?? t('sc.review.approveFail'));
           return;
         }
+        haptic.success();
       }
       let message: string | null = null;
       if (app) {
@@ -63,93 +85,57 @@ export default function ScenarioReviewScreen({ projectId, onBackToEdit, onApprov
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Tinjau Scenario</Text>
+    <Screen>
+      <AppBar
+        title={t('sc.review.title')}
+        subtitle={project.title}
+        onBack={isDraft ? onBackToEdit : undefined}
+        backLabel={t('sc.review.backToEdit')}
+      />
+      <Content>
+        <Card style={{ gap: 12 }}>
+          <KV label={t('sc.review.titleLabel')} value={project.title} />
+          <KV label={t('sc.lbl.product')} value={app ? app.name : project.productId} />
+          <KV label={t('sc.review.mode')} value={project.mode === 'ai' ? t('sc.mode.ai') : t('sc.mode.manual')} />
+        </Card>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Judul</Text>
-        <Text style={styles.value}>{project.title}</Text>
-        <Text style={styles.label}>Produk</Text>
-        <Text style={styles.value}>{app ? app.name : project.productId}</Text>
-        <Text style={styles.label}>Mode</Text>
-        <Text style={styles.value}>{project.mode === 'ai' ? 'Generate via AI' : 'Buat manual'}</Text>
-      </View>
+        {testCases.length === 0 ? <EmptyState body={t('sc.review.noCases')} /> : null}
 
-      {testCases.length === 0 ? <Text style={styles.muted}>Belum ada test case.</Text> : null}
+        {testCases.map((tc) => (
+          <Card key={tc.id} style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Txt variant="id">{t('sc.tcN', { n: tc.order })}</Txt>
+              {tc.jiraKey ? <Tag label={tc.jiraKey} mono /> : null}
+            </View>
+            <KV label={t('sc.lbl.function')} value={tc.functionName} />
+            <KV label={t('sc.lbl.scenario')} value={tc.name} />
+            <KV label={t('sc.lbl.testData')} value={tc.testData.trim() === '' ? t('common.none') : tc.testData} />
+            <View style={{ gap: 2 }}>
+              <Txt variant="label">{t('sc.lbl.steps')}</Txt>
+              {tc.steps.map((s, i) => (
+                <Txt key={i} variant="body" color={c.ink}>
+                  {i + 1}. {s}
+                </Txt>
+              ))}
+            </View>
+            <KV label={t('sc.lbl.expected')} value={tc.expectedResult} />
+          </Card>
+        ))}
 
-      {testCases.map((t) => (
-        <View key={t.id} style={styles.card}>
-          <Text style={styles.cardTitle}>Test case {t.order}</Text>
-          {t.jiraKey ? <Text style={styles.value}>{t.jiraKey}</Text> : null}
-          <Text style={styles.label}>Function</Text>
-          <Text style={styles.value}>{t.functionName}</Text>
-          <Text style={styles.label}>Scenario</Text>
-          <Text style={styles.value}>{t.name}</Text>
-          <Text style={styles.label}>Data test</Text>
-          <Text style={styles.value}>{t.testData.trim() === '' ? '-' : t.testData}</Text>
-          <Text style={styles.label}>Langkah</Text>
-          {t.steps.map((s, i) => (
-            <Text key={i} style={styles.value}>
-              {i + 1}. {s}
-            </Text>
-          ))}
-          <Text style={styles.label}>Expected result</Text>
-          <Text style={styles.value}>{t.expectedResult}</Text>
-        </View>
-      ))}
+        {disabledReason ? <Notice text={tm(disabledReason)} tone="warn" icon="alert-circle-outline" /> : null}
+        {error ? <Notice text={tm(error)} tone="danger" icon="alert-circle-outline" /> : null}
 
-      {disabledReason ? <Text style={styles.error}>{disabledReason}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Button
+          label={t('sc.review.approve')}
+          onPress={handleApprove}
+          disabled={!canContinue || busy}
+          loading={busy}
+        />
 
-      <Pressable
-        onPress={handleApprove}
-        disabled={!canContinue || busy}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canContinue || busy }}
-        style={[styles.primary, (!canContinue || busy) && styles.disabled]}
-      >
-        <Text style={styles.primaryText}>Setuju & lanjutkan automation</Text>
-      </Pressable>
-
-      {isDraft ? (
-        <Pressable onPress={onBackToEdit} disabled={busy} accessibilityRole="button" style={styles.secondary}>
-          <Text style={styles.secondaryText}>Kembali ke edit</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
+        {isDraft ? (
+          <Button label={t('sc.review.backToEdit')} variant="secondary" onPress={onBackToEdit} disabled={busy} />
+        ) : null}
+      </Content>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    gap: 4,
-  },
-  cardTitle: { color: colors.accent, fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  label: { color: colors.muted, fontSize: 12, marginTop: 6 },
-  value: { color: colors.text, fontSize: 14 },
-  muted: { color: colors.muted, fontSize: 14 },
-  error: { color: colors.danger, fontSize: 13 },
-  primary: {
-    backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  primaryText: { color: colors.bg1, fontWeight: '700', fontSize: 15 },
-  disabled: { opacity: 0.4 },
-  secondary: {
-    borderColor: colors.cardBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 15 },
-});

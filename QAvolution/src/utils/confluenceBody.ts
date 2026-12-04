@@ -1,7 +1,7 @@
 // src/utils/confluenceBody.ts
 // Phase 4: pure builder for the Confluence storage-format body (one two-column table per test case).
 // Tanpa React dan tanpa modul native.
-import type { ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
+import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
 
 // ---------- Teks dan escaping ----------
 
@@ -89,7 +89,25 @@ export type AttachmentPlanItem = {
   kind: 'image' | 'video';
   filename: string;
   contentType: string;
+  /** Keterangan di atas lampiran (info perangkat, tanda coretan). Hanya ada bila evidence membawa info itu. */
+  caption?: string;
 };
+
+// Keterangan evidence untuk halaman Confluence. Kosong untuk evidence lama tanpa info,
+// sehingga body untuk data Phase 4-7 tidak berubah.
+function captionFor(e: EvidenceItem): string | undefined {
+  const parts: string[] = [];
+  const info = e.deviceInfo;
+  if (info) {
+    const hp = [info.manufacturer, info.model].filter((s): s is string => !!s && s.trim() !== '').join(' ');
+    const os = [info.osName, info.osVersion].filter((s) => !!s && s.trim() !== '').join(' ');
+    const app = info.appVersion ? [info.appName, info.appVersion].filter(Boolean).join(' ') : '';
+    const line = [hp, os, app].filter((s) => s !== '').join(' \u00b7 ');
+    if (line !== '') parts.push(`Perangkat: ${line}`);
+  }
+  if (e.annotatedFrom) parts.push('(ditandai)');
+  return parts.length > 0 ? parts.join(' ') : undefined;
+}
 
 function extensionFor(uri: string, kind: 'image' | 'video'): string {
   const lastSegment = uri.split(/[\\/]/).pop() ?? '';
@@ -137,7 +155,7 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
   return run.results.map((r, i) =>
     r.evidence.map((e, idx) => {
       const ext = extensionFor(e.uri, e.type);
-      return {
+      const item: AttachmentPlanItem = {
         testCaseNo: i + 1,
         evidenceId: e.id,
         uri: e.uri,
@@ -146,6 +164,9 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
         filename: `${tcNumber(i + 1)}_${sanitizeDevice(e.device)}_${idx + 1}.${ext}`,
         contentType: contentTypeFor(ext, e.type),
       };
+      const caption = captionFor(e);
+      if (caption) item.caption = caption;
+      return item;
     }),
   );
 }
@@ -202,9 +223,13 @@ function jiraMacro(key: string): string {
 
 function evidenceParagraph(item: AttachmentPlanItem): string {
   const name = escapeXml(item.filename);
-  return item.kind === 'image'
-    ? `<p><ac:image ac:height="${CONFLUENCE_IMAGE_HEIGHT}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
-    : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
+  const caption = item.caption ? `<p><em>${textToStorage(item.caption)}</em></p>` : '';
+  return (
+    caption +
+    (item.kind === 'image'
+      ? `<p><ac:image ac:height="${CONFLUENCE_IMAGE_HEIGHT}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
+      : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`)
+  );
 }
 
 function expandBody(items: string[]): string {

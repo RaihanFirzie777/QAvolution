@@ -6,32 +6,22 @@
 // with confirmRun, then publishes it with publishRun in the same tap.
 
 import React, { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import ConfluenceBadge from '../../components/ConfluenceBadge';
 import EvidenceThumb from '../../components/EvidenceThumb';
-import { evidenceExists } from '../../services/evidenceFiles';
 import ResultChip from '../../components/ResultChip';
-import { colors } from '../../constants/theme';
+import { evidenceExists } from '../../services/evidenceFiles';
+import { AppBar, Button, Card, Content, Field, Input, Notice, Screen, Stats, Txt } from '../../components/ui';
+import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
 import { countUnfinished, folderUrlPrefill, scenarioTestCasesForProject } from '../../store/scenario';
+import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
+import { haptic } from '../../utils/haptics';
 import type { Session } from '../../types/session';
 import type { ConfluenceStatus } from '../../types/confluence';
 import type { RunTestCaseResult } from '../../types/scenario';
-
-/** Pesan bila publikasi gagal tanpa hasil dari orkestrator (Req 9). */
-const UNEXPECTED_PUBLISH_MESSAGE = 'Tidak dapat terhubung ke Confluence. Periksa koneksi/VPN';
 
 export type RunConfirmationScreenProps = {
   projectId: string;
@@ -58,20 +48,8 @@ export type RunConfirmationScreenProps = {
 
 type Phase = 'review' | 'sending' | 'done';
 
-type Outcome = { status: ConfluenceStatus; message: string };
-
-function firstError(errors: Record<string, string>): string {
-  return Object.values(errors)[0] ?? 'Hasil tidak dapat disimpan';
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
+/** `message` berasal dari service (lewat tm); `messageKey` adalah kunci i18n milik layar ini. */
+type Outcome = { status: ConfluenceStatus; message?: string; messageKey?: string };
 
 export default function RunConfirmationScreen({
   projectId,
@@ -85,6 +63,9 @@ export default function RunConfirmationScreen({
   onClose,
 }: RunConfirmationScreenProps) {
   const { state, confirmRun, publishRun } = useStore();
+  const { t, tm } = useI18n();
+  const { c } = useTheme();
+  const s = useStyles();
   const project = state.projects.find((p) => p.id === projectId);
   const testCases = scenarioTestCasesForProject(state, projectId);
 
@@ -144,7 +125,9 @@ export default function RunConfirmationScreen({
     if (!saved.ok) {
       // Nothing was persisted; the tester can correct the link or go back.
       submittingRef.current = false;
-      setErrorMessage(firstError(saved.errors));
+      haptic.error();
+      const first = Object.values(saved.errors)[0];
+      setErrorMessage(first ? tm(first) : t('sc.confirm.saveFail'));
       setPhase('review');
       return;
     }
@@ -152,254 +135,179 @@ export default function RunConfirmationScreen({
     onConfirmed?.(saved.value.id);
     try {
       const sent = await publishRun(saved.value.id, session);
+      if (sent.confluence.status === 'sent') haptic.success();
       setOutcome({ status: sent.confluence.status, message: sent.message });
     } catch {
-      setOutcome({ status: 'failed', message: UNEXPECTED_PUBLISH_MESSAGE });
+      setOutcome({ status: 'failed', messageKey: 'sc.confirm.publishUnexpected' });
     }
     setPhase('done');
   };
 
   if (!project) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.heading}>Konfirmasi Hasil</Text>
-        <Text style={styles.error}>Project tidak ditemukan</Text>
-        <Pressable onPress={onClose} accessibilityRole="button" style={[styles.secondaryBtn, styles.mt]}>
-          <Text style={styles.secondaryText}>Tutup</Text>
-        </Pressable>
-      </View>
+      <Screen>
+        <AppBar title={t('sc.confirm.title')} />
+        <Content>
+          <Notice text={t('sc.editor.notFound')} tone="danger" icon="alert-circle-outline" />
+          <Button label={t('common.close')} variant="secondary" onPress={onClose} />
+        </Content>
+      </Screen>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
-    >
-    <ScrollView
-      style={styles.flex}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.heading}>Konfirmasi Hasil</Text>
-      <Text style={styles.subheading}>{project.title}</Text>
+    <Screen>
+      <AppBar
+        title={t('sc.confirm.title')}
+        subtitle={project.title}
+        onBack={phase === 'review' ? onBackToRun : undefined}
+        backLabel={t('sc.confirm.change')}
+      />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
+      <Content>
+        {/* Read-only test case cards */}
+        {runResults.map((r, index) => {
+          const tc = testCases[index];
+          const evidenceCount = r.evidence.length;
+          const overlayEvidence = r.evidence.filter((e) => e.source === 'overlay');
+          const dataLines = tc.testData.split(/\r?\n/).filter((line) => line.trim() !== '');
+          return (
+            <Card key={tc.id} style={{ gap: 12 }}>
+              <Txt variant="id">{t('sc.tcN', { n: index + 1 })}</Txt>
 
-      {/* Read-only test case cards */}
-      {runResults.map((r, index) => {
-        const tc = testCases[index];
-        const evidenceCount = r.evidence.length;
-        const overlayEvidence = r.evidence.filter((e) => e.source === 'overlay');
-        const dataLines = tc.testData.split(/\r?\n/).filter((line) => line.trim() !== '');
-        return (
-          <View key={tc.id} style={styles.card}>
-            <Text style={styles.cardTitle}>Test case {index + 1}</Text>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.function')}</Txt>
+                <Txt variant="rowTitle">{tc.functionName}</Txt>
+              </View>
 
-            <Text style={styles.label}>Function</Text>
-            <Text style={styles.value}>{tc.functionName}</Text>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.scenario')}</Txt>
+                <Txt variant="rowTitle">{tc.name}</Txt>
+              </View>
 
-            <Text style={styles.label}>Scenario</Text>
-            <Text style={styles.value}>{tc.name}</Text>
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.testData')}</Txt>
+                {dataLines.length === 0 ? (
+                  <Txt variant="body">{t('common.none')}</Txt>
+                ) : (
+                  dataLines.map((line, i) => (
+                    <Txt key={i} variant="body">
+                      {line}
+                    </Txt>
+                  ))
+                )}
+              </View>
 
-            <Text style={styles.label}>Data test</Text>
-            {dataLines.length === 0 ? (
-              <Text style={styles.value}>-</Text>
-            ) : (
-              dataLines.map((line, i) => (
-                <Text key={i} style={styles.value}>
-                  {line}
-                </Text>
-              ))
-            )}
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.testStep')}</Txt>
+                {tc.steps.map((step, i) => (
+                  <Txt key={i} variant="body">
+                    {i + 1}. {step}
+                  </Txt>
+                ))}
+              </View>
 
-            <Text style={styles.label}>Test step</Text>
-            {tc.steps.map((step, i) => (
-              <Text key={i} style={styles.value}>
-                {i + 1}. {step}
-              </Text>
-            ))}
+              <View style={s.kv}>
+                <Txt variant="label">{t('sc.lbl.expected')}</Txt>
+                <Txt variant="body">{tc.expectedResult}</Txt>
+              </View>
 
-            <Text style={styles.label}>Expected result</Text>
-            <Text style={styles.value}>{tc.expectedResult}</Text>
+              <View style={s.statusRow}>
+                <ResultChip result={r.result} readOnly />
+                <Txt variant="small">{t('sc.confirm.evidence', { n: evidenceCount })}</Txt>
+              </View>
 
-            <View style={styles.statusRow}>
-              <ResultChip result={r.result} readOnly />
-              <Text style={styles.evidenceText}>Evidence: {evidenceCount}</Text>
-            </View>
-
-            {overlayEvidence.length > 0 && (
-              <>
-                <Text style={styles.label}>Evidence dari overlay: {overlayEvidence.length}</Text>
-                <View style={styles.thumbRow}>
-                  {overlayEvidence.map((item) => (
-                    <EvidenceThumb
-                      key={item.id}
-                      item={item}
-                      exists={evidenceExists}
-                      onRemove={
-                        phase === 'review' ? () => removeOverlayEvidence(tc.id, item.id) : undefined
-                      }
-                    />
-                  ))}
+              {overlayEvidence.length > 0 && (
+                <View style={s.kv}>
+                  <Txt variant="label">{t('sc.confirm.overlayEvidence', { n: overlayEvidence.length })}</Txt>
+                  <View style={s.thumbRow}>
+                    {overlayEvidence.map((item) => (
+                      <EvidenceThumb
+                        key={item.id}
+                        item={item}
+                        exists={evidenceExists}
+                        onRemove={phase === 'review' ? () => removeOverlayEvidence(tc.id, item.id) : undefined}
+                      />
+                    ))}
+                  </View>
                 </View>
-              </>
-            )}
+              )}
+            </Card>
+          );
+        })}
+
+        {/* Totals */}
+        <Card>
+          <Txt variant="title">{t('sc.confirm.summary')}</Txt>
+          <Stats
+            items={[
+              { label: t('sc.confirm.passed'), value: passed, tone: 'ok' },
+              { label: t('sc.confirm.failed'), value: failed, tone: 'danger' },
+              { label: t('sc.confirm.blocked'), value: blocked, tone: 'warn' },
+              { label: t('sc.confirm.notRun'), value: notRun, tone: 'neutral' },
+              { label: t('sc.confirm.total'), value: total, tone: 'neutral' },
+            ]}
+          />
+        </Card>
+
+        {/* Required folder link (Req 7.11, 7.12, 13.11, 13.12) */}
+        <Card>
+          <Field label={t('sc.confirm.folder')} error={folderHint !== null ? tm(folderHint) : null}>
+            <Input
+              value={folderUrl}
+              onChangeText={setFolderUrl}
+              editable={canEditFolder}
+              placeholder={t('sc.confirm.folderPh')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              accessibilityLabel={t('sc.confirm.folder')}
+              invalid={folderHint !== null && trimmedFolder !== ''}
+            />
+          </Field>
+        </Card>
+
+        {errorMessage !== null && <Notice text={errorMessage} tone="danger" icon="alert-circle-outline" />}
+
+        {/* Actions */}
+        {phase === 'review' && (
+          <View style={{ gap: 10 }}>
+            <Button label={t('sc.confirm.change')} variant="secondary" onPress={onBackToRun} />
+            <Button label={t('sc.confirm.send')} onPress={handleSend} disabled={!canSend} />
           </View>
-        );
-      })}
+        )}
 
-      {/* Totals */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Ringkasan</Text>
-        <View style={styles.statsRow}>
-          <Stat label="Passed" value={passed} />
-          <Stat label="Failed" value={failed} />
-          <Stat label="Blocked" value={blocked} />
-          <Stat label="Not run" value={notRun} />
-          <Stat label="Total" value={total} />
-        </View>
-      </View>
+        {phase === 'sending' && (
+          <Card>
+            <View style={s.statusRowFlat}>
+              <ActivityIndicator color={c.brand} />
+              <Txt variant="body">{t('sc.confirm.sending')}</Txt>
+            </View>
+          </Card>
+        )}
 
-      {/* Required folder link (Req 7.11, 7.12, 13.11, 13.12) */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Link folder Confluence</Text>
-        <TextInput
-          value={folderUrl}
-          onChangeText={setFolderUrl}
-          editable={canEditFolder}
-          placeholder="Tempel link folder (parent page) Confluence"
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          accessibilityLabel="Link folder Confluence"
-          style={[styles.input, folderHint !== null && trimmedFolder !== '' && styles.inputError]}
-        />
-        {folderHint !== null && <Text style={styles.error}>{folderHint}</Text>}
-      </View>
-
-      {errorMessage !== null && (
-        <View style={styles.card}>
-          <Text style={styles.error}>{errorMessage}</Text>
-        </View>
-      )}
-
-      {/* Actions */}
-      {phase === 'review' && (
-        <View style={styles.actions}>
-          <Pressable
-            onPress={onBackToRun}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryText}>Ubah hasil</Text>
-          </Pressable>
-          <Pressable
-            onPress={handleSend}
-            disabled={!canSend}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSend }}
-            style={({ pressed }) => [styles.primaryBtn, !canSend && styles.disabled, pressed && styles.pressed]}
-          >
-            <Text style={styles.primaryText}>Hasil sesuai & kirim ke Confluence</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {phase === 'sending' && (
-        <View style={styles.card}>
-          <View style={styles.statusRow}>
-            <ActivityIndicator color={colors.accent2} />
-            <Text style={styles.value}>Mengirim ke Confluence...</Text>
-          </View>
-        </View>
-      )}
-
-      {phase === 'done' && outcome !== null && (
-        <View style={styles.card}>
-          <ConfluenceBadge status={outcome.status} />
-          <Text style={[styles.value, styles.mt]}>{outcome.message}</Text>
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.primaryBtn, styles.mt, pressed && styles.pressed]}
-          >
-            <Text style={styles.primaryText}>Tutup</Text>
-          </Pressable>
-        </View>
-      )}
-    </ScrollView>
-    </KeyboardAvoidingView>
+        {phase === 'done' && outcome !== null && (
+          <Card>
+            <ConfluenceBadge status={outcome.status} />
+            <Txt variant="body">
+              {outcome.messageKey ? t(outcome.messageKey) : tm(outcome.message)}
+            </Txt>
+            <Button label={t('common.close')} onPress={onClose} />
+          </Card>
+        )}
+      </Content>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { padding: 16, gap: 12 },
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
-  heading: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  subheading: { color: colors.muted, fontSize: 13, marginTop: -6 },
-  card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.card,
-    padding: 16,
-  },
-  cardTitle: { color: colors.accent2, fontSize: 15, fontWeight: '800', marginBottom: 4 },
-  label: { color: colors.muted, fontSize: 12, marginTop: 10, marginBottom: 2 },
-  value: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
+const useStyles = makeStyles(() => ({
+  kv: { gap: 4 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  statusRowFlat: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumbRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  evidenceText: { color: colors.muted, fontSize: 13 },
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  stat: {
-    flexGrow: 1,
-    minWidth: 80,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  statValue: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  statLabel: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  input: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    marginTop: 8,
-  },
-  inputError: { borderColor: colors.danger },
-  error: { color: colors.danger, fontSize: 13, marginTop: 8 },
-  actions: { gap: 10 },
-  primaryBtn: {
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  primaryText: { color: colors.bg1, fontWeight: '700', fontSize: 15 },
-  secondaryBtn: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 15 },
-  disabled: { opacity: 0.4 },
-  pressed: { opacity: 0.75 },
-  mt: { marginTop: 12 },
-});
+}));
