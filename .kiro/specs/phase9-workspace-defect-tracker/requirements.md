@@ -467,11 +467,151 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 27.2. THE halaman SC SHALL membungkus setiap blok TC dengan penanda `--copy begin--` dan `--copy end--`.
 27.3. THE halaman SC SHALL NOT menampilkan heading itu lagi di atas TC berikutnya. Aturan ini menggantikan bagian heading per TC pada task 37.1.
 
+### Requirement 28: Ringkasan Sprint dipisah menjadi Project dan Test Case
+
+**User Story:** Sebagai tester, saya ingin ringkasan Sprint dipisah antara project dan test case, agar saya membaca jumlah project dan kemajuan test case secara terpisah.
+
+#### Acceptance Criteria
+
+28.1. THE Sprint_Summary SHALL menampilkan kartu Project yang berisi Total Project, Done, In progress, dan Draft.
+28.2. THE Sprint_Summary SHALL menampilkan kartu Test Case yang berisi Total Test Case dari semua project dalam Sprint_Window, Pass, Fail, dan Not yet.
+28.3. THE Not yet SHALL berarti test case yang belum memiliki status hasil atau belum dikerjakan.
+28.4. THE Total Test Case SHALL sama dengan jumlah Pass, Fail, dan Not yet ditambah test case yang Blocked.
+
+### Requirement 29: Recent History mencatat setiap aksi sekali dengan jelas
+
+**User Story:** Sebagai tester, saya ingin Recent History menjelaskan aksi yang saya lakukan tanpa informasi ganda, agar mudah ditelusuri.
+
+#### Acceptance Criteria
+
+29.1. WHEN tester membuat scenario, THE Recent History SHALL mencatat satu entri "Create scenario" beserta nama project.
+29.2. WHEN tester memperbarui status test case, THE Recent History SHALL mencatat satu entri "Update status" beserta nama project dan ringkasan Pass, Fail, dan Blocked.
+29.3. WHEN tester menghapus project, THE Recent History SHALL mencatat satu entri "Delete project" beserta nama project.
+29.4. THE Recent History SHALL NOT mencatat dua entri untuk satu aksi yang sama.
+
+### Requirement 30: PAT Jira tersimpan tampil dalam bentuk masked
+
+**User Story:** Sebagai tester, saya ingin melihat PAT Jira yang sudah disimpan dalam bentuk masked, seperti PAT Confluence, agar saya tahu token mana yang aktif.
+
+#### Acceptance Criteria
+
+30.1. WHEN PAT Jira tersimpan, THE QAvolution_App SHALL menampilkan PAT itu dalam bentuk masked dengan empat karakter terakhir, seperti tampilan PAT Confluence.
+30.2. WHEN PAT Jira tersimpan, THE QAvolution_App SHALL menampilkan tombol "Replace PAT" dan "Delete PAT" sebagai pengganti field input.
+30.3. WHEN tester menekan "Delete PAT", THE QAvolution_App SHALL menghapus PAT Jira dari penyimpanan dan kembali ke field input.
+30.4. THE QAvolution_App SHALL NOT menampilkan PAT Jira dalam bentuk teks penuh.
+
+### Requirement 31: Tes koneksi Confluence tanpa folder link
+
+**User Story:** Sebagai tester, saya ingin tes koneksi Confluence cukup dengan satu tombol, seperti Jira, agar tidak perlu mengisi link folder.
+
+#### Acceptance Criteria
+
+31.1. THE ConfluenceSettingsCard SHALL NOT menampilkan field "Confluence folder link".
+31.2. THE ConfluenceSettingsCard SHALL menyediakan tombol "Test connection" yang menguji ke `CONFLUENCE_CONNECTION_TEST_URL`.
+31.3. THE QAvolution_App SHALL mempertahankan pesan hasil tes koneksi yang sudah ada.
+
+### Requirement 32: Device evidence dipilih saat menambah evidence
+
+**User Story:** Sebagai tester, saya ingin device dipilih saat menambah evidence, agar tidak ada pilihan device terpisah yang bisa salah klik.
+
+#### Acceptance Criteria
+
+32.1. WHEN tester menambah evidence, THE QAvolution_App SHALL meminta device (Android, iOS, atau Huawei) sebagai bagian dari aksi tambah.
+32.2. THE QAvolution_App SHALL NOT menampilkan pilihan device terpisah di bawah evidence untuk menentukan tujuan.
+32.3. THE daftar device SHALL berisi tepat tiga pilihan tetap: Android, iOS, dan Huawei.
+
+### Requirement 33: Beberapa capture pada device yang sama dalam satu baris
+
+**User Story:** Sebagai tester, saya ingin menambah beberapa capture untuk device yang sama secara berurutan, agar evidence satu device tampil dalam satu baris.
+
+#### Acceptance Criteria
+
+33.1. THE QAvolution_App SHALL menampilkan semua capture satu device dalam satu baris, disusun berurutan dari kiri ke kanan.
+33.2. WHEN tester menambah capture pada device yang sudah punya baris, THE QAvolution_App SHALL menambahkannya di ujung kanan baris itu.
+33.3. THE QAvolution_App SHALL NOT membuat blok device baru untuk setiap capture.
+33.4. THE QAvolution_App SHALL tidak membatasi jumlah capture per device (asumsi A17, menunggu konfirmasi user).
+
+### Requirement 34: Satu baris device per test case
+
+**User Story:** Sebagai tester, saya ingin setiap test case hanya punya satu baris untuk setiap device, agar halaman SC rapi dan tidak membingungkan.
+
+#### Acceptance Criteria
+
+34.1. THE QAvolution_App SHALL memastikan setiap test case memiliki paling banyak satu baris evidence untuk setiap device.
+34.2. THE daftar device pada halaman SC yang dibuat SHALL berisi tiga device tetap: Android, iOS, dan Huawei.
+
+### Requirement 35: Detail project tanpa label "Not sent"
+
+**User Story:** Sebagai tester, saya ingin Detail project tidak menampilkan label "Confluence · Not sent" untuk project yang sedang dikerjakan, agar tampilannya lebih bersih.
+
+#### Acceptance Criteria
+
+35.1. WHILE project berstatus Approved (Dalam proses), THE Detail_Project SHALL NOT menampilkan label "Confluence · Not sent".
+35.2. THE Detail_Project SHALL tetap menampilkan tombol kirim ke Confluence bila pengiriman diperlukan.
+
+### Requirement 36: Evidence di dropdown TC pada Detail project
+
+**User Story:** Sebagai tester, saya ingin melihat evidence yang sudah ada di dropdown TC pada Detail project, agar tidak perlu membuka halaman Continue testing.
+
+#### Acceptance Criteria
+
+36.1. WHEN tester membuka dropdown TC pada Detail_Project, THE QAvolution_App SHALL menampilkan evidence yang sudah tersimpan untuk TC itu, sama seperti di halaman Continue testing.
+36.2. THE evidence pada Detail_Project SHALL bersifat hanya tampil dan tidak memiliki tombol edit atau hapus.
+36.3. IF TC belum memiliki evidence, THEN THE dropdown SHALL menampilkan "No Evidence".
+
+### Requirement 37: Evidence yang sudah dikirim tidak dapat dihapus
+
+**User Story:** Sebagai tester, saya ingin evidence yang sudah dikirim ke Confluence tidak bisa dihapus, agar catatan di Confluence tetap sesuai.
+
+#### Acceptance Criteria
+
+37.1. THE QAvolution_App SHALL NOT menampilkan tombol Remove pada evidence yang sudah dikirim.
+37.2. WHEN tester menambah evidence baru pada device yang sama, THE QAvolution_App SHALL tetap memungkinkan penambahan itu.
+37.3. THE tombol Remove SHALL hanya muncul pada evidence yang belum dikirim.
+
+### Requirement 38: Tombol Send hanya aktif bila ada yang akan dikirim
+
+**User Story:** Sebagai tester, saya ingin tombol Send nonaktif setelah evidence terkirim, agar tidak mengirim ulang tanpa perubahan.
+
+#### Acceptance Criteria
+
+38.1. WHEN tidak ada evidence baru yang belum dikirim, THE tombol Send SHALL nonaktif.
+38.2. WHEN ada evidence baru yang belum dikirim, THE tombol Send SHALL aktif.
+
+### Requirement 39: Status TC tampil di halaman Continue testing
+
+**User Story:** Sebagai tester, saya ingin melihat status Pass, Fail, atau Blocked tiap TC tanpa membuka dropdown.
+
+#### Acceptance Criteria
+
+39.1. THE halaman Continue testing SHALL menampilkan status tiap TC (Pass, Fail, Blocked, atau No result yet) pada baris TC tanpa perlu membuka dropdown.
+39.2. THE status SHALL diperbarui setelah tester mengubah hasil TC.
+
+### Requirement 40: Tombol "Update and Send All"
+
+**User Story:** Sebagai tester, saya ingin tombol "Update and Send All" memperbarui status TC walau tidak ada evidence yang dikirim.
+
+#### Acceptance Criteria
+
+40.1. THE QAvolution_App SHALL mengganti label tombol "Send All" menjadi "Update and Send All" (id: "Update dan Kirim Semua").
+40.2. WHEN tester menekan "Update and Send All", THE QAvolution_App SHALL memperbarui status TC di halaman Confluence walau tidak ada evidence baru.
+
+### Requirement 41: Judul project tampil penuh di halaman Continue testing
+
+**User Story:** Sebagai tester, saya ingin judul project di halaman Continue testing terlihat lengkap.
+
+#### Acceptance Criteria
+
+41.1. THE header halaman Continue testing SHALL menampilkan judul project secara penuh tanpa dipotong, dengan teks membungkus ke baris berikutnya.
+41.2. THE subtitle project SHALL tetap tampil di bawah judul.
+
 ## Asumsi dan Pertanyaan Terbuka
 
 Semua asumsi di bawah menunggu konfirmasi user. Design memakainya sebagai nilai bawaan, dan perubahan jawaban hanya mengubah bagian yang disebut.
 
 Jawaban user: Q1 ya dan Q4 ya. Q2 dan Q3 belum dijawab dan mengikuti asumsi bawaan (A1, A3, A4), karena user meminta spec mengikuti saran penulis.
+
+- **A17.** Jumlah capture per device tidak dibatasi. Tester dapat menambah capture di baris device yang sama berapa pun jumlahnya (Requirement 33.4). Tafsir kalimat "tidak boleh 2 evidence dengan device sama dalam 1 TC" adalah satu baris per device, bukan satu capture per device.
 
 ### Asumsi (menunggu konfirmasi user)
 

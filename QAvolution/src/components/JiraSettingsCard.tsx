@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, ErrorText, Input, Txt } from './ui';
 import { useSnackbar } from './SnackbarProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
-import { jiraCredentials } from '../utils/jiraCredentials';
+import { jiraCredentials, maskJiraPat } from '../utils/jiraCredentials';
 import { testJiraConnection } from '../services/jira';
 import type { JiraFailureReason, JiraFetchFn } from '../services/jira';
 
@@ -24,6 +26,9 @@ const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
 
 type Note = { key: string; ok: boolean };
 
+// Keadaan PAT yang tampil. Token asli tidak disimpan di state, hanya bentuk masked-nya.
+type PatView = { saved: boolean; hint: string };
+
 /** Kartu PAT Jira: simpan PAT di penyimpanan terpisah dari PAT Confluence, lalu tes koneksi. */
 export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
   const { t } = useI18n();
@@ -31,20 +36,33 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
   const snackbar = useSnackbar();
   const pn = session ? session.personalNumber : '';
 
+  const [view, setView] = useState<PatView>({ saved: false, hint: '' });
+  // Field input tampil saat belum ada PAT, atau saat Replace PAT ditekan.
+  const [replacing, setReplacing] = useState(false);
   const [token, setToken] = useState('');
-  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+
+  const refresh = useCallback(async () => {
+    const stored = await jiraCredentials.load(pn);
+    setView({
+      saved: stored !== null,
+      hint: stored !== null ? maskJiraPat(stored) : '',
+    });
+  }, [pn]);
 
   useEffect(() => {
     let active = true;
     void jiraCredentials.load(pn).then((stored) => {
-      if (active) setSaved(stored !== null);
+      if (!active) return;
+      setView({ saved: stored !== null, hint: stored !== null ? maskJiraPat(stored) : '' });
     });
     return () => {
       active = false;
     };
   }, [pn]);
+
+  const showInput = !view.saved || replacing;
 
   const onSave = async () => {
     if (busy) return;
@@ -60,7 +78,8 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
       if (ok) {
         haptic.success();
         setToken('');
-        setSaved(true);
+        setReplacing(false);
+        await refresh();
         setNote({ key: 'jira.saved', ok: true });
       } else {
         haptic.error();
@@ -69,6 +88,41 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
     } finally {
       setBusy(false);
     }
+  };
+
+  // Hapus PAT, lalu kembali ke field input dengan snackbar konfirmasi.
+  const onDelete = async () => {
+    if (busy) return;
+    setNote(null);
+    setBusy(true);
+    try {
+      const ok = await jiraCredentials.clear(pn);
+      if (ok) {
+        haptic.success();
+        setToken('');
+        setReplacing(false);
+        await refresh();
+        snackbar.show(t('jira.deleted'));
+      } else {
+        haptic.error();
+        setNote({ key: 'jira.deleteFailed', ok: false });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onReplace = () => {
+    if (busy) return;
+    setNote(null);
+    setToken('');
+    setReplacing(true);
+  };
+
+  const onCancelReplace = () => {
+    setToken('');
+    setReplacing(false);
+    setNote(null);
   };
 
   // Tes memakai PAT yang diketik bila ada; bila kosong, memakai PAT yang tersimpan.
@@ -100,23 +154,69 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
   return (
     <Card style={{ marginTop: 0 }}>
       <Txt variant="title">{t('jira.title')}</Txt>
-      <Txt variant="sub">{saved ? t('jira.status.saved') : t('jira.status.missing')}</Txt>
-      <Txt variant="small">{t('jira.howTo')}</Txt>
+      <Txt variant="sub">{view.saved ? t('jira.status.saved') : t('jira.status.missing')}</Txt>
 
-      <Input
-        value={token}
-        onChangeText={setToken}
-        placeholder={t('jira.token')}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        textContentType="none"
-        editable={!busy}
-        accessibilityLabel={t('jira.token')}
-      />
+      {showInput ? (
+        <View style={{ gap: 12 }}>
+          <Txt variant="small">{t('jira.howTo')}</Txt>
+          <Input
+            value={token}
+            onChangeText={setToken}
+            placeholder={t('jira.token')}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            textContentType="none"
+            editable={!busy}
+            accessibilityLabel={t('jira.token')}
+          />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              style={{ flex: 1 }}
+              label={t('jira.save')}
+              onPress={onSave}
+              disabled={busy}
+              loading={busy}
+            />
+            {replacing ? (
+              <Button
+                style={{ flex: 1 }}
+                variant="secondary"
+                label={t('conf.cancel')}
+                onPress={onCancelReplace}
+                disabled={busy}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="lock-closed-outline" size={16} color={c.ink3} />
+            <Txt variant="mono" accessibilityLabel={t('jira.status.saved')}>
+              {view.hint}
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              style={{ flex: 1 }}
+              variant="secondary"
+              label={t('jira.replace')}
+              onPress={onReplace}
+              disabled={busy}
+            />
+            <Button
+              style={{ flex: 1 }}
+              variant="danger"
+              label={t('jira.delete')}
+              onPress={onDelete}
+              disabled={busy}
+            />
+          </View>
+        </View>
+      )}
 
-      <Button label={t('jira.save')} onPress={onSave} disabled={busy} />
       <Button
         variant="secondary"
         icon="pulse-outline"

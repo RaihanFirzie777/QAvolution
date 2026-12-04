@@ -31,6 +31,11 @@ export type Project = {
    * Hanya berisi test case milik project ini, berurutan sesuai order. Data lama tidak memilikinya.
    */
   draftResults?: RunTestCaseResult[];
+  /**
+   * Opsional. Id evidence yang sudah terunggah ke halaman SC (status sent). Evidence ini tidak bisa
+   * dihapus dari layar run, agar catatan di Confluence tetap sesuai. Data lama tidak memilikinya.
+   */
+  sentEvidenceIds?: string[];
 };
 
 export type ScenarioTestCase = {

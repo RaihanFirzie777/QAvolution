@@ -144,7 +144,7 @@ export default {
     'sc.confirm.overlayEvidence': 'Evidence dari overlay: {n}',
     // Phase 9 Requirement 15: kirim evidence per TC dan validasi judul SC
     'sc.send.tc': 'Kirim',
-    'sc.send.all': 'Kirim semua',
+    'sc.send.all': 'Update dan Kirim Semua',
     'sc.send.done': 'Evidence terkirim ke halaman SC',
     'confluence.evidence.sent': 'Evidence terkirim ke SC Page',
     'sc.send.noEvidence': 'Belum ada evidence untuk dikirim',
@@ -342,7 +342,7 @@ export default {
     'sc.confirm.overlayEvidence': 'Overlay evidence: {n}',
     // Phase 9 Requirement 15: kirim evidence per TC dan validasi judul SC
     'sc.send.tc': 'Send',
-    'sc.send.all': 'Send all',
+    'sc.send.all': 'Update and Send All',
     'sc.send.done': 'Evidence sent to the SC page',
     'confluence.evidence.sent': 'Evidence sent to the SC Page',
     'sc.send.noEvidence': 'No evidence to send yet',

@@ -1,18 +1,14 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, Divider, ErrorText, Field, Input, Txt } from './ui';
+import { Button, Card, Divider, ErrorText, Input, Txt } from './ui';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
-import { useStore } from '../store/StoreProvider';
 import { confluenceClient, CONFLUENCE_MESSAGES } from '../services/confluence';
 import { resolveAuth } from '../services/confluencePublish';
-import {
-  PAT_VALIDATOR_MESSAGES,
-  resolveConnectionBaseUrl,
-  validateAndStorePat,
-} from '../services/patValidator';
+import { PAT_VALIDATOR_MESSAGES, validateAndStorePat } from '../services/patValidator';
+import { CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
 import { deriveLockState, maskedHint } from '../utils/patLock';
 import type { PatLockState } from '../utils/patLock';
@@ -30,8 +26,6 @@ type PatView = { ready: boolean; lockState: PatLockState; hint: string };
 type Note = { text: string; ok: boolean; local?: boolean };
 
 const EMPTY_VIEW: PatView = { ready: false, lockState: 'missing', hint: '' };
-
-const LINK_PLACEHOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/...';
 
 const patDeps = {
   client: confluenceClient,
@@ -58,15 +52,9 @@ async function readPatView(personalNumber: string): Promise<PatView> {
 
 /** Kartu PAT Confluence: PAT terkunci di balik gerbang password + OTP, lalu tes koneksi. */
 export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCardProps) {
-  const { state } = useStore();
   const { t, tm } = useI18n();
   const { c } = useTheme();
   const pn = session ? session.personalNumber : '';
-  const lastLink =
-    state.activeProductId !== null ? state.lastFolderUrlByProduct[state.activeProductId] ?? '' : '';
-
-  const [link, setLink] = useState<string>(lastLink);
-  const edited = useRef(false);
 
   const [pat, setPat] = useState<PatView>(EMPTY_VIEW);
   const [replacing, setReplacing] = useState(false);
@@ -81,11 +69,6 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
 
   const [testing, setTesting] = useState(false);
   const [testNote, setTestNote] = useState<Note | null>(null);
-
-  // Isi awal dari link terakhir produk aktif, selama pengguna belum mengubahnya.
-  useEffect(() => {
-    if (!edited.current) setLink(lastLink);
-  }, [lastLink]);
 
   const refreshPat = useCallback(async () => {
     setPat(await readPatView(pn));
@@ -116,17 +99,10 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       setTokenNote({ text: PAT_VALIDATOR_MESSAGES.tokenBlank, ok: false });
       return;
     }
-    // Link folder tidak wajib. Host dari link dipakai bila valid, selain itu URL tetap.
-    const base = resolveConnectionBaseUrl(link);
-    if (!base.ok) {
-      haptic.error();
-      setTokenNote({ text: base.message, ok: false });
-      return;
-    }
     setTokenBusy(true);
     try {
-      // Validasi dulu; PAT yang ditolak tidak pernah ditulis.
-      const r = await validateAndStorePat(patDeps, pn, tokenInput, base.baseUrl);
+      // Validasi dulu lewat CONFLUENCE_CONNECTION_TEST_URL; PAT yang ditolak tidak pernah ditulis.
+      const r = await validateAndStorePat(patDeps, pn, tokenInput);
       if (r.ok) {
         haptic.success();
         setTokenInput('');
@@ -150,17 +126,12 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const onTest = async () => {
     if (testing) return;
     setTestNote(null);
-    const base = resolveConnectionBaseUrl(link);
-    if (!base.ok) {
-      haptic.error();
-      setTestNote({ text: base.message, ok: false });
-      return;
-    }
+    // Tes koneksi selalu ke URL tetap, tidak membaca link folder (Requirement 31.2).
     setTesting(true);
     try {
       const r = await resolveAuth(
         confluenceClient,
-        base.baseUrl,
+        CONFLUENCE_CONNECTION_TEST_URL,
         session ? { tokenId: session.tokenId } : null,
         () => confluenceCredentials.load(pn),
         () => confluenceCredentials.markExpired(pn),
@@ -316,21 +287,6 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       {noteView(tokenNote)}
 
       <Divider />
-
-      <Field label={t('conf.link')}>
-        <Input
-          value={link}
-          onChangeText={(v) => {
-            edited.current = true;
-            setLink(v);
-          }}
-          placeholder={LINK_PLACEHOLDER}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          accessibilityLabel={t('conf.link')}
-        />
-      </Field>
 
       <Button
         variant="secondary"

@@ -757,6 +757,110 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
   - _Requirements: 8.1, 8.6, 8.7_
   - _Design: Testing Strategy_
   - Jalankan `node node_modules/typescript/bin/tsc --noEmit` dan `npx jest` di `QAvolution`. Hasil tsc hanya boleh menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`. `STATE_VERSION` tetap 2 dan `package.json` tidak berubah. Bila ada yang gagal, tanyakan ke user sebelum melanjutkan.
+
+- [x] 48. Ringkasan Sprint dipisah menjadi Project dan Test Case
+  - Kartu Project dan kartu Test Case terpisah (Requirement 28).
+  - _Requirements: 28.1, 28.2, 28.3, 28.4_
+  - _Design: 28. Ringkasan Sprint dipisah_
+  - [x] 48.1 Tambah fungsi murni pemisah hitungan di store/sprintScenarioSummary.ts dan tesnya
+    - Pastikan Total Test Case = Pass + Fail + Blocked + Not yet untuk TC di Sprint_Window. Not yet = TC tanpa hasil atau belum dikerjakan. Pertahankan field lama.
+    - Tes di QAvolution/src/store/__tests__/sprintScenarioSummary.test.ts: tambah contoh, jangan melemahkan tes lama.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 28.2, 28.3, 28.4_
+    - _Design: 28. Ringkasan Sprint dipisah_
+  - [x] 48.2 Tampilkan dua kartu di screens/DashboardScreen.tsx dan i18n/locales/dashboard.ts
+    - Kartu Project: Total Project, Done, In progress, Draft. Kartu Test Case: Total Test Case, Pass, Fail, Not yet. Gabungkan baris status dan tile lama ke dua kartu ini tanpa duplikasi.
+    - Teks baru lewat i18n id dan en dengan jumlah kunci sama.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 48.1_
+    - _Requirements: 28.1, 28.2, 28.3_
+    - _Design: 28. Ringkasan Sprint dipisah_
+
+- [x] 49. Recent History mencatat aksi jelas
+  - Satu entri per aksi dengan label Create scenario, Update status, dan Delete project (Requirement 29).
+  - _Requirements: 29.1, 29.2, 29.3, 29.4_
+  - _Design: 29. Recent History_
+  - [x] 49.1 Ubah pencatatan aktivitas di store/scenario.ts dan StoreProvider.tsx agar satu aksi satu entri
+    - Create scenario (satu entri saat project dibuat), Update status (satu entri saat hasil TC disimpan, berisi ringkasan Pass, Fail, Blocked), Delete project (satu entri). Hapus entri ganda seperti "Project created" dan "Evidence recorded" yang mencatat aksi sama. Sesuaikan jenis aktivitas di types/workspace.ts dan i18n/messages.ts.
+    - Tes di QAvolution/src/store/__tests__/activityHistory.test.ts: satu aksi satu entri, label sesuai aksi, dan tidak ada entri ganda.
+    - Jalankan tsc dan jest untuk berkas terkait. STATE_VERSION tetap 2.
+    - _Requirements: 29.1, 29.2, 29.3, 29.4_
+    - _Design: 29. Recent History_
+
+- [x] 50. PAT Jira tersimpan tampil masked
+  - Tampilan PAT Jira tersimpan mengikuti pola PAT Confluence (Requirement 30).
+  - _Requirements: 30.1, 30.2, 30.3, 30.4_
+  - _Design: 30. PAT Jira masked_
+  - [x] 50.1 Ubah components/JiraSettingsCard.tsx: tampilan tersimpan dengan masking, Replace PAT, dan Delete PAT
+    - Bila PAT tersimpan, tampilkan "Jira PAT saved on this device", ikon kunci, nilai masked seperti `•••••••• + 4 karakter terakhir`, tombol Replace PAT dan Delete PAT. Tombol Delete memanggil penghapusan di utils/jiraCredentials.ts (tambahkan fungsi delete bila belum ada). Field input hanya tampil saat tidak ada PAT atau saat Replace ditekan.
+    - Ambil empat karakter terakhir dari penyimpanan lewat fungsi murni yang diuji. Tes di QAvolution/src/utils/__tests__/jiraCredentials.test.ts untuk masking dan delete.
+    - Teks baru lewat i18n id dan en dengan jumlah kunci sama.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 30.1, 30.2, 30.3, 30.4_
+    - _Design: 30. PAT Jira masked_
+
+- [x] 51. Tes koneksi Confluence tanpa folder link
+  - Hapus field folder link dan sisakan tombol Test connection (Requirement 31).
+  - _Requirements: 31.1, 31.2, 31.3_
+  - _Design: 31. Tes koneksi Confluence_
+  - [x] 51.1 Ubah components/ConfluenceSettingsCard.tsx: hapus field "Confluence folder link", tombol Test connection memakai CONFLUENCE_CONNECTION_TEST_URL
+    - Pastikan tes koneksi tidak membaca link folder. Perbarui tes di services/__tests__/patValidator.test.ts bila mengharapkan link folder. Jangan melemahkan tes.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 31.1, 31.2, 31.3_
+    - _Design: 31. Tes koneksi Confluence_
+
+- [x] 52. Evidence per device statis dan berurutan dalam satu baris
+  - Device dipilih saat menambah evidence, capture satu device berurutan ke kanan, dan tiga device tetap (Requirement 32, 33, 34).
+  - _Requirements: 32.1, 32.2, 32.3, 33.1, 33.2, 33.3, 33.4, 34.1, 34.2_
+  - _Design: 32. Evidence per device_
+  - [x] 52.1 Tulis fungsi murni model evidence per device di utils/evidenceDevices.ts dan tesnya
+    - Konstanta `EVIDENCE_DEVICES = ['android', 'ios', 'huawei']`. Fungsi `appendEvidence(rows, device, item)` menambah item ke baris device itu di ujung kanan (membuat baris bila belum ada), dan tidak pernah membuat dua baris untuk device sama. Fungsi `evidenceRowsOf(list)` mengelompokkan per device sesuai urutan.
+    - Tes di QAvolution/src/utils/__tests__/evidenceDevices.test.ts: contoh tiga capture Android berurutan, device berbeda membuat baris terpisah, dan properti fast-check bahwa setiap device paling banyak satu baris.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Requirements: 32.3, 33.2, 33.3, 34.1, 34.2_
+    - _Design: 32. Evidence per device_
+  - [x] 52.2 Ubah editor evidence di screens/scenario/ScenarioRunScreen.tsx dan komponen evidence terkait
+    - Saat menambah evidence, device dipilih di aksi tambah (tiga tombol tetap). Hapus pilihan device terpisah di bawah evidence. Setiap device tampil sebagai satu baris horizontal; capture baru ditambahkan di ujung kanan baris device itu.
+    - Pakai fungsi dari 52.1. Jangan mengubah pengiriman evidence (sendTcEvidence).
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 52.1_
+    - _Requirements: 32.1, 32.2, 33.1, 33.2, 33.3, 34.1_
+    - _Design: 32. Evidence per device_
+
+- [x] 53. Detail project tanpa label Not sent dan dengan evidence read-only
+  - Hapus label "Confluence · Not sent" pada project Dalam proses dan tampilkan evidence di dropdown TC (Requirement 35, 36).
+  - _Requirements: 35.1, 35.2, 36.1, 36.2, 36.3_
+  - _Design: 35. dan 36. Detail project_
+  - [x] 53.1 Ubah screens/ProjectDetailScreen.tsx dan components/RunCard.tsx
+    - Hapus label "Confluence · Not sent" untuk project Approved. Dropdown TC menampilkan evidence tersimpan secara read-only memakai komponen tampilan dari 52.2, tanpa tombol edit atau hapus. TC tanpa evidence menampilkan "No Evidence".
+    - Tombol kirim ke Confluence tetap ada.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 52.2_
+    - _Requirements: 35.1, 35.2, 36.1, 36.2, 36.3_
+    - _Design: 35. dan 36. Detail project_
+
+- [x] 54. Continue testing: evidence terkirim, tombol Send, status TC, label, dan judul
+  - Aturan Remove, tombol Send, status TC inline, label "Update and Send All", dan judul penuh di halaman Continue testing (Requirement 37, 38, 39, 40, 41).
+  - _Requirements: 37.1, 37.2, 37.3, 38.1, 38.2, 39.1, 39.2, 40.1, 40.2, 41.1, 41.2_
+  - _Design: 37. sampai 41. Continue testing_
+  - [x] 54.1 Ubah screens/scenario/ScenarioRunScreen.tsx dan komponen terkait di Continue testing
+    - Evidence yang sudah terkirim tidak menampilkan Remove. Remove hanya untuk evidence yang belum terkirim. Tambah evidence baru pada device yang sama tetap bisa.
+    - Tombol Send nonaktif bila tidak ada evidence baru yang belum terkirim. Aktif bila ada.
+    - Tampilkan status Pass, Fail, Blocked, atau No result yet pada baris TC tanpa membuka dropdown, dan perbarui setelah hasil berubah.
+    - Ganti label tombol "Send All" menjadi "Update and Send All" di id dan en. "Update and Send All" memperbarui status TC walau tidak ada evidence baru.
+    - Judul project di header tampil penuh dan membungkus, subtitle tetap di bawah. Hapus numberOfLines dan ellipsizeMode pada header.
+    - Teks baru lewat i18n id dan en dengan jumlah kunci sama. Perbarui tes kamus yang terdampak.
+    - Jalankan tsc dan jest untuk berkas terkait.
+    - _Depends on: 52.2, 53.1_
+    - _Requirements: 37.1, 37.2, 37.3, 38.1, 38.2, 39.1, 39.2, 40.1, 40.2, 41.1, 41.2_
+    - _Design: 37. sampai 41. Continue testing_
+
+- [x] 55. Checkpoint tes dan typecheck temuan UI
+  - Pastikan Requirement 28 sampai 41 lolos tes dan typecheck.
+  - _Depends on: 48.2, 49.1, 50.1, 51.1, 52.2, 53.1, 54.1_
+  - _Requirements: 8.1, 8.6, 8.7_
+  - _Design: Testing Strategy_
+  - Jalankan `node node_modules/typescript/bin/tsc --noEmit` dan jest penuh di `QAvolution`. Hasil tsc hanya boleh menyisakan dua error lama di `EvidenceAnnotator.tsx`. STATE_VERSION tetap 2, package.json tidak berubah.
 ## Task Dependency Graph
 ```json
 {
@@ -814,7 +918,12 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 50, "tasks": ["40.1", "41.1", "44.1", "45.1", "46.1"] },
     { "id": 51, "tasks": ["40.2", "42.1", "44.2"] },
     { "id": 52, "tasks": ["40.3", "43.1"] },
-    { "id": 53, "tasks": ["47"] }
+    { "id": 53, "tasks": ["47"] },
+    { "id": 54, "tasks": ["48.1", "49.1", "50.1", "51.1", "52.1"] },
+    { "id": 55, "tasks": ["48.2", "52.2"] },
+    { "id": 56, "tasks": ["53.1"] },
+    { "id": 57, "tasks": ["54.1"] },
+    { "id": 58, "tasks": ["55"] }
   ]
 }
 ```

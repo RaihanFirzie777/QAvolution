@@ -29,6 +29,7 @@ const ZERO: SprintScenarioCounts = {
   testCases: 0,
   pass: 0,
   fail: 0,
+  blocked: 0,
   notYet: 0,
   doneProjects: 0,
   inProgressProjects: 0,
@@ -462,6 +463,59 @@ describe('sprintScenarioSummary: contoh', () => {
   });
 });
 
+describe('sprintScenarioSummary: identitas total (Req 28.2-28.4)', () => {
+  it('splits every TC of the window into pass, fail, blocked, and notYet', () => {
+    const state = stateWith(
+      [makeProject('a', 'brimo', iso(MID), 'Approved')],
+      [makeCase('a', 1), makeCase('a', 2), makeCase('a', 3), makeCase('a', 4)],
+      [
+        makeRunFor('run', 'a', 'brimo', iso(MID), [
+          { tcId: 'a-tc1', result: 'Pass' },
+          { tcId: 'a-tc2', result: 'Fail' },
+          { tcId: 'a-tc3', result: 'Blocked' },
+        ]),
+      ],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toMatchObject({
+      testCases: 4,
+      pass: 1,
+      fail: 1,
+      blocked: 1,
+      notYet: 1,
+    });
+  });
+
+  it('counts only Blocked results in blocked and keeps notYet at zero when all TCs are blocked', () => {
+    const state = stateWith(
+      [withDraft(makeProject('a', 'brimo', iso(MID), 'Approved'), [
+        { tcId: 'a-tc1', result: 'Blocked' },
+        { tcId: 'a-tc2', result: 'Blocked' },
+      ])],
+      [makeCase('a', 1), makeCase('a', 2)],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toMatchObject({
+      testCases: 2,
+      pass: 0,
+      fail: 0,
+      blocked: 2,
+      notYet: 0,
+    });
+  });
+
+  it('keeps a Blocked result from a run outside the window out of blocked', () => {
+    const state = stateWith(
+      [makeProject('a', 'brimo', iso(MID), 'Completed')],
+      [makeCase('a', 1)],
+      [makeRunFor('run', 'a', 'brimo', iso(END + 1), [{ tcId: 'a-tc1', result: 'Blocked' }])],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toMatchObject({
+      testCases: 1,
+      blocked: 0,
+      notYet: 1,
+    });
+  });
+});
+
 describe('sprintScenarioSummary: properti', () => {
   // Feature: phase9-workspace-defect-tracker, Property 12: Penyaringan produk
   // **Validates: Requirements 7.15, 7.16, 7.17, 7.18**
@@ -570,6 +624,18 @@ describe('sprintScenarioSummary: properti', () => {
         const got = sprintScenarioSummary(stateWith(projects, cases, runs), 'brimo', WINDOW);
         expect(got.pass + got.fail + got.notYet).toBe(got.testCases);
         expect(got.doneProjects + got.inProgressProjects + got.draftProjects).toBe(got.projects);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: phase9-workspace-defect-tracker, Property 15: Pass + Fail + Blocked + Not yet = jumlah TC (dengan Blocked)
+  // **Validates: Requirements 28.2, 28.3, 28.4**
+  it('Property 15 (dengan Blocked): pass + fail + blocked + notYet equals testCases for any results', () => {
+    fc.assert(
+      fc.property(projSpecsArb, runSpecsArb, productArb, (psRaw, rs, product) => {
+        const got = sprintScenarioSummary(build(withKeys(psRaw), rs), product, WINDOW);
+        expect(got.pass + got.fail + got.blocked + got.notYet).toBe(got.testCases);
       }),
       { numRuns: 100 },
     );

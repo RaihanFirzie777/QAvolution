@@ -1,8 +1,17 @@
 import * as SecureStore from 'expo-secure-store';
+import { maskedHint } from './patLock';
 
 // Penyimpanan PAT Jira. Memakai SecureStore yang sama dengan PAT Confluence, tetapi
 // dengan prefix kunci sendiri, sehingga kedua PAT tidak saling menimpa.
-// Token tidak pernah dicatat ke log atau ditampilkan kembali setelah disimpan.
+// Token tidak pernah dicatat ke log. Di layar hanya bentuk masked yang ditampilkan.
+
+/**
+ * Bentuk masked PAT Jira untuk tampilan: hanya empat karakter terakhir yang terlihat.
+ * Token 4 karakter atau kurang tidak pernah tampil utuh. Token kosong menghasilkan string kosong.
+ */
+export function maskJiraPat(token: string): string {
+  return maskedHint(token);
+}
 
 export interface JiraSecureStoreLike {
   getItemAsync(key: string): Promise<string | null>;
@@ -25,10 +34,23 @@ export interface JiraCredentials {
   save(personalNumber: string, token: string): Promise<boolean>;
   /** Token tersimpan, atau null bila belum ada. */
   load(personalNumber: string): Promise<string | null>;
+  /** Menghapus PAT tersimpan. false bila Personal Number tidak valid atau penghapusan gagal. */
+  clear(personalNumber: string): Promise<boolean>;
 }
 
 export function createJiraCredentials(store: JiraSecureStoreLike): JiraCredentials {
   return {
+    async clear(personalNumber) {
+      const key = jiraCredentialKey(personalNumber);
+      if (key === null) return false;
+      try {
+        await store.deleteItemAsync(key);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
     async save(personalNumber, token) {
       const key = jiraCredentialKey(personalNumber);
       const value = typeof token === 'string' ? token.trim() : '';

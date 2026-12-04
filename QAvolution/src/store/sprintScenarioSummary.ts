@@ -9,6 +9,8 @@ export type SprintScenarioCounts = {
   testCases: number;
   pass: number;
   fail: number;
+  /** TC project terhitung yang hasilnya Blocked. */
+  blocked: number;
   /** TC project terhitung yang tidak punya hasil Pass, Fail, atau Blocked (NOT RUN atau belum ada run). */
   notYet: number;
   /** Project terhitung dengan status Completed (Done). */
@@ -44,8 +46,9 @@ function sprintResultsOf(
  * projects: project produk ini dengan createdAt di window, termasuk yang Dalam proses.
  * testCases: ScenarioTestCase milik project tersebut (TC tidak punya createdAt sendiri).
  * pass dan fail: TC project terhitung yang hasilnya Pass atau Fail (lihat sprintResultsOf).
+ * blocked: TC project terhitung dengan hasil Blocked.
  * notYet: TC project terhitung tanpa hasil Pass, Fail, atau Blocked.
- * TC dengan hasil Blocked tidak masuk pass, fail, maupun notYet.
+ * Selalu berlaku testCases = pass + fail + blocked + notYet (Req 28.2).
  * doneProjects, inProgressProjects, draftProjects: project terhitung menurut status.
  */
 export function sprintScenarioSummary(
@@ -78,6 +81,7 @@ export function sprintScenarioSummary(
   let testCases = 0;
   let pass = 0;
   let fail = 0;
+  let blocked = 0;
   let notYet = 0;
   for (const tc of state.scenarioTestCases) {
     const results = resultsByProject.get(tc.projectId);
@@ -86,7 +90,8 @@ export function sprintScenarioSummary(
     const result = results.get(tc.id) ?? null;
     if (result === 'Pass') pass += 1;
     else if (result === 'Fail') fail += 1;
-    else if (result !== 'Blocked') notYet += 1;
+    else if (result === 'Blocked') blocked += 1;
+    else notYet += 1;
   }
 
   return {
@@ -94,6 +99,7 @@ export function sprintScenarioSummary(
     testCases,
     pass,
     fail,
+    blocked,
     notYet,
     doneProjects,
     inProgressProjects,

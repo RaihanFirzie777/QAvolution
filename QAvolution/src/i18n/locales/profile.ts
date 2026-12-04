@@ -36,7 +36,6 @@ export default {
     'conf.delete': 'Hapus PAT',
     'conf.saved': 'Token Confluence tersimpan dan terkunci',
     'conf.deleted': 'PAT dihapus',
-    'conf.link': 'Link folder Confluence',
     'conf.test': 'Tes koneksi',
     'conf.alert.title': 'Hapus PAT Confluence?',
     'conf.alert.body':
@@ -59,6 +58,10 @@ export default {
     'jira.test.unauthorized': 'PAT Jira tidak valid atau tidak punya akses ke Jira',
     'jira.test.network': 'Tidak dapat terhubung ke Jira. Periksa jaringan atau VPN.',
     'jira.test.unknown': 'Jira memberi respons yang tidak dikenali. Coba lagi nanti.',
+    'jira.replace': 'Replace PAT',
+    'jira.delete': 'Delete PAT',
+    'jira.deleted': 'PAT Jira dihapus dari perangkat ini',
+    'jira.deleteFailed': 'PAT Jira gagal dihapus',
 
     'gate.title': 'Verifikasi BRIAM',
     'gate.purpose.replace': 'untuk mengganti PAT Confluence',
@@ -107,7 +110,6 @@ export default {
     'conf.delete': 'Delete PAT',
     'conf.saved': 'Confluence token saved and locked',
     'conf.deleted': 'PAT deleted',
-    'conf.link': 'Confluence folder link',
     'conf.test': 'Test connection',
     'conf.alert.title': 'Delete Confluence PAT?',
     'conf.alert.body':
@@ -130,6 +132,10 @@ export default {
     'jira.test.unauthorized': 'Jira PAT is invalid or has no access to Jira',
     'jira.test.network': 'Cannot reach Jira. Check your network or VPN.',
     'jira.test.unknown': 'Jira returned an unexpected response. Try again later.',
+    'jira.replace': 'Replace PAT',
+    'jira.delete': 'Delete PAT',
+    'jira.deleted': 'Jira PAT removed from this device',
+    'jira.deleteFailed': 'Failed to delete Jira PAT',
 
     'gate.title': 'BRIAM verification',
     'gate.purpose.replace': 'to replace the Confluence PAT',

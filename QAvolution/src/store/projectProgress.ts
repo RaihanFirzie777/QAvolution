@@ -3,7 +3,7 @@
 // Dipakai daftar Workspace dan detail project (Phase 9 Requirement 10.1, 20.5).
 // Murni: tanpa React dan tanpa import native. Input tidak diubah.
 
-import type { RunResult, RunTestCaseResult } from '../types/scenario';
+import type { EvidenceItem, RunResult, RunTestCaseResult } from '../types/scenario';
 import type { AppState } from '../types/workspace';
 import { scenarioTestCasesForProject } from './scenario';
 
@@ -33,6 +33,12 @@ export function savedResultsOf(state: AppState, projectId: string): RunTestCaseR
 export function savedResultOf(state: AppState, testCaseId: string, projectId: string): RunResult | null {
   const entry = savedResultsOf(state, projectId).find((r) => r.scenarioTestCaseId === testCaseId);
   return entry?.result ?? null;
+}
+
+/** Evidence tersimpan satu test case, urut seperti tersimpan. Kosong bila belum ada. */
+export function savedEvidenceOf(state: AppState, testCaseId: string, projectId: string): EvidenceItem[] {
+  const entry = savedResultsOf(state, projectId).find((r) => r.scenarioTestCaseId === testCaseId);
+  return entry ? [...entry.evidence] : [];
 }
 
 /** Progres dihitung ulang dari test case project dan hasil yang tersimpan. */

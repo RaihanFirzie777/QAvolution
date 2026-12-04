@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { createEmptyState, deserialize, serialize, validateState } from '../../services/workspaceStorage';
 import type { EvidenceItem, RunResult, RunTestCaseResult, ScenarioTestCaseInput } from '../../types/scenario';
 import type { AppState } from '../../types/workspace';
-import { allRecordedPassOrFail, projectProgress, savedResultOf } from '../projectProgress';
+import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../projectProgress';
 import {
   addScenarioTestCase,
   confirmProjectRun,
@@ -279,5 +279,21 @@ describe('progres dari data tersimpan (property)', () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+describe('evidence tersimpan per TC untuk detail project (Phase 9 Requirement 36)', () => {
+  it('mengembalikan evidence draft milik TC itu saja, dan kosong bila TC belum punya evidence', () => {
+    const { state, projectId, tcIds } = approvedProject();
+    const ev = evidence('EV-A', tcIds[0]);
+    const draft: RunTestCaseResult[] = [
+      { scenarioTestCaseId: tcIds[0], result: 'Pass', evidence: [ev] },
+      { scenarioTestCaseId: tcIds[1], result: null, evidence: [] },
+    ];
+    const saved = saveProjectDraft(state, projectId, draft);
+
+    expect(savedEvidenceOf(saved, tcIds[0], projectId)).toEqual([ev]);
+    expect(savedEvidenceOf(saved, tcIds[1], projectId)).toEqual([]);
+    expect(savedEvidenceOf(saved, tcIds[2], projectId)).toEqual([]);
   });
 });

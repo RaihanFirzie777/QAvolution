@@ -4,15 +4,15 @@
 // Expected result, Status TC, dan evidence per device.
 // Komponen tidak memanggil store dan tidak membuka picker. Semua perubahan lewat callback.
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { DEVICE_LABELS } from '../constants/config';
 import { evidenceExists } from '../services/evidenceFiles';
 import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenario';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
+import { EVIDENCE_DEVICES, evidenceRowsOf } from '../utils/evidenceDevices';
 import DeviceChips from './DeviceChips';
 import EvidenceThumb from './EvidenceThumb';
 import ResultChip from './ResultChip';
@@ -36,7 +36,6 @@ type Props = {
   onSetResult: (value: RunResult | null) => void;
   /** Dipanggil hanya setelah device dipilih. Induk membuka kamera atau galeri. */
   onAddEvidence: (source: EvidenceSource, device: string) => void;
-  onChangeEvidenceDevice: (evidenceId: string, device: string) => void;
   onRemoveEvidence: (evidenceId: string) => void;
   /** Opsional. Bila ada, thumbnail bisa diketuk untuk dibuka. */
   onOpenEvidence?: (item: EvidenceItem) => void;
@@ -54,9 +53,12 @@ type Props = {
   sendMessage?: string | null;
   /** True bila kirim TC ini sukses. Pesan sukses memakai warna hijau (tone ok), selain itu merah. */
   sendOk?: boolean;
+  /** Id evidence yang sudah terkirim ke halaman SC. Evidence ini tidak menampilkan tombol Remove. */
+  sentEvidenceIds?: ReadonlySet<string>;
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
+const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
 
 const useStyles = makeStyles((c) => ({
   wrap: {
@@ -73,7 +75,9 @@ const useStyles = makeStyles((c) => ({
   chipRow: { flexDirection: 'row', gap: 8 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   panel: { borderColor: c.lineStrong, borderWidth: 1, borderRadius: radius.md, padding: 10, gap: 8, marginTop: 8 },
-  evidenceItem: { gap: 6, marginTop: 4 },
+  deviceRow: { gap: 4, marginTop: 6 },
+  // Capture satu device berderet dari kiri ke kanan; capture baru berada di ujung kanan.
+  thumbRow: { flexDirection: 'row', alignItems: 'flex-start' },
 }));
 
 const FIELD_KEYS: Record<string, string> = {
@@ -93,7 +97,6 @@ export default function RunTestCaseDropdown({
   onToggle,
   onSetResult,
   onAddEvidence,
-  onChangeEvidenceDevice,
   onRemoveEvidence,
   onOpenEvidence,
   pickerMessage,
@@ -103,6 +106,7 @@ export default function RunTestCaseDropdown({
   sendDisabled = false,
   sendMessage = null,
   sendOk = false,
+  sentEvidenceIds = EMPTY_IDS,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -133,6 +137,8 @@ export default function RunTestCaseDropdown({
         <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {formatTcLabel(index + 1, testCase.name)}
         </Txt>
+        {/* Status TC terlihat tanpa membuka dropdown (Requirement 39.1). Berubah mengikuti prop result (39.2). */}
+        <ResultChip result={result} readOnly />
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
       </Pressable>
 
@@ -185,7 +191,7 @@ export default function RunTestCaseDropdown({
                 <Txt variant="label">{t('sc.run.device')}</Txt>
                 <DeviceChips
                   selected={addDevice}
-                  labels={DEVICE_LABELS}
+                  labels={EVIDENCE_DEVICES}
                   disabled={pickerBusy}
                   onSelect={(device) => {
                     setAddDevice(device);
@@ -215,23 +221,26 @@ export default function RunTestCaseDropdown({
               </View>
             ) : null}
 
+            {/* Satu baris horizontal per device. Device ditentukan saat menambah, bukan dari pilihan terpisah. */}
             {evidence.length === 0 ? (
               <Txt variant="small">{t('sc.run.noEvidence')}</Txt>
             ) : (
-              evidence.map((item) => (
-                <View key={item.id} style={s.evidenceItem}>
-                  <EvidenceThumb
-                    item={item}
-                    exists={evidenceExists}
-                    onPress={onOpenEvidence ? () => onOpenEvidence(item) : undefined}
-                    onRemove={() => onRemoveEvidence(item.id)}
-                  />
-                  <DeviceChips
-                    selected={item.device}
-                    labels={DEVICE_LABELS}
-                    disabled={pickerBusy}
-                    onSelect={(device) => onChangeEvidenceDevice(item.id, device)}
-                  />
+              evidenceRowsOf(evidence).map((row) => (
+                <View key={row.device} style={s.deviceRow}>
+                  <Txt variant="label">{row.device}</Txt>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={s.thumbRow}>
+                      {row.items.map((item) => (
+                        <EvidenceThumb
+                          key={item.id}
+                          item={item}
+                          exists={evidenceExists}
+                          onPress={onOpenEvidence ? () => onOpenEvidence(item) : undefined}
+                          onRemove={sentEvidenceIds.has(item.id) ? undefined : () => onRemoveEvidence(item.id)}
+                        />
+                      ))}
+                    </View>
+                  </ScrollView>
                 </View>
               ))
             )}

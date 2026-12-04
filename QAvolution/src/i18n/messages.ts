@@ -116,11 +116,15 @@ const EXACT: Record<string, string> = {
   'Requirement ditambahkan': 'Requirement added',
   'Test case dibuat': 'Test case created',
   'Evidence dicatat': 'Evidence recorded',
-  'Project dibuat': 'Project created',
-  'Project disimpan ke Draft': 'Project saved to Draft',
+  'Create scenario': 'Create scenario',
+  'Update status': 'Update status',
+  'Delete project': 'Delete project',
   'Project disetujui': 'Project approved',
   'Evidence dikirim': 'Evidence sent',
   'Project ditandai selesai': 'Project marked done',
+  // Jenis lama, hanya untuk entri yang sudah tersimpan.
+  'Project dibuat': 'Project created',
+  'Project disimpan ke Draft': 'Project saved to Draft',
   'Project dihapus': 'Project deleted',
 };
 

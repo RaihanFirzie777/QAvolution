@@ -16,6 +16,10 @@ const KEYS = [
   'jira.test.unauthorized',
   'jira.test.network',
   'jira.test.unknown',
+  'jira.replace',
+  'jira.delete',
+  'jira.deleted',
+  'jira.deleteFailed',
 ];
 
 describe('kamus PAT Jira (Phase 9 Requirement 21)', () => {

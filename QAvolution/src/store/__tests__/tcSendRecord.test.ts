@@ -4,6 +4,7 @@
 import { recordTcSendDraft, addScenarioTestCase, createProject, setProjectStatus } from '../scenario';
 import { createSeedData } from '../seed';
 import type { TcSendItem, TcSendOutcome } from '../../services/confluencePublish';
+import { attachmentPlan } from '../../utils/confluenceBody';
 import type { EvidenceItem, RunTestCaseResult } from '../../types/scenario';
 
 const NOW = new Date('2025-03-10T08:00:00.000Z');
@@ -97,6 +98,50 @@ describe('recordTcSendDraft (task 38.1)', () => {
       ]),
     );
     expect(next).toBe(state);
+  });
+
+  it('evidence yang terunggah ditandai terkirim di project (sentEvidenceIds), tidak untuk TC yang tidak terkirim', () => {
+    const { state, projectId, tc1, tc2 } = fixture();
+    const results: RunTestCaseResult[] = [
+      { scenarioTestCaseId: tc1, result: 'Pass', evidence: [evidence('E-1', tc1)] },
+      { scenarioTestCaseId: tc2, result: 'Fail', evidence: [evidence('E-2', tc2)] },
+    ];
+    const next = recordTcSendDraft(
+      state,
+      projectId,
+      results,
+      ok([
+        { testCaseNo: 1, status: 'sent', failures: [] },
+        { testCaseNo: 2, status: 'not_found', failures: [] },
+      ]),
+    );
+    expect(next.projects[0].sentEvidenceIds).toEqual(['E-1']);
+  });
+
+  it('pada pengiriman sebagian, lampiran yang gagal tidak ditandai terkirim', () => {
+    const { state, projectId, tc1 } = fixture();
+    const results: RunTestCaseResult[] = [
+      {
+        scenarioTestCaseId: tc1,
+        result: 'Pass',
+        evidence: [evidence('E-1', tc1), { ...evidence('E-3', tc1), uri: 'file:///d/evidence/E-3.png' }],
+      },
+    ];
+    const plan = attachmentPlan({ results });
+    const failedName = plan.find((p) => p.evidenceId === 'E-3')!.filename;
+    const next = recordTcSendDraft(
+      state,
+      projectId,
+      results,
+      ok([
+        {
+          testCaseNo: 1,
+          status: 'partial',
+          failures: [{ filename: failedName, kind: 'network', code: 'net' }],
+        },
+      ]),
+    );
+    expect(next.projects[0].sentEvidenceIds).toEqual(['E-1']);
   });
 
   it('dalam satu pengiriman, hanya TC yang terkirim yang dicatat', () => {

@@ -417,29 +417,29 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
               onPress={openForm}
             />
           )}
-          <View style={{ marginTop: 14 }}>
-            <Txt variant="small" style={{ marginBottom: 6 }}>
-              {t('dash.statusTitle')}
-            </Txt>
+        </Card>
+        <View style={{ gap: 12, marginTop: 12 }}>
+          <Card>
             <Stats
-              flush={false}
               items={[
-                { label: t('dash.statNotYet'), value: counts.notYet },
+                { label: t('dash.statProject'), value: counts.projects },
                 { label: t('dash.statDone'), value: counts.doneProjects },
                 { label: t('dash.statInProgress'), value: counts.inProgressProjects },
                 { label: t('dash.statDraft'), value: counts.draftProjects },
               ]}
             />
-          </View>
-          <Stats
-            items={[
-              { label: t('dash.statProject'), value: counts.projects },
-              { label: t('dash.statTestCase'), value: counts.testCases },
-              { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
-              { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
-            ]}
-          />
-        </Card>
+          </Card>
+          <Card>
+            <Stats
+              items={[
+                { label: t('dash.statTestCase'), value: counts.testCases },
+                { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
+                { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
+                { label: t('dash.statNotYet'), value: counts.notYet },
+              ]}
+            />
+          </Card>
+        </View>
       </View>
 
       {/* Quick_History */}

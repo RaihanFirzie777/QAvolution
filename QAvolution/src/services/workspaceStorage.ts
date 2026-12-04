@@ -53,11 +53,15 @@ const ACTIVITY_TYPES: readonly ActivityType[] = [
   'Requirement ditambahkan',
   'Test case dibuat',
   'Evidence dicatat',
-  'Project dibuat',
-  'Project disimpan ke Draft',
+  'Create scenario',
+  'Update status',
+  'Delete project',
   'Project disetujui',
   'Evidence dikirim',
   'Project ditandai selesai',
+  // Jenis lama tetap diterima agar entri tersimpan tidak ditolak saat dimuat (tanpa migrasi).
+  'Project dibuat',
+  'Project disimpan ke Draft',
   'Project dihapus',
 ];
 
@@ -161,6 +165,8 @@ function isProject(value: unknown): value is Project {
   if ('scPage' in value && !isScPageRef(value.scPage)) return false;
   // draftResults opsional dengan bentuk yang sama seperti hasil run (data lama tidak memilikinya).
   if ('draftResults' in value && !isArrayOf(value.draftResults, isRunTestCaseResult)) return false;
+  // sentEvidenceIds opsional: daftar id evidence yang sudah terkirim (data lama tidak memilikinya).
+  if ('sentEvidenceIds' in value && !isArrayOf(value.sentEvidenceIds, isString)) return false;
   if (value.mode === 'manual') return value.frdText === null && value.trdText === null;
   return isNonBlankString(value.frdText) && isStringOrNull(value.trdText);
 }

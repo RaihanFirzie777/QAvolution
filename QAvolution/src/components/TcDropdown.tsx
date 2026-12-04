@@ -1,18 +1,16 @@
 // src/components/TcDropdown.tsx
 // Phase 7 task 5.1: one test case row inside RunCard (Req 4 and 5).
 // The closed row shows the label, a read-only result chip, and a chevron. The open
-// row adds TcDetail: test case fields, the result, and evidence grouped by type.
+// row adds TcDetail: test case fields, the result, and evidence per device (read-only).
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { evidenceExists } from '../services/evidenceFiles';
-import { groupEvidence } from '../services/overlay/historyEvidence';
 import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenario';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
-import EvidenceThumb from './EvidenceThumb';
+import EvidenceDeviceRows from './EvidenceDeviceRows';
 import ResultChip from './ResultChip';
 import { Txt } from './ui';
 import { detailFields, formatTcLabel } from './tcDropdownModel';
@@ -46,8 +44,6 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: 10,
   },
   fieldRow: { marginBottom: 10, gap: 2 },
-  group: { marginTop: 4 },
-  thumbRow: { flexDirection: 'row', flexWrap: 'wrap' },
 }));
 
 export default function TcDropdown({
@@ -99,8 +95,6 @@ function TcDetail({ testCase, result, evidence, onOpenEvidence }: DetailProps) {
   const { t } = useI18n();
   const s = useStyles();
   const rows = detailFields(testCase);
-  const groups = groupEvidence(evidence);
-  const hasEvidence = groups.screenshots.length > 0 || groups.videos.length > 0;
 
   return (
     <View style={s.detail}>
@@ -124,45 +118,7 @@ function TcDetail({ testCase, result, evidence, onOpenEvidence }: DetailProps) {
 
       <View style={s.fieldRow}>
         <Txt variant="label">{t('cmp.tc.evidence')}</Txt>
-        {hasEvidence ? (
-          <>
-            {groups.screenshots.length > 0 ? (
-              <EvidenceGroup title={t('cmp.tc.screenshot')} items={groups.screenshots} onOpenEvidence={onOpenEvidence} />
-            ) : null}
-            {groups.videos.length > 0 ? (
-              <EvidenceGroup title={t('cmp.tc.video')} items={groups.videos} onOpenEvidence={onOpenEvidence} />
-            ) : null}
-          </>
-        ) : (
-          <Txt variant="small">{t('cmp.tc.noEvidence')}</Txt>
-        )}
-      </View>
-    </View>
-  );
-}
-
-type GroupProps = {
-  title: string;
-  items: EvidenceItem[];
-  onOpenEvidence: (item: EvidenceItem) => void;
-};
-
-function EvidenceGroup({ title, items, onOpenEvidence }: GroupProps) {
-  const s = useStyles();
-  return (
-    <View style={s.group}>
-      <Txt variant="small" style={{ marginBottom: 6 }}>
-        {title}
-      </Txt>
-      <View style={s.thumbRow}>
-        {items.map((item) => (
-          <EvidenceThumb
-            key={item.id}
-            item={item}
-            exists={evidenceExists}
-            onPress={() => onOpenEvidence(item)}
-          />
-        ))}
+        <EvidenceDeviceRows evidence={evidence} onOpenEvidence={onOpenEvidence} />
       </View>
     </View>
   );

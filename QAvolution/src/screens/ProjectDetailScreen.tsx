@@ -17,7 +17,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
-import { allRecordedPassOrFail, projectProgress, savedResultOf } from '../store/projectProgress';
+import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../store/projectProgress';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
 import { statusGroup } from '../store/workspaceSummary';
@@ -208,6 +208,7 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               session={session}
               testCaseById={testCaseById}
               onOpenEvidence={setViewing}
+              hideNotSentBadge={project.status === 'Approved'}
             />
           ))
         ) : testCases.length === 0 ? (
@@ -219,6 +220,8 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
                 key={tc.id}
                 testCase={tc}
                 status={savedResultOf(state, tc.id, projectId)}
+                evidence={savedEvidenceOf(state, tc.id, projectId)}
+                onOpenEvidence={setViewing}
                 expanded={openCases.has(tc.id)}
                 onToggle={() => toggleCase(tc.id)}
               />

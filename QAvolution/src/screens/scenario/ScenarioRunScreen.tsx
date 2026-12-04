@@ -11,13 +11,13 @@ import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Content, Field, Input, Notice, ProgressBar, Screen, Txt } from '../../components/ui';
-import { DEVICE_LABELS, PRODUCT_APPS } from '../../constants/config';
+import { PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { readDeviceInfo } from '../../services/deviceInfo';
 import { importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMedia } from '../../services/mediaPicker';
-import { folderUrlPrefill, retagEvidenceDevice, scenarioTestCasesForProject } from '../../store/scenario';
+import { folderUrlPrefill, scenarioTestCasesForProject } from '../../store/scenario';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
 import { makeStyles } from '../../theme/ThemeProvider';
@@ -26,6 +26,7 @@ import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/sce
 import type { Session } from '../../types/session';
 import { tcNumber } from '../../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
+import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
 import { setOperationBusy } from '../../utils/operationBusy';
@@ -177,8 +178,11 @@ export default function ScenarioRunScreen({
         capturedAt: new Date().toISOString(),
         deviceInfo: readDeviceInfo(productApp?.name),
       };
+      // Capture ditambahkan di ujung kanan baris device-nya (Requirement 33.2). Daftar datar disusun ulang
+      // menurut baris device, sehingga setiap device hanya punya satu baris (Requirement 34.1).
       const entry = entryFor(tcId);
-      commitEntry(tcId, { ...entry, evidence: [...entry.evidence, item] });
+      const rows = appendEvidence(evidenceRowsOf(entry.evidence), device, item);
+      commitEntry(tcId, { ...entry, evidence: rows.flatMap((row) => row.items) });
       snackbar.show(t('sc.snack.evidenceAdded'));
     } finally {
       if (mountedRef.current) setBusyId(null);
@@ -192,18 +196,6 @@ export default function ScenarioRunScreen({
     if (!item) return;
     await removeEvidenceFile(item.uri);
     snackbar.show(t('sc.snack.evidenceDeleted'));
-  }
-
-  function changeDevice(tcId: string, evidenceId: string, device: string) {
-    // Label di luar daftar mengembalikan daftar yang sama, sehingga tidak ada perubahan.
-    const list = Object.values(resultsRef.current);
-    const updated = retagEvidenceDevice(list, tcId, evidenceId, device, DEVICE_LABELS);
-    if (updated === list) return;
-    const next: RunDraft = { ...resultsRef.current };
-    for (const r of updated) next[r.scenarioTestCaseId] = r;
-    resultsRef.current = next;
-    onResultsChange(next);
-    snackbar.show(t('sc.snack.evidenceDeviceChanged'));
   }
 
   /** Teks hasil satu TC. Lampiran yang gagal ditulis per berkas, dengan jenis kegagalannya. */
@@ -242,7 +234,9 @@ export default function ScenarioRunScreen({
         return;
       }
       const runResults = buildRunResults(testCases, resultsRef.current);
-      if (all && !savedRef.current && project?.status === 'Approved') {
+      // Simpan dan kirim dalam satu klik dicatat sebagai satu entri (Update status), jadi pengiriman tidak dicatat lagi.
+      const savedNow = all && !savedRef.current && project?.status === 'Approved';
+      if (savedNow) {
         const saved = confirmRun(
           projectId,
           runResults,
@@ -259,7 +253,7 @@ export default function ScenarioRunScreen({
         savedRef.current = true;
       }
       const out = await sendTcEvidence(
-        { projectId, results: runResults, folderUrl: prepared.folderUrl, testCaseNos },
+        { projectId, results: runResults, folderUrl: prepared.folderUrl, testCaseNos, logActivity: !savedNow },
         session,
       );
       if (!mountedRef.current) return;
@@ -320,11 +314,14 @@ export default function ScenarioRunScreen({
   const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
   // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
   const sendBlocked = sendingNos.length > 0;
+  // Evidence yang sudah terkirim ke halaman SC (Requirement 37). Disimpan di project, bukan di draft.
+  const sentIds: ReadonlySet<string> = new Set(project.sentEvidenceIds ?? []);
 
   return (
     <Screen>
       <AppBar
         title={project.title}
+        wrapTitle
         onBack={() => {
           // Selama pengiriman berjalan, back tidak boleh menutup layar. Setelah run tersimpan, tutup langsung.
           if (sendingRef.current) return;
@@ -359,6 +356,8 @@ export default function ScenarioRunScreen({
 
         {testCases.map((tc, index) => {
           const entry = entryFor(tc.id);
+          // Kirim TC ini hanya bila ada evidence yang belum terkirim (Requirement 38).
+          const hasUnsent = entry.evidence.some((e) => !sentIds.has(e.id));
           return (
             <RunTestCaseDropdown
               key={tc.id}
@@ -370,16 +369,16 @@ export default function ScenarioRunScreen({
               onToggle={() => toggle(tc.id)}
               onSetResult={(value: RunResult | null) => commitEntry(tc.id, { ...entry, result: value })}
               onAddEvidence={(source, device) => void addEvidence(tc.id, source, device)}
-              onChangeEvidenceDevice={(evidenceId, device) => changeDevice(tc.id, evidenceId, device)}
               onRemoveEvidence={(evidenceId) => void removeEvidence(tc.id, evidenceId)}
               onOpenEvidence={setViewing}
               pickerMessage={messages[tc.id] ?? null}
               pickerBusy={busyId === tc.id}
               onSend={() => handleSend([index + 1], false)}
               sendBusy={sendingNos.includes(index + 1)}
-              sendDisabled={sendBlocked}
+              sendDisabled={sendBlocked || !hasUnsent}
               sendMessage={sendNotes[tc.id]?.text ?? null}
               sendOk={sendNotes[tc.id]?.ok ?? false}
+              sentEvidenceIds={sentIds}
             />
           );
         })}

@@ -24,6 +24,8 @@ type Props = {
   session: Session | null;
   testCaseById: Map<string, ScenarioTestCase>;
   onOpenEvidence: (item: EvidenceItem) => void;
+  /** Sembunyikan label "Confluence · Not sent" (Phase 9 Requirement 35). Tombol kirim tetap ada. */
+  hideNotSentBadge?: boolean;
 };
 
 /** Product name for an id; falls back to the raw id if the product is unknown. */
@@ -41,7 +43,7 @@ function formatTimestamp(iso: string, locale: string): string {
 type Msg = { text: string; local: boolean };
 
 /** One confirmed Project Run: header, counts, Confluence badge and actions, and test case rows. */
-export default function RunCard({ run, session, testCaseById, onOpenEvidence }: Props) {
+export default function RunCard({ run, session, testCaseById, onOpenEvidence, hideNotSentBadge = false }: Props) {
   const { publishRun, retryPublish } = useStore();
   const { t, tm, locale } = useI18n();
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
@@ -125,7 +127,7 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
         ]}
       />
 
-      <ConfluenceBadge status={status} />
+      {hideNotSentBadge && status === 'not_sent' ? null : <ConfluenceBadge status={status} />}
       {run.confluence.lastError ? <ErrorText text={tm(run.confluence.lastError)} /> : null}
 
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>{action}</View>

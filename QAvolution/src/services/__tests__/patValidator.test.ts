@@ -373,7 +373,10 @@ describe('resolveConnectionBaseUrl: base URL for the connection test', () => {
   );
 });
 
-describe('validateAndStorePat: base URL from the link', () => {
+// Requirement 31: field "Confluence folder link" dihapus dari ConfluenceSettingsCard, sehingga
+// tes koneksi dan simpan PAT tidak lagi membaca link folder. Tes di blok ini sebelumnya
+// mengharapkan host dari link folder; sekarang mengharapkan URL tetap.
+describe('validateAndStorePat: connection test ignores any folder link (Requirement 31)', () => {
   function fakeClient() {
     const calls: string[] = [];
     const client = {
@@ -393,48 +396,27 @@ describe('validateAndStorePat: base URL from the link', () => {
     return { deps, secure, metaStore };
   }
 
-  it('a valid PAT with a folder link is stored and tested against the link host', async () => {
+  it('a valid PAT is tested against the fixed URL, not a folder link host, because the card no longer passes a link', async () => {
     const f = fakeClient();
     const { deps, secure, metaStore } = depsWith(f.client);
-    const base = resolveConnectionBaseUrl('https://wiki.bri.co.id/spaces/MOA/pages/1/x');
-    if (!base.ok) throw new Error('link should resolve');
-    const result = await validateAndStorePat(deps, PN, NEW_PAT, base.baseUrl);
+    const result = await validateAndStorePat(deps, PN, NEW_PAT);
 
-    expect(f.calls).toEqual(['https://wiki.bri.co.id']);
+    expect(f.calls).toEqual([CONFLUENCE_CONNECTION_TEST_URL]);
     expect(result.ok).toBe(true);
     expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
     expect(JSON.parse(metaStore.data.get(patMetaKey(PN)!)!)).toEqual({ lockedAt: NOW, lastVerifiedAt: NOW, expired: false });
   });
 
-  it('a valid PAT with no link is stored without any link and tested against the fixed URL', async () => {
-    const f = fakeClient();
-    const { deps, secure } = depsWith(f.client);
-    const base = resolveConnectionBaseUrl('');
-    if (!base.ok) throw new Error('blank link should resolve');
-    const result = await validateAndStorePat(deps, PN, NEW_PAT, base.baseUrl);
-
-    expect(f.calls).toEqual([CONFLUENCE_CONNECTION_TEST_URL]);
-    expect(result.ok).toBe(true);
-    expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
-  });
-
-  it('a root URL is used as the test host and a valid PAT is saved', async () => {
+  it('a valid PAT on the real client reaches the fixed URL, and that is the only request', async () => {
     const t = setup({
       contentType: 'application/json',
       body: JSON.stringify({ type: 'known', displayName: 'Budi' }),
     });
-    const base = resolveConnectionBaseUrl('https://confluence.bri.co.id/');
-    if (!base.ok) throw new Error('root should resolve');
-    const result = await validateAndStorePat(t.deps, PN, NEW_PAT, base.baseUrl);
+    const result = await validateAndStorePat(t.deps, PN, NEW_PAT);
 
     expect(result.ok).toBe(true);
+    expect(t.calls).toHaveLength(1);
     expect(t.calls[0].url).toBe('https://confluence.bri.co.id/rest/api/user/current');
     expect(t.save).toHaveBeenCalledTimes(1);
-  });
-
-  it('a host outside the allowlist is rejected before any request or write', () => {
-    const base = resolveConnectionBaseUrl('https://phishing.example.com/spaces/MOA/pages/1/x');
-    expect(base.ok).toBe(false);
-    expect(base).toEqual({ ok: false, message: 'Link Confluence harus di domain BRI (*.bri.co.id)' });
   });
 });

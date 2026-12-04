@@ -25,9 +25,9 @@ describe('kamus kirim evidence per TC dan judul SC (Phase 9)', () => {
 
   it('teks tombol Kirim dan Kirim semua sesuai bahasa', () => {
     expect(DICT.id['sc.send.tc']).toBe('Kirim');
-    expect(DICT.id['sc.send.all']).toBe('Kirim semua');
+    expect(DICT.id['sc.send.all']).toBe('Update dan Kirim Semua');
     expect(DICT.en['sc.send.tc']).toBe('Send');
-    expect(DICT.en['sc.send.all']).toBe('Send all');
+    expect(DICT.en['sc.send.all']).toBe('Update and Send All');
   });
 
   it('pesan evidence terkirim (Requirement 23.1) sesuai teks di id dan en', () => {

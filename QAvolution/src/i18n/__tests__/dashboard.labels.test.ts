@@ -49,7 +49,8 @@ describe('dashboard scenario section title (Requirement 11)', () => {
 // Requirement 25.1 dan 25.2: baris status Sprint summary (Not yet dan jumlah project per status).
 describe('dashboard sprint status labels (Requirement 25.1, 25.2)', () => {
   const statusKeys = [
-    'dash.statusTitle',
+    'dash.statProject',
+    'dash.statTestCase',
     'dash.statNotYet',
     'dash.statDone',
     'dash.statInProgress',
@@ -72,6 +73,15 @@ describe('dashboard sprint status labels (Requirement 25.1, 25.2)', () => {
     expect(DICT.en['dash.statDone']).toBe('Done');
     expect(DICT.en['dash.statInProgress']).toBe('In progress');
     expect(DICT.en['dash.statDraft']).toBe('Draft');
+  });
+
+  it('label kartu Project dan Test Case sesuai Requirement 28.1 dan 28.2', () => {
+    expect(DICT.id['dash.statProject']).toBe('Total Project');
+    expect(DICT.en['dash.statProject']).toBe('Total Project');
+    expect(DICT.id['dash.statTestCase']).toBe('Total Test Case');
+    expect(DICT.en['dash.statTestCase']).toBe('Total Test Case');
+    expect(DICT.id['dash.statusTitle']).toBeUndefined();
+    expect(DICT.en['dash.statusTitle']).toBeUndefined();
   });
 
   it('kunci dash.* tetap sama antara id dan en setelah penambahan status', () => {

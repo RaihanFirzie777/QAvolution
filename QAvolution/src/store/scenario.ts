@@ -20,6 +20,7 @@ import type {
   ScPageRef,
 } from '../types/scenario';
 import type { Activity, ActivityType, AppState } from '../types/workspace';
+import { attachmentPlan } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
 import type { Validated } from './mutations';
@@ -435,7 +436,23 @@ export function recordTcSendDraft(
     ...saved.filter((r) => !sentIds.has(r.scenarioTestCaseId)),
     ...results.filter((r) => sentIds.has(r.scenarioTestCaseId)),
   ];
-  return saveProjectDraft(state, projectId, merged);
+  const drafted = saveProjectDraft(state, projectId, merged);
+  // Evidence yang terunggah ditandai terkirim (Requirement 37). Lampiran yang gagal tidak ditandai.
+  const plan = attachmentPlan({ results });
+  const newlySent = new Set<string>();
+  for (const item of outcome.items) {
+    if (item.status !== 'sent' && item.status !== 'partial') continue;
+    const failedNames = new Set(item.failures.map((f) => f.filename));
+    for (const p of plan) {
+      if (p.testCaseNo === item.testCaseNo && !failedNames.has(p.filename)) newlySent.add(p.evidenceId);
+    }
+  }
+  const priorSent = state.projects.find((p) => p.id === projectId)?.sentEvidenceIds ?? [];
+  const sentEvidenceIds = Array.from(new Set([...priorSent, ...newlySent]));
+  return {
+    ...drafted,
+    projects: drafted.projects.map((p) => (p.id === projectId ? { ...p, sentEvidenceIds } : p)),
+  };
 }
 
 /**
@@ -481,7 +498,7 @@ export function confirmProjectRun(
   const activity: Activity = {
     id: activityId,
     productId: project.productId,
-    type: 'Evidence dicatat',
+    type: 'Update status',
     description: `Scenario "${project.title}": ${run.pass} Pass, ${run.fail} Fail, ${run.blocked} Blocked dari ${run.total} test case`,
     createdAt: confirmedAt.toISOString(),
     archived: false,
@@ -513,13 +530,17 @@ export function markProjectCompleted(state: AppState, projectId: string): Out<Pr
 /** Aksi user pada project yang dicatat ke Recent History (Phase 9 Requirement 26). */
 export type ProjectAction = 'create' | 'draft' | 'approve' | 'send' | 'complete' | 'delete';
 
+/**
+ * Jenis entri per aksi. Simpan ke Draft juga membuat project, jadi memakai label yang sama
+ * dengan create (Requirement 29.1). Hasil TC disimpan dicatat oleh confirmProjectRun (Update status).
+ */
 export const PROJECT_ACTIVITY_TYPE: Record<ProjectAction, ActivityType> = {
-  create: 'Project dibuat',
-  draft: 'Project disimpan ke Draft',
+  create: 'Create scenario',
+  draft: 'Create scenario',
   approve: 'Project disetujui',
   send: 'Evidence dikirim',
   complete: 'Project ditandai selesai',
-  delete: 'Project dihapus',
+  delete: 'Delete project',
 };
 
 /**

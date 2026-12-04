@@ -1498,6 +1498,225 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796406090285
       }
+    ],
+    "48.1 Tambah fungsi murni pemisah hitungan di store/sprintScenarioSummary.ts dan tesnya": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293258
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294256
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891223
+      }
+    ],
+    "48.2 Tampilkan dua kartu di screens/DashboardScreen.tsx dan i18n/locales/dashboard.ts": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293392
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891971
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411057373
+      }
+    ],
+    "49.1 Ubah pencatatan aktivitas di store/scenario.ts dan StoreProvider.tsx agar satu aksi satu entri": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293473
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294359
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891360
+      }
+    ],
+    "50.1 Ubah components/JiraSettingsCard.tsx: tampilan tersimpan dengan masking, Replace PAT, dan Delete PAT": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293553
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294471
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891596
+      }
+    ],
+    "51.1 Ubah components/ConfluenceSettingsCard.tsx: hapus field \"Confluence folder link\", tombol Test connection memakai CONFLUENCE_CONNECTION_TEST_URL": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293673
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294569
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891784
+      }
+    ],
+    "52.1 Tulis fungsi murni model evidence per device di utils/evidenceDevices.ts dan tesnya": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293763
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294683
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411209390
+      }
+    ],
+    "52.2 Ubah editor evidence di screens/scenario/ScenarioRunScreen.tsx dan komponen evidence terkait": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293843
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411209551
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411425417
+      }
+    ],
+    "53.1 Ubah screens/ProjectDetailScreen.tsx dan components/RunCard.tsx": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410293941
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411425643
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411711052
+      }
+    ],
+    "54.1 Ubah screens/scenario/ScenarioRunScreen.tsx dan komponen terkait di Continue testing": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294037
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411711354
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796412495203
+      }
+    ],
+    "55. Checkpoint tes dan typecheck temuan UI": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410294117
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796412495437
+      },
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796412651045
+      }
+    ],
+    "49. Recent History mencatat aksi jelas": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891483
+      }
+    ],
+    "50. PAT Jira tersimpan tampil masked": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891674
+      }
+    ],
+    "51. Tes koneksi Confluence tanpa folder link": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796410891859
+      }
+    ],
+    "48. Ringkasan Sprint dipisah menjadi Project dan Test Case": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411057505
+      }
+    ],
+    "52. Evidence per device statis dan berurutan dalam satu baris": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411425527
+      }
+    ],
+    "53. Detail project tanpa label Not sent dan dengan evidence read-only": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796411711201
+      }
+    ],
+    "54. Continue testing: evidence terkirim, tombol Send, status TC, label, dan judul": [
+      {
+        "executionId": "9a8d6fec-5dd0-4924-8635-bdc98953e5ea",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796412495322
+      }
     ]
   }
 }

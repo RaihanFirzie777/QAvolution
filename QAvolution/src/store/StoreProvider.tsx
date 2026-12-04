@@ -161,6 +161,11 @@ export type SendTcArgs = {
   results: RunTestCaseResult[];
   folderUrl: string;
   testCaseNos: number[];
+  /**
+   * false bila aksi ini sudah dicatat sebagai Update status (hasil disimpan dalam klik yang sama),
+   * supaya satu klik tidak menghasilkan dua entri (Requirement 29.4). Default true.
+   */
+  logActivity?: boolean;
 };
 
 /** Dependensi publikasi dari store. Sesi dari pemanggil; kredensial dibaca dari penyimpanan aman. */
@@ -604,7 +609,8 @@ export function StoreProvider({
       if (!loadingRef.current) {
         const drafted = recordTcSendDraft(stateRef.current, args.projectId, args.results, out);
         if (drafted !== stateRef.current) {
-          commitWithActivity(drafted, project, 'send');
+          if (args.logActivity === false) commit(drafted);
+          else commitWithActivity(drafted, project, 'send');
         }
       }
       return out;
