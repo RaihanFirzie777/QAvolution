@@ -146,6 +146,7 @@ export default {
     'sc.send.tc': 'Kirim',
     'sc.send.all': 'Kirim semua',
     'sc.send.done': 'Evidence terkirim ke halaman SC',
+    'confluence.evidence.sent': 'Evidence terkirim ke SC Page',
     'sc.send.noEvidence': 'Belum ada evidence untuk dikirim',
     'sc.confluence.linkLabel': 'Link Confluence tujuan (folder atau halaman SC)',
     'sc.err.scDuplicate': 'SC dengan judul ini sudah ada di Confluence. Halaman tidak dibuat. Ganti judul project atau link folder, lalu coba lagi.',
@@ -157,6 +158,10 @@ export default {
     'sc.err.scCreateFailed': 'Halaman SC gagal dibuat di Confluence. Project tetap Draft. Coba lagi.',
     'sc.review.approveBusy': 'Persetujuan sedang berjalan. Tunggu sebentar.',
     'sc.review.creating': 'Membuat halaman SC di Confluence...',
+    'sc.choice.title': 'Halaman SC berhasil dibuat',
+    'sc.choice.message': 'Pilih langkah berikutnya.',
+    'sc.choice.stay': 'Tetap di update status TC',
+    'sc.choice.openProduct': 'Buka produk',
 
     // Konfirmasi
     'sc.confirm.title': 'Konfirmasi Hasil',
@@ -339,6 +344,7 @@ export default {
     'sc.send.tc': 'Send',
     'sc.send.all': 'Send all',
     'sc.send.done': 'Evidence sent to the SC page',
+    'confluence.evidence.sent': 'Evidence sent to the SC Page',
     'sc.send.noEvidence': 'No evidence to send yet',
     'sc.confluence.linkLabel': 'Target Confluence link (folder or SC page)',
     'sc.err.scDuplicate': 'An SC with this title already exists in Confluence. No page was created. Change the project title or the folder link, then try again.',
@@ -350,6 +356,10 @@ export default {
     'sc.err.scCreateFailed': 'The SC page could not be created in Confluence. The project stays Draft. Try again.',
     'sc.review.approveBusy': 'Approval is already running. Wait a moment.',
     'sc.review.creating': 'Creating the SC page in Confluence...',
+    'sc.choice.title': 'SC page created',
+    'sc.choice.message': 'Choose the next step.',
+    'sc.choice.stay': 'Stay on TC status update',
+    'sc.choice.openProduct': 'Open product',
 
     // Confirmation
     'sc.confirm.title': 'Confirm Results',

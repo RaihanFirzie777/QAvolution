@@ -38,7 +38,9 @@ import {
   createProject as createProjectCommand,
   deleteScenarioTestCase as deleteScenarioTestCaseCommand,
   markProjectCompleted as markProjectCompletedCommand,
+  recordProjectActivity,
   recordTcSendDraft,
+  type ProjectAction,
   SCENARIO_MESSAGES,
   saveProjectDraft,
   scenarioTestCasesForProject,
@@ -118,8 +120,8 @@ export type StoreContextValue = {
   recordEvidence: (testCaseId: string, input: EvidenceInput) => Validated<Evidence>;
   archive: (activityId: string) => void;
   restore: (activityId: string) => void;
-  // Phase 4 scenario actions
-  createProject: (input: ProjectInput) => Validated<Project>;
+  // Phase 4 scenario actions. `action` menentukan jenis entri Recent History (Req 26).
+  createProject: (input: ProjectInput, action?: ProjectAction) => Validated<Project>;
   approveProject: (projectId: string) => Validated<Project>;
   addScenarioTestCase: (projectId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
   updateScenarioTestCase: (testCaseId: string, input: ScenarioTestCaseInput) => Validated<ScenarioTestCase>;
@@ -140,6 +142,7 @@ export type StoreContextValue = {
   createProjectFromImport: (
     input: ImportProjectInput,
     drafts: ImportedCaseDraft[],
+    action?: ProjectAction,
   ) => Validated<{ projectId: string; imported: number }>;
   // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD)
   setSprintRange: (productId: string, start: string, end: string) => void;
@@ -349,17 +352,26 @@ export function StoreProvider({
     [dispatch],
   );
 
+  /** Menambah satu entri Recent History lalu menyimpan state; satu commit untuk perubahan dan catatannya. */
+  const commitWithActivity = useCallback(
+    (next: AppState, project: Pick<Project, 'productId' | 'title'>, action: ProjectAction) => {
+      counterRef.current += 1; // one Activity id
+      commit(recordProjectActivity(next, project, action, new Date(), takeSeed()));
+    },
+    [commit, takeSeed],
+  );
+
   const createProject = useCallback(
-    (input: ProjectInput): Validated<Project> => {
+    (input: ProjectInput, action: ProjectAction = 'create'): Validated<Project> => {
       if (loadingRef.current) return LOADING_RESULT;
       const out = createProjectCommand(stateRef.current, input, new Date(), takeSeed());
       if (out.result.ok) {
         counterRef.current += 1; // one Project id
-        commit(out.state);
+        commitWithActivity(out.state, out.result.value, action);
       }
       return out.result;
     },
-    [commit, takeSeed],
+    [commitWithActivity, takeSeed],
   );
 
   const approveProject = useCallback(
@@ -368,10 +380,10 @@ export function StoreProvider({
       const ready = validateReadyForApproval(stateRef.current, projectId);
       if (!ready.ok) return { ok: false, errors: { form: ready.message } };
       const out = setProjectStatus(stateRef.current, projectId, 'Approved');
-      if (out.result.ok) commit(out.state);
+      if (out.result.ok) commitWithActivity(out.state, out.result.value, 'approve');
       return out.result;
     },
-    [commit],
+    [commitWithActivity],
   );
 
   const addScenarioTestCase = useCallback(
@@ -410,16 +422,20 @@ export function StoreProvider({
   const deleteScenarioProject = useCallback(
     (projectId: string): Validated<{ evidenceUris: string[] }> => {
       if (loadingRef.current) return LOADING_RESULT;
+      const project = stateRef.current.projects.find((p) => p.id === projectId);
       const out = deleteScenarioProjectCommand(stateRef.current, projectId, expoEvidenceFs.documentDirectory);
-      if (!out.result.ok) return out.result;
+      if (!out.result.ok || !project) return out.result;
       const { evidenceUris } = out.result.value;
+      // Entri hapus dicatat di state yang sama dengan penghapusan, sehingga tersimpan bersama.
+      const next = recordProjectActivity(out.state, project, 'delete', new Date(), takeSeed());
+      counterRef.current += 1; // one Activity id
       // Evidence files go only after the new state is saved. A failed save keeps them,
       // so the saved data never points to a missing file. Each removal is fire-and-forget:
       // it cannot throw into the UI and does not block it.
-      void saveThenRemoveEvidence(commit, (uri) => removeEvidenceRef.current(uri), out.state, evidenceUris);
+      void saveThenRemoveEvidence(commit, (uri) => removeEvidenceRef.current(uri), next, evidenceUris);
       return out.result;
     },
-    [commit],
+    [commit, takeSeed],
   );
 
   const confirmRun = useCallback(
@@ -463,26 +479,30 @@ export function StoreProvider({
     (projectId: string): Validated<Project> => {
       if (loadingRef.current) return LOADING_RESULT;
       const out = markProjectCompletedCommand(stateRef.current, projectId);
-      if (out.result.ok) commit(out.state);
+      if (out.result.ok) commitWithActivity(out.state, out.result.value, 'complete');
       return out.result;
     },
-    [commit],
+    [commitWithActivity],
   );
 
   const createProjectFromImport = useCallback(
     (
       input: ImportProjectInput,
       drafts: ImportedCaseDraft[],
+      action: ProjectAction = 'create',
     ): Validated<{ projectId: string; imported: number }> => {
       if (loadingRef.current) return LOADING_RESULT;
       const out = createImportedProject(stateRef.current, input, drafts, takeSeed());
       if (out.result.ok) {
         counterRef.current += 1 + drafts.length; // one Project id + one id per test case
-        commit(out.state);
+        const { projectId } = out.result.value;
+        const project = out.state.projects.find((p) => p.id === projectId);
+        if (project) commitWithActivity(out.state, project, action);
+        else commit(out.state);
       }
       return out.result;
     },
-    [commit, takeSeed],
+    [commit, commitWithActivity, takeSeed],
   );
 
   /**
@@ -515,6 +535,7 @@ export function StoreProvider({
             testCases,
             projectTitle: project?.title ?? '',
             folderUrl: project?.confluenceFolderUrl ?? null,
+            scPage: project?.scPage ?? null,
           },
           deps,
         );
@@ -579,12 +600,16 @@ export function StoreProvider({
       makePublishDeps(session, () => undefined),
     ).then((out) => {
       // Dicatat setelah pengiriman berhasil. Pengiriman gagal atau section yang hilang tidak mencatat.
+      // Entri Recent History hanya ditambah bila ada TC yang terkirim (draft ikut berubah).
       if (!loadingRef.current) {
-        commit(recordTcSendDraft(stateRef.current, args.projectId, args.results, out));
+        const drafted = recordTcSendDraft(stateRef.current, args.projectId, args.results, out);
+        if (drafted !== stateRef.current) {
+          commitWithActivity(drafted, project, 'send');
+        }
       }
       return out;
     });
-  }, [commit]);
+  }, [commit, commitWithActivity]);
 
   const publishRun = useCallback(
     (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),

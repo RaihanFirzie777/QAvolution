@@ -88,10 +88,10 @@ describe('buildConfluenceStorageBody examples', () => {
       [tc({ jiraKey: 'SQABRIMO26-7385' })],
     );
     const scenario = 'Login Menggunakan Username dan Password Terdaftar';
-    // Satu TC menghasilkan satu section layout: heading, "--copy begin--", tabel, lalu "--copy end--".
+    // Heading ditulis sekali di depan, lalu satu TC menghasilkan satu section layout: "--copy begin--", tabel, "--copy end--".
     const expected =
-      '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' +
       '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>' +
+      '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' +
       '<p><em>--copy begin--</em></p>' +
       '<table><tbody>' +
       ROW('No. Test Case', `TC01 : ${JIRA('SQABRIMO26-7385')} - ${scenario}`) +
@@ -116,14 +116,17 @@ describe('buildConfluenceStorageBody examples', () => {
       tc(),
       tc({ id: 'tc2', order: 2, name: 'Logout' }),
     ]);
+    // Heading halaman SC hanya sekali, di depan TC 01 (Requirement 27.1 dan 27.3). Tiap blok TC tidak memuat heading.
     const HEADING = '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>';
+    expect(body.startsWith(HEADING + '<ac:layout>')).toBe(true);
+    expect(body.split(HEADING).length - 1).toBe(1);
     // Blok dipotong per <ac:layout>...</ac:layout>. Tidak ada layout bersarang, jadi pola non-greedy aman.
     const blocks = body.match(/<ac:layout>[\s\S]*?<\/ac:layout>/g) ?? [];
     expect(blocks).toHaveLength(2);
     expect(body.split('<ac:layout>').length - 1).toBe(2);
     expect(body.split('</ac:layout>').length - 1).toBe(2);
     for (const block of blocks) {
-      expect(block.startsWith('<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' + HEADING)).toBe(true);
+      expect(block.startsWith('<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell><p><em>--copy begin--</em></p>')).toBe(true);
       expect(block.endsWith('<p><em>--copy end--</em></p></ac:layout-cell></ac:layout-section></ac:layout>')).toBe(true);
       expect(block).toContain('<p><em>--copy begin--</em></p><table><tbody>');
       // "--copy end--" berada di luar tabel: tepat sebelum </ac:layout-cell>, setelah </table>.

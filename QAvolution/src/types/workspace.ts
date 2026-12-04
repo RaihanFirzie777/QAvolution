@@ -5,7 +5,17 @@ import type { Project, ProjectRun, ScenarioTestCase } from './scenario';
 export type RequirementStatus = 'Draft' | 'Aktif' | 'Selesai';
 export type Priority = 'Tinggi' | 'Sedang' | 'Rendah';
 export type EvidenceStatus = 'Pass' | 'Fail' | 'Blocked';
-export type ActivityType = 'Requirement ditambahkan' | 'Test case dibuat' | 'Evidence dicatat';
+export type ActivityType =
+  | 'Requirement ditambahkan'
+  | 'Test case dibuat'
+  | 'Evidence dicatat'
+  // Phase 9 Requirement 26: aksi user pada project Scenario
+  | 'Project dibuat'
+  | 'Project disimpan ke Draft'
+  | 'Project disetujui'
+  | 'Evidence dikirim'
+  | 'Project ditandai selesai'
+  | 'Project dihapus';
 
 export type Requirement = {
   id: string;

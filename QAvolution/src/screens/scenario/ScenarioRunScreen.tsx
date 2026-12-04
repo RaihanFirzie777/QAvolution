@@ -91,7 +91,8 @@ export default function ScenarioRunScreen({
   // sendingRef mencegah dua pengiriman berjalan bersamaan sebelum render ulang.
   const [sendingNos, setSendingNos] = useState<number[]>([]);
   const [sendingAll, setSendingAll] = useState(false);
-  const [sendNotes, setSendNotes] = useState<Record<string, string>>({});
+  // Hasil kirim per TC. ok true hanya untuk status sent; pesan itu tampil hijau (Requirement 23).
+  const [sendNotes, setSendNotes] = useState<Record<string, { text: string; ok: boolean }>>({});
   const [sendError, setSendError] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const savedRef = useRef(false);
@@ -209,7 +210,7 @@ export default function ScenarioRunScreen({
   function sendItemText(item: TcSendItem): string {
     switch (item.status) {
       case 'sent':
-        return t('sc.send.done');
+        return t('confluence.evidence.sent');
       case 'not_found':
         return t('sc.err.tcNotFound', { tc: tcNumber(item.testCaseNo) });
       case 'no_evidence':
@@ -273,10 +274,10 @@ export default function ScenarioRunScreen({
         );
         return;
       }
-      const notes: Record<string, string> = {};
+      const notes: Record<string, { text: string; ok: boolean }> = {};
       for (const item of out.items) {
         const tc = testCases[item.testCaseNo - 1];
-        if (tc) notes[tc.id] = sendItemText(item);
+        if (tc) notes[tc.id] = { text: sendItemText(item), ok: item.status === 'sent' };
       }
       setSendNotes((prev) => ({ ...prev, ...notes }));
       if (out.pageError !== undefined) {
@@ -377,7 +378,8 @@ export default function ScenarioRunScreen({
               onSend={() => handleSend([index + 1], false)}
               sendBusy={sendingNos.includes(index + 1)}
               sendDisabled={sendBlocked}
-              sendMessage={sendNotes[tc.id] ?? null}
+              sendMessage={sendNotes[tc.id]?.text ?? null}
+              sendOk={sendNotes[tc.id]?.ok ?? false}
             />
           );
         })}

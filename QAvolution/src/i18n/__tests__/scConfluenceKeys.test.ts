@@ -5,6 +5,7 @@ const KEYS = [
   'sc.send.tc',
   'sc.send.all',
   'sc.send.done',
+  'confluence.evidence.sent',
   'sc.send.noEvidence',
   'sc.confluence.linkLabel',
   'sc.err.scDuplicate',
@@ -27,6 +28,11 @@ describe('kamus kirim evidence per TC dan judul SC (Phase 9)', () => {
     expect(DICT.id['sc.send.all']).toBe('Kirim semua');
     expect(DICT.en['sc.send.tc']).toBe('Send');
     expect(DICT.en['sc.send.all']).toBe('Send all');
+  });
+
+  it('pesan evidence terkirim (Requirement 23.1) sesuai teks di id dan en', () => {
+    expect(DICT.id['confluence.evidence.sent']).toBe('Evidence terkirim ke SC Page');
+    expect(DICT.en['confluence.evidence.sent']).toBe('Evidence sent to the SC Page');
   });
 
   it('pesan TC tidak ditemukan menyisipkan {tc} di kedua bahasa', () => {

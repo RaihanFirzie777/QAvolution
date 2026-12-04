@@ -1011,6 +1011,21 @@
         "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796398741994
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882089
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403906055
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404610932
       }
     ],
     "29.1 Ubah QAvolution/src/components/ConfluenceSettingsCard.tsx dan QAvolution/src/services/patValidator.ts: simpan PAT tidak lagi mewajibkan link folder valid; base URL tes koneksi diambil dari host link yang valid bila ada, jika tidak memakai CONFLUENCE_CONNECTION_TEST_URL. Perbarui tes patValidator. Jalankan tsc dan jest untuk berkas terkait.": [
@@ -1194,6 +1209,294 @@
         "executionId": "e9991719-797c-467d-bb5d-e622e7f8cae8",
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796399627972
+      }
+    ],
+    "26. Verifikasi tes koneksi dan auto-submit OTP di perangkat (manual)": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403881967
+      }
+    ],
+    "32.3 Tes alur dengan fetch palsu (services/__tests__). Jalankan tsc dan jest untuk berkas terkait.": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882191
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404620973
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405140683
+      }
+    ],
+    "35. Verifikasi manual bug fixing Phase 9 (manual)": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882307
+      }
+    ],
+    "39. Verifikasi manual bug fixing Phase 9 part 2 (manual)": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882382
+      }
+    ],
+    "40.1 Tulis services/jira.ts: fungsi `testJiraConnection(fetchFn, pat)`": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882459
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403905545
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611261
+      }
+    ],
+    "40.2 Tambah field PAT Jira dan tombol \"Tes koneksi Jira\" di komponen pengaturan": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882531
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404620523
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405140529
+      }
+    ],
+    "40.3 Checkpoint tes dan typecheck Jira": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882602
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405149254
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405390774
+      }
+    ],
+    "41.1 Ubah jalur `publishRun` untuk RunCard di services/confluencePublish.ts dan pemakai RunCard": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882682
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404620700
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405140899
+      }
+    ],
+    "42.1 Ubah pesan sukses kirim evidence dan tambah kunci i18n": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882780
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405149029
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405390465
+      }
+    ],
+    "43.1 Tampilkan pilihan \"Tetap di update status TC\" dan \"Buka produk\" setelah pembuatan SC": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882891
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405391080
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405897936
+      }
+    ],
+    "44.1 Perluas store/sprintScenarioSummary.ts dengan notYet dan jumlah status project, beserta tes": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403882980
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403905666
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405898233
+      }
+    ],
+    "44.2 Tampilkan Not yet dan jumlah project di screens/DashboardScreen.tsx dan i18n/locales/dashboard.ts": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403883059
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405898384
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796406090126
+      }
+    ],
+    "45.1 Catat aksi user lewat store yang sudah ada dan tes": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403883128
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403905814
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611644
+      }
+    ],
+    "46.1 Ubah `buildConfluenceStorageBody` di utils/confluenceBody.ts dan tesnya": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403883193
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403905946
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611389
+      }
+    ],
+    "47. Checkpoint tes dan typecheck permintaan baru": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796403883280
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796406090444
+      },
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796406305449
+      }
+    ],
+    "28. Qita tidak muncul di Dashboard dan Workspace": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611106
+      }
+    ],
+    "46. Heading TC sekali di halaman SC": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611493
+      }
+    ],
+    "45. Recent History mencatat aktivitas user": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796404611731
+      }
+    ],
+    "32. Halaman SC dibuat saat persetujuan, evidence dikirim per TC": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405140797
+      }
+    ],
+    "41. Kirim ulang tanpa halaman SC ganda": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405140974
+      }
+    ],
+    "42. Pesan hijau evidence terkirim": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405390625
+      }
+    ],
+    "40. Koneksi Jira dengan PAT": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405390882
+      }
+    ],
+    "43. Pilihan setelah halaman SC dibuat": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796405898100
+      }
+    ],
+    "44. Sprint summary status TC dan project": [
+      {
+        "executionId": "800737a8-a718-4e1c-995e-e91737e7a59b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796406090285
       }
     ]
   }

@@ -1,5 +1,5 @@
-// Teks untuk screens/ProfileScreen.tsx, components/ConfluenceSettingsCard.tsx dan components/PatGateModal.tsx.
-// Prefix key: "prof.", "conf.", "gate."
+// Teks untuk screens/ProfileScreen.tsx, components/ConfluenceSettingsCard.tsx, components/JiraSettingsCard.tsx dan components/PatGateModal.tsx.
+// Prefix key: "prof.", "conf.", "jira.", "gate."
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
@@ -43,6 +43,22 @@ export default {
       'PAT yang tersimpan di perangkat ini akan dihapus. Anda perlu memasukkan PAT baru untuk publish.',
     'conf.alert.cancel': 'Batal',
     'conf.alert.confirm': 'Hapus',
+
+    'jira.title': 'Personal Access Token Jira',
+    'jira.howTo':
+      'PAT Jira dipakai untuk tes koneksi ke jira.bri.co.id. Buat token di profil Jira Anda, lalu tempel di kolom ini.',
+    'jira.token': 'PAT Jira',
+    'jira.status.saved': 'PAT Jira tersimpan di perangkat ini',
+    'jira.status.missing': 'Belum ada PAT Jira',
+    'jira.save': 'Simpan PAT Jira',
+    'jira.saved': 'PAT Jira tersimpan',
+    'jira.saveFailed': 'PAT Jira gagal disimpan',
+    'jira.tokenBlank': 'PAT Jira wajib diisi',
+    'jira.test': 'Tes koneksi Jira',
+    'jira.test.ok': 'Koneksi Jira berhasil',
+    'jira.test.unauthorized': 'PAT Jira tidak valid atau tidak punya akses ke Jira',
+    'jira.test.network': 'Tidak dapat terhubung ke Jira. Periksa jaringan atau VPN.',
+    'jira.test.unknown': 'Jira memberi respons yang tidak dikenali. Coba lagi nanti.',
 
     'gate.title': 'Verifikasi BRIAM',
     'gate.purpose.replace': 'untuk mengganti PAT Confluence',
@@ -98,6 +114,22 @@ export default {
       'The PAT stored on this device will be deleted. You will need to enter a new PAT to publish.',
     'conf.alert.cancel': 'Cancel',
     'conf.alert.confirm': 'Delete',
+
+    'jira.title': 'Jira Personal Access Token',
+    'jira.howTo':
+      'The Jira PAT is used to test the connection to jira.bri.co.id. Create a token in your Jira profile, then paste it here.',
+    'jira.token': 'Jira PAT',
+    'jira.status.saved': 'Jira PAT is saved on this device',
+    'jira.status.missing': 'No Jira PAT yet',
+    'jira.save': 'Save Jira PAT',
+    'jira.saved': 'Jira PAT saved',
+    'jira.saveFailed': 'Failed to save Jira PAT',
+    'jira.tokenBlank': 'Jira PAT is required',
+    'jira.test': 'Test Jira connection',
+    'jira.test.ok': 'Jira connection succeeded',
+    'jira.test.unauthorized': 'Jira PAT is invalid or has no access to Jira',
+    'jira.test.network': 'Cannot reach Jira. Check your network or VPN.',
+    'jira.test.unknown': 'Jira returned an unexpected response. Try again later.',
 
     'gate.title': 'BRIAM verification',
     'gate.purpose.replace': 'to replace the Confluence PAT',

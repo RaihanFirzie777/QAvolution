@@ -23,8 +23,12 @@ export type ScenarioReviewScreenProps = {
   session: Session;
   /** Kembali ke langkah edit (hanya ditampilkan saat status Draft). */
   onBackToEdit: () => void;
-  /** Dipanggil setelah persetujuan; openMessage berisi pesan jika aplikasi gagal dibuka. */
-  onApproved: (openMessage: string | null) => void;
+  /**
+   * Dipanggil setelah persetujuan. scCreated true bila halaman SC baru dibuat pada aksi ini
+   * (pilihan "Tetap" / "Buka produk" ditampilkan oleh pemanggil, Requirement 24).
+   * openMessage berisi pesan jika aplikasi gagal dibuka (hanya jalur tanpa pembuatan SC).
+   */
+  onApproved: (openMessage: string | null, scCreated: boolean) => void;
   /** Opsional. Menutup alur; dipakai tombol back AppBar untuk project non-Draft dan notFound. */
   onClose?: () => void;
 };
@@ -110,6 +114,7 @@ export default function ScenarioReviewScreen({
     setError(null);
     setScError(null);
     try {
+      let scCreated = false;
       if (isDraft) {
         // Halaman SC dibuat dulu. Project disetujui hanya bila halaman berhasil dibuat (Requirement 15).
         const res = await approveProjectWithSc(project.id, session);
@@ -120,13 +125,15 @@ export default function ScenarioReviewScreen({
           return;
         }
         haptic.success();
+        scCreated = true;
       }
+      // Setelah SC dibuat, pilihan "Tetap" / "Buka produk" menggantikan pembukaan otomatis (Requirement 24).
       let message: string | null = null;
-      if (app) {
+      if (app && !scCreated) {
         const opened = await openProductApp(app);
         if (!opened.ok) message = opened.message;
       }
-      onApproved(message);
+      onApproved(message, scCreated);
     } finally {
       setBusy(false);
     }

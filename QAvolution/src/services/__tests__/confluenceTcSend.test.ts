@@ -333,7 +333,12 @@ describe('applyTcUpdates (pembaruan section TC, murni)', () => {
     const next = applyTcUpdates(body, [{ position: 1, result: 'Fail', attachments: [] }]);
     expect(next).toContain(resultCell('Fail'));
     expect(next).not.toContain(resultCell(null));
-    expect(next.startsWith('<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>')).toBe(true);
+    // Heading halaman SC ada sekali di depan TC 01 (Requirement 27), lalu pembungkus layout TC tetap.
+    expect(
+      next.startsWith(
+        '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p><ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>',
+      ),
+    ).toBe(true);
     expect(next.endsWith('</ac:layout-cell></ac:layout-section></ac:layout>')).toBe(true);
   });
 

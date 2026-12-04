@@ -16,10 +16,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 
 import { AppBar, Button, Screen, Txt } from '../../components/ui';
-import { OVERLAY_ENABLED } from '../../constants/config';
+import ScCreatedDialog from '../../components/ScCreatedDialog';
+import { useSnackbar } from '../../components/SnackbarProvider';
+import { OVERLAY_ENABLED, PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useRunOverlay } from '../../hooks/useRunOverlay';
 import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
+import { openProductApp } from '../../services/openApp';
 import { fetchDisplayName } from '../../services/profile';
 import { isDeleteLocked } from '../../store/deletion';
 import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
@@ -58,7 +61,12 @@ function draftOf(state: AppState, projectId: string | null): RunDraft {
 
 export default function ScenarioFlow({ flow, session, onChange, onClose }: ScenarioFlowProps) {
   const { state, saveRunDraft } = useStore();
+  const { tm } = useI18n();
+  const snackbar = useSnackbar();
   const { step, projectId } = flow;
+
+  // Pilihan setelah halaman SC dibuat (Requirement 24). Muncul sekali per pembuatan SC, di layar run.
+  const [scChoiceOpen, setScChoiceOpen] = useState(false);
 
   // Draft dibaca dari store (Req 10.1) dan dibaca ulang bila projectId berganti.
   const [results, setResults] = useState<RunDraft>(() => draftOf(state, projectId));
@@ -151,6 +159,11 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   const stepBack = () => {
     // Selama upload berjalan, tombol back diabaikan (Phase 8, Requirement 13).
     if (uploadBusyRef.current) return;
+    // Back saat pilihan SC terbuka sama dengan "Tetap di update status TC" (Requirement 24.2).
+    if (scChoiceOpen) {
+      setScChoiceOpen(false);
+      return;
+    }
     switch (step) {
       case 'run':
         closeRun();
@@ -228,7 +241,10 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
           projectId={projectId}
           session={session}
           onBackToEdit={() => onChange({ step: 'editor', projectId })}
-          onApproved={() => onChange({ step: 'run', projectId })}
+          onApproved={(_openMessage, scCreated) => {
+            onChange({ step: 'run', projectId });
+            if (scCreated) setScChoiceOpen(true);
+          }}
           onClose={onClose}
         />
       </View>
@@ -236,8 +252,21 @@ export default function ScenarioFlow({ flow, session, onChange, onClose }: Scena
   }
 
   if (step === 'run') {
+    // Requirement 24.3: buka produk memakai openProductApp. Pilihan ditutup sebelum aplikasi dibuka.
+    const openProductFromChoice = async () => {
+      setScChoiceOpen(false);
+      const app = PRODUCT_APPS.find((a) => a.id === project.productId);
+      if (!app) return;
+      const opened = await openProductApp(app);
+      if (!opened.ok) snackbar.show(tm(opened.message));
+    };
     return (
       <View style={FILL}>
+        <ScCreatedDialog
+          visible={scChoiceOpen}
+          onStay={() => setScChoiceOpen(false)}
+          onOpenProduct={openProductFromChoice}
+        />
         <ScenarioRunScreen
           projectId={projectId}
           results={results}

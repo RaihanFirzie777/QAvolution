@@ -96,9 +96,13 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence }: 
   } else if (!session) {
     action = <Txt variant="small">{t('hist.noSession')}</Txt>;
   } else if (status === 'not_sent') {
-    action = <Button size="sm" label={t('hist.send')} loading={busy} onPress={() => send('publish')} />;
+    action = (
+      <Button size="sm" label={t('hist.send')} loading={busy} disabled={busy} onPress={() => send('publish')} />
+    );
   } else {
-    action = <Button size="sm" label={t('hist.resend')} loading={busy} onPress={() => send('retry')} />;
+    action = (
+      <Button size="sm" label={t('hist.resend')} loading={busy} disabled={busy} onPress={() => send('retry')} />
+    );
   }
 
   return (

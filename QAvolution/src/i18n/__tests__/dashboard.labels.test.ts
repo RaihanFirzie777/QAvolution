@@ -45,3 +45,38 @@ describe('dashboard scenario section title (Requirement 11)', () => {
     expect(keys('id')).toEqual(keys('en'));
   });
 });
+
+// Requirement 25.1 dan 25.2: baris status Sprint summary (Not yet dan jumlah project per status).
+describe('dashboard sprint status labels (Requirement 25.1, 25.2)', () => {
+  const statusKeys = [
+    'dash.statusTitle',
+    'dash.statNotYet',
+    'dash.statDone',
+    'dash.statInProgress',
+    'dash.statDraft',
+  ] as const;
+
+  it('id dan en memiliki teks tidak kosong untuk setiap kunci status', () => {
+    for (const key of statusKeys) {
+      expect(DICT.id[key]).toBeTruthy();
+      expect(DICT.en[key]).toBeTruthy();
+    }
+  });
+
+  it('teks id dan en sesuai daftar Phase 9 (Belum dinilai, Selesai, Dalam proses, Draft)', () => {
+    expect(DICT.id['dash.statNotYet']).toBe('Belum dinilai');
+    expect(DICT.id['dash.statDone']).toBe('Selesai');
+    expect(DICT.id['dash.statInProgress']).toBe('Dalam proses');
+    expect(DICT.id['dash.statDraft']).toBe('Draft');
+    expect(DICT.en['dash.statNotYet']).toBe('Not yet');
+    expect(DICT.en['dash.statDone']).toBe('Done');
+    expect(DICT.en['dash.statInProgress']).toBe('In progress');
+    expect(DICT.en['dash.statDraft']).toBe('Draft');
+  });
+
+  it('kunci dash.* tetap sama antara id dan en setelah penambahan status', () => {
+    const keys = (l: 'id' | 'en') =>
+      Object.keys(DICT[l]).filter((k) => k.startsWith('dash.')).sort();
+    expect(keys('id')).toEqual(keys('en'));
+  });
+});

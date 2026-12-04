@@ -53,6 +53,12 @@ const ACTIVITY_TYPES: readonly ActivityType[] = [
   'Requirement ditambahkan',
   'Test case dibuat',
   'Evidence dicatat',
+  'Project dibuat',
+  'Project disimpan ke Draft',
+  'Project disetujui',
+  'Evidence dikirim',
+  'Project ditandai selesai',
+  'Project dihapus',
 ];
 
 // ---------------------------------------------------------------------------

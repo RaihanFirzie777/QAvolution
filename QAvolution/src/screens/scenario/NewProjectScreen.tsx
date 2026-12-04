@@ -102,14 +102,17 @@ export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel 
       setErrors(pre);
       return;
     }
-    const result = createProject({
-      title,
-      productId: activeId,
-      mode,
-      frdText,
-      trdText,
-      confluenceFolderUrl: folderUrl,
-    });
+    const result = createProject(
+      {
+        title,
+        productId: activeId,
+        mode,
+        frdText,
+        trdText,
+        confluenceFolderUrl: folderUrl,
+      },
+      kind === 'draft' ? 'draft' : 'create',
+    );
     if (result.ok) {
       setErrors({});
       haptic.success();

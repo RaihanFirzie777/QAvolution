@@ -176,6 +176,7 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
             confluenceFolderUrl: form.value.confluenceFolderUrl,
           },
           pending.drafts,
+          kind === 'draft' ? 'draft' : 'create',
         );
         if (!saved.ok) {
           fail({ message: Object.values(saved.errors)[0] ?? SAVE_FAILED_MESSAGE });

@@ -226,6 +226,8 @@ const MISSING_TEST_CASE = '(test case tidak ditemukan)';
 const EXPAND_OPEN =
   '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>';
 export const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
+// Heading halaman SC. Ditulis sekali di atas TC 01 (Requirement 27).
+export const SCREEN_CAPTURE_HEADING = '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>';
 
 export function row(label: string, value: string): string {
   return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
@@ -256,9 +258,10 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
   for (const tc of testCases) byId.set(tc.id, tc);
   const plans = planFor(run);
 
+  // Heading ditulis satu kali di atas TC 01 (Requirement 27.1 dan 27.3). Tanpa TC, body kosong dan heading tidak ditulis.
   // Tiap TC adalah satu section layout single column (seperti "Add section" di editor Confluence).
-  // Isinya: heading, "--copy begin--", tabel TC, lalu "--copy end--" di luar tabel.
-  const parts: string[] = [];
+  // Isinya: "--copy begin--", tabel TC, lalu "--copy end--" di luar tabel (Requirement 27.2).
+  const parts: string[] = run.results.length > 0 ? [SCREEN_CAPTURE_HEADING] : [];
 
   run.results.forEach((res, i) => {
     const tc = byId.get(res.scenarioTestCaseId);
@@ -305,7 +308,6 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     ];
     parts.push(
       '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>',
-      '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>',
       '<p><em>--copy begin--</em></p>',
       `<table><tbody>${rows.join('')}</tbody></table>`,
       '<p><em>--copy end--</em></p>',

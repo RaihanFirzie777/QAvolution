@@ -161,6 +161,22 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 13. IF field Rentang_Kustom yang tersimpan tidak valid (bukan tanggal valid atau akhir sebelum mulai), THEN THE QAvolution_App SHALL mengabaikan Rentang_Kustom itu dan memakai Window_Otomatis, dan SHALL NOT menolak seluruh App_State.
 14. THE QAvolution_App SHALL menyediakan semua teks baru fitur ini lewat i18n bahasa Indonesia dan bahasa Inggris.
 
+15. THE Sprint_Summary SHALL menghitung Project, Test Case, Pass, dan Fail dari data scenario (`scenarioTestCases`, `projectRuns`), bukan dari data legacy `requirements`, `testCases`, dan `evidence`.
+16. THE Sprint_Summary SHALL memasukkan project yang `createdAt`-nya berada di dalam Sprint_Window dan memiliki `productId` Produk_Aktif.
+17. THE Sprint_Summary SHALL menghitung Test Case dari project yang terhitung dalam Sprint_Window.
+18. THE Sprint_Summary SHALL menghitung Pass dan Fail dari hasil run yang `finishedAt`-nya berada di dalam Sprint_Window dan memiliki `productId` Produk_Aktif.
+19. THE Sprint_Summary SHALL NOT menghitung hasil `null` atau `Blocked` ke Pass maupun Fail.
+20. THE Dashboard SHALL menampilkan angka Sprint_Summary dari `sprintScenarioSummary`, dan fungsi `sprintSummary` lama SHALL tetap ada tanpa ditampilkan.
+21. THE Sprint_Summary SHALL memperlakukan tanggal yang tidak terbaca sebagai di luar Sprint_Window.
+22. THE Sprint_Summary SHALL menggantikan dua kolom teks tanggal dengan kalender pemilih tanggal (`CalendarPicker`) untuk tanggal mulai dan tanggal akhir.
+23. WHEN tester memilih tanggal mulai, THE Sprint_Summary SHALL menerima tanggal kalender sebagai tanggal mulai, dan tanggal akhir yang sebelumnya lebih awal SHALL disesuaikan.
+24. THE CalendarPicker SHALL membatasi tanggal akhir agar tidak sebelum tanggal mulai.
+25. THE CalendarPicker SHALL menyediakan navigasi bulan sebelumnya dan berikutnya, nama hari, dan grid tanggal.
+26. THE CalendarPicker SHALL menandai tanggal terpilih dan tanggal hari ini.
+27. THE CalendarPicker SHALL menyediakan tombol Batal dan Pilih, dan setiap sel tanggal memiliki `accessibilityLabel`.
+28. THE CalendarPicker SHALL memakai fungsi kalender murni (`utils/calendarGrid.ts`) tanpa paket native atau paket baru.
+29. THE QAvolution_App SHALL menyediakan teks kalender lewat i18n id dan en dengan jumlah kunci sama.
+
 ### Requirement 8: Batasan lintas fase
 
 **User Story:** Sebagai pemilik kode, saya ingin perubahan Phase 9 tidak merusak data, tes, dan berkas yang dikunci, agar rilis aman.
@@ -175,9 +191,287 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 6. WHEN pemeriksaan tipe `node node_modules/typescript/bin/tsc --noEmit` dijalankan di `QAvolution`, THE QAvolution_App SHALL hanya menyisakan dua kesalahan lama di `EvidenceAnnotator.tsx`.
 7. WHEN Jest dijalankan di `QAvolution`, THE QAvolution_App SHALL meloloskan semua tes, termasuk tes lama tanpa dilemahkan.
 
+
+### Requirement 9: Simpan ke Draft
+
+**User Story:** Sebagai tester, saya ingin menyimpan project ke Draft tanpa membukanya di editor, agar saya dapat melanjutkannya nanti.
+
+#### Acceptance Criteria
+
+9.1. THE QAvolution_App SHALL menampilkan tombol sekunder "Simpan ke Draft" di NewProjectScreen.
+9.2. THE QAvolution_App SHALL menampilkan tombol "Simpan ke Draft" di ScenarioImportScreen pada kartu hasil impor.
+9.3. WHEN tester menekan "Simpan ke Draft" dan data valid, THE QAvolution_App SHALL menyimpan project dengan status Draft.
+9.4. WHEN project tersimpan ke Draft, THE QAvolution_App SHALL menutup flow dan kembali ke Dashboard, dan menampilkan snackbar "Project disimpan ke Draft".
+9.5. IF data form tidak valid, THEN THE QAvolution_App SHALL menampilkan kesalahan seperti tombol "Simpan" dan SHALL NOT menyimpan project.
+9.6. WHILE penyimpanan berjalan, THE QAvolution_App SHALL mencegah penekanan ganda sehingga hanya satu project tersimpan.
+9.7. THE QAvolution_App SHALL menyimpan project manual tanpa test case sebagai Draft dengan Jumlah_TC 0.
+9.8. IF hasil impor kosong, THEN THE QAvolution_App SHALL NOT menampilkan tombol "Simpan ke Draft" maupun "Lanjut ke review".
+9.9. THE QAvolution_App SHALL mempertahankan perilaku tombol utama yang sudah ada.
+9.10. WHEN tester menekan "Lanjutkan" pada project Draft di Detail_Project, THE QAvolution_App SHALL membuka editor project itu.
+9.11. THE Detail_Project SHALL NOT menampilkan tombol "Lanjutkan" untuk project Approved atau Completed.
+9.12. THE project Draft yang tersimpan SHALL muncul di daftar resume Dashboard dan di bagian Draft Workspace.
+9.13. THE createProject SHALL selalu menghasilkan project berstatus Draft.
+
+### Requirement 10: Status project di Workspace
+
+**User Story:** Sebagai tester, saya ingin project di Workspace dikelompokkan menurut status, agar saya mudah melihat mana yang selesai, sedang dikerjakan, dan masih Draft.
+
+#### Acceptance Criteria
+
+10.1. THE Layar_Workspace SHALL menampilkan tiga bagian berurutan: Selesai, Dalam proses, dan Draft.
+10.2. THE bagian Selesai SHALL berisi project berstatus Completed.
+10.3. THE bagian Dalam proses SHALL berisi project berstatus Approved.
+10.4. THE bagian Draft SHALL berisi project berstatus Draft.
+10.5. WHEN sebuah bagian tidak memiliki project, THE Layar_Workspace SHALL menampilkan jumlah 0 dan keterangan singkat.
+10.6. THE jumlah tiga bagian SHALL sama dengan Total_Project.
+10.7. THE Layar_Workspace SHALL menampilkan chip status pada setiap baris project.
+10.8. THE urutan project di dalam setiap bagian SHALL dari terbaru ke terlama.
+10.9. WHEN Produk_Aktif tidak punya project atau belum dipilih, THE Layar_Workspace SHALL NOT menampilkan bagian status.
+10.10. WHEN tester menekan baris project, THE Layar_Workspace SHALL membuka Detail_Project.
+
+### Requirement 11: Judul menu Scenario
+
+**User Story:** Sebagai tester, saya ingin judul bagian Dashboard lebih jelas, agar sesuai isinya.
+
+#### Acceptance Criteria
+
+11.1. THE QAvolution_App SHALL menampilkan judul bagian scenario sebagai "Project Scenario" untuk bahasa Indonesia.
+11.2. THE QAvolution_App SHALL menampilkan judul bagian scenario sebagai "Scenario Projects" untuk bahasa Inggris.
+11.3. THE tombol "Buat Project Manual" dan "Generate" SHALL tidak berubah.
+11.4. THE kamus id dan en SHALL memiliki jumlah kunci yang sama.
+11.5. THE QAvolution_App SHALL NOT menampilkan teks "Scenario Testing" pada kunci judul itu.
+
+### Requirement 12: Sesi habis karena tidak aktif
+
+**User Story:** Sebagai pengguna, saya ingin sesi berakhir otomatis setelah 10 menit tidak aktif, agar akun saya aman. Penundaan berlaku selama proses berjalan atau langkah run aktif.
+
+#### Acceptance Criteria
+
+12.1. WHEN tidak ada sentuhan selama 10 menit (600.000 ms), THE QAvolution_App SHALL mengakhiri sesi.
+12.2. WHEN tester menyentuh layar, THE QAvolution_App SHALL memperbarui waktu aktivitas terakhir tanpa mengganggu sentuhan.
+12.3. WHEN sesi berakhir, THE QAvolution_App SHALL menampilkan Layar_Login dengan snackbar "Sesi habis, silakan login kembali".
+12.4. THE batas waktu SHALL tepat 10 menit: 599.999 ms belum habis, 600.000 ms sudah habis.
+12.5. IF jam perangkat mundur, THEN THE QAvolution_App SHALL menganggap waktu aktivitas terakhir sama dengan waktu sekarang.
+12.6. WHEN aplikasi kembali ke latar depan, THE QAvolution_App SHALL memeriksa ulang sesi memakai waktu sekarang.
+12.7. WHILE operasi penting berjalan (unggah, impor, atau langkah run), THE QAvolution_App SHALL menunda kedaluwarsa sesi.
+12.8. THE penundaan SHALL berlaku untuk unggah dan impor.
+12.9. THE penundaan SHALL berlaku selama langkah run aktif, sejak langkah run dimulai sampai ditinggalkan.
+12.10. THE snackbar sesi habis SHALL berbeda dari snackbar "Berhasil logout".
+12.11. WHEN sesi berakhir, THE QAvolution_App SHALL mencoba logout BRIAM dan membersihkan sesi, dan menampilkan snackbar walaupun pembersihan sesi gagal.
+12.12. WHEN logout manual dilakukan, THE penjaga sesi SHALL dilepas sehingga tidak ada kedaluwarsa ganda.
+12.13. THE QAvolution_App SHALL memanggil proses kedaluwarsa hanya sekali per sesi.
+12.14. WHEN penundaan berakhir, THE jendela 10 menit SHALL dimulai ulang dari waktu penundaan berakhir.
+12.15. THE QAvolution_App SHALL NOT mengubah Layar_Login atau logika BRIAM untuk fitur ini.
+12.16. THE logika batas waktu SHALL berupa fungsi murni yang dapat diuji.
+12.17. THE sentuhan, scroll, dan ketikan SHALL NOT terganggu oleh penjaga sesi.
+12.18. THE penanda operasi SHALL mendukung nama `upload`, `import`, dan `run` secara bersamaan.
+
+### Requirement 13: Logout otomatis saat aplikasi di-kill
+
+**User Story:** Sebagai pengguna, saya ingin sesi dibersihkan saat aplikasi ditutup paksa, agar aplikasi tidak terbuka dalam keadaan login.
+
+#### Acceptance Criteria
+
+13.1. WHEN aplikasi dibuka ulang (Cold_Start), THE QAvolution_App SHALL membersihkan sesi tersimpan dan tidak memulihkannya.
+13.2. WHEN Cold_Start, THE QAvolution_App SHALL menampilkan Layar_Login.
+13.3. THE jalur Cold_Start SHALL NOT menampilkan snackbar.
+13.4. THE PAT Confluence tersimpan SHALL tetap ada setelah login ulang.
+13.5. THE data project dan state Workspace SHALL tetap ada setelah login ulang.
+13.6. WHEN aplikasi hanya dipindah ke latar belakang kurang dari 10 menit, THE QAvolution_App SHALL tidak logout.
+13.7. IF pembersihan sesi gagal, THEN THE QAvolution_App SHALL tetap menampilkan Layar_Login.
+13.8. THE perubahan SHALL tidak menambah keputusan bercabang kecuali dipisah sebagai fungsi murni dengan tes.
+
+### Requirement 14: Logo produk di Dashboard
+
+**User Story:** Sebagai tester, saya ingin melihat logo BRImo dan Qita di pilihan produk, agar mudah mengenali produk.
+
+#### Acceptance Criteria
+
+14.1. THE Product_Picker di Dashboard SHALL menampilkan logo BRImo pada kartu produk BRImo.
+14.2. THE Product_Picker SHALL menampilkan logo Qita pada kartu produk Qita.
+14.3. THE logo SHALL berukuran sama dan tidak terpotong atau melar.
+14.4. THE fungsi `getProductLogo` SHALL mengembalikan aset untuk `brimo` dan `qita`, dan `null` untuk id lain atau string kosong.
+14.5. WHEN kartu terpilih, THE sorotan SHALL tidak menutupi logo.
+14.6. WHEN kartu tidak terpilih, THE kartu SHALL tampil normal.
+14.7. THE Workspace dan layar lain SHALL tidak menampilkan logo.
+14.8. THE QAvolution_App SHALL NOT menambah paket baru dan SHALL NOT mengubah berkas gambar.
+14.9. WHEN produk tidak punya logo, THE kartu SHALL memakai Tile inisial.
+14.10. THE setiap id di `PRODUCT_APPS` SHALL terdaftar di `getProductLogo` atau sengaja tanpa logo.
+14.11. THE `STATE_VERSION` SHALL tetap 2.
+
+### Requirement 15: Validasi nama SC dan judul Confluence
+
+**User Story:** Sebagai tester, saya ingin tidak ada halaman SC ganda dan judul SC yang konsisten, agar saya tidak salah mengirim evidence.
+
+#### Acceptance Criteria
+
+15.1. THE judul SC SHALL berformat `SC - <judul project>` tanpa tanggal dan jam.
+15.2. IF judul SC sudah ada di folder tujuan, THEN THE QAvolution_App SHALL menolak pembuatan SC dengan pesan duplikat dan SHALL NOT membuat halaman baru.
+15.3. THE simpan ke Draft SHALL tidak memeriksa duplikat judul.
+15.4. WHEN project disetujui (Draft ke Approved), THE QAvolution_App SHALL memeriksa duplikat judul dan menolak bila sudah ada.
+15.5. IF pencarian judul gagal, THEN THE QAvolution_App SHALL menampilkan kesalahan yang dapat diulang dan SHALL NOT membuat halaman.
+15.6. THE scenario hasil generate SHALL tetap dibuat di aplikasi walau SC sudah ada.
+15.7. WHEN tester menekan "Kirim" pada TC, THE QAvolution_App SHALL mencari TC itu di halaman SC tujuan dan mengirim evidence bila ditemukan.
+15.8. IF TC tidak ditemukan di halaman SC, THEN THE QAvolution_App SHALL menampilkan pesan yang menyebut TC itu.
+15.9. WHEN tester menekan "Kirim semua", THE QAvolution_App SHALL mengirim per TC dan melaporkan TC yang gagal.
+15.10. THE perbandingan judul SHALL tidak peka huruf besar dan spasi ganda.
+15.11. THE pencocokan TC SHALL memakai nomor TC lebih dulu, lalu judul yang sudah dinormalisasi.
+15.12. THE link Confluence tujuan SHALL dapat diganti di layar run.
+15.13. WHILE pengiriman berjalan, THE QAvolution_App SHALL menandai operasi sebagai sibuk agar sesi ditunda.
+
+### Requirement 16: Judul detail project dan judul TC
+
+**User Story:** Sebagai tester, saya ingin nama project dan judul TC tampil lengkap, agar saya tidak perlu menebak isi yang terpotong.
+
+#### Acceptance Criteria
+
+16.1. THE Detail_Project SHALL menampilkan nama project di baris pertama dan subtitle di baris kedua.
+16.2. THE subtitle SHALL berformat `<Mode> - <Status> - <N> Test Case`.
+16.3. THE status di subtitle SHALL memakai teks terjemahan dari kunci i18n.
+16.4. THE subtitle SHALL memuat tepat dua pemisah ` - `.
+16.5. THE judul TC di TcDropdown dan ProjectTestCaseDropdown SHALL membungkus ke baris bawah tanpa dipotong.
+16.6. THE chip dan ikon SHALL tetap tampil di sebelah judul TC.
+16.7. THE fungsi pembentuk subtitle SHALL berupa fungsi murni yang dapat diuji.
+16.8. THE kunci i18n mode dan status SHALL tersedia untuk id dan en.
+
+### Requirement 17: Tautan toko Qita dan deteksi aplikasi
+
+**User Story:** Sebagai tester, saya ingin tombol buka produk membuka aplikasi yang terpasang atau mengarahkan ke Play Store, agar saya tidak tersesat.
+
+#### Acceptance Criteria
+
+17.1. THE Qita SHALL memakai paket `id.co.bri.brimons` dan tautan Play Store-nya.
+17.2. THE BRImo dev SHALL memakai paket produksi `id.co.bri.brimo`.
+17.3. WHEN tester membuka produk, THE QAvolution_App SHALL mencoba setiap paket kandidat yang terpasang.
+17.4. IF tidak ada paket terpasang, THEN THE QAvolution_App SHALL membuka Play Store (`market://` lalu tautan web).
+17.5. THE paket SHALL terdaftar di `queries` pada `app.json` dan `AndroidManifest.xml`.
+17.6. THE urutan kandidat SHALL dihitung oleh fungsi murni.
+17.7. THE daftar `queries` SHALL memuat setiap paket kandidat.
+17.8. THE perubahan SHALL tidak menambah paket baru dan tidak mengubah `STATE_VERSION`.
+
+### Requirement 18: Tes koneksi Confluence
+
+**User Story:** Sebagai tester, saya ingin tes koneksi PAT selalu memakai alamat Confluence yang sama, agar hasilnya tidak bergantung pada link folder.
+
+#### Acceptance Criteria
+
+18.1. THE tes koneksi SHALL memakai `https://confluence.bri.co.id/` dari konstanta `CONFLUENCE_CONNECTION_TEST_URL`.
+18.2. THE tes koneksi SHALL tidak bergantung pada link folder project.
+18.3. WHEN tes berhasil, THE QAvolution_App SHALL menampilkan "Terhubung sebagai <nama>".
+18.4. IF respons 401, THEN THE QAvolution_App SHALL menampilkan pesan token tidak valid.
+18.5. IF jaringan gagal, THEN THE QAvolution_App SHALL menampilkan pesan jaringan atau VPN.
+18.6. IF host tidak dapat dicapai, THEN THE QAvolution_App SHALL menampilkan pesan host.
+18.7. THE QAvolution_App SHALL memakai fungsi tes dengan fetch yang dapat disuntikkan sehingga dapat diuji.
+18.8. THE allowlist host yang sudah ada SHALL tidak berubah.
+18.9. THE `STATE_VERSION` SHALL tetap 2 dan tidak ada paket baru.
+
+### Requirement 19: Kirim OTP otomatis
+
+**User Story:** Sebagai pengguna, saya ingin OTP terkirim otomatis setelah enam digit terisi, agar login lebih cepat.
+
+#### Acceptance Criteria
+
+19.1. WHEN enam digit OTP terisi, THE QAvolution_App SHALL mengirim OTP secara otomatis.
+19.2. WHILE digit kurang dari enam, THE QAvolution_App SHALL NOT mengirim OTP.
+19.3. THE nilai OTP yang sama SHALL tidak dikirim dua kali.
+19.4. THE tombol Verifikasi SHALL tetap ada.
+19.5. THE keputusan kirim otomatis SHALL berupa fungsi murni yang dapat diuji.
+19.6. THE `LoginScreen.tsx` dan `handleOtp` SHALL tidak berubah.
+19.7. THE checkpoint tes dan typecheck SHALL lulus sebelum verifikasi manual.
+
+### Requirement 20: Progres testing dan section Confluence per TC
+
+**User Story:** Sebagai tester, saya ingin progres testing tersimpan dan tampil, serta halaman SC memuat section per TC, agar pekerjaan saya tidak hilang dan halaman SC mudah disalin.
+
+#### Acceptance Criteria
+
+20.1. WHEN tester keluar di tengah testing, THE QAvolution_App SHALL menyimpan progres: jumlah Pass, Fail, Blocked, dan evidence.
+20.2. THE progres SHALL dihitung ulang dari data tersimpan setelah aplikasi dibuka ulang.
+20.3. WHEN evidence TC berhasil dikirim, THE QAvolution_App SHALL mencatat status TC di project.
+20.4. IF halaman SC belum memiliki section untuk TC itu, THEN THE QAvolution_App SHALL menampilkan pesan yang jelas.
+20.5. THE progres SHALL tampil di Workspace dan Detail_Project, contoh "Dalam proses: 1/27 Pass". Project tidak otomatis menjadi Completed.
+20.6. THE status Completed SHALL hanya diubah user lewat tombol "Tandai selesai".
+20.7. THE halaman SC SHALL memuat setiap TC dalam section layout single column, dengan `--copy end--` di luar tabel.
+
+### Requirement 21: Koneksi Jira dengan PAT
+
+**User Story:** Sebagai tester, saya ingin menyambungkan aplikasi ke Jira memakai PAT, agar aplikasi bisa mengakses Jira saya.
+
+#### Acceptance Criteria
+
+21.1. THE QAvolution_App SHALL menyimpan PAT Jira terpisah dari PAT Confluence, lewat penyimpanan aman yang sudah dipakai PAT Confluence.
+21.2. THE QAvolution_App SHALL memakai base URL `https://jira.bri.co.id` untuk koneksi Jira.
+21.3. WHEN tester menekan "Tes koneksi Jira", THE QAvolution_App SHALL memanggil `GET /rest/api/2/myself` dengan header `Authorization: Bearer <PAT>` dan menampilkan hasil sukses atau gagal.
+21.4. IF respons berstatus 401 atau 403, THEN THE QAvolution_App SHALL menampilkan pesan PAT tidak valid atau tidak memiliki akses, dan SHALL NOT mengubah PAT yang tersimpan.
+21.5. IF permintaan gagal karena jaringan, THEN THE QAvolution_App SHALL menampilkan pesan gagal jaringan tanpa menutup aplikasi.
+21.6. THE QAvolution_App SHALL NOT menambah paket baru dan SHALL menyediakan teks UI lewat i18n id dan en.
+
+### Requirement 22: Kirim ulang tidak membuat halaman ganda
+
+**User Story:** Sebagai tester, saya ingin tombol Send atau Resend tidak membuat halaman Confluence baru, agar SC tidak terduplikasi.
+
+#### Acceptance Criteria
+
+22.1. WHEN tester menekan Send atau Resend pada Run_Card yang sudah memiliki halaman SC, THE QAvolution_App SHALL memperbarui halaman itu dan SHALL NOT membuat halaman baru.
+22.2. WHEN halaman SC belum ada, THE QAvolution_App SHALL membuat halaman itu satu kali.
+22.3. WHILE pengiriman berjalan, THE QAvolution_App SHALL menonaktifkan tombol Send dan Resend.
+
+### Requirement 23: Pesan hijau evidence terkirim
+
+**User Story:** Sebagai tester, saya ingin pesan keberhasilan kirim evidence tampil hijau, agar mudah dibedakan dari pesan gagal.
+
+#### Acceptance Criteria
+
+23.1. WHEN evidence berhasil dikirim ke SC Page, THE QAvolution_App SHALL menampilkan pesan "Evidence sent to the SC Page" (en) atau "Evidence terkirim ke SC Page" (id) dengan warna hijau.
+23.2. IF pengiriman evidence gagal, THEN THE QAvolution_App SHALL NOT menampilkan pesan itu dengan warna hijau.
+
+### Requirement 24: Pilihan setelah halaman SC dibuat
+
+**User Story:** Sebagai tester, saya ingin memilih tetap di layar update status TC atau langsung membuka produk setelah halaman SC dibuat, agar alur kerja saya tidak terpotong.
+
+#### Acceptance Criteria
+
+24.1. WHEN halaman SC berhasil dibuat, THE QAvolution_App SHALL menampilkan dua pilihan: "Tetap di update status TC" dan "Buka produk".
+24.2. WHEN tester memilih "Tetap di update status TC", THE QAvolution_App SHALL tetap di layar update status TC.
+24.3. WHEN tester memilih "Buka produk", THE QAvolution_App SHALL membuka aplikasi produk memakai fungsi buka aplikasi yang sudah ada.
+24.4. THE QAvolution_App SHALL menampilkan pilihan itu satu kali untuk setiap pembuatan halaman SC.
+
+### Requirement 25: Sprint Summary status TC dan project
+
+**User Story:** Sebagai tester, saya ingin Sprint Summary menampilkan status TC dan jumlah project per status, agar saya melihat kemajuan sprint walau project masih berjalan.
+
+#### Acceptance Criteria
+
+25.1. THE Sprint_Summary SHALL menampilkan jumlah TC dengan hasil Pass, Fail, dan Not yet untuk Sprint_Window, termasuk TC dari project yang masih Dalam proses.
+25.2. THE Sprint_Summary SHALL menampilkan jumlah project berstatus Done (Completed), In progress (Approved), dan Draft untuk Sprint_Window.
+25.3. THE Sprint_Summary SHALL menghitung Not yet dari TC yang belum memiliki hasil run (NOT RUN), dan SHALL NOT memasukkan hasil Blocked ke Pass, Fail, atau Not yet.
+25.4. THE Sprint_Summary SHALL menghitung angka itu dari data scenario sesuai aturan Requirement 7.15 sampai 7.21.
+
+### Requirement 26: Recent History mencatat aktivitas user
+
+**User Story:** Sebagai tester, saya ingin Recent History mencatat aktivitas saya, agar saya bisa menelusuri apa yang sudah saya lakukan.
+
+#### Acceptance Criteria
+
+26.1. WHEN tester membuat, menyimpan ke Draft, menyetujui, mengirim evidence, menandai selesai, atau menghapus project, THE QAvolution_App SHALL mencatat satu entri ke Recent History.
+26.2. THE QAvolution_App SHALL menampilkan entri terbaru di bagian atas Recent History.
+26.3. THE QAvolution_App SHALL menyimpan untuk setiap entri waktu, jenis aksi, dan nama project.
+
+### Requirement 27: Heading TC sekali di halaman SC
+
+**User Story:** Sebagai tester, saya ingin judul "TEST SCENARIO DETAIL & SCREEN CAPTURE" hanya muncul sekali, agar halaman SC tidak berulang.
+
+#### Acceptance Criteria
+
+27.1. THE halaman SC SHALL menampilkan heading "TEST SCENARIO DETAIL & SCREEN CAPTURE" satu kali, tepat di atas TC 01.
+27.2. THE halaman SC SHALL membungkus setiap blok TC dengan penanda `--copy begin--` dan `--copy end--`.
+27.3. THE halaman SC SHALL NOT menampilkan heading itu lagi di atas TC berikutnya. Aturan ini menggantikan bagian heading per TC pada task 37.1.
+
 ## Asumsi dan Pertanyaan Terbuka
 
 Semua asumsi di bawah menunggu konfirmasi user. Design memakainya sebagai nilai bawaan, dan perubahan jawaban hanya mengubah bagian yang disebut.
+
+Jawaban user: Q1 ya dan Q4 ya. Q2 dan Q3 belum dijawab dan mengikuti asumsi bawaan (A1, A3, A4), karena user meminta spec mengikuti saran penulis.
 
 ### Asumsi (menunggu konfirmasi user)
 
@@ -196,3 +490,4 @@ Semua asumsi di bawah menunggu konfirmasi user. Design memakainya sebagai nilai 
 - **Q2.** Apakah judul AppBar layar "Defect" (`hist.defect.title`) juga perlu menjadi "Defect Tracker"?
 - **Q3.** Apakah A3 (Hapus project pindah ke Detail_Project) dan A4 (back di layar tab non-root menuju Dashboard) sudah sesuai keinginan?
 - **Q4.** Apakah user mengizinkan perubahan `screens/LoginScreen.tsx` (Phase_1_Files) untuk tombol back di Langkah_OTP, dengan pembaruan hash di `preservation.test.ts`? Bila tidak, Langkah_OTP tetap hanya memiliki tombol "Ganti akun".
+

@@ -417,6 +417,20 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
               onPress={openForm}
             />
           )}
+          <View style={{ marginTop: 14 }}>
+            <Txt variant="small" style={{ marginBottom: 6 }}>
+              {t('dash.statusTitle')}
+            </Txt>
+            <Stats
+              flush={false}
+              items={[
+                { label: t('dash.statNotYet'), value: counts.notYet },
+                { label: t('dash.statDone'), value: counts.doneProjects },
+                { label: t('dash.statInProgress'), value: counts.inProgressProjects },
+                { label: t('dash.statDraft'), value: counts.draftProjects },
+              ]}
+            />
+          </View>
           <Stats
             items={[
               { label: t('dash.statProject'), value: counts.projects },

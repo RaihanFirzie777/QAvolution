@@ -4,7 +4,7 @@
 // untuk lampiran yang gagal (nama berkas, ukuran, tipe konten, jenis, status), tanpa URI atau token.
 import { DEVICE_LABELS } from '../constants/config';
 import type { ConfluenceAuth, ConfluenceCredential, ConfluenceState } from '../types/confluence';
-import type { ProjectRun, RunTestCaseResult, ScenarioTestCase } from '../types/scenario';
+import type { ProjectRun, RunTestCaseResult, ScenarioTestCase, ScPageRef } from '../types/scenario';
 import { attachmentPlan, buildConfluenceStorageBody } from '../utils/confluenceBody';
 import type { AttachmentPlanItem } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
@@ -41,6 +41,8 @@ export type PublishInput = {
   testCases: ScenarioTestCase[];
   projectTitle: string;
   folderUrl: string | null;
+  /** Halaman SC project (project.scPage). Dipakai bila run belum punya halaman sendiri. */
+  scPage?: ScPageRef | null;
 };
 
 /** Rincian satu lampiran yang gagal, untuk kartu hasil. Tidak disimpan di App_State. */
@@ -466,8 +468,24 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   return finishUploads(pageId, pageUrl, result, deps);
 }
 
+/**
+ * Halaman tujuan publikasi run (Requirement 22). Halaman yang sudah dicatat di run dipakai lebih dulu.
+ * Bila run belum punya halaman, halaman SC project dipakai, sehingga Send dan Resend hanya memperbarui
+ * halaman itu. Null bila keduanya kosong, dan publikasi penuh membuat halaman satu kali.
+ */
+function targetPageOf(input: PublishInput): ConfluenceState | null {
+  const own = input.run.confluence;
+  if (own.pageId) return own;
+  const sc = input.scPage;
+  if (sc && sc.pageId.trim() !== '') {
+    return { status: 'failed', pageId: sc.pageId, pageUrl: sc.pageUrl };
+  }
+  return null;
+}
+
 export async function publishRun(input: PublishInput, deps: PublishDeps): Promise<PublishOutcome> {
-  if (input.run.confluence.pageId) return retryPublish(input, deps);
+  const target = targetPageOf(input);
+  if (target) return retryPublish({ ...input, run: { ...input.run, confluence: target } }, deps);
   const ctx: Ctx = {};
   try {
     return await fullPublish(input, deps, ctx);
@@ -494,7 +512,7 @@ function unexpected(ctx: Ctx): PublishOutcome {
 }
 
 export async function retryPublish(input: PublishInput, deps: PublishDeps): Promise<PublishOutcome> {
-  const current = input.run.confluence;
+  const current = targetPageOf(input) ?? input.run.confluence;
   if (current.status === 'sent') {
     return { confluence: current, message: PUBLISH_MESSAGES.alreadySent };
   }

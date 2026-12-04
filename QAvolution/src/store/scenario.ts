@@ -19,7 +19,7 @@ import type {
   ScenarioTestCaseInput,
   ScPageRef,
 } from '../types/scenario';
-import type { Activity, AppState } from '../types/workspace';
+import type { Activity, ActivityType, AppState } from '../types/workspace';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
 import type { Validated } from './mutations';
@@ -508,6 +508,43 @@ export function confirmProjectRun(
  */
 export function markProjectCompleted(state: AppState, projectId: string): Out<Project> {
   return setProjectStatus(state, projectId, 'Completed');
+}
+
+/** Aksi user pada project yang dicatat ke Recent History (Phase 9 Requirement 26). */
+export type ProjectAction = 'create' | 'draft' | 'approve' | 'send' | 'complete' | 'delete';
+
+export const PROJECT_ACTIVITY_TYPE: Record<ProjectAction, ActivityType> = {
+  create: 'Project dibuat',
+  draft: 'Project disimpan ke Draft',
+  approve: 'Project disetujui',
+  send: 'Evidence dikirim',
+  complete: 'Project ditandai selesai',
+  delete: 'Project dihapus',
+};
+
+/**
+ * Menambah satu Activity ke Recent History untuk aksi user pada project (Req 26.1, 26.3).
+ * Description berisi judul project, sehingga nama project ikut tersimpan. Activity baru
+ * diurutkan lewat createdAt oleh quickHistory (Req 26.2). Project tidak perlu ada di state,
+ * karena aksi hapus mencatat setelah project dihapus.
+ */
+export function recordProjectActivity(
+  state: AppState,
+  project: Pick<Project, 'productId' | 'title'>,
+  action: ProjectAction,
+  at: Date,
+  seed: IdSeed,
+): AppState {
+  const [activityId] = freshIds(['ACT'], seed, allIds(state));
+  const activity: Activity = {
+    id: activityId,
+    productId: project.productId,
+    type: PROJECT_ACTIVITY_TYPE[action],
+    description: project.title,
+    createdAt: at.toISOString(),
+    archived: false,
+  };
+  return { ...state, activities: [...state.activities, activity] };
 }
 
 /** Replaces the Confluence state of one run; the input state for an unknown run. */

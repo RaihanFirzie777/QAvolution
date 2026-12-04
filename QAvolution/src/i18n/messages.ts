@@ -116,6 +116,12 @@ const EXACT: Record<string, string> = {
   'Requirement ditambahkan': 'Requirement added',
   'Test case dibuat': 'Test case created',
   'Evidence dicatat': 'Evidence recorded',
+  'Project dibuat': 'Project created',
+  'Project disimpan ke Draft': 'Project saved to Draft',
+  'Project disetujui': 'Project approved',
+  'Evidence dikirim': 'Evidence sent',
+  'Project ditandai selesai': 'Project marked done',
+  'Project dihapus': 'Project deleted',
 };
 
 const PATTERNS: [RegExp, (...g: string[]) => string][] = [

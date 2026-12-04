@@ -52,6 +52,8 @@ type Props = {
   sendDisabled?: boolean;
   /** Hasil kirim TC ini (sukses, TC tidak ditemukan, atau kegagalan lampiran). */
   sendMessage?: string | null;
+  /** True bila kirim TC ini sukses. Pesan sukses memakai warna hijau (tone ok), selain itu merah. */
+  sendOk?: boolean;
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -100,6 +102,7 @@ export default function RunTestCaseDropdown({
   sendBusy = false,
   sendDisabled = false,
   sendMessage = null,
+  sendOk = false,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -247,7 +250,7 @@ export default function RunTestCaseDropdown({
                   onPress={onSend}
                 />
               </View>
-              {sendMessage ? <Notice text={sendMessage} /> : null}
+              {sendMessage ? <Notice text={sendMessage} tone={sendOk ? 'ok' : 'danger'} /> : null}
             </View>
           ) : null}
         </View>
