@@ -1,0 +1,342 @@
+{
+  "pbtResults": {
+    "2.2 Write tests in `src/utils/__tests__/verifyAttempts.test.ts` and property test `verifyAttempts.p4.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796107816925
+    },
+    "3.2 Write tests in `src/utils/__tests__/confluenceCredentials.meta.test.ts` and property test `confluenceCredentials.p1.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796108159564
+    }
+  },
+  "executionHistory": {
+    "1.1 Implement `src/utils/patLock.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474097
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107482877
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107584869
+      }
+    ],
+    "1.2 Write tests in `src/utils/__tests__/patLock.test.ts` and property test `patLock.p3.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474165
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107585304
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958704
+      }
+    ],
+    "2.1 Implement `src/utils/verifyAttempts.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474262
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107482981
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107585110
+      }
+    ],
+    "2.2 Write tests in `src/utils/__tests__/verifyAttempts.test.ts` and property test `verifyAttempts.p4.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474332
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107585643
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958461
+      }
+    ],
+    "3.1 Extend `src/utils/confluenceCredentials.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474385
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107597593
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958885
+      }
+    ],
+    "3.2 Write tests in `src/utils/__tests__/confluenceCredentials.meta.test.ts` and property test `confluenceCredentials.p1.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474442
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107959402
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108407129
+      }
+    ],
+    "4.1 Implement `src/services/briamVerify.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474499
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107597829
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958999
+      }
+    ],
+    "4.2 Write tests in `src/services/__tests__/briamVerify.test.ts` and property test `briamVerify.p2.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474557
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107959804
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108406680
+      }
+    ],
+    "5.1 Add the validate-then-save helper in `src/services/patValidator.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474642
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107960031
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108407512
+      }
+    ],
+    "5.2 Write tests in `src/services/__tests__/patValidator.test.ts` and property test `patValidator.p5.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474712
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108408123
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108979736
+      }
+    ],
+    "6.1 Update `resolveAuth` in `src/services/confluencePublish.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474776
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108408343
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108660668
+      }
+    ],
+    "6.2 Update and add tests in `src/services/__tests__/` and add `confluencePublish.p6.test.ts`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474824
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108660831
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109277906
+      }
+    ],
+    "7. Checkpoint: logic layer": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474887
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108983295
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109524701
+      }
+    ],
+    "8.1 Add the password + OTP gate modal in `src/components/PatGateModal.tsx`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474937
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109524967
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109659594
+      }
+    ],
+    "8.2 Rebuild `src/components/ConfluenceSettingsCard.tsx` and check `src/screens/ProfileScreen.tsx`": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107474991
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109660117
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109863932
+      }
+    ],
+    "9. Final checkpoint": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107475047
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109875981
+      },
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796110130178
+      }
+    ],
+    "10. Manual device verification (the user runs this)": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107475111
+      }
+    ],
+    "2. Implement the attempt limiter": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958563
+      }
+    ],
+    "1. Implement the pure lock-state module": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796107958778
+      }
+    ],
+    "4. Implement the password + OTP verifier": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108406810
+      }
+    ],
+    "3. Extend the PAT store with lock metadata": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108407216
+      }
+    ],
+    "5. Cover the Confluence PAT validator": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796108979829
+      }
+    ],
+    "6. Change publish to use the PAT first": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109278005
+      }
+    ],
+    "8. Build the Profile UI": [
+      {
+        "executionId": "8ce0449b-2d5b-4fab-a9eb-87393beb96d9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796109864022
+      }
+    ]
+  }
+}

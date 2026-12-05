@@ -4,34 +4,62 @@
     "slug": "qavolution",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0857C3"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "id.co.bri.qavolution",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["brimo"]
+        "LSApplicationQueriesSchemes": [
+          "brimo"
+        ]
       }
     },
     "android": {
       "package": "id.co.bri.qavolution",
       "adaptiveIcon": {
-        "backgroundColor": "#0A1F44"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0857C3"
       }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-secure-store",
       "expo-asset",
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "QAvolution memerlukan akses kamera untuk mengambil foto/video evidence pengujian.",
+          "photosPermission": "QAvolution memerlukan akses galeri untuk melampirkan foto/video evidence pengujian.",
+          "microphonePermission": "QAvolution memerlukan akses mikrofon untuk merekam video evidence pengujian."
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 26,
             "manifestQueries": {
-              "package": ["id.co.bri.brimo"]
+              "package": [
+                "id.co.bri.brimo",
+                "id.co.bri.brimons"
+              ]
             }
           }
         }
-      ]
+      ],
+      "expo-video",
+      "expo-splash-screen",
+      "expo-localization",
+      "./plugins/with-qa-overlay"
     ]
   }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "qa-overlay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Expo module: Android floating overlay and screen capture for QAvolution",
+  "main": "index.ts",
+  "types": "index.ts"
+}

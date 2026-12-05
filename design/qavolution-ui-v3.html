@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QAvolution · Prototipe UI v3 (branch dev)</title>
+<link rel="icon" type="image/png" href="../QAvolution/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Token brand: exports/brand/tokens.json (Check-Q Nusantara) */
+    --nusantara: #0857C3; --mentari: #71C5EB; --samudra: #061B3A; --cakrawala: #307FE2; --teal: #0E7C9E;
+    --bg: #F4F6F9; --surface: #FFFFFF; --surface-2: #F8FAFC;
+    --ink: #061B3A; --ink-2: #44546C; --ink-3: #66758A; --ph: #98A3B3;
+    --line: #E2E7EE; --line-strong: #CDD5E0;
+    --brand: #0857C3; --brand-press: #06469C; --brand-tint: #E9F1FC;
+    --ok: #067647; --ok-bg: #ECFDF3; --ok-line: #ABEFC6;
+    --warn: #93370D; --warn-2: #B54708; --warn-bg: #FFFAEB; --warn-line: #FEDF89;
+    --danger: #B42318; --danger-bg: #FEF3F2; --danger-line: #FECDCA;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: #E9ECF0; -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+
+  /* ---------- Halaman review ---------- */
+  .page { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: 376px 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 880px) { .page { grid-template-columns: 1fr; justify-items: center; } }
+  .side h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .side .lede { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin-bottom: 18px; max-width: 600px; }
+  .jump-group { margin-bottom: 14px; }
+  .jump-group .label { display: block; margin-bottom: 6px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .jump button { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer; font-family: var(--mono); }
+  .jump button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); }
+  .side h2 { font-size: 15px; font-weight: 600; margin: 24px 0 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--surface); border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+  th { background: var(--surface-2); font-weight: 600; color: var(--ink-2); border-top: 0; }
+
+  /* ---------- Ponsel ---------- */
+  .phone-wrap { position: sticky; top: 24px; }
+  .phone { width: 376px; height: 780px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 30px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .status { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 500; background: var(--surface); }
+  #screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .scroll { flex: 1; overflow-y: auto; }
+  .content { padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .gap-lg { gap: 24px; }
+
+  /* ---------- Teks ---------- */
+  .wordmark { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: var(--brand); }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .lockup .mk { width: 36px; height: 36px; flex: none; }
+  .lockup .wm { height: 22px; width: 127px; }
+  .mark-sm { width: 28px; height: 28px; flex: none; }
+  /* Splash (assets/splash.png) */
+  .splash { flex: 1; background: var(--nusantara); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+  .splash { cursor: pointer; }
+  .splash .q { width: 132px; height: 132px; color: #fff; margin-bottom: -20px; }
+  .splash .wm { width: 210px; height: 36px; --w-qa: #fff; --w-v: #71C5EB; --w-rest: #fff; }
+  .phone.dark-status .status { background: var(--nusantara); color: #fff; }
+  .h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .label { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .03em; text-transform: uppercase; }
+  .body { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+  .sub { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+  .small { font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+  .mono { font-family: var(--mono); }
+  .meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .id { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--brand); }
+  .title-15 { font-size: 15px; font-weight: 600; }
+  .title-14 { font-size: 14px; font-weight: 600; }
+  .err { font-size: 13px; color: var(--danger); line-height: 1.45; }
+  .okt { font-size: 13px; color: var(--ok); line-height: 1.45; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .row-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .flex1 { flex: 1; min-width: 0; }
+  .icon { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon-sm { width: 16px; height: 16px; }
+
+  /* ---------- Tombol ---------- */
+  .btn { height: 48px; border-radius: 8px; border: 1px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; white-space: nowrap; }
+  .btn-block { width: 100%; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-press); }
+  .btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+  .btn-secondary:hover { background: var(--surface-2); }
+  .btn-ghost { background: none; color: var(--ink-2); font-weight: 500; }
+  .btn-danger { background: var(--surface); border-color: var(--line-strong); color: var(--danger); }
+  .btn-sm { height: 36px; font-size: 13px; border-radius: 6px; padding: 0 12px; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .link { border: 0; background: none; padding: 4px 0; color: var(--brand); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .link-danger { color: var(--danger); }
+  .btns { display: flex; gap: 8px; }
+  .btns .btn { flex: 1; }
+
+  /* ---------- Form ---------- */
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field > label, .field > .flabel { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .input, .textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 0 14px; font-size: 15px; color: var(--ink); outline: none; }
+  .input { height: 48px; }
+  .textarea { padding: 12px 14px; min-height: 84px; resize: vertical; line-height: 1.45; }
+  .input::placeholder, .textarea::placeholder { color: var(--ph); }
+  .input:focus, .textarea:focus, .otp input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(8,87,195,.18); }
+  .input.invalid, .textarea.invalid { border-color: var(--danger); }
+  .readonly { height: 48px; display: flex; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 15px; }
+  .input-wrap { position: relative; }
+  .input-wrap .input { padding-right: 112px; }
+  .reveal { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; border-radius: 6px; }
+  .otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .otp input { height: 56px; width: 100%; text-align: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-family: var(--mono); font-size: 22px; font-weight: 500; outline: none; }
+  .steps-edit { display: flex; flex-direction: column; gap: 8px; }
+  .step-row { display: flex; gap: 8px; align-items: flex-start; }
+  .step-row .textarea { min-height: 48px; }
+  .num { width: 24px; height: 24px; border-radius: 6px; background: var(--brand-tint); color: var(--brand); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 500; flex: none; margin-top: 12px; }
+  .x { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-3); cursor: pointer; flex: none; margin-top: 8px; display: grid; place-items: center; }
+  .dashed { height: 40px; border: 1px dashed var(--line-strong); background: none; border-radius: 8px; color: var(--brand); font-size: 13px; font-weight: 500; cursor: pointer; }
+
+  /* ---------- Login ---------- */
+  .auth { padding: 28px 24px 20px; display: flex; flex-direction: column; gap: 28px; min-height: 100%; }
+  .demo { border: 1px solid var(--warn-line); background: var(--warn-bg); border-radius: 8px; padding: 12px 14px; font-size: 13px; color: var(--warn); }
+  .demo dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  .demo dt { color: var(--warn-2); }
+  .demo dd { margin: 0; font-family: var(--mono); }
+  .chip-btn { height: 30px; padding: 0 10px; border-radius: 6px; background: #fff; border: 1px solid var(--warn-line); color: var(--warn); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .foot { margin-top: auto; font-size: 12px; color: var(--ink-3); }
+
+  /* ---------- App bar ---------- */
+  .appbar { flex: none; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 16px 12px; display: flex; align-items: center; gap: 8px; min-height: 58px; }
+  .appbar .t { font-size: 16px; font-weight: 600; }
+  .appbar .s { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+  .back { width: 40px; height: 40px; margin-left: -8px; border-radius: 8px; border: 0; background: none; color: var(--brand); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .back:hover { background: var(--surface-2); }
+  .pn { font-family: var(--mono); font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: var(--bg); white-space: nowrap; }
+
+  /* ---------- Daftar & kartu ---------- */
+  .list, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .list { overflow: hidden; }
+  .card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-top: 1px solid var(--line); width: 100%; background: none; text-align: left; }
+  .row:first-child { border-top: 0; }
+  button.row { cursor: pointer; }
+  button.row:hover { background: var(--surface-2); }
+  .row.top { align-items: flex-start; }
+  .chev { color: var(--ink-3); }
+  .tile { width: 40px; height: 40px; border-radius: 8px; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 14px; background: #F2F4F7; color: var(--ink-2); border: 1px solid var(--line); }
+  .tile.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .step { width: 28px; height: 28px; border-radius: 6px; flex: none; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 500; background: var(--brand-tint); color: var(--brand); }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; display: grid; place-items: center; }
+  .radio.on { border-color: var(--brand); }
+  .radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+  .selected-row { background: var(--brand-tint) !important; }
+  .divider { height: 1px; background: var(--line); margin: 2px 0; }
+
+  .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; border-radius: 4px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); white-space: nowrap; }
+  .tag-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
+  .tag-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+  .tag-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-line); }
+  .tag-brand { color: var(--brand); background: var(--brand-tint); border-color: #C3D8F5; }
+  .dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+  .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .c-ok { color: var(--ok); } .c-fail { color: var(--danger); } .c-block { color: var(--warn-2); } .c-muted { color: var(--ink-3); }
+
+  .notice { border: 1px solid var(--danger-line); background: var(--danger-bg); color: var(--danger); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+  .notice-info { border-color: #C3D8F5; background: var(--brand-tint); color: var(--brand); }
+  .notice-ok { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok); }
+  .empty { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 24px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+  .empty strong { font-size: 15px; font-weight: 600; }
+
+  /* stat */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); margin: 0 -14px -14px; }
+  .stats.five { grid-template-columns: repeat(5, 1fr); }
+  .stats.three { grid-template-columns: repeat(3, 1fr); }
+  .stat { padding: 12px 8px 12px 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .stat:first-child { border-left: 0; }
+  .stat b { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+  .stat span { font-size: 12px; color: var(--ink-3); }
+
+  /* segmented */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #F2F4F7; border-radius: 8px; padding: 3px; }
+  .seg button { border: 0; background: none; height: 34px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+
+  /* chips (pilihan) */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); font-weight: 600; }
+  .chip.r-pass[aria-pressed="true"] { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+  .chip.r-fail[aria-pressed="true"] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .chip.r-block[aria-pressed="true"] { border-color: var(--warn-2); background: var(--warn-bg); color: var(--warn); }
+  .chips.eq .chip { flex: 1; justify-content: center; }
+  .req-pick { display: flex; flex-direction: column; gap: 6px; }
+  .req-pick button { text-align: left; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  .req-pick button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); }
+
+  /* expandable */
+  .exp-head { width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+  .exp-body { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  ol.steps { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+  .kvl { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kvl dt { color: var(--ink-3); }
+  .kvl dd { margin: 0; color: var(--ink); }
+  .kv { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0; }
+  .kv div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  .kv div:first-child { border-top: 0; }
+  .kv dt { color: var(--ink-2); }
+  .kv dd { margin: 0; font-weight: 500; text-align: right; }
+
+  /* evidence thumb */
+  .thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+  .thumb { width: 96px; display: flex; flex-direction: column; gap: 4px; }
+  .thumb .img { width: 96px; height: 96px; border-radius: 8px; border: 1px solid var(--line); background: repeating-linear-gradient(45deg, #EEF1F4 0 8px, #F6F8FA 8px 16px); display: grid; place-items: center; color: var(--ink-3); font-size: 11px; }
+  .thumb .img.missing { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); text-align: center; padding: 6px; }
+  .thumb .dev { font-size: 12px; font-weight: 500; }
+
+  /* tab bar */
+  .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 0 4px 14px; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 0 4px; border: 0; background: none; font-size: 11px; font-weight: 500; color: var(--ink-3); cursor: pointer; }
+  .tab::before { content: ""; width: 28px; height: 2px; border-radius: 1px; margin-bottom: 7px; background: transparent; }
+  .tab .icon { width: 22px; height: 22px; }
+  .tab[aria-current="page"] { color: var(--brand); font-weight: 600; }
+  .tab[aria-current="page"]::before { background: var(--brand); }
+
+  /* modal & toast */
+  .overlay { position: absolute; inset: 0; background: rgba(16,24,40,.45); display: flex; align-items: flex-end; z-index: 5; }
+  .sheet { background: var(--surface); width: 100%; border-radius: 16px 16px 0 0; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .dialog { position: absolute; inset: 0; background: rgba(16,24,40,.45); display: grid; place-items: center; z-index: 6; padding: 24px; }
+  .dialog > div { background: var(--surface); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .dialog .acts { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 90px; background: var(--ink); color: #fff; font-size: 13px; padding: 12px 14px; border-radius: 8px; opacity: 0; transform: translateY(8px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 7; }
+  .toast.show { opacity: 1; transform: none; }
+  .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--brand-tint); border-top-color: var(--brand); animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Logo resmi: exports/brand/qavolution-icon-primary.svg & qavolution-lockup-horizontal.svg -->
+  <symbol id="b-q" viewBox="0 0 256 256">
+    <path fill="currentColor" d="M58 52L134 52A44 44 0 0 1 178 96L178 102L150 130L150 96A16 16 0 0 0 134 80L78 80A4 4 0 0 0 74 84L74 140A16 16 0 0 0 90 156L104 156L132 184L90 184A44 44 0 0 1 46 140L46 64A12 12 0 0 1 58 52Z" transform="translate(-4 9)"/>
+    <path fill="#71C5EB" d="M119.2 118.8A4 4 0 0 1 124.8 118.8L152 146L195.2 102.8A4 4 0 0 1 200.8 102.8L215.2 117.2A4 4 0 0 1 215.2 122.8L156.2 181.8A6 6 0 0 1 147.8 181.8L104.8 138.8A4 4 0 0 1 104.8 133.2Z" transform="translate(-4 9)"/>
+  </symbol>
+  <symbol id="b-icon" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="58" fill="#0857C3"/>
+    <use href="#b-q" style="color:#fff"/>
+  </symbol>
+  <symbol id="b-word" viewBox="0 48 530 92">
+    <path style="fill:var(--w-qa,#0857C3)" fill-rule="evenodd" d="M10 52L42 52A22 22 0 0 1 64 74L64 104A22 22 0 0 1 53.5 122.7L65 134A3.5 3.5 0 0 1 60 139L40.5 125.8A24 24 0 0 1 38 126L22 126A22 22 0 0 1 0 104L0 62A10 10 0 0 1 10 52ZM19 67L41 67A8 8 0 0 1 49 75L49 103A8 8 0 0 1 41 111L23 111A8 8 0 0 1 15 103L15 71A4 4 0 0 1 19 67Z"/>
+    <path style="fill:var(--w-qa,#0857C3)" fill-rule="evenodd" d="M96 52L112 52A8 8 0 0 1 119.6 57.5L137 126L120.5 126L116.2 109L91.8 109L87.5 126L71 126L88.4 57.5A8 8 0 0 1 96 52ZM104 69L95.5 96L112.5 96Z"/>
+    <path style="fill:var(--w-v,#0E7C9E)" d="M143 72L158 72L168.5 108L180.5 67L195.5 61L175 126L161 126Z"/>
+    <g style="fill:var(--w-rest,#061B3A)">
+      <path fill-rule="evenodd" d="M225 72A25 25 0 0 1 250 97L250 101A25 25 0 0 1 200 101L200 97A25 25 0 0 1 225 72ZM225 85.5A11.5 11.5 0 0 0 213.5 97L213.5 101A11.5 11.5 0 0 0 236.5 101L236.5 97A11.5 11.5 0 0 0 225 85.5Z"/>
+      <path d="M260 53A5 5 0 0 1 265 48L274 48L274 112A3 3 0 0 0 277 115L281 115L281 126L272 126A12 12 0 0 1 260 114Z"/>
+      <path d="M289 72L303 72L303 105A9 9 0 0 0 312 114L314 114A9 9 0 0 0 323 105L323 72L337 72L337 126L324 126L324 120A18 18 0 0 1 309 126.5A20 20 0 0 1 289 106.5Z"/>
+      <path d="M353 56L367 56L367 72L379 72L379 84L367 84L367 109A5 5 0 0 0 372 114L379 114L379 126L368 126A15 15 0 0 1 353 111L353 84L345 84L345 72L353 72Z"/>
+      <rect x="389" y="72" width="14" height="54" rx="2"/>
+      <path fill-rule="evenodd" d="M438 72A25 25 0 0 1 463 97L463 101A25 25 0 0 1 413 101L413 97A25 25 0 0 1 438 72ZM438 85.5A11.5 11.5 0 0 0 426.5 97L426.5 101A11.5 11.5 0 0 0 449.5 101L449.5 97A11.5 11.5 0 0 0 438 85.5Z"/>
+      <path d="M473 72L486 72L486 78A18 18 0 0 1 501 71.5A20 20 0 0 1 521 91.5L521 126L507 126L507 93A9 9 0 0 0 498 84L496 84A9 9 0 0 0 487 93L487 126L473 126Z"/>
+    </g>
+    <rect x="389" y="50" width="14" height="14" rx="4" style="fill:var(--w-v,#0E7C9E)"/>
+  </symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="1.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m4 16 4.5-4.5 4 4 2.5-2.5L20 18"/></symbol>
+</svg>
+
+<main class="page">
+  <div class="phone-wrap">
+    <div class="phone" id="phone">
+      <div class="status"><span>09:41</span><span>5G · 98%</span></div>
+      <div id="screen"></div>
+      <div id="tabbar"></div>
+      <div id="modal"></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h1>QAvolution: prototipe UI v3</h1>
+    <p class="lede">Semua layar yang ada di branch <span class="mono">dev</span> (Phase 1–5) dengan gaya anti-slop, memakai warna dan logo resmi dari paket brand Check-Q Nusantara (<span class="mono">tokens.json</span>). Isi, teks, validasi, dan alur diambil dari kode. ID, judul, status, dan prioritas requirement/test case/evidence berasal dari <span class="mono">store/seed.ts</span>. Sebagian deskripsi, langkah, waktu, serta project dan run scenario adalah contoh karangan karena tidak ada di seed. Semua tombol di ponsel bisa diklik.</p>
+
+    <div class="jump-group"><span class="label">Login</span><div class="jump" data-jumps="splash login otp"></div></div>
+    <div class="jump-group"><span class="label">Tab utama</span><div class="jump" data-jumps="dashboard dashboard-empty workspace workspace-empty history profil"></div></div>
+    <div class="jump-group"><span class="label">Workspace</span><div class="jump" data-jumps="ra tcs tcs-form ev"></div></div>
+    <div class="jump-group"><span class="label">Scenario flow</span><div class="jump" data-jumps="sc-new sc-editor sc-review sc-run sc-confirm sc-done"></div></div>
+    <div class="jump-group"><span class="label">Profil</span><div class="jump" data-jumps="pat-input pat-gate"></div></div>
+
+    <h2>Yang berubah dari tampilan di dev</h2>
+    <table>
+      <tr><th>Bagian</th><th>Di dev sekarang</th><th>Di v3</th></tr>
+      <tr><td>Latar &amp; warna</td><td>Gradien biru 3 warna, lingkaran blur, kartu transparan, aksen cyan</td><td>Latar abu terang, permukaan putih. Aksen tunggal Nusantara Blue <span class="mono">#0857C3</span>, teks Samudra Navy <span class="mono">#061B3A</span>. Hijau/merah/kuning hanya untuk Pass/Fail/Blocked dan status.</td></tr>
+      <tr><td>Logo &amp; ikon</td><td>Teks "QA" + "volution" cyan, ikon perisai bergradien</td><td>Logo resmi Check-Q Nusantara: lockup di Login/OTP, ikon di app bar Dashboard, splash biru seperti <span class="mono">assets/splash.png</span>.</td></tr>
+      <tr><td>Header global</td><td>"QAvolution" + "Halo, PN" di atas setiap tab</td><td>App bar per layar dengan judul layar. PN tampil sebagai chip kecil di Dashboard.</td></tr>
+      <tr><td>Ikon History</td><td>Emoji 📋 🧪 📸 🗄 ↩ 🗂</td><td>Tag teks untuk tipe aktivitas, tombol teks Arsipkan/Pulihkan.</td></tr>
+      <tr><td>Pilih produk</td><td>Kartu besar dengan border cyan saat dipilih + tombol "Buka aplikasi" di bawahnya</td><td>Daftar dengan radio. Tombol "Buka" kecil di tiap baris.</td></tr>
+      <tr><td>Modul Workspace</td><td>Judul bernomor "1. Requirement Analyzer", ikon berwarna</td><td>Nomor di kotak kecil, judul tanpa nomor, ikon dihapus.</td></tr>
+      <tr><td>Angka ringkasan</td><td>Tile berwarna dengan ikon per angka</td><td>Satu baris angka dengan garis pemisah. Warna hanya pada label Pass/Fail/Blocked.</td></tr>
+      <tr><td>Login</td><td>Logo perisai bergradien dengan glow, satu field OTP dengan titik</td><td>Lockup resmi, 6 kotak OTP.</td></tr>
+      <tr><td>PAT gate</td><td>Modal navy gelap di tengah</td><td>Bottom sheet putih.</td></tr>
+      <tr><td>Teks</td><td>"Verifikasi &amp; Masuk", "Kembali" (OTP), "Workspace Aktif: BRImo"</td><td>"Verifikasi", "Ganti akun", subjudul nama produk. Teks lain (validasi, pesan Confluence) tidak diubah.</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px">Struktur, field, validasi, dan urutan alur tidak diubah, jadi implementasinya cukup mengganti style dan komponen tampilan.</p>
+  </aside>
+</main>
+
+<script>
+(() => {
+/* =================== DATA (dari seed.ts) =================== */
+const PRODUCTS = [
+  { id: 'brimo', name: 'BRImo', canOpen: true },
+  { id: 'qita', name: 'Qita by BRI', canOpen: false },
+];
+const REQS = [
+  { id: 'REQ-BRIMO-001', p: 'brimo', title: 'Login dengan biometrik sidik jari', status: 'Aktif', prio: 'Tinggi', desc: 'Nasabah dapat masuk ke BRImo memakai sidik jari yang terdaftar di perangkat setelah aktivasi biometrik di menu Pengaturan.' },
+  { id: 'REQ-BRIMO-002', p: 'brimo', title: 'Transfer antar bank via BI-FAST', status: 'Aktif', prio: 'Tinggi', desc: 'Nasabah dapat transfer ke bank lain memakai BI-FAST dengan biaya Rp2.500.' },
+  { id: 'REQ-BRIMO-003', p: 'brimo', title: 'Pembayaran QRIS dari kamera', status: 'Draft', prio: 'Sedang', desc: '' },
+  { id: 'REQ-BRIMO-004', p: 'brimo', title: 'Unduh e-statement bulanan', status: 'Selesai', prio: 'Rendah', desc: 'Nasabah dapat mengunduh e-statement PDF untuk 12 bulan terakhir.' },
+  { id: 'REQ-QITA-001', p: 'qita', title: 'Registrasi akun dengan verifikasi OTP', status: 'Selesai', prio: 'Tinggi', desc: 'Calon nasabah mendaftar dengan nomor HP dan memverifikasi OTP SMS.' },
+  { id: 'REQ-QITA-002', p: 'qita', title: 'Pengajuan pinjaman usaha mikro', status: 'Aktif', prio: 'Tinggi', desc: 'Pelaku usaha mengajukan pinjaman dengan unggah KTP dan foto usaha.' },
+  { id: 'REQ-QITA-003', p: 'qita', title: 'Notifikasi jatuh tempo angsuran', status: 'Draft', prio: 'Sedang', desc: '' },
+];
+let TCS = [
+  { id: 'TC-BRIMO-001', p: 'brimo', req: 'REQ-BRIMO-001', title: 'Login berhasil dengan sidik jari terdaftar', at: '12 Jan 2026, 09.10', steps: ['Buka aplikasi BRImo', 'Pilih Login dengan sidik jari', 'Tempelkan jari yang terdaftar'], exp: 'Masuk ke halaman beranda.' },
+  { id: 'TC-BRIMO-002', p: 'brimo', req: 'REQ-BRIMO-002', title: 'Transfer BI-FAST dengan saldo cukup', at: '13 Jan 2026, 10.25', steps: ['Buka menu Transfer lalu pilih Transfer Antar Bank', 'Pilih bank tujuan dan isi nomor rekening', 'Isi nominal Rp100.000 dan pilih metode BI-FAST', 'Konfirmasi dengan PIN'], exp: 'Transaksi berhasil, saldo berkurang Rp102.500, dan bukti transfer ditampilkan.' },
+  { id: 'TC-BRIMO-003', p: 'brimo', req: 'REQ-BRIMO-002', title: 'Transfer BI-FAST ditolak saat PIN salah', at: '13 Jan 2026, 10.40', steps: ['Buka menu Transfer Antar Bank', 'Isi data transfer BI-FAST', 'Masukkan PIN salah'], exp: 'Muncul pesan "PIN salah" dan transaksi tidak diproses.' },
+  { id: 'TC-BRIMO-004', p: 'brimo', req: 'REQ-BRIMO-004', title: 'Unduh e-statement bulan lalu', at: '14 Jan 2026, 08.05', steps: ['Buka menu Mutasi', 'Pilih e-Statement', 'Pilih bulan lalu lalu Unduh'], exp: 'File PDF e-statement tersimpan di perangkat.' },
+  { id: 'TC-QITA-001', p: 'qita', req: 'REQ-QITA-001', title: 'Registrasi berhasil dengan OTP valid', at: '12 Jan 2026, 11.00', steps: ['Isi nomor HP', 'Masukkan OTP dari SMS', 'Buat PIN'], exp: 'Akun aktif dan masuk ke beranda.' },
+  { id: 'TC-QITA-002', p: 'qita', req: 'REQ-QITA-002', title: 'Pengajuan pinjaman dengan dokumen lengkap', at: '13 Jan 2026, 14.30', steps: ['Pilih Ajukan Pinjaman', 'Unggah KTP dan foto usaha', 'Kirim pengajuan'], exp: 'Status pengajuan menjadi Diproses.' },
+];
+let EVS = [
+  { id: 'EV-BRIMO-001', tc: 'TC-BRIMO-001', status: 'Pass', note: 'Diuji di Samsung A54 Android 14, login biometrik berjalan normal.', at: '14 Jan 2026 09.12' },
+  { id: 'EV-BRIMO-002', tc: 'TC-BRIMO-002', status: 'Pass', note: 'Transfer ke rekening BCA berhasil, bukti transfer sesuai.', at: '14 Jan 2026 10.02' },
+  { id: 'EV-BRIMO-003', tc: 'TC-BRIMO-003', status: 'Fail', note: 'Pesan error tampil "Terjadi kesalahan" alih-alih "PIN salah".', at: '14 Jan 2026 10.20' },
+  { id: 'EV-QITA-001', tc: 'TC-QITA-001', status: 'Pass', note: 'OTP diterima dalam 10 detik, registrasi berhasil.', at: '14 Jan 2026 11.30' },
+  { id: 'EV-QITA-002', tc: 'TC-QITA-002', status: 'Blocked', note: 'Server staging verifikasi KTP tidak dapat diakses.', at: '14 Jan 2026 14.45' },
+];
+let ACTS = [
+  { id: 'ACT-BRIMO-005', p: 'brimo', type: 'Evidence dicatat', desc: 'Fail untuk TC-BRIMO-003 Transfer BI-FAST ditolak saat PIN salah', at: '14 Jan 2026 10.20', arch: false },
+  { id: 'ACT-BRIMO-004', p: 'brimo', type: 'Test case dibuat', desc: 'TC-BRIMO-003 Transfer BI-FAST ditolak saat PIN salah', at: '13 Jan 2026 10.40', arch: false },
+  { id: 'ACT-BRIMO-003', p: 'brimo', type: 'Requirement ditambahkan', desc: 'REQ-BRIMO-002 Transfer antar bank via BI-FAST', at: '12 Jan 2026 15.00', arch: false },
+  { id: 'ACT-QITA-003', p: 'qita', type: 'Evidence dicatat', desc: 'Blocked untuk TC-QITA-002 Pengajuan pinjaman dengan dokumen lengkap', at: '14 Jan 2026 14.45', arch: false },
+  { id: 'ACT-QITA-002', p: 'qita', type: 'Test case dibuat', desc: 'TC-QITA-002 Pengajuan pinjaman dengan dokumen lengkap', at: '13 Jan 2026 14.30', arch: false },
+  { id: 'ACT-BRIMO-002', p: 'brimo', type: 'Test case dibuat', desc: 'TC-BRIMO-001 Login berhasil dengan sidik jari terdaftar', at: '12 Jan 2026 09.10', arch: false },
+  { id: 'ACT-BRIMO-001', p: 'brimo', type: 'Requirement ditambahkan', desc: 'REQ-BRIMO-001 Login dengan biometrik sidik jari', at: '10 Jan 2026 08.30', arch: true },
+  { id: 'ACT-QITA-001', p: 'qita', type: 'Requirement ditambahkan', desc: 'REQ-QITA-001 Registrasi akun dengan verifikasi OTP', at: '10 Jan 2026 09.00', arch: true },
+];
+// Contoh: seed tidak punya project/run
+const SC_TCS = [
+  { n: 1, jira: 'SQABRIMO26-7385', fn: 'Login', name: 'Login dengan PIN benar', data: 'PN 12345678', steps: ['Buka aplikasi', 'Masukkan PIN benar'], exp: 'Masuk ke beranda' },
+  { n: 2, jira: 'SQABRIMO26-7386', fn: 'Transfer', name: 'Transfer BI-FAST ke bank lain', data: 'Rek tujuan 0123456789\nNominal Rp100.000', steps: ['Buka Transfer Antar Bank', 'Isi rekening dan nominal', 'Konfirmasi dengan PIN'], exp: 'Transfer berhasil dan bukti tampil' },
+  { n: 3, jira: '', fn: 'Transfer', name: 'Transfer ditolak saat PIN salah', data: '', steps: ['Isi data transfer', 'Masukkan PIN salah'], exp: 'Muncul pesan "PIN salah"' },
+];
+const RUNS = [
+  { title: 'Login & Transfer', p: 'brimo', at: '15 Jan 2026 16.10', pass: 2, fail: 1, blocked: 0, total: 3, conf: 'not_sent' },
+  { title: 'Registrasi Qita', p: 'qita', at: '9 Jan 2026 13.40', pass: 3, fail: 0, blocked: 0, total: 3, conf: 'sent' },
+  { title: 'Pembayaran QRIS', p: 'brimo', at: '7 Jan 2026 10.05', pass: 1, fail: 0, blocked: 1, total: 2, conf: 'partial', err: 'Halaman dibuat, tetapi sebagian evidence gagal diunggah' },
+];
+const CONF = { sent: ['Terkirim', 'tag-ok'], partial: ['Sebagian terkirim', 'tag-warn'], failed: ['Gagal', 'tag-danger'], not_sent: ['Belum dikirim', ''] };
+
+/* =================== STATE =================== */
+const S = {
+  view: 'dashboard', product: 'brimo', pending: false,
+  raOpen: null, tcOpen: null, tcForm: false, tcErr: {}, tcSaved: null, tcSteps: [''], tcReq: null,
+  evForm: null, evPick: null, evErr: false,
+  histTab: 'aktif', runOpen: null, runMsg: {},
+  pat: 'locked', patBusy: false, gate: null, gateStage: 'pw', gateMsg: '',
+  sc: { mode: null, results: { 1: 'Pass', 2: 'Pass', 3: 'Fail' }, device: { 1: 'Huawei', 2: null, 3: null }, ev: { 1: 2, 2: 1, 3: 0 }, phase: 'review', approved: false, editIdx: null, delIdx: null },
+  loginErr: false, otpErr: false,
+};
+const TAB_OF = { dashboard: 'dashboard', workspace: 'workspace', ra: 'workspace', tcs: 'workspace', ev: 'workspace', history: 'history', profil: 'profil' };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ic = (id, cls = '') => `<svg class="icon ${cls}"><use href="#i-${id}"/></svg>`;
+const prod = (id) => PRODUCTS.find((p) => p.id === id);
+const tcsOf = (p) => TCS.filter((t) => t.p === p);
+const resCls = (r) => (r === 'Pass' ? 'c-ok' : r === 'Fail' ? 'c-fail' : r === 'Blocked' ? 'c-block' : 'c-muted');
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+function appbar(title, { sub = '', back = null, right = '', logo = false } = {}) {
+  return `<header class="appbar">
+    ${back ? `<button class="back" data-go="${back}" aria-label="Kembali">${ic('left')}</button>` : ''}
+    ${logo ? `<svg class="mark-sm" role="img" aria-label="QAvolution"><use href="#b-icon"/></svg>` : ''}
+    <div class="flex1"><div class="t">${esc(title)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>${right}
+  </header>`;
+}
+const stepsOl = (steps) => `<ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
+const field = (label, inner, err = '') => `<div class="field"><span class="flabel">${label}</span>${inner}${err ? `<p class="err">${esc(err)}</p>` : ''}</div>`;
+
+/* =================== LAYAR =================== */
+const V = {};
+const LOCKUP = `<span class="lockup" role="img" aria-label="QAvolution"><svg class="mk"><use href="#b-icon"/></svg><svg class="wm"><use href="#b-word"/></svg></span>`;
+
+V.splash = () => `<div class="splash" data-go="login" title="Ketuk untuk lanjut ke Login">
+  <svg class="q" role="img" aria-label="QAvolution"><use href="#b-q"/></svg>
+  <svg class="wm"><use href="#b-word"/></svg>
+</div>`;
+
+V.login = () => `<div class="scroll"><div class="auth">
+  ${LOCKUP}
+  <div class="col" style="gap:6px"><h1 class="h1">Masuk</h1><p class="body">Masuk dengan akun BRIAM Anda.</p></div>
+  <form class="stack" data-form="login" novalidate>
+    ${field('Personal Number', `<input id="pn" class="input mono ${S.loginErr ? 'invalid' : ''}" inputmode="numeric" placeholder="Contoh: 00123456">`)}
+    ${field('Password', `<div class="input-wrap"><input id="pw" class="input ${S.loginErr ? 'invalid' : ''}" type="password" placeholder="Password"><button type="button" class="reveal" data-act="reveal">Lihat</button></div>`)}
+    ${S.loginErr ? `<p class="err" role="alert">Personal Number dan Password wajib diisi.</p>` : ''}
+    <button class="btn btn-primary btn-block" type="submit">Lanjut</button>
+  </form>
+  <div class="demo">
+    <div class="row-between"><strong>Mode Demo (tanpa BRIAM)</strong><button class="chip-btn" data-act="autofill">Isi otomatis</button></div>
+    <dl><dt>Personal Number</dt><dd>12345678</dd><dt>Password</dt><dd>qavolution123</dd><dt>OTP</dt><dd>123456</dd></dl>
+  </div>
+  <p class="small">Kotak demo hanya tampil saat <span class="mono">USE_MOCK_BRIAM = true</span>. Di dev nilainya <span class="mono">false</span>.</p>
+  <p class="foot">© BRI · QAvolution v1.0</p>
+</div></div>`;
+
+V.otp = () => `<div class="scroll"><div class="auth">
+  ${LOCKUP}
+  <div class="col" style="gap:6px"><h1 class="h1">Verifikasi OTP</h1><p class="body">Buka aplikasi authenticator Anda dan masukkan 6 digit kode untuk <span class="mono" style="color:var(--ink)">12345678</span>.</p></div>
+  <form class="stack" data-form="otp" novalidate>
+    <div class="otp" id="otp">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}" ${i === 0 ? 'autocomplete="one-time-code"' : ''}>`).join('')}</div>
+    ${S.otpErr ? `<p class="err" role="alert">Masukkan 6 digit kode OTP dari authenticator.</p>` : ''}
+    <button class="btn btn-primary btn-block" type="submit">Verifikasi</button>
+    <button class="btn btn-ghost btn-block" type="button" data-go="login">Ganti akun</button>
+  </form>
+  <p class="foot">© BRI · QAvolution v1.0</p>
+</div></div>`;
+
+V.dashboard = () => {
+  const ap = prod(S.product);
+  const reqN = REQS.filter((r) => r.p === S.product).length;
+  const tcN = tcsOf(S.product).length;
+  const evP = EVS.filter((e) => tcsOf(S.product).some((t) => t.id === e.tc));
+  const pass = evP.filter((e) => e.status === 'Pass').length, fail = evP.filter((e) => e.status === 'Fail').length;
+  const acts = ACTS.filter((a) => a.p === S.product && !a.arch).slice(0, 3);
+  return `${appbar('Dashboard', { logo: true, right: `<span class="pn">PN 12345678</span>` })}
+  <div class="scroll"><div class="content gap-lg">
+    <section class="col" style="gap:8px">
+      <div class="row-between"><h2 class="label">Pilih produk</h2></div>
+      <p class="small" style="margin-top:-4px">Ketuk produk untuk menjadikannya produk aktif.</p>
+      <div class="list">${PRODUCTS.map((p) => {
+        const on = p.id === S.product;
+        return `<div class="row ${on ? 'selected-row' : ''}" style="padding:0">
+          <button class="row" style="border:0;flex:1;background:none" data-act="pick" data-id="${p.id}" aria-pressed="${on}">
+            <span class="radio ${on ? 'on' : ''}"></span>
+            <span class="tile ${on ? 'on' : ''}">${p.name[0]}</span>
+            <span class="col flex1"><span class="title-15">${p.name}</span><span class="sub">${on ? 'Produk aktif' : 'Ketuk untuk memilih'}</span></span>
+          </button>
+          <button class="btn btn-secondary btn-sm" style="margin-right:14px" data-act="open" data-id="${p.id}">${ic('ext', 'icon-sm')}Buka</button>
+        </div>`;
+      }).join('')}</div>
+      ${S.openMsg ? `<div class="notice" role="alert">${esc(S.openMsg)}</div>` : ''}
+    </section>
+
+    <section class="col" style="gap:8px">
+      <h2 class="label">Scenario testing</h2>
+      <button class="btn btn-primary btn-block" data-act="start">Buat Scenario Baru</button>
+      ${S.pending ? `<div class="notice" role="alert">Pilih produk terlebih dahulu</div>` : ''}
+    </section>
+
+    ${ap ? `
+    <section class="col" style="gap:8px">
+      <h2 class="label">Scenario saya</h2>
+      <div class="list">
+        <button class="row" data-go="sc-editor"><span class="col flex1"><span class="title-14">Login & Transfer</span><span class="sub">Draft · lanjut ke edit</span></span>${ic('right', 'chev')}</button>
+        <button class="row" data-go="sc-run"><span class="col flex1"><span class="title-14">Pembayaran QRIS</span><span class="sub">Disetujui · lanjut ke run</span></span>${ic('right', 'chev')}</button>
+      </div>
+    </section>
+
+    <section class="col" style="gap:8px">
+      <h2 class="label">Ringkasan sprint · ${ap.name}</h2>
+      <div class="card">
+        <div class="col"><span class="title-15">${sprintRange()}</span><span class="small">14 hari kerja (Senin–Jumat, di luar libur kantor)</span></div>
+        <div class="stats">
+          <div class="stat"><b>${reqN}</b><span>Requirement</span></div>
+          <div class="stat"><b>${tcN}</b><span>Test Case</span></div>
+          <div class="stat"><b>${pass}</b><span class="c-ok">Pass</span></div>
+          <div class="stat"><b>${fail}</b><span class="c-fail">Fail</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col" style="gap:8px">
+      <h2 class="label">Riwayat terakhir</h2>
+      ${acts.length ? `<div class="list">${acts.map((a) => `<div class="row top"><span class="col flex1"><span class="row-gap"><span class="tag">${a.type}</span></span><span class="sub">${esc(a.desc)}</span><span class="meta">${a.at}</span></span></div>`).join('')}</div>` : `<div class="empty"><p class="body">Belum ada aktivitas</p></div>`}
+    </section>` : `
+    <div class="empty"><strong>Belum ada produk aktif</strong><p class="body">Pilih produk di atas untuk melihat riwayat singkat dan ringkasan sprint.</p></div>`}
+  </div></div>`;
+};
+
+function sprintRange() {
+  const d = new Date(); const day = d.getDay(); d.setDate(d.getDate() - ((day + 6) % 7));
+  const start = new Date(d); let n = 1; while (n < 14) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) n++; }
+  const f = (x) => x.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${f(start)} – ${f(d)}`;
+}
+
+V.workspace = () => {
+  const ap = prod(S.product);
+  if (!ap) return `${appbar('Workspace')}<div class="scroll"><div class="content">
+    <div class="empty"><strong>Belum ada produk aktif</strong><p class="body">Pilih produk di Dashboard terlebih dahulu</p><button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-go="dashboard">Buka Dashboard</button></div></div></div>`;
+  const mods = [
+    ['ra', 'Requirement Analyzer', 'Lihat requirement, status, prioritas dan cakupan test case.'],
+    ['tcs', 'Test Case Studio', 'Susun test case dengan langkah dan hasil yang diharapkan.'],
+    ['ev', 'Evidence & Reporting', 'Catat hasil eksekusi dan lihat ringkasan Pass, Fail, Blocked.'],
+  ];
+  return `${appbar('Workspace', { sub: ap.name })}<div class="scroll"><div class="content">
+    <p class="small">Pilih modul untuk mulai bekerja.</p>
+    <div class="list">${mods.map((m, i) => `<button class="row top" data-go="${m[0]}"><span class="step">${i + 1}</span><span class="col flex1"><span class="title-14">${m[1]}</span><span class="sub">${m[2]}</span></span>${ic('right', 'chev')}</button>`).join('')}</div>
+  </div></div>`;
+};
+
+const statusTag = (s) => `<span class="tag ${s === 'Aktif' ? 'tag-brand' : s === 'Selesai' ? 'tag-ok' : 'tag-warn'}">${s}</span>`;
+const prioTag = (p) => `<span class="tag ${p === 'Tinggi' ? 'tag-danger' : ''}">Prioritas ${p}</span>`;
+
+V.ra = () => {
+  const reqs = REQS.filter((r) => r.p === S.product);
+  const cnt = (k, v) => reqs.filter((r) => r[k] === v).length;
+  const without = reqs.filter((r) => !TCS.some((t) => t.req === r.id));
+  return `${appbar('Requirement Analyzer', { sub: prod(S.product).name, back: 'workspace' })}<div class="scroll"><div class="content">
+    <div class="card">
+      <div class="row-between"><span class="title-15">Ringkasan Analisis</span><span class="tag">${reqs.length} requirement</span></div>
+      <span class="label">Per status</span>
+      <div class="stats three" style="margin:0 -14px;border-bottom:1px solid var(--line)"><div class="stat"><b>${cnt('status', 'Draft')}</b><span>Draft</span></div><div class="stat"><b>${cnt('status', 'Aktif')}</b><span>Aktif</span></div><div class="stat"><b>${cnt('status', 'Selesai')}</b><span>Selesai</span></div></div>
+      <span class="label">Per prioritas</span>
+      <div class="stats three" style="margin:0 -14px;border-bottom:1px solid var(--line)"><div class="stat"><b>${cnt('prio', 'Tinggi')}</b><span>Tinggi</span></div><div class="stat"><b>${cnt('prio', 'Sedang')}</b><span>Sedang</span></div><div class="stat"><b>${cnt('prio', 'Rendah')}</b><span>Rendah</span></div></div>
+      <span class="label">Tanpa test case (${without.length})</span>
+      ${without.length ? without.map((r) => `<button class="row" style="padding:8px 0;border:0" data-act="ra-open" data-id="${r.id}"><span class="id" style="color:var(--danger)">${r.id}</span><span class="sub flex1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</span>${ic('right', 'chev icon-sm')}</button>`).join('') : `<p class="okt">Semua requirement sudah memiliki test case</p>`}
+    </div>
+    <div class="col" style="margin-top:8px"><span class="label">Daftar requirement</span><span class="small">Ketuk requirement untuk melihat deskripsi dan test case terkait</span></div>
+    ${reqs.map((r) => {
+      const open = S.raOpen === r.id; const tcs = TCS.filter((t) => t.req === r.id);
+      return `<div class="card" ${open ? 'style="border-color:var(--brand)"' : ''}>
+        <button class="exp-head" data-act="ra-open" data-id="${r.id}" aria-expanded="${open}">
+          <span class="row-between" style="width:100%"><span class="id">${r.id}</span>${ic(open ? 'down' : 'right', 'chev icon-sm')}</span>
+          <span class="title-15">${esc(r.title)}</span>
+          <span class="row-gap">${statusTag(r.status)}${prioTag(r.prio)}</span>
+        </button>
+        ${open ? `<div class="exp-body">
+          <span class="label">Deskripsi</span><p class="sub">${r.desc ? esc(r.desc) : 'Tidak ada deskripsi'}</p>
+          <span class="label">Test case terkait (${tcs.length})</span>
+          ${tcs.length ? tcs.map((t) => `<div class="row-gap"><span class="id">${t.id}</span><span class="sub">${esc(t.title)}</span></div>`).join('') : `<p class="small"><em>Belum ada test case untuk requirement ini</em></p>`}
+        </div>` : ''}
+      </div>`;
+    }).join('')}
+  </div></div>`;
+};
+
+V.tcs = () => {
+  const list = tcsOf(S.product); const reqs = REQS.filter((r) => r.p === S.product); const E = S.tcErr;
+  const form = S.tcForm ? `<div class="card" style="gap:16px">
+      <span class="title-15">Test case baru</span>
+      ${field('Requirement terkait', `<div class="req-pick">${reqs.map((r) => `<button data-act="tc-req" data-id="${r.id}" aria-pressed="${S.tcReq === r.id}"><span class="id">${r.id}</span><span class="sub flex1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</span></button>`).join('')}</div>`, E.req)}
+      ${field('Judul', `<input id="tc-title" class="input ${E.title ? 'invalid' : ''}" placeholder="Contoh: Login dengan PIN valid">`, E.title)}
+      ${field('Langkah-langkah', `<div class="steps-edit">${S.tcSteps.map((s, i) => `<div class="step-row"><span class="num">${i + 1}</span><textarea class="textarea flex1 ${E.steps ? 'invalid' : ''}" data-step="${i}" placeholder="Langkah ${i + 1}">${esc(s)}</textarea>${S.tcSteps.length > 1 ? `<button class="x" data-act="tc-rm" data-i="${i}" aria-label="Hapus langkah ${i + 1}">${ic('x', 'icon-sm')}</button>` : ''}</div>`).join('')}<button class="dashed" data-act="tc-add">+ Tambah langkah</button></div>`, E.steps)}
+      ${field('Hasil yang diharapkan', `<textarea id="tc-exp" class="textarea ${E.exp ? 'invalid' : ''}" placeholder="Contoh: Pengguna masuk ke halaman beranda"></textarea>`, E.exp)}
+      <div class="btns"><button class="btn btn-secondary" data-act="tc-cancel">Batal</button><button class="btn btn-primary" data-act="tc-save">Simpan</button></div>
+    </div>` : '';
+  return `${appbar('Test Case Studio', { sub: prod(S.product).name, back: 'workspace' })}<div class="scroll"><div class="content">
+    <div class="row-between"><span class="small">${list.length} test case untuk produk ini</span>${S.tcForm ? '' : `<button class="btn btn-primary btn-sm" data-act="tc-new">+ Buat test case</button>`}</div>
+    ${S.tcSaved && !S.tcForm ? `<div class="notice notice-ok">Test case ${S.tcSaved} berhasil dibuat.</div>` : ''}
+    ${form}
+    ${list.length ? list.map((t) => {
+      const open = S.tcOpen === t.id;
+      return `<div class="card" ${t.id === S.tcSaved ? 'style="border-color:var(--brand)"' : ''}>
+        <button class="exp-head" data-act="tc-open" data-id="${t.id}" aria-expanded="${open}">
+          <span class="row-between" style="width:100%"><span class="id">${t.id}</span><span class="tag mono">${t.req}</span></span>
+          <span class="title-15">${esc(t.title)}</span>
+          <span class="meta">${t.steps.length} langkah · ${t.at}</span>
+        </button>
+        ${open ? `<div class="exp-body"><span class="label">Langkah-langkah</span>${stepsOl(t.steps)}<span class="label">Hasil yang diharapkan</span><p class="sub">${esc(t.exp)}</p></div>` : ''}
+      </div>`;
+    }).join('') : `<div class="empty"><p class="body">Belum ada test case</p></div>`}
+  </div></div>`;
+};
+
+V.ev = () => {
+  const list = tcsOf(S.product); const evs = EVS.filter((e) => list.some((t) => t.id === e.tc));
+  const c = (s) => evs.filter((e) => e.status === s).length;
+  return `${appbar('Evidence & Reporting', { sub: prod(S.product).name, back: 'workspace' })}<div class="scroll"><div class="content">
+    <div class="card">
+      <div class="row-between"><span class="title-15">Ringkasan Laporan</span><span class="meta">Total ${evs.length}</span></div>
+      <div class="stats three"><div class="stat"><b>${c('Pass')}</b><span class="c-ok">Pass</span></div><div class="stat"><b>${c('Fail')}</b><span class="c-fail">Fail</span></div><div class="stat"><b>${c('Blocked')}</b><span class="c-block">Blocked</span></div></div>
+    </div>
+    ${list.length ? `<span class="label" style="margin-top:8px">Evidence per test case</span>` + list.map((t) => {
+      const mine = EVS.filter((e) => e.tc === t.id); const open = S.evForm === t.id;
+      return `<div class="card">
+        <div class="row-between" style="align-items:flex-start"><span class="col"><span class="id">${t.id}</span><span class="title-14">${esc(t.title)}</span></span>${open ? '' : `<button class="btn btn-secondary btn-sm" data-act="ev-new" data-id="${t.id}">Catat hasil</button>`}</div>
+        ${mine.length ? mine.map((e) => `<div class="col" style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;gap:6px"><span class="row-between"><span class="dot ${resCls(e.status)}">${e.status}</span><span class="meta">${e.at}</span></span><span class="sub">${e.note ? esc(e.note) : '<em>Tanpa catatan</em>'}</span></div>`).join('') : `<p class="small"><em>Belum ada evidence</em></p>`}
+        ${open ? `<div class="exp-body" style="gap:12px">
+          ${field('Status hasil', `<div class="chips eq">${['Pass', 'Fail', 'Blocked'].map((r) => `<button class="chip r-${r === 'Blocked' ? 'block' : r.toLowerCase()}" data-act="ev-pick" data-r="${r}" aria-pressed="${S.evPick === r}">${r}</button>`).join('')}</div>`)}
+          ${field('Catatan', `<textarea class="textarea" id="ev-note" placeholder="Tulis catatan hasil pengujian"></textarea>`)}
+          ${S.evErr ? `<p class="err" role="alert">Pilih status hasil</p>` : ''}
+          <div class="btns"><button class="btn btn-secondary btn-sm" data-act="ev-cancel">Batal</button><button class="btn btn-primary btn-sm" data-act="ev-save" data-id="${t.id}">Simpan</button></div>
+        </div>` : ''}
+      </div>`;
+    }).join('') : `<div class="empty"><p class="body">Buat test case terlebih dahulu di Test Case Studio</p></div>`}
+  </div></div>`;
+};
+
+V.history = () => {
+  const acts = ACTS.filter((a) => (S.histTab === 'arsip' ? a.arch : !a.arch));
+  return `${appbar('Riwayat Aktivitas', { sub: 'Semua aktivitas dari seluruh produk' })}
+  <div style="background:var(--surface);border-bottom:1px solid var(--line);padding:0 16px 12px;flex:none">
+    <div class="seg"><button data-act="hist-tab" data-t="aktif" aria-pressed="${S.histTab === 'aktif'}">Aktif</button><button data-act="hist-tab" data-t="arsip" aria-pressed="${S.histTab === 'arsip'}">Arsip</button></div>
+  </div>
+  <div class="scroll"><div class="content">
+    <span class="label">Hasil scenario</span>
+    ${RUNS.map((r, i) => {
+      const [cl, ct] = CONF[r.conf]; const open = S.runOpen === i; const msg = S.runMsg[i];
+      const act = r.conf === 'sent' ? `<button class="btn btn-secondary btn-sm" data-act="toast" data-m="Membuka halaman Confluence…">${ic('ext', 'icon-sm')}Buka di Confluence</button>`
+        : r.conf === 'not_sent' ? `<button class="btn btn-primary btn-sm" data-act="publish" data-i="${i}">Kirim ke Confluence</button>`
+        : `<button class="btn btn-secondary btn-sm" data-act="publish" data-i="${i}">Kirim ulang</button>`;
+      return `<div class="card">
+        <div class="row-between"><span class="tag">${prod(r.p).name}</span><span class="meta">${r.at}</span></div>
+        <span class="title-15">${esc(r.title)}</span>
+        <div class="row-gap" style="gap:14px;font-size:13px"><span><b class="mono">${r.pass}</b> <span class="c-ok">Pass</span></span><span><b class="mono">${r.fail}</b> <span class="c-fail">Fail</span></span><span><b class="mono">${r.blocked}</b> <span class="c-block">Blocked</span></span><span><b class="mono">${r.total}</b> <span class="c-muted">Total</span></span></div>
+        <div class="row-between"><span class="tag ${ct}" aria-label="Status Confluence: ${cl}">Confluence: ${cl}</span>${act}</div>
+        ${r.err ? `<p class="err">${esc(r.err)}</p>` : ''}
+        ${msg ? `<p class="sub">${esc(msg)}</p>` : ''}
+        <button class="link" style="align-self:flex-start" data-act="run-open" data-i="${i}">${open ? 'Sembunyikan detail' : 'Lihat detail'}</button>
+        ${open ? `<div class="exp-body">${SC_TCS.slice(0, r.total).map((t, j) => {
+          const res = j < r.pass ? 'Pass' : j < r.pass + r.fail ? 'Fail' : 'Blocked';
+          return `<div class="col" style="gap:6px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px">
+            <span class="id">Test case ${t.n}</span>
+            <dl class="kvl"><dt>Function</dt><dd>${t.fn}</dd><dt>Scenario</dt><dd>${esc(t.name)}</dd><dt>Hasil</dt><dd><span class="dot ${resCls(res)}">${res}</span></dd></dl>
+            ${j === 0 ? `<div class="thumbs"><div class="thumb"><div class="img">foto</div><span class="dev">Huawei</span></div><div class="thumb"><div class="img missing">Evidence tidak ditemukan</div><span class="dev">iOS</span></div></div>` : `<p class="small">Tidak ada evidence</p>`}
+          </div>`;
+        }).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}
+    <div class="row-between" style="margin-top:12px"><span class="label">Aktivitas</span><span class="meta">${acts.length} aktivitas</span></div>
+    ${acts.length ? `<div class="list">${acts.map((a) => `<div class="row top" ${a.arch ? 'style="background:var(--surface-2)"' : ''}><span class="col flex1" style="gap:6px">
+        <span class="row-between"><span class="row-gap"><span class="tag">${prod(a.p).name}</span><span class="tag ${a.type === 'Evidence dicatat' ? 'tag-brand' : ''}">${a.type}</span></span></span>
+        <span class="sub">${esc(a.desc)}</span>
+        <span class="row-between"><span class="meta">${a.at}</span><button class="link" data-act="arch" data-id="${a.id}">${a.arch ? 'Pulihkan' : 'Arsipkan'}</button></span>
+      </span></div>`).join('')}</div>` : `<div class="empty"><p class="body">Tidak ada aktivitas</p></div>`}
+  </div></div>`;
+};
+
+V.profil = () => {
+  const locked = S.pat === 'locked';
+  return `${appbar('Profil & Akun')}<div class="scroll"><div class="content">
+    <div class="card" style="flex-direction:row;align-items:center;gap:14px">
+      <span style="width:48px;height:48px;border-radius:50%;background:var(--brand-tint);color:var(--brand);display:grid;place-items:center;font-weight:600">BS</span>
+      <span class="col flex1"><span class="title-15">Budi Santoso</span><span class="meta">PN: 12345678</span></span>
+    </div>
+    <dl class="kv"><div><dt>Waktu Login</dt><dd>15/1/2026, 08.02.11</dd></div><div><dt>Status Sesi</dt><dd><span class="tag tag-ok">Aktif (BRIAM)</span></dd></div></dl>
+    <button class="btn btn-danger btn-block" data-act="logout">Keluar</button>
+
+    <span class="label" style="margin-top:12px">Confluence</span>
+    <div class="card" style="gap:12px">
+      <div class="col"><span class="title-15">Personal Access Token Confluence</span><span class="sub">${S.pat === 'missing' ? 'Belum ada PAT' : 'PAT tersimpan dan terkunci'}</span></div>
+      ${locked ? `
+        <div class="row-gap" style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px">${ic('lock', 'icon-sm')}<span class="mono">••••••••x7Qa</span></div>
+        <div class="btns"><button class="btn btn-secondary btn-sm" data-act="gate" data-p="replace">Ganti PAT</button><button class="btn btn-danger btn-sm" data-act="gate" data-p="delete">Hapus PAT</button></div>
+      ` : `
+        <p class="sub">${S.pat === 'replace' ? 'Masukkan PAT baru. PAT lama tetap dipakai sampai PAT baru lolos validasi dan tersimpan.' : 'Cara membuat PAT: buka profil Confluence Anda, pilih "Personal Access Tokens", lalu klik "Create token". Salin token dan tempel di kolom ini. Setelah disimpan, token tidak ditampilkan lagi.'}</p>
+        <input class="input" type="password" placeholder="Personal Access Token">
+        <div class="btns">${S.pat === 'replace' ? `<button class="btn btn-secondary btn-sm" data-act="pat-cancel">Batal</button>` : ''}<button class="btn btn-primary btn-sm" data-act="pat-save">${S.patBusy ? '<span class="spinner"></span>' : 'Simpan & Kunci'}</button></div>
+      `}
+      ${S.patNote ? `<p class="${S.patNoteOk ? 'okt' : 'err'}">${esc(S.patNote)}</p>` : ''}
+      <div class="divider"></div>
+      ${field('Link folder Confluence', `<input class="input mono" style="font-size:13px" placeholder="https://confluence.bri.co.id/spaces/MOA/pages/2230651492/..." value="https://confluence.bri.co.id/spaces/MOA/pages/2230651492/QA">`)}
+      <button class="btn btn-secondary btn-sm" data-act="test-conn">Tes koneksi</button>
+      ${S.testNote ? `<p class="okt">${esc(S.testNote)}</p>` : ''}
+    </div>
+  </div></div>`;
+};
+
+/* ---------- Scenario flow ---------- */
+V['sc-new'] = () => `${appbar('Project Scenario Baru', { back: 'dashboard' })}<div class="scroll"><div class="content">
+  <form class="stack" data-form="sc-new" novalidate>
+    ${field('Produk', `<div class="readonly">${prod(S.product)?.name ?? 'Belum ada produk dipilih'}</div>`)}
+    ${field('Judul project', `<input id="sc-title" class="input ${S.scErr?.title ? 'invalid' : ''}" placeholder="Contoh: Transfer antar bank">`, S.scErr?.title)}
+    ${field('Link folder Confluence (opsional)', `<input class="input mono" style="font-size:13px" placeholder="https://confluence.bri.co.id/...">`)}
+    ${field('Cara membuat scenario', `<div class="chips eq"><button type="button" class="chip" data-act="sc-mode" data-m="manual" aria-pressed="${S.sc.mode === 'manual'}">Buat manual</button><button type="button" class="chip" data-act="sc-mode" data-m="ai" aria-pressed="${S.sc.mode === 'ai'}">Generate via AI</button></div>`, S.scErr?.mode)}
+    ${S.sc.mode === 'ai' ? `
+      ${field('FRD', `<textarea class="textarea" placeholder="Tempel isi dokumen FRD"></textarea>`)}
+      ${field('TRD (opsional)', `<textarea class="textarea" placeholder="Tempel isi dokumen TRD"></textarea>`)}
+      <button type="button" class="btn btn-secondary btn-block" disabled>Generate</button>
+      <p class="small">Fitur AI perlu konfigurasi (endpoint belum tersedia)</p>` : ''}
+    <div class="btns"><button type="button" class="btn btn-secondary" data-go="dashboard">Batal</button><button type="submit" class="btn btn-primary" style="flex:2">${S.sc.mode === 'ai' ? 'Simpan sebagai Draft' : 'Simpan'}</button></div>
+  </form>
+</div></div>`;
+
+V['sc-editor'] = () => {
+  const locked = S.sc.approved;
+  return `${appbar('Login & Transfer', { sub: `Mode manual · ${locked ? 'Approved' : 'Draft'} · ${SC_TCS.length} test case`, back: 'dashboard' })}<div class="scroll"><div class="content">
+    ${locked ? `<div class="notice notice-info">Test case tidak dapat diubah setelah project disetujui</div>` : ''}
+    ${SC_TCS.map((t, i) => S.sc.editIdx === i ? scForm(t) : `<div class="card">
+      <div class="row-between"><span class="id">Test case ${t.n}</span>${t.jira ? `<span class="tag mono">${t.jira}</span>` : ''}</div>
+      <span class="title-15">${esc(t.name)}</span>
+      <span class="sub">Function: ${esc(t.fn)}</span>
+      ${locked ? '' : S.sc.delIdx === i
+        ? `<div class="row-gap"><button class="btn btn-danger btn-sm" data-act="toast" data-m="Test case dihapus (prototipe).">Ya, hapus</button><button class="btn btn-ghost btn-sm" data-act="sc-del" data-i="-1">Batal</button></div>`
+        : `<div class="row-gap"><button class="btn btn-secondary btn-sm" data-act="sc-edit" data-i="${i}" aria-label="Ubah test case ${t.n}">Ubah</button><button class="btn btn-danger btn-sm" data-act="sc-del" data-i="${i}" aria-label="Hapus test case ${t.n}">Hapus</button></div>`}
+    </div>`).join('')}
+    ${locked || S.sc.editIdx !== null ? '' : `<button class="btn btn-secondary btn-block" data-act="sc-edit" data-i="new">+ Tambah test case</button>`}
+    ${S.sc.editIdx === 'new' ? scForm(null) : ''}
+    <button class="btn btn-primary btn-block" data-go="sc-review">Tinjau</button>
+  </div></div>`;
+};
+
+function scForm(t) {
+  return `<div class="card" style="gap:14px">
+    <span class="title-15">${t ? 'Ubah test case' : `Test case ${SC_TCS.length + 1}`}</span>
+    ${field('Jira key (opsional)', `<input class="input mono" style="text-transform:uppercase" placeholder="Contoh: SQABRIMO26-7385" value="${t ? esc(t.jira) : ''}">`)}
+    ${field('Function', `<input class="input" placeholder="Contoh: Login" value="${t ? esc(t.fn) : ''}">`)}
+    ${field('Nama test case (Scenario)', `<input class="input" placeholder="Contoh: Login dengan PIN benar" value="${t ? esc(t.name) : ''}">`)}
+    ${field('Data test', `<textarea class="textarea" placeholder="Satu data per baris, mis. PN 123">${t ? esc(t.data) : ''}</textarea>`)}
+    ${field('Test step', `<div class="steps-edit">${(t ? t.steps : ['']).map((s, i, a) => `<div class="step-row"><span class="num">${i + 1}</span><textarea class="textarea flex1" placeholder="Langkah ${i + 1}">${esc(s)}</textarea>${a.length > 1 ? `<button class="x" aria-label="Hapus langkah ${i + 1}">${ic('x', 'icon-sm')}</button>` : ''}</div>`).join('')}<button class="dashed">+ Tambah langkah</button></div>`)}
+    ${field('Expected result', `<textarea class="textarea" placeholder="Contoh: Masuk ke beranda">${t ? esc(t.exp) : ''}</textarea>`)}
+    <div class="btns"><button class="btn btn-secondary" data-act="sc-edit" data-i="-1">Batal</button><button class="btn btn-primary" data-act="sc-edit" data-i="-1">${t ? 'Simpan perubahan' : 'Simpan'}</button></div>
+  </div>`;
+}
+
+V['sc-review'] = () => `${appbar('Tinjau Scenario', { back: 'sc-editor' })}<div class="scroll"><div class="content">
+  <dl class="kv"><div><dt>Judul</dt><dd>Login & Transfer</dd></div><div><dt>Produk</dt><dd>${prod(S.product)?.name ?? 'BRImo'}</dd></div><div><dt>Mode</dt><dd>Buat manual</dd></div></dl>
+  ${SC_TCS.map((t) => `<div class="card">
+    <div class="row-between"><span class="id">Test case ${t.n}</span>${t.jira ? `<span class="tag mono">${t.jira}</span>` : ''}</div>
+    <dl class="kvl"><dt>Function</dt><dd>${esc(t.fn)}</dd><dt>Scenario</dt><dd>${esc(t.name)}</dd><dt>Data test</dt><dd style="white-space:pre-line">${t.data ? esc(t.data) : '-'}</dd></dl>
+    <span class="label">Langkah</span>${stepsOl(t.steps)}
+    <span class="label">Expected result</span><p class="sub">${esc(t.exp)}</p>
+  </div>`).join('')}
+  <button class="btn btn-primary btn-block" data-act="approve">Setuju & lanjutkan automation</button>
+  ${S.sc.approved ? '' : `<button class="btn btn-secondary btn-block" data-go="sc-editor">Kembali ke edit</button>`}
+</div></div>`;
+
+V['sc-run'] = () => `<header class="appbar" style="flex-direction:column;align-items:stretch;gap:10px">
+    <div class="row-between"><span class="t">Login & Transfer</span><span class="meta">${Object.values(S.sc.results).filter(Boolean).length}/${SC_TCS.length} hasil</span></div>
+    <div class="btns"><button class="btn btn-secondary btn-sm" data-act="toast" data-m="Membuka BRImo…">Buka aplikasi lagi</button><button class="btn btn-primary btn-sm" data-act="finish">Selesai</button></div>
+    ${S.runTop ? `<p class="err">${esc(S.runTop)}</p>` : ''}
+  </header>
+  <div class="scroll"><div class="content">${SC_TCS.map((t) => {
+    const r = S.sc.results[t.n]; const dev = S.sc.device[t.n]; const n = S.sc.ev[t.n];
+    return `<div class="card" style="gap:12px">
+      <span class="id">Test case ${t.n}</span>
+      <dl class="kvl"><dt>Function</dt><dd>${esc(t.fn)}</dd><dt>Scenario</dt><dd>${esc(t.name)}</dd></dl>
+      <span class="label">Langkah</span>${stepsOl(t.steps)}
+      <span class="label">Expected result</span><p class="sub">${esc(t.exp)}</p>
+      <div class="divider"></div>
+      ${field('Hasil', `<div class="chips eq">${['Pass', 'Fail', 'Blocked'].map((x) => `<button class="chip r-${x === 'Blocked' ? 'block' : x.toLowerCase()}" data-act="run-res" data-n="${t.n}" data-r="${x}" aria-pressed="${r === x}">${x}</button>`).join('')}</div>`)}
+      ${field('Perangkat evidence', `<div class="chips" role="radiogroup" aria-label="Pilih perangkat">${['Huawei', 'Fold', 'iOS'].map((d) => `<button class="chip" data-act="run-dev" data-n="${t.n}" data-d="${d}" aria-pressed="${dev === d}">${d}</button>`).join('')}</div>`)}
+      <div class="btns"><button class="btn btn-secondary btn-sm" data-act="run-ev" data-n="${t.n}">${ic('cam', 'icon-sm')}Kamera</button><button class="btn btn-secondary btn-sm" data-act="run-ev" data-n="${t.n}">${ic('img', 'icon-sm')}Galeri</button></div>
+      ${S.runErr === t.n ? `<p class="err">Pilih perangkat terlebih dahulu</p>` : ''}
+      ${n ? `<div class="thumbs">${Array.from({ length: n }, (_, k) => `<div class="thumb"><div class="img">${k === 1 ? 'video' : 'foto'}</div><span class="dev">${dev ?? 'Huawei'}</span><span class="row-gap" style="gap:10px"><button class="link">Ganti: kamera</button></span><button class="link" style="padding:0">Ganti: galeri</button></div>`).join('')}</div>` : `<p class="small">Belum ada evidence</p>`}
+    </div>`;
+  }).join('')}</div></div>`;
+
+V['sc-confirm'] = () => {
+  const rs = SC_TCS.map((t) => S.sc.results[t.n]);
+  const c = (x) => rs.filter((r) => r === x).length;
+  const ph = S.sc.phase;
+  return `${appbar('Konfirmasi Hasil', { sub: 'Login & Transfer', back: ph === 'review' ? 'sc-run' : null })}<div class="scroll"><div class="content">
+    ${SC_TCS.map((t) => {
+      const r = S.sc.results[t.n];
+      return `<div class="card">
+        <span class="id">Test case ${t.n}</span>
+        <dl class="kvl"><dt>Function</dt><dd>${esc(t.fn)}</dd><dt>Scenario</dt><dd>${esc(t.name)}</dd><dt>Data test</dt><dd style="white-space:pre-line">${t.data ? esc(t.data) : '-'}</dd></dl>
+        <span class="label">Test step</span>${stepsOl(t.steps)}
+        <span class="label">Expected result</span><p class="sub">${esc(t.exp)}</p>
+        <div class="row-between"><span class="dot ${resCls(r)}">${r ?? 'Belum ada hasil'}</span><span class="meta">Evidence: ${S.sc.ev[t.n]}</span></div>
+      </div>`;
+    }).join('')}
+    <div class="card"><span class="title-15">Ringkasan</span>
+      <div class="stats five"><div class="stat"><b>${c('Pass')}</b><span class="c-ok">Passed</span></div><div class="stat"><b>${c('Fail')}</b><span class="c-fail">Failed</span></div><div class="stat"><b>${c('Blocked')}</b><span class="c-block">Blocked</span></div><div class="stat"><b>${rs.filter((r) => !r).length}</b><span>Not run</span></div><div class="stat"><b>${rs.length}</b><span>Total</span></div></div>
+    </div>
+    <div class="card"><span class="title-15">Link folder Confluence</span>
+      <input class="input mono" style="font-size:13px" id="cf-url" placeholder="Tempel link folder (parent page) Confluence" value="https://confluence.bri.co.id/spaces/MOA/pages/2230651492/QA" ${ph !== 'review' ? 'disabled' : ''}>
+    </div>
+    ${ph === 'review' ? `<div class="btns"><button class="btn btn-secondary" data-go="sc-run">Ubah hasil</button><button class="btn btn-primary" style="flex:2" data-act="send">Hasil sesuai & kirim ke Confluence</button></div>`
+      : ph === 'sending' ? `<div class="card" style="flex-direction:row;align-items:center"><span class="spinner"></span><span class="body">Mengirim ke Confluence...</span></div>`
+      : `<div class="card"><span class="tag tag-ok" style="align-self:flex-start">Confluence: Terkirim</span><p class="body">Hasil terkirim ke Confluence</p><button class="btn btn-primary btn-block" data-act="sc-close">Tutup</button></div>`}
+  </div></div>`;
+};
+
+/* ---------- Modal PAT gate ---------- */
+function gateModal() {
+  if (!S.gate) return '';
+  const pw = S.gateStage === 'pw';
+  return `<div class="overlay" data-act="gate-close"><div class="sheet" data-stop>
+    <div class="row-gap">${ic('lock')}<span class="title-15">Verifikasi BRIAM</span></div>
+    <p class="sub">${pw ? `Masukkan password BRIAM untuk ${S.gate === 'replace' ? 'mengganti' : 'menghapus'} PAT Confluence.` : 'Masukkan kode OTP dari authenticator Anda.'}</p>
+    ${field(pw ? 'Password BRIAM' : 'Kode OTP', `<input class="input ${pw ? '' : 'mono'}" type="password" ${pw ? '' : 'inputmode="numeric"'} placeholder="${pw ? 'Password' : 'Kode OTP'}">`)}
+    ${S.gateMsg ? `<p class="err">${S.gateMsg}</p>` : ''}
+    <div class="btns"><button class="btn btn-secondary" data-act="gate-close">Batal</button><button class="btn btn-primary" data-act="gate-next">${pw ? 'Lanjut' : 'Verifikasi'}</button></div>
+  </div></div>`;
+}
+function dialog(title, body, acts) {
+  $('#modal').innerHTML = `<div class="dialog"><div role="alertdialog"><span class="title-15">${title}</span><p class="body">${body}</p><div class="acts">${acts}</div></div></div>`;
+}
+
+/* ---------- Tab bar ---------- */
+function tabbar(active) {
+  const T = [['dashboard', 'Dashboard', 'home'], ['workspace', 'Workspace', 'folder'], ['history', 'History', 'clock'], ['profil', 'Profil', 'user']];
+  return `<nav class="tabbar" role="tablist">${T.map(([k, l, i]) => `<button class="tab" role="tab" data-go="${k}" ${k === active ? 'aria-current="page" aria-selected="true"' : ''}>${ic(i)}${l}</button>`).join('')}</nav>`;
+}
+
+/* =================== RENDER =================== */
+const ALIAS = {
+  'dashboard-empty': () => { S.product = null; return 'dashboard'; },
+  'workspace-empty': () => { S.product = null; return 'workspace'; },
+  'tcs-form': () => { S.product = S.product || 'brimo'; S.tcForm = true; S.tcErr = {}; S.tcSteps = ['']; S.tcReq = null; return 'tcs'; },
+  'pat-input': () => { S.pat = 'missing'; S.patNote = ''; return 'profil'; },
+  'pat-gate': () => { S.pat = 'locked'; S.gate = 'replace'; S.gateStage = 'pw'; S.gateMsg = ''; return 'profil'; },
+  'sc-done': () => { S.sc.phase = 'done'; return 'sc-confirm'; },
+};
+function go(v, fromJump = false) {
+  if (fromJump) {
+    if (['ra', 'tcs', 'ev', 'dashboard', 'workspace'].includes(v) && !S.product) S.product = 'brimo';
+    if (v === 'sc-confirm') S.sc.phase = 'review';
+    if (v !== 'pat-gate') S.gate = null;
+  }
+  const real = ALIAS[v] ? ALIAS[v]() : v;
+  S.view = real;
+  if (real !== 'tcs') { /* keep */ }
+  render();
+  document.querySelectorAll('[data-jump]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.jump === v)));
+  const sc = $('#screen .scroll'); if (sc) sc.scrollTop = 0;
+  if (real === 'otp') setTimeout(() => $('#otp input')?.focus(), 0);
+}
+function render() {
+  $('#screen').innerHTML = V[S.view]();
+  $('#phone').classList.toggle('dark-status', S.view === 'splash');
+  const tab = TAB_OF[S.view];
+  $('#tabbar').innerHTML = tab ? tabbar(tab) : '';
+  $('#modal').innerHTML = S.view === 'profil' ? gateModal() : '';
+  bindOtp();
+}
+function bindOtp() {
+  const boxes = [...document.querySelectorAll('#otp input')];
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => { b.value = b.value.replace(/\D/g, '').slice(0, 1); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
+    b.addEventListener('paste', (e) => { const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6); if (!d) return; e.preventDefault(); d.split('').forEach((c, j) => { boxes[j].value = c; }); boxes[d.length - 1].focus(); });
+  });
+}
+
+/* =================== AKSI =================== */
+const A = {
+  reveal: (b) => { const i = $('#pw'); const s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.textContent = s ? 'Sembunyikan' : 'Lihat'; },
+  autofill: () => { $('#pn').value = '12345678'; $('#pw').value = 'qavolution123'; },
+  pick: (b) => { S.product = b.dataset.id; S.openMsg = null; if (S.pending) { S.pending = false; go('sc-new'); return; } render(); },
+  open: (b) => { const p = prod(b.dataset.id); S.openMsg = p.canOpen ? null : `Tautan toko untuk ${p.name} belum tersedia.`; if (p.canOpen) toast(`Membuka ${p.name}…`); render(); },
+  start: () => { if (S.product) { S.sc.mode = null; S.scErr = null; go('sc-new'); } else { S.pending = true; render(); } },
+  'ra-open': (b) => { S.raOpen = S.raOpen === b.dataset.id ? null : b.dataset.id; render(); },
+  'tc-open': (b) => { S.tcOpen = S.tcOpen === b.dataset.id ? null : b.dataset.id; render(); },
+  'tc-new': () => { S.tcForm = true; S.tcErr = {}; S.tcSteps = ['']; S.tcReq = null; S.tcSaved = null; render(); },
+  'tc-cancel': () => { S.tcForm = false; render(); },
+  'tc-req': (b) => { syncSteps(); S.tcReq = b.dataset.id; delete S.tcErr.req; const t = $('#tc-title')?.value, e = $('#tc-exp')?.value; render(); $('#tc-title').value = t; $('#tc-exp').value = e; },
+  'tc-add': () => { syncSteps(); const t = $('#tc-title').value, e = $('#tc-exp').value; S.tcSteps.push(''); render(); $('#tc-title').value = t; $('#tc-exp').value = e; },
+  'tc-rm': (b) => { syncSteps(); const t = $('#tc-title').value, e = $('#tc-exp').value; S.tcSteps.splice(+b.dataset.i, 1); render(); $('#tc-title').value = t; $('#tc-exp').value = e; },
+  'tc-save': () => {
+    syncSteps(); const title = $('#tc-title').value.trim(), exp = $('#tc-exp').value.trim(), steps = S.tcSteps.map((s) => s.trim()).filter(Boolean);
+    const E = {}; if (!S.tcReq) E.req = 'Pilih requirement terlebih dahulu'; if (!title) E.title = 'Judul wajib diisi'; if (!steps.length) E.steps = 'Isi minimal satu langkah'; if (!exp) E.exp = 'Hasil yang diharapkan wajib diisi';
+    S.tcErr = E;
+    if (Object.keys(E).length) { render(); $('#tc-title').value = title; $('#tc-exp').value = exp; return; }
+    const pre = S.product === 'brimo' ? 'TC-BRIMO-' : 'TC-QITA-'; const id = pre + String(tcsOf(S.product).length + 1).padStart(3, '0');
+    TCS.unshift({ id, p: S.product, req: S.tcReq, title, steps, exp, at: new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) });
+    S.tcForm = false; S.tcSaved = id; render();
+  },
+  'ev-new': (b) => { S.evForm = b.dataset.id; S.evPick = null; S.evErr = false; render(); },
+  'ev-cancel': () => { S.evForm = null; render(); },
+  'ev-pick': (b) => { const note = $('#ev-note').value; S.evPick = b.dataset.r; S.evErr = false; render(); $('#ev-note').value = note; },
+  'ev-save': (b) => { if (!S.evPick) { const note = $('#ev-note').value; S.evErr = true; render(); $('#ev-note').value = note; return; } EVS.push({ id: 'EV-NEW', tc: b.dataset.id, status: S.evPick, note: $('#ev-note').value.trim(), at: 'baru saja' }); S.evForm = null; render(); },
+  'hist-tab': (b) => { S.histTab = b.dataset.t; render(); },
+  'run-open': (b) => { const i = +b.dataset.i; S.runOpen = S.runOpen === i ? null : i; render(); },
+  publish: (b) => { const i = +b.dataset.i; RUNS[i].conf = 'sent'; RUNS[i].err = null; S.runMsg[i] = 'Hasil terkirim ke Confluence'; render(); },
+  arch: (b) => { const a = ACTS.find((x) => x.id === b.dataset.id); a.arch = !a.arch; render(); },
+  logout: () => go('login'),
+  gate: (b) => { S.gate = b.dataset.p; S.gateStage = 'pw'; S.gateMsg = ''; render(); },
+  'gate-close': (b, e) => { if (e.target.closest('[data-stop]') && !b.matches('button')) return; S.gate = null; render(); },
+  'gate-next': () => {
+    if (S.gateStage === 'pw') { S.gateStage = 'otp'; render(); return; }
+    const p = S.gate; S.gate = null;
+    if (p === 'replace') { S.pat = 'replace'; S.patNote = ''; render(); }
+    else { render(); dialog('Hapus PAT Confluence?', 'PAT yang tersimpan di perangkat ini akan dihapus. Anda perlu memasukkan PAT baru untuk publish.', `<button class="btn btn-ghost btn-sm" data-act="dlg-close">Batal</button><button class="btn btn-ghost btn-sm" style="color:var(--danger)" data-act="pat-del">Hapus</button>`); }
+  },
+  'pat-del': () => { S.pat = 'missing'; S.patNote = 'PAT dihapus'; S.patNoteOk = true; render(); },
+  'pat-cancel': () => { S.pat = 'locked'; S.patNote = ''; render(); },
+  'pat-save': () => { S.patBusy = true; render(); setTimeout(() => { S.patBusy = false; S.pat = 'locked'; S.patNote = 'Token Confluence tersimpan dan terkunci'; S.patNoteOk = true; render(); }, 700); },
+  'test-conn': () => { S.testNote = 'Terhubung sebagai Budi Santoso'; render(); },
+  'dlg-close': () => { $('#modal').innerHTML = ''; },
+  toast: (b) => toast(b.dataset.m),
+  'sc-mode': (b) => { const t = $('#sc-title').value; S.sc.mode = b.dataset.m; if (S.scErr) delete S.scErr.mode; render(); $('#sc-title').value = t; },
+  'sc-edit': (b) => { const i = b.dataset.i; S.sc.editIdx = i === '-1' ? null : i === 'new' ? 'new' : +i; S.sc.delIdx = null; render(); },
+  'sc-del': (b) => { const i = +b.dataset.i; S.sc.delIdx = i < 0 ? null : i; render(); },
+  approve: () => { S.sc.approved = true; S.runTop = null; go('sc-run'); },
+  'run-res': (b) => { const n = b.dataset.n; S.sc.results[n] = S.sc.results[n] === b.dataset.r ? null : b.dataset.r; render(); },
+  'run-dev': (b) => { S.sc.device[b.dataset.n] = b.dataset.d; if (S.runErr == b.dataset.n) S.runErr = null; render(); },
+  'run-ev': (b) => { const n = b.dataset.n; if (!S.sc.device[n]) { S.runErr = +n; render(); return; } S.sc.ev[n]++; S.runErr = null; render(); },
+  finish: () => {
+    const all = SC_TCS.every((t) => S.sc.results[t.n]);
+    if (all) { S.sc.phase = 'review'; go('sc-confirm'); return; }
+    dialog('Selesai?', 'Belum semua test case memiliki hasil. Selesai sekarang?', `<button class="btn btn-ghost btn-sm" data-act="dlg-close">Batal</button><button class="btn btn-ghost btn-sm" style="color:var(--brand)" data-act="finish-yes">Selesai</button>`);
+  },
+  'finish-yes': () => { S.sc.phase = 'review'; go('sc-confirm'); },
+  send: () => { S.sc.phase = 'sending'; render(); setTimeout(() => { S.sc.phase = 'done'; render(); }, 1000); },
+  'sc-close': () => { S.sc.phase = 'review'; go('dashboard'); },
+};
+function syncSteps() { document.querySelectorAll('[data-step]').forEach((t) => { S.tcSteps[+t.dataset.step] = t.value; }); }
+
+$('#phone').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go],[data-act]');
+  if (!b) return;
+  if (b.dataset.go) {
+    e.preventDefault();
+    if (b.dataset.go === 'workspace' || TAB_OF[b.dataset.go] === b.dataset.go) { S.tcForm = false; S.evForm = null; }
+    if (S.view === 'sc-run' && b.dataset.go === 'dashboard') { /* tidak ada */ }
+    go(b.dataset.go);
+    return;
+  }
+  const fn = A[b.dataset.act]; if (fn) { e.preventDefault(); fn(b, e); }
+});
+$('#phone').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.dataset.form;
+  if (f === 'login') { S.loginErr = !$('#pn').value.trim() || !$('#pw').value; if (S.loginErr) { const pn = $('#pn').value, pw = $('#pw').value; render(); $('#pn').value = pn; $('#pw').value = pw; return; } go('otp'); }
+  if (f === 'otp') { const code = [...document.querySelectorAll('#otp input')].map((i) => i.value).join(''); S.otpErr = !/^\d{6}$/.test(code); if (S.otpErr) { render(); return; } S.loginErr = false; go('dashboard'); }
+  if (f === 'sc-new') {
+    const t = $('#sc-title').value.trim(); S.scErr = {};
+    if (!t) S.scErr.title = 'Judul project wajib diisi'; if (!S.sc.mode) S.scErr.mode = 'Pilih cara membuat scenario';
+    if (Object.keys(S.scErr).length) { render(); $('#sc-title').value = t; return; }
+    S.sc.approved = false; go('sc-editor');
+  }
+});
+
+// Panel lompat
+document.querySelectorAll('[data-jumps]').forEach((g) => {
+  g.innerHTML = g.dataset.jumps.split(' ').map((v) => `<button data-jump="${v}">${v}</button>`).join('');
+});
+document.querySelector('.side').addEventListener('click', (e) => { const b = e.target.closest('[data-jump]'); if (b) go(b.dataset.jump, true); });
+
+go('dashboard');
+})();
+</script>
+</body>
+</html>
