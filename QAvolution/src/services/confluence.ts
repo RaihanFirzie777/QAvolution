@@ -191,7 +191,12 @@ type RequestSpec = {
   timeoutMs: number;
   /** HTTP 403 dianggap sesi ditolak (hanya testConnection). */
   forbiddenIsSso?: boolean;
+  /** Unggah lampiran: penolakan karena nama berkas sudah ada di halaman dianggap sudah terunggah. */
+  duplicateNameIsOk?: boolean;
 };
+
+/** Pesan Confluence saat lampiran dengan nama yang sama sudah ada di halaman. */
+const DUPLICATE_ATTACHMENT_RE = /same file name|already exists/i;
 
 type RawOk = { status: number; text: string };
 
@@ -306,6 +311,11 @@ export function createConfluenceClient(
       }
 
       if (status < 200 || status >= 300) {
+        // File dengan nama yang sama sudah ada di halaman: lampirannya sudah ada, jadi tidak diunggah ulang
+        // dan attachment lain di halaman tidak disentuh.
+        if (spec.duplicateNameIsOk && (status === 400 || status === 409) && DUPLICATE_ATTACHMENT_RE.test(text)) {
+          return { ok: true, value: { status, text } };
+        }
         const duplicateTitle = status === 400 && /already exists/i.test(text);
         return fail({ kind: 'http', status, duplicateTitle }, auth.kind);
       }
@@ -522,6 +532,7 @@ export function createConfluenceClient(
         path: `/rest/api/content/${encodeURIComponent(pageId)}/child/attachment`,
         write: true,
         upload: { fileUri: file.uri, filename: file.filename, mimeType: file.contentType },
+        duplicateNameIsOk: true,
         timeoutMs: file.kind === 'video' ? timeouts.videoUploadMs : (timeouts.imageUploadMs ?? timeouts.requestMs),
       });
       return r.ok ? { ok: true, value: null } : r;

@@ -36,6 +36,7 @@ export const SCENARIO_MESSAGES = {
   expectedBlank: 'Expected result wajib diisi',
   projectNotFound: 'Project tidak ditemukan',
   locked: 'Test case tidak dapat diubah setelah project disetujui',
+  titleLocked: 'Nama project hanya bisa diubah saat status Draft',
   badTransition: 'Perubahan status tidak diizinkan',
   notApproved: 'Project belum disetujui',
   testCaseNotFound: 'Test case tidak ditemukan',
@@ -165,6 +166,31 @@ export function setProjectStatus(state: AppState, projectId: string, next: Proje
     return { state, result: { ok: false, errors: { status: SCENARIO_MESSAGES.badTransition } } };
   }
   const updated: Project = { ...project, status: next };
+  return {
+    state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
+    result: { ok: true, value: updated },
+  };
+}
+
+/**
+ * Mengganti judul project berstatus Draft (Req 69.2). Hanya judul yang berubah: status, produk,
+ * test case, dan data lain tetap. Judul kosong ditolak dan state tidak berubah. Judul yang sama
+ * dengan yang sudah tersimpan juga mengembalikan state yang sama, sehingga tidak ada simpan ulang.
+ */
+export function renameProject(state: AppState, projectId: string, title: string): Out<Project> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { status: SCENARIO_MESSAGES.titleLocked } } };
+  }
+  if (isBlank(title)) {
+    return { state, result: { ok: false, errors: { title: SCENARIO_MESSAGES.titleBlank } } };
+  }
+  const next = title.trim();
+  if (next === project.title) return { state, result: { ok: true, value: project } };
+  const updated: Project = { ...project, title: next };
   return {
     state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
     result: { ok: true, value: updated },

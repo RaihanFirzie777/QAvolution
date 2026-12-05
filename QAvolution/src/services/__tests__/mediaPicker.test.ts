@@ -1,4 +1,4 @@
-import { PICKER_MESSAGES, pickMedia } from '../mediaPicker';
+import { PICKER_MESSAGES, pickMedia, pickMediaAll } from '../mediaPicker';
 import type { PickerPort, PickSource } from '../mediaPicker';
 
 type LaunchResult = Awaited<ReturnType<PickerPort['launch']>>;
@@ -81,5 +81,48 @@ describe('pickMedia', () => {
     const { port, calls } = fakePort({ permissionThrows: true });
     expect(await pickMedia(port, 'gallery')).toEqual({ status: 'error', message: 'Gagal membuka kamera/galeri.' });
     expect(calls).toEqual(['permission:gallery']);
+  });
+});
+
+describe('pickMediaAll', () => {
+  it('returns every selected asset in picker order, mixing images and videos', async () => {
+    const { port } = fakePort({
+      launch: {
+        canceled: false,
+        assets: [
+          { uri: 'file:///1.jpg', type: 'image' },
+          { uri: 'file:///2.mp4', type: 'video' },
+          { uri: 'file:///3.png' },
+        ],
+      },
+    });
+    expect(await pickMediaAll(port, 'gallery')).toEqual({
+      status: 'picked',
+      items: [
+        { type: 'image', uri: 'file:///1.jpg' },
+        { type: 'video', uri: 'file:///2.mp4' },
+        { type: 'image', uri: 'file:///3.png' },
+      ],
+    });
+  });
+
+  it('returns cancelled when canceled or when no asset came back', async () => {
+    expect(await pickMediaAll(fakePort({ launch: { canceled: true } }).port, 'gallery')).toEqual({ status: 'cancelled' });
+    expect(await pickMediaAll(fakePort({ launch: { canceled: false, assets: [] } }).port, 'gallery')).toEqual({
+      status: 'cancelled',
+    });
+  });
+
+  it('returns denied without launching when permission is refused', async () => {
+    const { port, calls } = fakePort({ granted: false });
+    expect((await pickMediaAll(port, 'gallery')).status).toBe('denied');
+    expect(calls).toEqual(['permission:gallery']);
+  });
+
+  it('returns error when launch throws', async () => {
+    expect(await pickMediaAll(fakePort({ launchThrows: true }).port, 'gallery')).toEqual({
+      status: 'error',
+      message: PICKER_MESSAGES.failed,
+    });
   });
 });

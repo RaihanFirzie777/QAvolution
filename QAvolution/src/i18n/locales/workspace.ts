@@ -3,6 +3,7 @@
 export default {
   id: {
     'ws.title': 'Workspace',
+    'ws.crumb.reviewPage': 'Halaman Review',
     'ws.pickFirst': 'Pilih produk di Dashboard terlebih dahulu',
     'ws.openDashboard': 'Buka Dashboard',
     'ws.active': 'Workspace Aktif: {name}',
@@ -27,6 +28,7 @@ export default {
     'ws.status.done': 'Selesai',
     'ws.mode.manual': 'Mode Manual',
     'ws.mode.ai': 'Mode AI',
+    'ws.mode.generate': 'Generate File',
     'ws.noProject': 'Belum ada project',
     'ws.noProjectBody': 'Produk ini belum memiliki scenario project.',
     'ws.detail.title': 'Detail Project',
@@ -34,6 +36,7 @@ export default {
     'ws.detail.notFoundBody': 'Project ini mungkin sudah dihapus.',
     'ws.detail.backToList': 'Kembali ke daftar project',
     'ws.progress': '{pass}/{total} Pass · {fail} Fail · {blocked} Blocked',
+    'ws.detail.statTotal': 'Total TC',
     'ws.complete.button': 'Tandai selesai',
     'ws.complete.title': 'Tandai selesai?',
     'ws.complete.partial': '{n} test case belum berstatus Pass atau Fail. Project tetap ditandai selesai?',
@@ -88,6 +91,7 @@ export default {
   },
   en: {
     'ws.title': 'Workspace',
+    'ws.crumb.reviewPage': 'Review page',
     'ws.pickFirst': 'Select a product in the Dashboard first',
     'ws.openDashboard': 'Open Dashboard',
     'ws.active': 'Active workspace: {name}',
@@ -112,6 +116,7 @@ export default {
     'ws.status.done': 'Done',
     'ws.mode.manual': 'Manual Mode',
     'ws.mode.ai': 'AI Mode',
+    'ws.mode.generate': 'Generate File',
     'ws.noProject': 'No projects yet',
     'ws.noProjectBody': 'This product has no scenario projects yet.',
     'ws.detail.title': 'Project detail',
@@ -119,6 +124,7 @@ export default {
     'ws.detail.notFoundBody': 'This project may have been deleted.',
     'ws.detail.backToList': 'Back to project list',
     'ws.progress': '{pass}/{total} Pass · {fail} Fail · {blocked} Blocked',
+    'ws.detail.statTotal': 'Total TC',
     'ws.complete.button': 'Mark as done',
     'ws.complete.title': 'Mark as done?',
     'ws.complete.partial': '{n} test cases are not yet Pass or Fail. Mark the project as done anyway?',

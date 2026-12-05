@@ -3,9 +3,10 @@
 // baris "No. Test Case", dengan urutan yang sama seperti pembuat body (confluenceBody.ts).
 import type { RunResult } from '../types/scenario';
 import {
+  EVIDENCE_SEPARATOR,
   EXPAND_CLOSE,
   escapeXml,
-  evidenceParagraph,
+  evidenceInline,
   expandBody,
   resultCell,
   row,
@@ -33,26 +34,41 @@ function setResult(table: string, result: RunResult): string {
   return table.replace(RESULT_CELL, (_m, open: string, close: string) => open + cell + close);
 }
 
+const PARAGRAPH_END = '</p>';
+
 /**
- * Menambahkan paragraf evidence ke baris "Screen Capture (device)". Bila baris itu belum ada,
+ * Menambahkan capture ke paragraf yang sudah ada di dalam expand, sehingga capture baru ikut berderet
+ * dengan capture sebelumnya. Bila belum ada paragraf, dibuat paragraf baru.
+ */
+function appendToExpand(cell: string, items: string[]): string {
+  const close = cell.lastIndexOf(EXPAND_CLOSE);
+  const body = close === -1 ? cell : cell.slice(0, close);
+  const tail = close === -1 ? '' : cell.slice(close);
+  const joined = items.join(EVIDENCE_SEPARATOR);
+  const merged = body.endsWith(PARAGRAPH_END)
+    ? body.slice(0, body.length - PARAGRAPH_END.length) + EVIDENCE_SEPARATOR + joined + PARAGRAPH_END
+    : body + `<p>${joined}</p>`;
+  return merged + tail;
+}
+
+/**
+ * Menambahkan capture ke baris "Screen Capture (device)". Bila baris itu belum ada,
  * baris baru ditambahkan di akhir tabel. Placeholder "-" dihapus saat ada evidence.
  */
-function addToScreenCapture(table: string, device: string, paragraphs: string): string {
+function addToScreenCapture(table: string, device: string, items: string[]): string {
   const rowLabel = `Screen Capture (${textToStorage(device)})`;
   const start = `<tr><td><strong>${rowLabel}</strong></td><td>`;
   const at = table.indexOf(start);
   if (at === -1) {
     const cut = table.lastIndexOf('</tbody></table>');
     if (cut === -1) return table;
-    return table.slice(0, cut) + row(rowLabel, expandBody([paragraphs])) + table.slice(cut);
+    return table.slice(0, cut) + row(rowLabel, expandBody(items)) + table.slice(cut);
   }
   const valueStart = at + start.length;
   const valueEnd = table.indexOf('</td></tr>', valueStart);
   if (valueEnd === -1) return table;
   const cell = table.slice(valueStart, valueEnd).replace(PLACEHOLDER, '');
-  const close = cell.lastIndexOf(EXPAND_CLOSE);
-  const merged = close === -1 ? cell + paragraphs : cell.slice(0, close) + paragraphs + cell.slice(close);
-  return table.slice(0, valueStart) + merged + table.slice(valueEnd);
+  return table.slice(0, valueStart) + appendToExpand(cell, items) + table.slice(valueEnd);
 }
 
 function updateTable(table: string, update: TcPageUpdate): string {
@@ -67,7 +83,7 @@ function updateTable(table: string, update: TcPageUpdate): string {
     // Berkas yang sudah ada di tabel tidak ditambahkan lagi (kirim ulang TC yang sama).
     const fresh = items.filter((item) => !next.includes(`ri:filename="${escapeXml(item.filename)}"`));
     if (fresh.length === 0) continue;
-    next = addToScreenCapture(next, device, fresh.map(evidenceParagraph).join(''));
+    next = addToScreenCapture(next, device, fresh.map(evidenceInline));
   }
   return next;
 }

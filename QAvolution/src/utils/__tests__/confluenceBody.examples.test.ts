@@ -73,7 +73,7 @@ const IMG = (name: string) => `<p><ac:image ac:width="225"><ri:attachment ri:fil
 const ROW = (l: string, v: string) => `<tr><td><strong>${l}</strong></td><td>${v}</td></tr>`;
 
 describe('buildConfluenceStorageBody examples', () => {
-  it('reproduces the user template (TC01, Jira key, Pass, three device rows for three used devices)', () => {
+  it('reproduces the user template (TC01, Jira key, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1)', () => {
     const body = build(
       run([
         {
@@ -94,12 +94,13 @@ describe('buildConfluenceStorageBody examples', () => {
       '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' +
       '<p><em>--copy begin--</em></p>' +
       '<table><tbody>' +
-      ROW('No. Test Case', `TC01 : ${JIRA('SQABRIMO26-7385')} - ${scenario}`) +
+      ROW('No. Test Case', `TC01 : ${JIRA('SQABRIMO26-7385')} - `) +
       ROW('Function', 'Login') +
       ROW('Scenario', scenario) +
       ROW('Input Data', '<ul><li>Username</li><li>Password</li></ul>') +
       ROW('Steps', '<ol><li>Masukkan Username dan Password</li><li>Klik Button &quot;Login&quot;</li></ol>') +
-      ROW('Expected Result', 'Login Sukses') +
+      // Requirement 59.1: Expected Result berbentuk bullet seperti Input Data. Sebelumnya teks polos "Login Sukses".
+      ROW('Expected Result', '<ul><li>Login Sukses</li></ul>') +
       ROW('Result', 'PASS | <s>FAILED</s>') +
       ROW('Screen Capture (Android)', EXPAND(IMG('TC01_Android_1.png'))) +
       ROW('Screen Capture (iOS)', EXPAND(IMG('TC01_iOS_2.png'))) +
@@ -144,10 +145,27 @@ describe('buildConfluenceStorageBody examples', () => {
     expect(body).toContain(ROW('Result', 'PASS | <s>FAILED</s>'));
   });
 
-  it('omits the Jira macro without jiraKey', () => {
+  // Format "TC01 - " diganti "TC01 : " oleh Requirement 58.1 (menggantikan 54.1). Judul scenario tetap tidak ada di sel ini.
+  it('writes only "TC01 : " in No. Test Case and omits the Jira macro without jiraKey (Requirement 58.1 replaces the "TC01 - " form of 54.1; no scenario title in that cell)', () => {
     const body = build(run([{ result: 'Pass' }]), [tc()]);
-    expect(body).toContain(ROW('No. Test Case', 'TC01 - Login Menggunakan Username dan Password Terdaftar'));
+    expect(body).toContain(ROW('No. Test Case', 'TC01 : '));
+    expect(body).not.toContain('TC01 - ');
+    expect(body).not.toContain('TC01 - Login');
+    expect(body).not.toContain('TC01 : Login');
     expect(body).not.toContain('ac:name="jira"');
+  });
+
+  // Requirement 59.1: Expected Result memakai bullet yang sama dengan Input Data (satu <li> per baris).
+  it('renders Expected Result as one bullet per non-blank line, "-" when empty (Requirement 59.1, same as Input Data)', () => {
+    expect(build(run([{ result: 'Pass' }]), [tc({ expectedResult: 'Masuk beranda\nSaldo tampil' })])).toContain(
+      ROW('Expected Result', '<ul><li>Masuk beranda</li><li>Saldo tampil</li></ul>'),
+    );
+    expect(build(run([{ result: 'Pass' }]), [tc({ expectedResult: 'a\r\n\r\nb\rc' })])).toContain(
+      ROW('Expected Result', '<ul><li>a</li><li>b</li><li>c</li></ul>'),
+    );
+    expect(build(run([{ result: 'Pass' }]), [tc({ expectedResult: ' \n  ' })])).toContain(
+      ROW('Expected Result', '-'),
+    );
   });
 
   it('uses "-" for empty Input Data and ignores blank lines', () => {
@@ -177,7 +195,7 @@ describe('buildConfluenceStorageBody examples', () => {
     );
   });
 
-  it('places images and videos in their device expand and only creates rows for used devices', () => {
+  it('places images and videos of one device in one paragraph inside its expand so they sit side by side (Requirement 51; the old one-paragraph-per-capture layout stacked them vertically, so this expectation was changed) and only creates rows for used devices', () => {
     const body = build(
       run([
         {
@@ -194,8 +212,8 @@ describe('buildConfluenceStorageBody examples', () => {
       ROW(
         'Screen Capture (iOS)',
         EXPAND(
-          '<p><ac:image ac:width="225"><ri:attachment ri:filename="TC01_iOS_1.png"/></ac:image></p>' +
-            '<p><ac:link><ri:attachment ri:filename="TC01_iOS_2.mov"/></ac:link></p>',
+          '<p><ac:image ac:width="225"><ri:attachment ri:filename="TC01_iOS_1.png"/></ac:image> ' +
+            '<ac:link><ri:attachment ri:filename="TC01_iOS_2.mov"/></ac:link></p>',
         ),
       ),
     );
@@ -248,15 +266,16 @@ describe('buildConfluenceStorageBody examples', () => {
       results.push({ id: `t${i}`, result: 'Pass' });
     }
     const body = build(run(results), cases);
-    expect(body).toContain('<td><strong>No. Test Case</strong></td><td>TC99 - ');
-    expect(body).toContain('<td><strong>No. Test Case</strong></td><td>TC100 - ');
+    // Requirement 58.1: format nomor TC di sel No. Test Case sekarang "TCxx : " (sebelumnya "TCxx - ").
+    expect(body).toContain('<td><strong>No. Test Case</strong></td><td>TC99 : ');
+    expect(body).toContain('<td><strong>No. Test Case</strong></td><td>TC100 : ');
     expect(body.match(/<table>/g)).toHaveLength(100);
   });
 
-  it('renders a placeholder table for a missing test case', () => {
+  it('renders a placeholder table for a missing test case; No. Test Case is only "TC01 : " (Requirement 58.1), the placeholder stays in the other fields', () => {
     const body = build(run([{ id: 'ghost', result: 'Pass' }]), [tc()]);
     const missing = '(test case tidak ditemukan)';
-    expect(body).toContain(ROW('No. Test Case', `TC01 - ${missing}`));
+    expect(body).toContain(ROW('No. Test Case', 'TC01 : '));
     expect(body).toContain(ROW('Function', missing));
     expect(body).toContain(ROW('Steps', missing));
     expect(body.match(/<table>/g)).toHaveLength(1);

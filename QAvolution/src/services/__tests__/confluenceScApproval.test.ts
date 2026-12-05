@@ -14,6 +14,7 @@ import {
 import { createSeedData } from '../../store/seed';
 import type { AppState } from '../../types/workspace';
 import { buildScPageTitle } from '../../utils/scTitle';
+import { SCREEN_CAPTURE_HEADING } from '../../utils/confluenceBody';
 
 const NOW = new Date('2025-03-10T08:00:00.000Z');
 const SEED = { counter: 0, now: 1_700_000_000_000 };
@@ -154,6 +155,22 @@ describe('Phase 9 task 32.1: halaman SC saat Setuju dan Lanjutkan', () => {
       status: 'Approved',
       scPage: { pageId: 'NEW1', pageUrl: 'https://confluence.bri.co.id/x/NEW1' },
     });
+  });
+
+  it('jalur manual: heading TEST SCENARIO DETAIL & SCREEN CAPTURE muncul satu kali tepat di atas TC 01', async () => {
+    // Requirement 48.1 dan 48.2 (berlaku sama dengan Requirement 27). Project dibuat dengan mode manual.
+    const { state, projectId } = draftWithCases(FOLDER, 3);
+    expect(projectOf(state, projectId).mode).toBe('manual');
+    const f = fakeClient();
+
+    const made = await approvalFor(state, projectId, f.client);
+
+    expect(made.ok).toBe(true);
+    const page = f.calls.find((c) => c.method === 'createPage')!.args[0] as { storageBody: string };
+    const body = page.storageBody;
+    expect(body.split(SCREEN_CAPTURE_HEADING)).toHaveLength(2);
+    expect(body.startsWith(SCREEN_CAPTURE_HEADING + '<ac:layout>')).toBe(true);
+    expect(body.indexOf(SCREEN_CAPTURE_HEADING)).toBeLessThan(body.indexOf('TC01'));
   });
 
   it('judul SC sudah ada di folder: ditolak sebagai duplicate, tidak ada halaman dibuat, project tetap Draft', async () => {

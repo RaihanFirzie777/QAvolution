@@ -16,6 +16,7 @@ import type {
   Project,
   ProjectMode,
   ProjectRun,
+  ProjectSource,
   ProjectStatus,
   RunResult,
   RunTestCaseResult,
@@ -129,6 +130,7 @@ function isActivity(value: unknown): value is Activity {
 
 const PROJECT_MODES: readonly ProjectMode[] = ['manual', 'ai'];
 const PROJECT_STATUSES: readonly ProjectStatus[] = ['Draft', 'Approved', 'Completed'];
+const PROJECT_SOURCES: readonly ProjectSource[] = ['import', 'manual'];
 const RUN_RESULTS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
 const EVIDENCE_TYPES: readonly EvidenceItem['type'][] = ['image', 'video'];
 const CONFLUENCE_STATUSES: readonly ConfluenceStatus[] = ['not_sent', 'sent', 'partial', 'failed'];
@@ -161,6 +163,8 @@ function isProject(value: unknown): value is Project {
   ) {
     return false;
   }
+  // source opsional: hanya 'import' atau 'manual'. Data lama tanpa field ini tetap valid.
+  if ('source' in value && !isOneOf(value.source, PROJECT_SOURCES)) return false;
   // scPage opsional: project tanpa field ini (data lama) tetap valid.
   if ('scPage' in value && !isScPageRef(value.scPage)) return false;
   // draftResults opsional dengan bentuk yang sama seperti hasil run (data lama tidak memilikinya).

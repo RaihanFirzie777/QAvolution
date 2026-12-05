@@ -3,8 +3,10 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import Breadcrumb from '../../components/Breadcrumb';
 import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
-import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Tag, Txt } from '../../components/ui';
+import { useSnackbar } from '../../components/SnackbarProvider';
+import { AppBar, Button, Card, Content, EmptyState, Field, Input, Notice, Screen, Tag, Txt } from '../../components/ui';
 import { PRODUCT_APPS } from '../../constants/config';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -14,8 +16,9 @@ import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
 import type { ApprovalBlockReason } from '../../store/scenarioApproval';
 import type { Session } from '../../types/session';
+import { reviewBreadcrumbSteps } from '../../utils/breadcrumbSteps';
 import { haptic } from '../../utils/haptics';
-import { formatProjectHeaderLines } from '../../utils/projectHeader';
+import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
 export type ScenarioReviewScreenProps = {
   projectId: string;
@@ -52,9 +55,15 @@ export default function ScenarioReviewScreen({
   onApproved,
   onClose,
 }: ScenarioReviewScreenProps) {
-  const { state, approveProjectWithSc } = useStore();
+  const { state, approveProjectWithSc, renameProject } = useStore();
   const { t, tm } = useI18n();
+  const snackbar = useSnackbar();
   const [busy, setBusy] = useState(false);
+  // Nama project yang sedang diketik (Req 69.1). Disimpan lewat tombol atau saat Setuju.
+  const [nameDraft, setNameDraft] = useState(
+    () => state.projects.find((p) => p.id === projectId)?.title ?? '',
+  );
+  const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Penolakan karena judul SC di Confluence (Requirement 15.4). Sudah diterjemahkan.
   const [scError, setScError] = useState<string | null>(null);
@@ -83,7 +92,7 @@ export default function ScenarioReviewScreen({
   const disabledReason = isDraft && !ready.ok ? ready.message : null;
   const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
     project.title,
-    t(project.mode === 'ai' ? 'ws.mode.ai' : 'ws.mode.manual'),
+    t(projectModeKey(project)),
     t(`hist.project.status.${project.status}`),
     testCases.length,
   );
@@ -108,8 +117,39 @@ export default function ScenarioReviewScreen({
     }
   };
 
+  /** Menyimpan nama dari field. False bila kosong, lalu pesan tampil dan tidak ada yang disimpan. */
+  const saveName = (): boolean => {
+    if (!project) return false;
+    const trimmed = nameDraft.trim();
+    if (trimmed.length === 0) {
+      haptic.error();
+      setNameError(t('sc.review.nameEmpty'));
+      return false;
+    }
+    const res = renameProject(project.id, trimmed);
+    if (!res.ok) {
+      haptic.error();
+      setNameError(tm(Object.values(res.errors)[0] ?? null));
+      return false;
+    }
+    setNameError(null);
+    setNameDraft(res.value.title);
+    return true;
+  };
+
+  const handleSaveName = () => {
+    if (busy || !project) return;
+    const nameDirty = nameDraft.trim() !== project.title;
+    if (nameDirty && saveName()) {
+      haptic.success();
+      snackbar.show(t('sc.review.nameSaved'));
+    }
+  };
+
   const handleApprove = async () => {
     if (busy || !canContinue) return;
+    // Nama yang belum disimpan ikut disimpan dulu, supaya SC dibuat dengan nama yang terlihat di layar.
+    if (isDraft && project && nameDraft.trim() !== project.title && !saveName()) return;
     setBusy(true);
     setError(null);
     setScError(null);
@@ -149,10 +189,43 @@ export default function ScenarioReviewScreen({
         backLabel={isDraft ? t('sc.review.backToEdit') : t('common.back')}
       />
       <Content>
+        <Breadcrumb
+          steps={reviewBreadcrumbSteps({
+            reviewLabel: t('ws.crumb.reviewPage'),
+            draftLabel: t('ws.status.draft'),
+            // Sama dengan aksi back AppBar: Draft kembali ke editor, status lain ke onClose.
+            onBack: isDraft ? onBackToEdit : onClose,
+          })}
+        />
         <Card style={{ gap: 12 }}>
-          <KV label={t('sc.review.titleLabel')} value={project.title} />
+          {isDraft ? (
+            <>
+              <Field label={t('sc.review.nameLabel')} error={nameError ?? undefined}>
+                <Input
+                  value={nameDraft}
+                  onChangeText={(v) => {
+                    setNameDraft(v);
+                    setNameError(null);
+                  }}
+                  editable={!busy}
+                  invalid={!!nameError}
+                />
+              </Field>
+              <Button
+                label={t('sc.review.nameSave')}
+                variant="secondary"
+                onPress={handleSaveName}
+                disabled={busy}
+              />
+            </>
+          ) : (
+            <KV label={t('sc.review.titleLabel')} value={project.title} />
+          )}
           <KV label={t('sc.lbl.product')} value={app ? app.name : project.productId} />
-          <KV label={t('sc.review.mode')} value={project.mode === 'ai' ? t('sc.mode.ai') : t('sc.mode.manual')} />
+          <KV
+            label={t('sc.review.mode')}
+            value={t('sc.review.modeValue', { mode: t(projectModeKey(project)), n: testCases.length })}
+          />
         </Card>
 
         {testCases.length === 0 ? <EmptyState body={t('sc.review.noCases')} /> : null}

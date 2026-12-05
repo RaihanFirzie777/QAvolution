@@ -1,7 +1,7 @@
 // src/screens/scenario/ScenarioImportScreen.tsx
 // Phase 8: layar Tombol_Generate (Revisi R1, Requirement 1, 2, 3, 5, 19.2, 19.3).
 //
-// - Form project di atas: judul (wajib), produk BRImo atau Qita (wajib), folder Confluence (opsional).
+// - Form project di atas: judul, produk BRImo atau Qita, dan folder Confluence (semuanya wajib, Requirement 43.3).
 // - Dua sumber impor (file CSV atau link Google Sheets) tersedia setelah form valid.
 // - Impor sukses hanya menampilkan Hasil_Impor. Store belum dipanggil pada tahap ini.
 // - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case

@@ -1717,6 +1717,1015 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796412495322
       }
+    ],
+    "56. Logo QAvolution di halaman OTP bersih": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459390537
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459877307
+      }
+    ],
+    "57. Perbaikan Dashboard": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459390758
+      }
+    ],
+    "58. Folder link Confluence wajib di form Create Project Manual dan Generate": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459390962
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460307915
+      }
+    ],
+    "59. Continue testing: notifikasi, SC Page, dan tautan": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391058
+      }
+    ],
+    "60. Detail project: tombol Lihat SC Page dan Delete dengan konfirmasi": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391244
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460947478
+      }
+    ],
+    "61. Hasil test koneksi Jira seragam dengan Confluence": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391336
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460308295
+      }
+    ],
+    "62. Header hasil generate menjadi \"Generate File\"": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391419
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461838012
+      }
+    ],
+    "63. Heading TEST SCENARIO DETAIL & SCREEN CAPTURE di SC Page manual": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391492
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460128076
+      }
+    ],
+    "64. Checkpoint tes dan typecheck temuan build terbaru": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391576
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393503
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461838329
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461949707
+      }
+    ],
+    "56.1 Perbaiki logo QAvolution di halaman OTP": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391665
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391753
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459400504
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459877191
+      }
+    ],
+    "57.1 Tampilkan label Total Test Case penuh di screens/DashboardScreen.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391823
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391894
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459400732
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459877409
+      }
+    ],
+    "57.2 Batasi Recent History ke lima entri dengan scroll di screens/DashboardScreen.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459391973
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392056
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459400864
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460128291
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460308047
+      }
+    ],
+    "58.1 Ubah screens/scenario/NewProjectScreen.tsx dan screens/scenario/ScenarioImportScreen.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392153
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392226
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459400973
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460128203
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460307828
+      }
+    ],
+    "59.1 Notifikasi hasil \"Update and Send All\" di screens/scenario/ScenarioRunScreen.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392492
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392582
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460308547
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460518620
+      }
+    ],
+    "59.2 Setelah SC Page dibuat: notifikasi, field tujuan berisi tautan SC Page, field read-only, dan tombol Buka SC Page": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392661
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392753
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460519048
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460781418
+      }
+    ],
+    "60.1 Ubah screens/ProjectDetailScreen.tsx dan components/RunCard.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392862
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459392938
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460781618
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460947345
+      }
+    ],
+    "61.1 Ubah components/JiraSettingsCard.tsx": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393018
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393098
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459401136
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460308219
+      }
+    ],
+    "62.1 Ubah pembentuk subtitle project di utils/projectHeader.ts dan pemakainya": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393171
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393243
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460947587
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461483703
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461837918
+      }
+    ],
+    "63.1 Telusuri semua pembuat body SC page di services/ dan utils/ dan samakan heading": [
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393325
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459393423
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796459877531
+      },
+      {
+        "executionId": "33c00583-f9fd-4de1-b8fc-568decf96215",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796460127988
+      }
+    ],
+    "65.1 Ubah back di screens/scenario/ScenarioRunScreen.tsx dan ScenarioFlow.tsx": [
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461483560
+      },
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461838127
+      }
+    ],
+    "65. Tombol back Continue testing kembali ke Detail project": [
+      {
+        "executionId": "0e922463-0118-479c-bd35-11df546e6f7a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796461838224
+      }
+    ],
+    "66.1 Hapus tombol back di langkah OTP pada screens/LoginScreen.tsx": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466153638
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510290
+      }
+    ],
+    "67.1 Ubah tampilan baris evidence per device di screens/scenario/ScenarioRunScreen.tsx dan components/EvidenceDeviceRows.tsx": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466153797
+      },
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467512525
+      }
+    ],
+    "70.1 Ubah kolom No. Test Case di utils/confluenceBody.ts agar hanya `TCxx - `": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466153918
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510565
+      }
+    ],
+    "72.1 Samakan teks di components/ConfluenceSettingsCard.tsx dan components/JiraSettingsCard.tsx": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466154180
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510809
+      }
+    ],
+    "73.1 Ubah field MODE di screens/scenario/ScenarioEditorScreen.tsx (dan layar draft lain bila ada) memakai projectModeKey dari utils/projectHeader.ts": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466154624
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466511014
+      }
+    ],
+    "66. Hapus tombol back pada halaman OTP": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510443
+      }
+    ],
+    "70. Nomor TC pada SC Page": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510659
+      }
+    ],
+    "72. Pesan PAT dan tes koneksi seragam": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466510898
+      }
+    ],
+    "73. Mode di draft mengikuti header": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466511112
+      }
+    ],
+    "69.1 Tangani error ATTACH_SERVER untuk file yang sudah ada di services/confluence*.ts (cari \"ATTACH_SERVER\" dan fungsi upload attachment)": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466511247
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466827090
+      }
+    ],
+    "71.1 Ubah sumber status di screens/ProjectDetailScreen.tsx dan components/RunCard.tsx": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466511431
+      },
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466826819
+      }
+    ],
+    "71. Status TC di Detail project mengikuti progres": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466826971
+      }
+    ],
+    "69. Kirim ulang evidence yang sudah ada tanpa error": [
+      {
+        "executionId": "0fdba05b-4b77-4e18-9d60-821a58688165",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796466827173
+      }
+    ],
+    "68.1 Galeri memungkinkan multi-select di ScenarioRunScreen.tsx (expo-image-picker allowsMultipleSelection)": [
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467141434
+      },
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467512756
+      }
+    ],
+    "67. Evidence tersusun menyamping": [
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467512625
+      }
+    ],
+    "68. Pilih banyak evidence sekaligus": [
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467512857
+      }
+    ],
+    "74. Checkpoint tes dan typecheck temuan build terbaru 2": [
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467512992
+      },
+      {
+        "executionId": "1b6cba6a-f417-4d36-9b15-4a3eb0023f6f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796467908503
+      }
+    ],
+    "75.1 Ubah src/utils/confluenceBody.ts: format No. Test Case `TCxx : ` dan Expected Result sebagai bullet seperti Input Data": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796471865141
+      },
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472300022
+      }
+    ],
+    "76.1 Perbaiki layar putih sebelum splash di App.tsx, app.json (splash, backgroundColor), dan index.ts": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796471865430
+      },
+      {
+        "executionId": "32298e8c-f16f-46c4-beae-aa12f10dd96e",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472518221
+      },
+      {
+        "executionId": "32298e8c-f16f-46c4-beae-aa12f10dd96e",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472840535
+      }
+    ],
+    "77.1 Simpan PN setelah login berhasil dan isi otomatis di screens/LoginScreen.tsx": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796471865649
+      },
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472300570
+      }
+    ],
+    "78.1 Hapus teks hasil simpan dan tes koneksi di components/ConfluenceSettingsCard.tsx dan components/JiraSettingsCard.tsx; tampilkan sebagai snackbar": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796471865983
+      },
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472301087
+      }
+    ],
+    "75. Format TC dan Expected Result pada SC Page": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472300278
+      }
+    ],
+    "77. PN tersimpan setelah login": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472300759
+      }
+    ],
+    "78. Hasil PAT dan tes koneksi sebagai notifikasi": [
+      {
+        "executionId": "703bfac4-c2b7-4541-913e-af1b7e4c2170",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472301277
+      }
+    ],
+    "76. Splash tanpa layar putih": [
+      {
+        "executionId": "32298e8c-f16f-46c4-beae-aa12f10dd96e",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472840801
+      }
+    ],
+    "79. Checkpoint tes dan typecheck penyesuaian terakhir": [
+      {
+        "executionId": "32298e8c-f16f-46c4-beae-aa12f10dd96e",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796472841031
+      },
+      {
+        "executionId": "32298e8c-f16f-46c4-beae-aa12f10dd96e",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796473045434
+      }
+    ],
+    "80.1 Cari sumber grid yang masih tampil sebelum splash": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477516765
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850372
+      }
+    ],
+    "81.1 Ubah label tombol Generate di i18n/locales/dashboard.ts (id dan en)": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477516874
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850595
+      }
+    ],
+    "82.1 Buat komponen info navigasi (components/Breadcrumb.tsx) dan pasang di halaman dengan jalur (Workspace > In Progress > Detail Project; Halaman Review > Draft)": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477516970
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850870
+      }
+    ],
+    "88.1 Ubah components/ConfluenceSettingsCard.tsx dan components/JiraSettingsCard.tsx: Replace dan Delete hanya minta password (tanpa OTP, tanpa konfirmasi kedua), dan Delete Jira minta password": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477517085
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477851078
+      }
+    ],
+    "80. Splash tanpa grid": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850467
+      }
+    ],
+    "81. Label Generate Project": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850695
+      }
+    ],
+    "82. Info navigasi halaman": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477850950
+      }
+    ],
+    "88. Password untuk hapus dan ganti PAT": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477851187
+      }
+    ],
+    "83.1 Ganti baris \"In progress - N/27 Pass...\" dengan tabel Total TC, Pass, Fail, Blocked, Not yet di screens/ProjectDetailScreen.tsx": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477851312
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478396727
+      }
+    ],
+    "84.1 Perbaiki back setelah generate berhasil di screens/scenario/ScenarioFlow.tsx dan MainTabNavigator.tsx": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477851414
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478396988
+      }
+    ],
+    "85.1 Ubah screens/scenario/ScenarioReviewScreen.tsx: judul nama project, jalur \"Halaman Review > Draft\", dan Mode \"Generate File - XX Test Case\"": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477852001
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397293
+      }
+    ],
+    "89.1 Ubah components/ConfluenceSettingsCard.tsx (dan ProfileScreen.tsx bila perlu): pertahankan info cara membuat PAT dan ganti \"Belum ada PAT Confluence\" menjadi \"PAT tersimpan & terkunci\"": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796477852516
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397535
+      }
+    ],
+    "83. Ringkasan TC di Detail project": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478396864
+      }
+    ],
+    "84. Kembali ke Dashboard setelah generate": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397083
+      }
+    ],
+    "85. Header dan Mode halaman Review": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397386
+      }
+    ],
+    "89. Info PAT dan status terkunci di Profile": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397637
+      }
+    ],
+    "86.1 Buat field Nama Project dapat diedit di layar Draft dan simpan perubahan": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397806
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479099744
+      }
+    ],
+    "90.1 Samakan semua teks di bagian PAT Jira dan lainnya dengan bahasa yang dipilih": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478397915
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479100017
+      }
+    ],
+    "91.1 Ubah screens/LoginScreen.tsx: field PN abu-abu dan tombol \"Ganti PN\" di kanan bila PN tersimpan terisi otomatis": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796478398018
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479100236
+      }
+    ],
+    "86. Nama project dapat diedit di Draft": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479099876
+      }
+    ],
+    "90. Bahasa seluruh tombol berubah": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479100103
+      }
+    ],
+    "91. PN di login sebagai field abu-abu dengan Ganti PN": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479100389
+      }
+    ],
+    "87.1 Samakan layar Draft yang dibuka dari Dashboard (resume) dengan layar Draft dari Workspace": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479101176
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479311028
+      }
+    ],
+    "92.1 Telusuri alur OTP di screens/LoginScreen.tsx dan perbaiki agar PN dan password tetap saat OTP salah": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479101493
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479311524
+      }
+    ],
+    "87. Draft dari Dashboard sama dengan Workspace": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479311260
+      }
+    ],
+    "92. OTP salah tidak menghapus password dan PN": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479311722
+      }
+    ],
+    "93. Checkpoint tes dan typecheck temuan terbaru 3": [
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479311965
+      },
+      {
+        "executionId": "8b6f290b-23fe-44d7-8807-ba06f829f180",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796479534079
+      }
+    ],
+    "94.1 Cari semua referensi dan file gambar grid di android/ dan verifikasi di build": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796485648470
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486288162
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486419970
+      }
+    ],
+    "95.1 Tambah pengecekan PAT Confluence sebelum update dan kirim evidence di ScenarioRunScreen.tsx dan RunCard/store yang relevan": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796485648639
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420245
+      }
+    ],
+    "96.1 Hapus subjudul dari AppBar di screens/ProjectDetailScreen.tsx": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796485648759
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420453
+      }
+    ],
+    "97.1 Ubah components/ConfluenceSettingsCard.tsx": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796485648889
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420707
+      }
+    ],
+    "94. Tidak ada grid sebelum splash (penyelidikan menyeluruh)": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420080
+      }
+    ],
+    "95. Snackbar bila PAT Confluence belum disimpan": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420333
+      }
+    ],
+    "96. Header AppBar Detail project": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420534
+      }
+    ],
+    "97. Status PAT Confluence dan info cara membuat PAT": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420831
+      }
+    ],
+    "98.1 Ubah label di components/ConfluenceSettingsCard.tsx dan components/JiraSettingsCard.tsx dan kamus profile.ts": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486420951
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486972944
+      }
+    ],
+    "98. Label tombol PAT": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486973072
+      }
+    ],
+    "99. Checkpoint tes dan typecheck temuan build terbaru 4": [
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796486973199
+      },
+      {
+        "executionId": "cbb078d2-2eab-4b7b-98b8-172e10d0de6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796487163857
+      }
+    ],
+    "100.1 Ubah screens/LoginScreen.tsx: tampilkan PN utuh di field yang terkunci": [
+      {
+        "executionId": "8c645540-ec8d-45fb-b357-20ddbbd6748f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796487888647
+      },
+      {
+        "executionId": "8c645540-ec8d-45fb-b357-20ddbbd6748f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796488080471
+      }
+    ],
+    "100. PN tersimpan tampil utuh dan terkunci": [
+      {
+        "executionId": "8c645540-ec8d-45fb-b357-20ddbbd6748f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796488080583
+      }
     ]
   }
 }

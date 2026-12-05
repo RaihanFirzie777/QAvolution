@@ -65,3 +65,9 @@ export function patMetaKey(personalNumber: string): string | null {
 export function attemptsKey(personalNumber: string): string | null {
   return keyFor(CONFLUENCE_ATTEMPTS_PREFIX, personalNumber);
 }
+
+// PAT dianggap tersedia bila hasil credentials.load berisi token yang tidak kosong.
+// Sama dengan pemeriksaan di resolveAuth (confluencePublish.ts), agar cek di layar dan publikasi sejalan.
+export function hasUsablePat(cred: { token: string } | null | undefined): boolean {
+  return cred !== null && cred !== undefined && typeof cred.token === 'string' && cred.token.trim() !== '';
+}

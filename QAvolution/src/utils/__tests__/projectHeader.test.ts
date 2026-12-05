@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { formatProjectHeaderLines } from '../projectHeader';
+import { formatProjectHeaderLines, projectModeKey } from '../projectHeader';
 
 // Label tanpa tanda " - " agar pemisah pada baris 2 bisa dihitung.
 const labelArb = fc.stringMatching(/^[A-Za-z]{1,10}( [A-Za-z]{1,10})?$/);
@@ -51,6 +51,41 @@ describe('formatProjectHeaderLines', () => {
         const b = formatProjectHeaderLines('P', mode, s2, n)[1];
         expect(a).not.toBe(b);
       }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('projectModeKey', () => {
+  it('project dari impor file memakai Generate File', () => {
+    expect(projectModeKey({ mode: 'manual', source: 'import' })).toBe('ws.mode.generate');
+  });
+
+  it('project manual memakai Manual Mode', () => {
+    expect(projectModeKey({ mode: 'manual', source: 'manual' })).toBe('ws.mode.manual');
+  });
+
+  it('data lama tanpa source dibaca sebagai manual', () => {
+    expect(projectModeKey({ mode: 'manual' })).toBe('ws.mode.manual');
+  });
+
+  it('project AI tetap memakai Mode AI', () => {
+    expect(projectModeKey({ mode: 'ai' })).toBe('ws.mode.ai');
+    expect(projectModeKey({ mode: 'ai', source: 'manual' })).toBe('ws.mode.ai');
+  });
+
+  it('property: hanya source import yang menghasilkan Generate File', () => {
+    // Feature: phase9-workspace-defect-tracker, Requirement 47
+    // **Validates: Requirements 47.1, 47.2**
+    fc.assert(
+      fc.property(
+        fc.constantFrom<'manual' | 'ai'>('manual', 'ai'),
+        fc.option(fc.constantFrom<'import' | 'manual'>('import', 'manual'), { nil: undefined }),
+        (mode, source) => {
+          const key = projectModeKey(source === undefined ? { mode } : { mode, source });
+          expect(key === 'ws.mode.generate').toBe(source === 'import');
+        },
+      ),
       { numRuns: 100 },
     );
   });

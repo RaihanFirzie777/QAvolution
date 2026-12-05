@@ -3,7 +3,7 @@
 import type { ClientResult, ConfluenceClient, PageRef } from '../confluence';
 import { checkScTitleFree, publishRun, sendTcEvidence } from '../confluencePublish';
 import type { PublishDeps, PublishInput, TcEvidenceInput } from '../confluencePublish';
-import { buildConfluenceStorageBody } from '../../utils/confluenceBody';
+import { buildConfluenceStorageBody, SCREEN_CAPTURE_HEADING } from '../../utils/confluenceBody';
 import type { ProjectRun, RunTestCaseResult, ScenarioTestCase } from '../../types/scenario';
 
 const LABELS = ['Android', 'iOS', 'Huawei'] as const;
@@ -185,6 +185,18 @@ describe('Phase 9 Requirement 15: judul SC dan publikasi', () => {
     const page = f.calls.find((c) => c.method === 'createPage')!.args[0] as { title: string };
     expect(page.title).toBe(SC_TITLE);
     expect(page.title).not.toMatch(DATE_SUFFIX);
+  });
+
+  it('publikasi project manual membuat halaman dengan heading SC tepat satu kali di atas TC 01', async () => {
+    // Requirement 48.1 dan 48.2: jalur publikasi penuh memakai heading yang sama dengan Requirement 27.
+    const f = fakeClient();
+    const out = await publishRun(publishInput([result(1, 0), result(2, 0)]), depsFor(f.client));
+
+    expect(out.confluence.status).toBe('sent');
+    const body = (f.calls.find((c) => c.method === 'createPage')!.args[0] as { storageBody: string }).storageBody;
+    expect(body.split(SCREEN_CAPTURE_HEADING)).toHaveLength(2);
+    expect(body.startsWith(SCREEN_CAPTURE_HEADING + '<ac:layout>')).toBe(true);
+    expect(body.indexOf(SCREEN_CAPTURE_HEADING)).toBeLessThan(body.indexOf('TC01'));
   });
 
   it('create menolak judul yang sama: satu kali create, tanpa percobaan judul bertanggal', async () => {

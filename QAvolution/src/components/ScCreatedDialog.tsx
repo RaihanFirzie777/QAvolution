@@ -8,15 +8,18 @@ import { haptic } from '../utils/haptics';
 
 // Pilihan setelah halaman SC berhasil dibuat (Phase 9, Requirement 24).
 // "Tetap di update status TC" hanya menutup dialog. "Buka produk" memanggil onOpenProduct.
-// Back sistem sama dengan "Tetap". Dialog ini dipasang sekali per pembuatan SC.
+// Back sistem memanggil onBack bila diisi (Req 67.1: back setelah generate ke Dashboard),
+// jika tidak, memakai onStay. Dialog ini dipasang sekali per pembuatan SC.
 
 export type ScCreatedDialogProps = {
   visible: boolean;
   onStay: () => void;
   onOpenProduct: () => void;
+  /** Back sistem (Android). Default: onStay. */
+  onBack?: () => void;
 };
 
-export default function ScCreatedDialog({ visible, onStay, onOpenProduct }: ScCreatedDialogProps) {
+export default function ScCreatedDialog({ visible, onStay, onOpenProduct, onBack }: ScCreatedDialogProps) {
   const { t } = useI18n();
   const { c } = useTheme();
 
@@ -25,7 +28,7 @@ export default function ScCreatedDialog({ visible, onStay, onOpenProduct }: ScCr
   }, [visible]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onStay}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onBack ?? onStay}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: c.overlay }}>
         <View
           accessibilityViewIsModal

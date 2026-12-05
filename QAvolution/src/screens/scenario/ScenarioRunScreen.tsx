@@ -5,7 +5,7 @@
 // Task 6.5: field "Link folder Confluence". Task 7.x: tombol "Selesai & Upload", hasil publish, dan tombol "Tutup".
 
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
@@ -16,7 +16,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { readDeviceInfo } from '../../services/deviceInfo';
 import { importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
-import { pickMedia } from '../../services/mediaPicker';
+import { pickMediaAll } from '../../services/mediaPicker';
 import { folderUrlPrefill, scenarioTestCasesForProject } from '../../store/scenario';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
@@ -25,11 +25,14 @@ import type { AttachmentFailureDetail, TcSendItem } from '../../services/conflue
 import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
 import { tcNumber } from '../../utils/confluenceBody';
+import { confluenceCredentials } from '../../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
+import { hasUsablePat } from '../../utils/patLock';
 import { setOperationBusy } from '../../utils/operationBusy';
+import { type SendAllMessage, sendAllMessages } from '../../utils/sendAllSummary';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
@@ -107,6 +110,19 @@ export default function ScenarioRunScreen({
 
   const productApp = PRODUCT_APPS.find((a) => a.id === project?.productId);
 
+  // Field "Target Confluence link" berisi tautan SC Page bila project sudah punya halaman SC (Req 44.2).
+  // Nilainya read-only (Req 44.3). Tanpa SC Page, field tetap berisi link folder yang bisa diedit.
+  const scPageUrl = project?.scPage?.pageUrl?.trim() ?? '';
+  const hasScPage = scPageUrl !== '';
+  const linkUrl = hasScPage ? scPageUrl : folderUrl;
+
+  function openScPage() {
+    Linking.openURL(scPageUrl).catch(() => {
+      haptic.error();
+      snackbar.show(t('hist.openLinkFailed'));
+    });
+  }
+
   function entryFor(tcId: string): RunTestCaseResult {
     return resultsRef.current[tcId] ?? { scenarioTestCaseId: tcId, result: null, evidence: [] };
   }
@@ -158,32 +174,45 @@ export default function ScenarioRunScreen({
     setMessage(tcId, null);
     setBusyId(tcId);
     try {
-      const picked = await pickMedia(expoPickerPort, source);
+      const picked = await pickMediaAll(expoPickerPort, source);
       if (picked.status === 'cancelled') return;
       if (picked.status !== 'picked') {
         setMessage(tcId, tm(picked.message));
         return;
       }
-      const copied = await importMedia(picked.uri, picked.type);
-      if (!copied.ok) {
-        setMessage(tcId, tm(copied.message));
-        return;
+      // Setiap aset yang dipilih disalin dan dijadikan evidence baru untuk device ini. Aset yang gagal
+      // disalin dilewati, sisanya tetap masuk, lalu pesan kegagalan ditampilkan.
+      const deviceInfo = readDeviceInfo(productApp?.name);
+      const created: EvidenceItem[] = [];
+      let failure: string | null = null;
+      for (const media of picked.items) {
+        const copied = await importMedia(media.uri, media.type);
+        if (!copied.ok) {
+          failure = copied.message;
+          continue;
+        }
+        created.push({
+          id: newEvidenceId(),
+          testCaseId: tcId,
+          type: media.type,
+          uri: copied.uri,
+          device,
+          capturedAt: new Date().toISOString(),
+          deviceInfo,
+        });
       }
-      const item: EvidenceItem = {
-        id: newEvidenceId(),
-        testCaseId: tcId,
-        type: picked.type,
-        uri: copied.uri,
-        device,
-        capturedAt: new Date().toISOString(),
-        deviceInfo: readDeviceInfo(productApp?.name),
-      };
-      // Capture ditambahkan di ujung kanan baris device-nya (Requirement 33.2). Daftar datar disusun ulang
-      // menurut baris device, sehingga setiap device hanya punya satu baris (Requirement 34.1).
-      const entry = entryFor(tcId);
-      const rows = appendEvidence(evidenceRowsOf(entry.evidence), device, item);
-      commitEntry(tcId, { ...entry, evidence: rows.flatMap((row) => row.items) });
-      snackbar.show(t('sc.snack.evidenceAdded'));
+      if (failure) setMessage(tcId, tm(failure));
+      if (created.length > 0) {
+        // Capture ditambahkan di ujung kanan baris device-nya (Requirement 33.2). Daftar datar disusun ulang
+        // menurut baris device, sehingga setiap device hanya punya satu baris (Requirement 34.1).
+        const entry = entryFor(tcId);
+        const rows = created.reduce(
+          (acc, item) => appendEvidence(acc, device, item),
+          evidenceRowsOf(entry.evidence),
+        );
+        commitEntry(tcId, { ...entry, evidence: rows.flatMap((row) => row.items) });
+        snackbar.show(t('sc.snack.evidenceAdded'));
+      }
     } finally {
       if (mountedRef.current) setBusyId(null);
     }
@@ -214,6 +243,11 @@ export default function ScenarioRunScreen({
     }
   }
 
+  /** Teks snackbar hasil "Update and Send All" (Requirement 44.1), gabungan pesan per bagian. */
+  function sendAllText(messages: SendAllMessage[]): string {
+    return messages.map((m) => ('tc' in m ? t(m.key, { tc: m.tc }) : t(m.key))).join('; ');
+  }
+
   /**
    * Mengirim evidence satu atau semua TC ke halaman SC yang sudah ada. Pencarian dan pembacaan halaman
    * dilakukan di service. "Kirim semua" menyimpan run sekali bila project masih Approved, lalu mengirim.
@@ -227,10 +261,11 @@ export default function ScenarioRunScreen({
     setOperationBusy('upload', true);
     onBusyChange(true);
     try {
-      const prepared = prepareUpload(folderUrl);
+      const prepared = prepareUpload(linkUrl);
       if (!prepared.ok) {
         haptic.error();
         setSendError(tm(prepared.message));
+        if (all) snackbar.show(tm(prepared.message));
         return;
       }
       const runResults = buildRunResults(testCases, resultsRef.current);
@@ -247,7 +282,9 @@ export default function ScenarioRunScreen({
         if (!saved.ok) {
           haptic.error();
           const first = Object.values(saved.errors)[0];
-          setSendError(first ? tm(first) : t('sc.confirm.saveFail'));
+          const saveMessage = first ? tm(first) : t('sc.confirm.saveFail');
+          setSendError(saveMessage);
+          if (all) snackbar.show(saveMessage);
           return;
         }
         savedRef.current = true;
@@ -259,13 +296,14 @@ export default function ScenarioRunScreen({
       if (!mountedRef.current) return;
       if (!out.ok) {
         haptic.error();
-        setSendError(
+        const failMessage =
           out.reason === 'pageMissing'
             ? t('sc.err.scMissing')
             : out.reason === 'searchFailed'
               ? t('sc.err.scSearchFailed')
-              : tm(out.message),
-        );
+              : tm(out.message);
+        setSendError(failMessage);
+        if (all) snackbar.show(failMessage);
         return;
       }
       const notes: Record<string, { text: string; ok: boolean }> = {};
@@ -278,8 +316,13 @@ export default function ScenarioRunScreen({
         haptic.error();
         setSendError(t('sc.send.resultFail', { msg: tm(out.pageError) }));
       }
+      // Notifikasi hasil "Update and Send All" (Requirement 44.1): sukses, atau bagian dan TC yang gagal.
+      if (all) snackbar.show(sendAllText(sendAllMessages(out.items, out.pageError)));
     } catch {
-      if (mountedRef.current) setSendError(t('sc.confirm.publishUnexpected'));
+      if (mountedRef.current) {
+        setSendError(t('sc.confirm.publishUnexpected'));
+        if (all) snackbar.show(t('sc.confirm.publishUnexpected'));
+      }
     } finally {
       sendingRef.current = false;
       setOperationBusy('upload', false);
@@ -291,9 +334,31 @@ export default function ScenarioRunScreen({
     }
   }
 
+  /**
+   * Requirement 77: PAT Confluence harus tersimpan sebelum update atau kirim. Pemeriksaan ini berjalan
+   * sebelum confirmRun dan sebelum panggilan jaringan. Tanpa PAT, snackbar tampil dan aksi berhenti.
+   */
+  async function checkPatThenSend(testCaseNos: number[], all: boolean) {
+    let available = false;
+    try {
+      available = hasUsablePat(await confluenceCredentials.load(session.personalNumber));
+    } catch {
+      available = false;
+    }
+    if (!available) {
+      sendingRef.current = false;
+      haptic.error();
+      snackbar.show(t('sc.send.patMissing'));
+      return;
+    }
+    await runSend(testCaseNos, all);
+  }
+
   function handleSend(testCaseNos: number[], all: boolean) {
     if (sendingRef.current || testCaseNos.length === 0) return;
-    void runSend(testCaseNos, all);
+    // sendingRef ditandai sejak awal agar klik ganda tidak lolos selama PAT dibaca.
+    sendingRef.current = true;
+    void checkPatThenSend(testCaseNos, all);
   }
 
   if (!project) {
@@ -310,7 +375,7 @@ export default function ScenarioRunScreen({
   const total = testCases.length;
   const done = testCases.filter((tc) => entryFor(tc.id).result !== null).length;
   // Link tujuan diperiksa dengan parser link yang sama dengan publikasi (Requirement 15.9).
-  const folderCheck = folderUrl.trim() === '' ? null : parseConfluenceFolderUrl(folderUrl);
+  const folderCheck = linkUrl.trim() === '' ? null : parseConfluenceFolderUrl(linkUrl);
   const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
   // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
   const sendBlocked = sendingNos.length > 0;
@@ -324,9 +389,9 @@ export default function ScenarioRunScreen({
         wrapTitle
         onBack={() => {
           // Selama pengiriman berjalan, back tidak boleh menutup layar. Setelah run tersimpan, tutup langsung.
+          // Back selalu lewat onBack (ScenarioFlow: keluar run ke Detail project). Default: onClose.
           if (sendingRef.current) return;
-          if (savedRef.current) onClose();
-          else (onBack ?? onClose)();
+          (onBack ?? onClose)();
         }}
         backLabel={t('common.back')}
       />
@@ -341,9 +406,9 @@ export default function ScenarioRunScreen({
         <Card>
           <Field label={t('sc.confluence.linkLabel')}>
             <Input
-              value={folderUrl}
+              value={linkUrl}
               onChangeText={setFolderUrl}
-              editable={!sendBlocked}
+              editable={!sendBlocked && !hasScPage}
               placeholder={t('sc.run.folderPh')}
               autoCapitalize="none"
               autoCorrect={false}
@@ -352,6 +417,9 @@ export default function ScenarioRunScreen({
             />
           </Field>
           {folderError ? <Notice text={tm(folderError)} tone="danger" icon="alert-circle-outline" /> : null}
+          {hasScPage ? (
+            <Button label={t('sc.run.openScPage')} variant="secondary" icon="open-outline" onPress={openScPage} />
+          ) : null}
         </Card>
 
         {testCases.map((tc, index) => {

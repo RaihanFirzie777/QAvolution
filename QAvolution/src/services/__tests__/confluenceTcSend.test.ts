@@ -328,6 +328,17 @@ describe('applyTcUpdates (pembaruan section TC, murni)', () => {
     expect(next.split('</ac:layout-cell></ac:layout-section></ac:layout>').length - 1).toBe(2);
   });
 
+  it('capture yang ditambahkan kemudian masuk paragraf yang sama dengan capture lama, sehingga tetap berderet (Requirement 51)', () => {
+    const body = skeletonBody([tc(1)]);
+    const once = applyTcUpdates(body, [{ position: 1, result: null, attachments: [planItem(1, 'iOS', 1)] }]);
+    const next = applyTcUpdates(once, [{ position: 1, result: null, attachments: [planItem(1, 'iOS', 2)] }]);
+    const paragraphs = next.match(/<p><ac:image[\s\S]*?<\/p>/g) ?? [];
+    expect(paragraphs).toHaveLength(1);
+    expect(paragraphs[0]).toContain(
+      'TC01_iOS_1.jpg"/></ac:image> <ac:image ac:width="225"><ri:attachment ri:filename="TC01_iOS_2.jpg"/></ac:image></p>',
+    );
+  });
+
   it('menemukan sel Result di dalam layout dan mengubahnya tanpa merusak pembungkus', () => {
     const body = skeletonBody([tc(1)]);
     const next = applyTcUpdates(body, [{ position: 1, result: 'Fail', attachments: [] }]);

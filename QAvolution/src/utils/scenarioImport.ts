@@ -3,7 +3,7 @@
 
 import { PRODUCT_APPS } from '../constants/config';
 import type { ScenarioType } from '../types/scenario';
-import { parseConfluenceFolderUrl } from './confluenceFolderUrl';
+import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from './confluenceFolderUrl';
 import { detectDelimiter, parseCsv, type CsvParseResult } from './csvParser';
 
 /** Nama kolom template. Dipakai sebagai kunci pemetaan dan sebagai teks pesan. */
@@ -53,10 +53,11 @@ export type ImportFormValue = {
 export type ImportFormErrors = Partial<Record<'title' | 'productId' | 'confluenceFolderUrl', string>>;
 
 /**
- * Memeriksa form project sebelum sumber impor dipakai (Requirement 19.3, Revisi R1).
+ * Memeriksa form project sebelum sumber impor dipakai (Requirement 19.3, 43.3, Revisi R1).
  * - Judul kosong setelah trim: "Judul project wajib diisi".
  * - Produk kosong, atau bukan BRImo atau Qita: "Produk wajib dipilih".
- * - Folder opsional. Bila diisi, wajib lolos parseConfluenceFolderUrl.
+ * - Folder wajib diisi (Requirement 43.3). Kosong setelah trim: "Link folder Confluence wajib diisi".
+ *   Bila diisi, wajib lolos parseConfluenceFolderUrl.
  * Fungsi ini murni dan tidak mengubah input.
  */
 export function validateImportForm(
@@ -69,7 +70,9 @@ export function validateImportForm(
 
   if (title.length === 0) errors.title = IMPORT_MESSAGES.titleRequired;
   if (!PRODUCT_APPS.some((p) => p.id === productId)) errors.productId = IMPORT_MESSAGES.productRequired;
-  if (folder.length > 0) {
+  if (folder.length === 0) {
+    errors.confluenceFolderUrl = FOLDER_URL_MESSAGES.blank;
+  } else {
     const parsed = parseConfluenceFolderUrl(folder);
     if (!parsed.ok) errors.confluenceFolderUrl = parsed.message;
   }

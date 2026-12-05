@@ -75,4 +75,36 @@ describe('testJiraConnection', () => {
     const { fetchFn } = fakeFetchThrows();
     await expect(testJiraConnection(fetchFn, PAT)).resolves.toBeDefined();
   });
+
+  it('returns displayName from the 200 body when present', async () => {
+    const fetchFn: JiraFetchFn = async () => ({
+      status: 200,
+      json: async () => ({ name: 'budi.s', displayName: '  Budi Santoso ' }),
+    });
+    await expect(testJiraConnection(fetchFn, PAT)).resolves.toEqual({
+      ok: true,
+      displayName: 'Budi Santoso',
+    });
+  });
+
+  it('falls back to the account name when displayName is blank', async () => {
+    const fetchFn: JiraFetchFn = async () => ({
+      status: 200,
+      json: async () => ({ name: 'budi.s', displayName: '   ' }),
+    });
+    await expect(testJiraConnection(fetchFn, PAT)).resolves.toEqual({
+      ok: true,
+      displayName: 'budi.s',
+    });
+  });
+
+  it('returns ok without a name when the 200 body cannot be read', async () => {
+    const fetchFn: JiraFetchFn = async () => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token');
+      },
+    });
+    await expect(testJiraConnection(fetchFn, PAT)).resolves.toEqual({ ok: true });
+  });
 });

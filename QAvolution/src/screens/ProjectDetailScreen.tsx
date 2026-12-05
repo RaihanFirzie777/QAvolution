@@ -6,12 +6,13 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 
+import Breadcrumb from '../components/Breadcrumb';
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
 import ProjectTestCaseDropdown from '../components/ProjectTestCaseDropdown';
 import RunCard from '../components/RunCard';
 import { useSnackbar } from '../components/SnackbarProvider';
-import { AppBar, Button, Content, EmptyState, Screen, Tag, Txt } from '../components/ui';
+import { AppBar, Button, Card, Content, EmptyState, Screen, Stats, Tag, Txt, resultTone } from '../components/ui';
 import { PRODUCT_APPS } from '../constants/config';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
@@ -20,11 +21,10 @@ import { draftContinueStep } from '../store/draftSave';
 import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../store/projectProgress';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
-import { statusGroup } from '../store/workspaceSummary';
-import type { EvidenceItem, ProjectMode, ProjectRun, ProjectStatus } from '../types/scenario';
+import type { EvidenceItem, ProjectRun, ProjectStatus } from '../types/scenario';
 import type { Session } from '../types/session';
+import { projectBreadcrumbSteps, projectStatusKey } from '../utils/breadcrumbSteps';
 import { haptic } from '../utils/haptics';
-import { formatProjectHeaderLines } from '../utils/projectHeader';
 
 export type ProjectDetailScreenProps = {
   projectId: string;
@@ -44,11 +44,6 @@ const STATUS_KEY: Record<ProjectStatus, string> = {
   Draft: 'hist.project.status.Draft',
   Approved: 'hist.project.status.Approved',
   Completed: 'hist.project.status.Completed',
-};
-
-const MODE_KEY: Record<ProjectMode, string> = {
-  manual: 'ws.mode.manual',
-  ai: 'ws.mode.ai',
 };
 
 function productName(productId: string): string {
@@ -161,31 +156,35 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     );
   };
 
-  const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
-    project.title,
-    t(MODE_KEY[project.mode]),
-    t(STATUS_KEY[project.status]),
-    testCases.length,
-  );
-
   return (
     <Screen>
-      <AppBar title={headerTitle} subtitle={headerSubtitle} wrapTitle onBack={onBack} />
+      <AppBar title={project.title.trim()} wrapTitle onBack={onBack} />
       <Content>
+        <Breadcrumb
+          steps={projectBreadcrumbSteps({
+            workspaceLabel: t('ws.title'),
+            statusLabel: t(projectStatusKey(project.status)),
+            title: project.title,
+            onBack,
+          })}
+        />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Tag label={productName(project.productId)} tone="brand" />
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
 
         {project.status !== 'Draft' ? (
-          <Txt variant="small">
-            {`${t(`ws.status.${statusGroup(project.status)}`)} · ${t('ws.progress', {
-              pass: progress.pass,
-              fail: progress.fail,
-              blocked: progress.blocked,
-              total: progress.total,
-            })}`}
-          </Txt>
+          <Card>
+            <Stats
+              items={[
+                { label: t('ws.detail.statTotal'), value: progress.total, wrap: true },
+                { label: t('result.Pass'), value: progress.pass, tone: resultTone('Pass'), wrap: true },
+                { label: t('result.Fail'), value: progress.fail, tone: resultTone('Fail'), wrap: true },
+                { label: t('result.Blocked'), value: progress.blocked, tone: resultTone('Blocked'), wrap: true },
+                { label: t('dash.statNotYet'), value: progress.notRecorded, wrap: true },
+              ]}
+            />
+          </Card>
         ) : null}
 
         {continueStep !== null && onContinue ? (
@@ -209,6 +208,10 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               testCaseById={testCaseById}
               onOpenEvidence={setViewing}
               hideNotSentBadge={project.status === 'Approved'}
+              scPageUrl={project.scPage?.pageUrl?.trim() || null}
+              progress={progress}
+              resultOf={(id) => savedResultOf(state, id, projectId)}
+              evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
             />
           ))
         ) : testCases.length === 0 ? (
@@ -233,9 +236,9 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
           <Button
             variant="danger"
-            size="sm"
             label={t('hist.project.delete')}
             accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
+            style={{ minHeight: 56, paddingHorizontal: 28 }}
             disabled={locked}
             onPress={() => setPendingDelete({ projectId, title: project.title, runCount: runs.length })}
           />

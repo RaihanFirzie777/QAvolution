@@ -4,7 +4,7 @@
 import type { ImportedCaseDraft } from '../utils/scenarioImport';
 import type { IdSeed } from '../utils/ids';
 import type { AppState } from '../types/workspace';
-import type { ScenarioTestCase } from '../types/scenario';
+import type { Project, ScenarioTestCase } from '../types/scenario';
 import { allIds, createProject, freshIds } from './scenario';
 import type { Validated } from './mutations';
 
@@ -30,7 +30,7 @@ export interface ImportCreated {
  * Membuat Scenario_Project Draft baru beserta test case hasil impor, dalam satu perubahan state.
  *
  * - Form dicek lewat createProject (judul, produk, folder). Mode selalu `manual`,
- *   sehingga frdText dan trdText kosong (Requirement 2.7).
+ *   sehingga frdText dan trdText kosong (Requirement 2.7). `source` diisi `import`.
  * - Draft kosong menghasilkan error `emptyImport`. Project tidak dibuat.
  * - Setiap error menghasilkan state yang sama dengan input (atomik, Requirement 2.9).
  * - `order` berurutan 1..n mengikuti urutan draft (Requirement 8.6).
@@ -68,7 +68,9 @@ export function createImportedProject(
     return { state, result: { ok: false, errors: { drafts: IMPORT_MESSAGES.emptyImport } } };
   }
 
-  const project = created.result.value;
+  // Tandai asal impor. Project ini diganti dengan salinan yang punya source 'import'.
+  const project: Project = { ...created.result.value, source: 'import' };
+  const projectsWithSource = created.state.projects.map((p) => (p.id === project.id ? project : p));
   const newIds = freshIds(
     drafts.map(() => 'STC'),
     seed,
@@ -91,6 +93,7 @@ export function createImportedProject(
   return {
     state: {
       ...created.state,
+      projects: projectsWithSource,
       scenarioTestCases: [...created.state.scenarioTestCases, ...newTestCases],
     },
     result: { ok: true, value: { projectId: project.id, imported: newTestCases.length } },

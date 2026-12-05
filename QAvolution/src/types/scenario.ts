@@ -4,6 +4,8 @@ import type { ConfluenceState } from './confluence';
 
 export type ProjectMode = 'manual' | 'ai';
 export type ProjectStatus = 'Draft' | 'Approved' | 'Completed';
+/** Asal project: dibuat dari impor file, atau dari form manual. Data lama tanpa field ini dianggap manual. */
+export type ProjectSource = 'import' | 'manual';
 export type RunResult = 'Pass' | 'Fail' | 'Blocked';
 export type ScenarioType = 'Normal' | 'Variasi' | 'Abnormal';
 
@@ -23,6 +25,11 @@ export type Project = {
   confluenceFolderUrl: string | null; // folder (parent page) link, parsed and allowlisted when stored
   status: ProjectStatus;
   createdAt: string; // ISO 8601
+  /**
+   * Opsional. 'import' untuk project dari impor file (label "Generate File"). Project manual tidak
+   * menulis field ini, sehingga data lama dan project manual sama-sama dibaca sebagai manual.
+   */
+  source?: ProjectSource;
   /** Opsional. Terisi saat Setuju dan Lanjutkan membuat halaman SC. Data lama tidak memilikinya. */
   scPage?: ScPageRef;
   /**

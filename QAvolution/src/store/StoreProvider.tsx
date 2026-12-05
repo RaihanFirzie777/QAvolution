@@ -39,6 +39,7 @@ import {
   deleteScenarioTestCase as deleteScenarioTestCaseCommand,
   markProjectCompleted as markProjectCompletedCommand,
   recordProjectActivity,
+  renameProject as renameProjectCommand,
   recordTcSendDraft,
   type ProjectAction,
   SCENARIO_MESSAGES,
@@ -138,6 +139,8 @@ export type StoreContextValue = {
   saveRunDraft: (projectId: string, results: RunTestCaseResult[]) => void;
   /** Tombol "Tandai selesai": Approved -> Completed. Satu-satunya jalan ke Completed. */
   markProjectCompleted: (projectId: string) => Validated<Project>;
+  /** Mengganti nama project Draft (Req 69). Tidak mengubah status dan tidak menambah Recent History. */
+  renameProject: (projectId: string, title: string) => Validated<Project>;
   // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
   createProjectFromImport: (
     input: ImportProjectInput,
@@ -490,6 +493,17 @@ export function StoreProvider({
     [commitWithActivity],
   );
 
+  // Mengganti nama project Draft. Hanya commit: tidak ada Activity baru, status tidak berubah.
+  const renameProject = useCallback(
+    (projectId: string, title: string): Validated<Project> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = renameProjectCommand(stateRef.current, projectId, title);
+      if (out.result.ok) commit(out.state);
+      return out.result;
+    },
+    [commit],
+  );
+
   const createProjectFromImport = useCallback(
     (
       input: ImportProjectInput,
@@ -650,6 +664,7 @@ export function StoreProvider({
       confirmRun,
       saveRunDraft,
       markProjectCompleted,
+      renameProject,
       publishRun,
       retryPublish,
       approveProjectWithSc,
@@ -677,6 +692,7 @@ export function StoreProvider({
       confirmRun,
       saveRunDraft,
       markProjectCompleted,
+      renameProject,
       publishRun,
       retryPublish,
       approveProjectWithSc,

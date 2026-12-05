@@ -46,7 +46,7 @@ export default {
     'sc.new.noProduct': 'Belum ada produk dipilih',
     'sc.new.titleLabel': 'Judul project',
     'sc.new.titlePh': 'Contoh: Transfer antar bank',
-    'sc.new.folder': 'Link folder Confluence (opsional)',
+    'sc.new.folder': 'Link folder Confluence',
     'sc.new.folderPh': 'https://confluence.bri.co.id/...',
     'sc.new.how': 'Cara membuat scenario',
     'sc.new.frdPh': 'Tempel isi dokumen FRD',
@@ -97,10 +97,15 @@ export default {
     'sc.review.title': 'Tinjau Scenario',
     'sc.review.titleLabel': 'Judul',
     'sc.review.mode': 'Mode',
+    'sc.review.modeValue': '{mode} - {n} Test Case',
     'sc.review.noCases': 'Belum ada test case.',
     'sc.review.approveFail': 'Project tidak dapat disetujui',
     'sc.review.approve': 'Setuju & Lanjutkan',
     'sc.review.backToEdit': 'Kembali ke edit',
+    'sc.review.nameLabel': 'Nama Project',
+    'sc.review.nameEmpty': 'Nama project wajib diisi',
+    'sc.review.nameSave': 'Simpan nama',
+    'sc.review.nameSaved': 'Nama project disimpan',
 
     // Run
     'sc.run.notFound': 'Project tidak ditemukan.',
@@ -108,6 +113,7 @@ export default {
     'sc.run.needDevice': 'Pilih perangkat terlebih dahulu',
     'sc.run.folder': 'Link folder Confluence',
     'sc.run.folderPh': 'Tempel link folder (parent page) Confluence',
+    'sc.run.openScPage': 'Buka SC Page',
     'sc.run.upload': 'Selesai & Upload',
     'sc.run.uploading': 'Mengirim ke Confluence...',
     'sc.run.unfinished': 'Belum semua test case memiliki hasil. Selesai sekarang?',
@@ -148,6 +154,14 @@ export default {
     'sc.send.done': 'Evidence terkirim ke halaman SC',
     'confluence.evidence.sent': 'Evidence terkirim ke SC Page',
     'sc.send.noEvidence': 'Belum ada evidence untuk dikirim',
+    // Phase 9 Requirement 44.1: notifikasi hasil "Update and Send All"
+    'sc.send.allOk': 'Update status dan evidence terkirim ke SC Page',
+    'sc.send.allFailNotFound': '{tc} tidak ditemukan di halaman SC, evidence tidak dikirim',
+    'sc.send.allFailUpload': '{tc}: upload evidence gagal',
+    'sc.send.allFailPartial': '{tc}: sebagian evidence gagal diunggah',
+    'sc.send.allFailResult': 'Update kolom Result di halaman SC gagal',
+    // Phase 9 Requirement 77: PAT Confluence wajib tersimpan sebelum update atau kirim
+    'sc.send.patMissing': 'Simpan PAT Confluence di Profile dahulu',
     'sc.confluence.linkLabel': 'Link Confluence tujuan (folder atau halaman SC)',
     'sc.err.scDuplicate': 'SC dengan judul ini sudah ada di Confluence. Halaman tidak dibuat. Ganti judul project atau link folder, lalu coba lagi.',
     'sc.err.scSearchFailed': 'Pencarian judul SC di Confluence gagal. SC tidak dibuat. Periksa koneksi lalu coba lagi.',
@@ -191,6 +205,7 @@ export default {
     'sc.snack.evidenceDeleted': 'Evidence dihapus',
     'sc.snack.evidenceDeviceChanged': 'Device evidence diubah',
     'sc.snack.close': 'Tutup',
+    'sc.snack.scPageCreated': 'SC Page berhasil dibuat',
 
     // Kartu "File siap" (Req 20.1)
     'sc.ready.title': 'File siap',
@@ -244,7 +259,7 @@ export default {
     'sc.new.noProduct': 'No product selected',
     'sc.new.titleLabel': 'Project title',
     'sc.new.titlePh': 'Example: Interbank transfer',
-    'sc.new.folder': 'Confluence folder link (optional)',
+    'sc.new.folder': 'Confluence folder link',
     'sc.new.folderPh': 'https://confluence.bri.co.id/...',
     'sc.new.how': 'How to create the scenario',
     'sc.new.frdPh': 'Paste the FRD content',
@@ -295,10 +310,15 @@ export default {
     'sc.review.title': 'Review Scenario',
     'sc.review.titleLabel': 'Title',
     'sc.review.mode': 'Mode',
+    'sc.review.modeValue': '{mode} - {n} Test Case',
     'sc.review.noCases': 'No test cases yet.',
     'sc.review.approveFail': 'The project could not be approved',
     'sc.review.approve': 'Approve & Continue',
     'sc.review.backToEdit': 'Back to edit',
+    'sc.review.nameLabel': 'Project name',
+    'sc.review.nameEmpty': 'Project name is required',
+    'sc.review.nameSave': 'Save name',
+    'sc.review.nameSaved': 'Project name saved',
 
     // Run
     'sc.run.notFound': 'Project not found.',
@@ -306,6 +326,7 @@ export default {
     'sc.run.needDevice': 'Choose a device first',
     'sc.run.folder': 'Confluence folder link',
     'sc.run.folderPh': 'Paste the Confluence folder (parent page) link',
+    'sc.run.openScPage': 'Open SC Page',
     'sc.run.upload': 'Finish & Upload',
     'sc.run.uploading': 'Sending to Confluence...',
     'sc.run.unfinished': 'Not every test case has a result. Finish now?',
@@ -346,6 +367,14 @@ export default {
     'sc.send.done': 'Evidence sent to the SC page',
     'confluence.evidence.sent': 'Evidence sent to the SC Page',
     'sc.send.noEvidence': 'No evidence to send yet',
+    // Phase 9 Requirement 44.1: notifikasi hasil "Update and Send All"
+    'sc.send.allOk': 'Status update and evidence sent to the SC Page',
+    'sc.send.allFailNotFound': '{tc} was not found on the SC page, evidence not sent',
+    'sc.send.allFailUpload': '{tc}: evidence upload failed',
+    'sc.send.allFailPartial': '{tc}: some evidence failed to upload',
+    'sc.send.allFailResult': 'Updating the Result column on the SC page failed',
+    // Phase 9 Requirement 77: PAT Confluence wajib tersimpan sebelum update atau kirim
+    'sc.send.patMissing': 'Save the Confluence PAT in Profile first',
     'sc.confluence.linkLabel': 'Target Confluence link (folder or SC page)',
     'sc.err.scDuplicate': 'An SC with this title already exists in Confluence. No page was created. Change the project title or the folder link, then try again.',
     'sc.err.scSearchFailed': 'Searching the SC title in Confluence failed. No SC was created. Check the connection and try again.',
@@ -389,6 +418,7 @@ export default {
     'sc.snack.evidenceDeleted': 'Evidence deleted',
     'sc.snack.evidenceDeviceChanged': 'Evidence device changed',
     'sc.snack.close': 'Close',
+    'sc.snack.scPageCreated': 'SC page created successfully',
 
     // "File ready" card (Req 20.1)
     'sc.ready.title': 'File ready',

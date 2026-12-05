@@ -36,7 +36,7 @@ import { canDeleteTestCase } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import type { ScenarioTestCase } from '../../types/scenario';
 import { haptic } from '../../utils/haptics';
-import { formatProjectHeaderLines } from '../../utils/projectHeader';
+import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
 export type ScenarioEditorScreenProps = {
   projectId: string;
@@ -328,7 +328,7 @@ export function ScenarioEditorScreen({
 
   const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
     project.title,
-    t(project.mode === 'ai' ? 'ws.mode.ai' : 'ws.mode.manual'),
+    t(projectModeKey(project)),
     t(`hist.project.status.${project.status}`),
     testCases.length,
   );

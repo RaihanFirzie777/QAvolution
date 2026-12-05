@@ -79,6 +79,7 @@ const EXACT: Record<string, string> = {
   'Expected result wajib diisi': 'Expected result is required',
   'Project tidak ditemukan': 'Project not found',
   'Test case tidak dapat diubah setelah project disetujui': 'Test cases cannot be changed after the project is approved',
+  'Nama project hanya bisa diubah saat status Draft': 'Project name can only be changed while the project is Draft',
   'Perubahan status tidak diizinkan': 'Status change not allowed',
   'Project belum disetujui': 'Project is not approved yet',
   'Format Jira key tidak valid, contoh SQABRIMO26-7385': 'Invalid Jira key format, e.g. SQABRIMO26-7385',

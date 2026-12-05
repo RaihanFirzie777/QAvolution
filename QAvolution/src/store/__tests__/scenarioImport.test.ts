@@ -2,6 +2,7 @@
 // Project Draft dan test case hasil impor dibuat dalam satu perubahan state.
 import fc from 'fast-check';
 import { createImportedProject, IMPORT_MESSAGES, type ImportProjectInput } from '../scenarioImport';
+import { createProject } from '../scenario';
 import { createSeedData } from '../seed';
 import type { ImportedCaseDraft } from '../../utils/scenarioImport';
 import type { AppState } from '../../types/workspace';
@@ -98,6 +99,7 @@ describe('createImportedProject: project Draft baru', () => {
       productId: 'brimo',
       status: 'Draft',
       mode: 'manual',
+      source: 'import',
       frdText: null,
       trdText: null,
       confluenceFolderUrl: null,
@@ -182,6 +184,7 @@ describe('Property 6 (versi R1): project baru memuat tepat hasil impor', () => {
         const project = out.state.projects.find((p) => p.id === projectId);
         expect(project?.status).toBe('Draft');
         expect(project?.mode).toBe('manual');
+        expect(project?.source).toBe('import');
         expect(project?.frdText).toBeNull();
         expect(project?.trdText).toBeNull();
 
@@ -242,5 +245,41 @@ describe('Property 10: sourceId dan scenarioType bertahan lewat serialisasi', ()
     expect(cases[1].scenarioType).toBe('Variasi');
     expect(cases[2].sourceId).toBeUndefined();
     expect(cases[2].scenarioType).toBe('Abnormal');
+  });
+});
+
+describe('sumber project (source): impor dan form manual', () => {
+  it('project dari form manual tidak menulis source, sehingga dibaca sebagai manual', () => {
+    const base = baseState();
+    const created = createProject(
+      base,
+      { title: 'Manual', productId: 'brimo', mode: 'manual', frdText: '', trdText: '', confluenceFolderUrl: '' },
+      NOW,
+      SEED,
+    );
+
+    expect(created.result.ok).toBe(true);
+    if (!created.result.ok) return;
+    expect(created.result.value).not.toHaveProperty('source');
+  });
+
+  it('project hasil impor membawa source import, dan project lama tetap tanpa source', () => {
+    const base = baseState();
+    const out = createImportedProject(base, formInput(), [baseDraft()], SEED);
+    const projectId = newProjectId(base, out.state);
+
+    expect(out.state.projects.find((p) => p.id === projectId)?.source).toBe('import');
+    for (const p of base.projects) {
+      expect(p).not.toHaveProperty('source');
+    }
+  });
+
+  it('source import bertahan lewat JSON round trip', () => {
+    const base = baseState();
+    const out = createImportedProject(base, formInput(), [baseDraft()], SEED);
+    const restored = JSON.parse(JSON.stringify(out.state)) as AppState;
+    const projectId = newProjectId(base, out.state);
+
+    expect(restored.projects.find((p) => p.id === projectId)?.source).toBe('import');
   });
 });

@@ -12,6 +12,7 @@ const KEYS = [
   'sc.err.scSearchFailed',
   'sc.err.scMissing',
   'sc.err.tcNotFound',
+  'sc.send.patMissing',
 ];
 
 describe('kamus kirim evidence per TC dan judul SC (Phase 9)', () => {
@@ -38,6 +39,18 @@ describe('kamus kirim evidence per TC dan judul SC (Phase 9)', () => {
   it('pesan TC tidak ditemukan menyisipkan {tc} di kedua bahasa', () => {
     expect(DICT.id['sc.err.tcNotFound']).toContain('{tc}');
     expect(DICT.en['sc.err.tcNotFound']).toContain('{tc}');
+  });
+
+  it('notifikasi hasil Update and Send All (Requirement 44.1) ada di id dan en dan menyebut {tc} bila perlu', () => {
+    const keys = ['sc.send.allOk', 'sc.send.allFailNotFound', 'sc.send.allFailUpload', 'sc.send.allFailPartial', 'sc.send.allFailResult'];
+    for (const key of keys) {
+      expect(DICT.id[key as keyof typeof DICT.id]).toBeTruthy();
+      expect(DICT.en[key as keyof typeof DICT.en]).toBeTruthy();
+    }
+    for (const key of ['sc.send.allFailNotFound', 'sc.send.allFailUpload', 'sc.send.allFailPartial']) {
+      expect(DICT.id[key as keyof typeof DICT.id]).toContain('{tc}');
+      expect(DICT.en[key as keyof typeof DICT.en]).toContain('{tc}');
+    }
   });
 
   it('jumlah kunci id sama dengan en', () => {

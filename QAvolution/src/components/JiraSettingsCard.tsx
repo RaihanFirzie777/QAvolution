@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, ErrorText, Input, Txt } from './ui';
+import { Button, Card, Input, Txt } from './ui';
 import { useSnackbar } from './SnackbarProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
@@ -9,6 +9,8 @@ import { haptic } from '../utils/haptics';
 import { jiraCredentials, maskJiraPat } from '../utils/jiraCredentials';
 import { testJiraConnection } from '../services/jira';
 import type { JiraFailureReason, JiraFetchFn } from '../services/jira';
+import PatGateModal from './PatGateModal';
+import type { PatGatePurpose } from './PatGateModal';
 
 export type JiraSettingsCardProps = {
   session: { personalNumber: string } | null;
@@ -23,8 +25,6 @@ const REASON_KEY: Record<JiraFailureReason, string> = {
 
 // Fetch global dipakai di UI. Dibungkus agar sesuai dengan tipe JiraFetchFn.
 const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
-
-type Note = { key: string; ok: boolean };
 
 // Keadaan PAT yang tampil. Token asli tidak disimpan di state, hanya bentuk masked-nya.
 type PatView = { saved: boolean; hint: string };
@@ -41,7 +41,8 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
   const [replacing, setReplacing] = useState(false);
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<Note | null>(null);
+  // Replace dan Delete wajib password BRIAM dulu (Req 71.1, 71.2). Tanpa OTP.
+  const [gate, setGate] = useState<PatGatePurpose | null>(null);
 
   const refresh = useCallback(async () => {
     const stored = await jiraCredentials.load(pn);
@@ -64,12 +65,12 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
 
   const showInput = !view.saved || replacing;
 
+  // Hasil simpan, hapus, dan tes koneksi tampil sebagai snackbar, bukan teks di bawah tombol (Req 62).
   const onSave = async () => {
     if (busy) return;
-    setNote(null);
     if (token.trim() === '') {
       haptic.error();
-      setNote({ key: 'jira.tokenBlank', ok: false });
+      snackbar.show(t('jira.tokenBlank'));
       return;
     }
     setBusy(true);
@@ -80,20 +81,20 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
         setToken('');
         setReplacing(false);
         await refresh();
-        setNote({ key: 'jira.saved', ok: true });
+        // Kunci bersama dengan ConfluenceSettingsCard: "PAT saved and locked".
+        snackbar.show(t('conf.status.locked'));
       } else {
         haptic.error();
-        setNote({ key: 'jira.saveFailed', ok: false });
+        snackbar.show(t('jira.saveFailed'));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  // Hapus PAT, lalu kembali ke field input dengan snackbar konfirmasi.
-  const onDelete = async () => {
+  // Hapus PAT, lalu kembali ke field input dengan snackbar konfirmasi. Hanya dipanggil setelah password benar.
+  const deletePat = async () => {
     if (busy) return;
-    setNote(null);
     setBusy(true);
     try {
       const ok = await jiraCredentials.clear(pn);
@@ -105,35 +106,45 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
         snackbar.show(t('jira.deleted'));
       } else {
         haptic.error();
-        setNote({ key: 'jira.deleteFailed', ok: false });
+        snackbar.show(t('jira.deleteFailed'));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const onReplace = () => {
+  const openGate = (purpose: PatGatePurpose) => {
     if (busy) return;
-    setNote(null);
-    setToken('');
-    setReplacing(true);
+    setGate(purpose);
+  };
+
+  const closeGate = () => setGate(null);
+
+  // Dipanggil hanya setelah password benar di PatGateModal.
+  const onGateVerified = () => {
+    const purpose = gate;
+    closeGate();
+    if (purpose === 'replace') {
+      setToken('');
+      setReplacing(true);
+    } else if (purpose === 'delete') {
+      void deletePat();
+    }
   };
 
   const onCancelReplace = () => {
     setToken('');
     setReplacing(false);
-    setNote(null);
   };
 
   // Tes memakai PAT yang diketik bila ada; bila kosong, memakai PAT yang tersimpan.
   const onTest = async () => {
     if (busy) return;
-    setNote(null);
     const typed = token.trim();
     const pat = typed !== '' ? typed : await jiraCredentials.load(pn);
     if (pat === null || pat === '') {
       haptic.error();
-      setNote({ key: 'jira.tokenBlank', ok: false });
+      snackbar.show(t('jira.tokenBlank'));
       return;
     }
     setBusy(true);
@@ -141,10 +152,15 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
       const result = await testJiraConnection(globalFetch, pat);
       if (result.ok) {
         haptic.success();
-        snackbar.show(t('jira.test.ok'));
+        // Sama dengan Confluence: "Connected as <nama>". Tanpa nama sama sekali, pakai teks sukses umum.
+        snackbar.show(
+          result.displayName
+            ? t('conf.status.connected', { name: result.displayName })
+            : t('jira.test.ok'),
+        );
       } else {
         haptic.error();
-        setNote({ key: REASON_KEY[result.reason], ok: false });
+        snackbar.show(t(REASON_KEY[result.reason]));
       }
     } finally {
       setBusy(false);
@@ -154,7 +170,7 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
   return (
     <Card style={{ marginTop: 0 }}>
       <Txt variant="title">{t('jira.title')}</Txt>
-      <Txt variant="sub">{view.saved ? t('jira.status.saved') : t('jira.status.missing')}</Txt>
+      <Txt variant="sub">{view.saved ? t('conf.status.locked') : t('jira.status.missing')}</Txt>
 
       {showInput ? (
         <View style={{ gap: 12 }}>
@@ -194,7 +210,7 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="lock-closed-outline" size={16} color={c.ink3} />
-            <Txt variant="mono" accessibilityLabel={t('jira.status.saved')}>
+            <Txt variant="mono" accessibilityLabel={t('conf.status.locked')}>
               {view.hint}
             </Txt>
           </View>
@@ -203,14 +219,14 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
               style={{ flex: 1 }}
               variant="secondary"
               label={t('jira.replace')}
-              onPress={onReplace}
+              onPress={() => openGate('replace')}
               disabled={busy}
             />
             <Button
               style={{ flex: 1 }}
               variant="danger"
               label={t('jira.delete')}
-              onPress={onDelete}
+              onPress={() => openGate('delete')}
               disabled={busy}
             />
           </View>
@@ -226,13 +242,15 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
         loading={busy}
       />
 
-      {note === null ? null : note.ok ? (
-        <Txt variant="sub" color={c.ok} accessibilityLiveRegion="polite">
-          {t(note.key)}
-        </Txt>
-      ) : (
-        <ErrorText text={t(note.key)} />
-      )}
+      <PatGateModal
+        visible={gate !== null}
+        personalNumber={pn}
+        purpose={gate ?? 'replace'}
+        target="jira"
+        requireOtp={false}
+        onVerified={onGateVerified}
+        onCancel={closeGate}
+      />
     </Card>
   );
 }

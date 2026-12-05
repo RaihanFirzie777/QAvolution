@@ -5,14 +5,19 @@ import { validateImportForm } from '../scenarioImport';
 const FOLDER = 'https://confluence.bri.co.id/pages/viewpage.action?pageId=12345';
 
 describe('validateImportForm', () => {
-  it('accepts a title and a product from the catalog, with the folder optional', () => {
-    const r = validateImportForm({ title: 'Login', productId: 'brimo', confluenceFolderUrl: '' });
-    expect(r).toEqual({ ok: true, value: { title: 'Login', productId: 'brimo', confluenceFolderUrl: '' } });
+  it('accepts a title, a product from the catalog, and a valid folder link', () => {
+    const r = validateImportForm({ title: 'Login', productId: 'brimo', confluenceFolderUrl: FOLDER });
+    expect(r).toEqual({ ok: true, value: { title: 'Login', productId: 'brimo', confluenceFolderUrl: FOLDER } });
   });
 
   it('accepts Qita as a product', () => {
-    const r = validateImportForm({ title: 'Login', productId: 'qita', confluenceFolderUrl: '' });
+    const r = validateImportForm({ title: 'Login', productId: 'qita', confluenceFolderUrl: FOLDER });
     expect(r.ok).toBe(true);
+  });
+
+  it.each([[''], ['   '], ['\n\t']])('rejects a blank folder link %j with the required message (Req 43.3)', (folder) => {
+    const r = validateImportForm({ title: 'Login', productId: 'brimo', confluenceFolderUrl: folder });
+    expect(r).toEqual({ ok: false, errors: { confluenceFolderUrl: 'Link folder Confluence wajib diisi' } });
   });
 
   it('trims the title and the folder value', () => {
@@ -20,18 +25,23 @@ describe('validateImportForm', () => {
     expect(r).toEqual({ ok: true, value: { title: 'Login', productId: 'brimo', confluenceFolderUrl: FOLDER } });
   });
 
-  it.each([[''], ['   '], ['\n\t']])('rejects a blank title %j with the required message', (title) => {
-    const r = validateImportForm({ title, productId: 'brimo', confluenceFolderUrl: '' });
-    expect(r).toEqual({ ok: false, errors: { title: 'Judul project wajib diisi' } });
-  });
+  // Folder sekarang wajib (Req 43.3). Fixture ini memakai FOLDER yang valid agar hanya error judul
+  // yang diuji. Folder kosong sudah diuji di tes "blank folder link" di atas.
+  it.each([[''], ['   '], ['\n\t']])(
+    'rejects a blank title %j with the required message (folder valid, Req 43.3 wajib diisi terpisah)',
+    (title) => {
+      const r = validateImportForm({ title, productId: 'brimo', confluenceFolderUrl: FOLDER });
+      expect(r).toEqual({ ok: false, errors: { title: 'Judul project wajib diisi' } });
+    },
+  );
 
-  it('rejects a missing product with the required message', () => {
-    const r = validateImportForm({ title: 'Login', productId: null, confluenceFolderUrl: '' });
+  it('rejects a missing product with the required message (folder valid, Req 43.3 wajib diisi terpisah)', () => {
+    const r = validateImportForm({ title: 'Login', productId: null, confluenceFolderUrl: FOLDER });
     expect(r).toEqual({ ok: false, errors: { productId: 'Produk wajib dipilih' } });
   });
 
-  it('rejects a product outside BRImo and Qita', () => {
-    const r = validateImportForm({ title: 'Login', productId: 'produk-lain', confluenceFolderUrl: '' });
+  it('rejects a product outside BRImo and Qita (folder valid, Req 43.3 wajib diisi terpisah)', () => {
+    const r = validateImportForm({ title: 'Login', productId: 'produk-lain', confluenceFolderUrl: FOLDER });
     expect(r).toEqual({ ok: false, errors: { productId: 'Produk wajib dipilih' } });
   });
 

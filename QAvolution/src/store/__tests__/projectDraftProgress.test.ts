@@ -297,3 +297,39 @@ describe('evidence tersimpan per TC untuk detail project (Phase 9 Requirement 36
     expect(savedEvidenceOf(saved, tcIds[2], projectId)).toEqual([]);
   });
 });
+
+describe('sumber status TC di detail project (Phase 9 Requirement 55)', () => {
+  it('tanpa draft, status TC dan angka progres memakai hasil run', () => {
+    const { state, projectId, tcIds } = approvedProject();
+    const results: RunTestCaseResult[] = [
+      { scenarioTestCaseId: tcIds[0], result: 'Pass', evidence: [] },
+      { scenarioTestCaseId: tcIds[1], result: 'Fail', evidence: [] },
+      { scenarioTestCaseId: tcIds[2], result: 'Blocked', evidence: [] },
+    ];
+    const run = confirmProjectRun(state, projectId, results, NOW, NOW, TESTER, LINK, SEED);
+    if (!run.result.ok) throw new Error('fixture: run gagal');
+
+    expect(savedResultOf(run.state, tcIds[0], projectId)).toBe('Pass');
+    expect(savedResultOf(run.state, tcIds[1], projectId)).toBe('Fail');
+    expect(projectProgress(run.state, projectId)).toEqual({ total: TC_COUNT, pass: 1, fail: 1, blocked: 1, notRecorded: 0 });
+  });
+
+  it('draft yang ada menggantikan hasil run untuk TC yang sudah diubah di Continue testing', () => {
+    const { state, projectId, tcIds } = approvedProject();
+    const results: RunTestCaseResult[] = [
+      { scenarioTestCaseId: tcIds[0], result: 'Pass', evidence: [] },
+      { scenarioTestCaseId: tcIds[1], result: 'Fail', evidence: [] },
+      { scenarioTestCaseId: tcIds[2], result: 'Blocked', evidence: [] },
+    ];
+    const run = confirmProjectRun(state, projectId, results, NOW, NOW, TESTER, LINK, SEED);
+    if (!run.result.ok) throw new Error('fixture: run gagal');
+    const withDraft = saveProjectDraft(run.state, projectId, [
+      { scenarioTestCaseId: tcIds[0], result: 'Fail', evidence: [] },
+      { scenarioTestCaseId: tcIds[1], result: 'Pass', evidence: [] },
+    ]);
+
+    expect(savedResultOf(withDraft, tcIds[0], projectId)).toBe('Fail');
+    expect(savedResultOf(withDraft, tcIds[1], projectId)).toBe('Pass');
+    expect(projectProgress(withDraft, projectId)).toEqual({ total: TC_COUNT, pass: 1, fail: 1, blocked: 0, notRecorded: 1 });
+  });
+});

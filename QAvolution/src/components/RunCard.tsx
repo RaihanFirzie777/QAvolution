@@ -10,10 +10,11 @@ import { Linking, View } from 'react-native';
 import { PRODUCT_APPS } from '../constants/config';
 import { useI18n } from '../i18n/I18nProvider';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
+import type { ProjectProgress } from '../store/projectProgress';
 import { useStore } from '../store/StoreProvider';
 import { haptic } from '../utils/haptics';
 import type { Session } from '../types/session';
-import type { EvidenceItem, ProjectRun, ScenarioTestCase } from '../types/scenario';
+import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
 import ConfluenceBadge from './ConfluenceBadge';
 import TcDropdown from './TcDropdown';
 import { Button, Card, ErrorText, Stats, Tag, Txt } from './ui';
@@ -26,6 +27,17 @@ type Props = {
   onOpenEvidence: (item: EvidenceItem) => void;
   /** Sembunyikan label "Confluence · Not sent" (Phase 9 Requirement 35). Tombol kirim tetap ada. */
   hideNotSentBadge?: boolean;
+  /** URL SC Page project (Phase 9 Requirement 45). Bila ada, tombol kirim diganti tombol "Lihat page SC di Confluence". */
+  scPageUrl?: string | null;
+  /**
+   * Progres project dari projectProgress (Phase 9 Requirement 55). Bila ada, angka Pass, Fail,
+   * Blocked, dan Total memakai ini, bukan angka run, agar sama dengan header project.
+   */
+  progress?: Pick<ProjectProgress, 'pass' | 'fail' | 'blocked' | 'total'> | null;
+  /** Status tersimpan satu TC (draft lalu run), dari savedResultOf. Bila ada, dipakai untuk baris TC. */
+  resultOf?: (testCaseId: string) => RunResult | null;
+  /** Evidence tersimpan satu TC, dari savedEvidenceOf. Bila ada, dipakai untuk baris TC. */
+  evidenceOf?: (testCaseId: string) => EvidenceItem[];
 };
 
 /** Product name for an id; falls back to the raw id if the product is unknown. */
@@ -43,7 +55,19 @@ function formatTimestamp(iso: string, locale: string): string {
 type Msg = { text: string; local: boolean };
 
 /** One confirmed Project Run: header, counts, Confluence badge and actions, and test case rows. */
-export default function RunCard({ run, session, testCaseById, onOpenEvidence, hideNotSentBadge = false }: Props) {
+export default function RunCard({
+  run,
+  session,
+  testCaseById,
+  onOpenEvidence,
+  hideNotSentBadge = false,
+  scPageUrl = null,
+  progress = null,
+  resultOf,
+  evidenceOf,
+}: Props) {
+  // Angka header: progres project bila ada (sama dengan header project), bila tidak angka run.
+  const counts = progress ?? { pass: run.pass, fail: run.fail, blocked: run.blocked, total: run.total };
   const { publishRun, retryPublish } = useStore();
   const { t, tm, locale } = useI18n();
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
@@ -60,8 +84,7 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence, hi
     });
   };
 
-  const openPage = () => {
-    const url = run.confluence.pageUrl;
+  const openLink = (url: string | null | undefined) => {
     setMessage(null);
     if (!url) {
       haptic.error();
@@ -94,7 +117,19 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence, hi
 
   let action: React.ReactNode;
   if (status === 'sent') {
-    action = <Button variant="secondary" size="sm" label={t('hist.open')} onPress={openPage} />;
+    action = (
+      <Button variant="secondary" size="sm" label={t('hist.open')} onPress={() => openLink(run.confluence.pageUrl)} />
+    );
+  } else if (scPageUrl) {
+    action = (
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="open-outline"
+        label={t('hist.scPage.open')}
+        onPress={() => openLink(scPageUrl)}
+      />
+    );
   } else if (!session) {
     action = <Txt variant="small">{t('hist.noSession')}</Txt>;
   } else if (status === 'not_sent') {
@@ -120,10 +155,10 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence, hi
       <Stats
         flush={false}
         items={[
-          { label: t('result.Pass'), value: run.pass, tone: 'ok' },
-          { label: t('result.Fail'), value: run.fail, tone: 'danger' },
-          { label: t('result.Blocked'), value: run.blocked, tone: 'warn' },
-          { label: t('hist.total'), value: run.total },
+          { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
+          { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
+          { label: t('result.Blocked'), value: counts.blocked, tone: 'warn' },
+          { label: t('hist.total'), value: counts.total },
         ]}
       />
 
@@ -139,8 +174,8 @@ export default function RunCard({ run, session, testCaseById, onOpenEvidence, hi
             key={r.scenarioTestCaseId}
             index={index}
             testCase={testCaseById.get(r.scenarioTestCaseId)}
-            result={r.result}
-            evidence={r.evidence}
+            result={resultOf ? resultOf(r.scenarioTestCaseId) : r.result}
+            evidence={evidenceOf ? evidenceOf(r.scenarioTestCaseId) : r.evidence}
             expanded={openIds.has(r.scenarioTestCaseId)}
             onToggle={() => toggle(r.scenarioTestCaseId)}
             onOpenEvidence={onOpenEvidence}

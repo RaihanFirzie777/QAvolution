@@ -390,7 +390,7 @@ export function StatusDot({ label, tone }: { label: string; tone: Tone }) {
 }
 
 /** Deretan angka ringkasan dengan garis pemisah. Taruh sebagai anak terakhir Card agar menempel ke tepi. */
-export function Stats({ items, flush = true }: { items: { label: string; value: number | string; tone?: Tone }[]; flush?: boolean }) {
+export function Stats({ items, flush = true }: { items: { label: string; value: number | string; tone?: Tone; wrap?: boolean }[]; flush?: boolean }) {
   const { c } = useTheme();
   return (
     <View style={[{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line }, flush && { marginHorizontal: -14, marginBottom: -14 }]}>
@@ -404,7 +404,7 @@ export function Stats({ items, flush = true }: { items: { label: string; value: 
             style={{ flex: 1, paddingVertical: 12, paddingLeft: 12, paddingRight: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.line, gap: 2 }}
           >
             <Text style={{ fontFamily: font.monoMedium, fontSize: 20, color: c.ink }}>{it.value}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 12, color: it.tone && it.tone !== 'neutral' ? t.fg : c.ink3 }}>
+            <Text numberOfLines={it.wrap ? undefined : 1} style={{ fontFamily: font.regular, fontSize: 12, color: it.tone && it.tone !== 'neutral' ? t.fg : c.ink3 }}>
               {it.label}
             </Text>
           </View>

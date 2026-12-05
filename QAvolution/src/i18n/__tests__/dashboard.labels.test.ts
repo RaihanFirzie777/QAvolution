@@ -32,9 +32,9 @@ describe('dashboard scenario section title (Requirement 11)', () => {
     }
   });
 
-  it('tombol Generate dan Create Project Manual tidak berubah', () => {
-    expect(DICT.en['dash.generate']).toBe('Generate');
-    expect(DICT.id['dash.generate']).toBe('Generate');
+  it('tombol Generate Project dan Create Project Manual sesuai label baru', () => {
+    expect(DICT.en['dash.generate']).toBe('Generate Project');
+    expect(DICT.id['dash.generate']).toBe('Generate Project');
     expect(DICT.en['dash.newScenario']).toBe('Create Project Manual');
     expect(DICT.id['dash.newScenario']).toBe('Buat Project Manual');
   });

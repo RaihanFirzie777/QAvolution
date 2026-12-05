@@ -197,10 +197,16 @@ describe('findTcSectionsOnPage', () => {
     expect(r.missing).toEqual([7]);
   });
 
-  it('falls back to the normalized TC title when the number is not on the page', () => {
-    const r = findTcSectionsOnPage(body, [{ testCaseNo: 9, title: '  login  menggunakan username   dan password terdaftar ' }]);
+  it('falls back to the normalized title only for a hand-written row with no TC number (app-built rows keep only "TCxx - " in No. Test Case, Requirement 54.1)', () => {
+    const page = handBody([TC_NAME]);
+    const r = findTcSectionsOnPage(page, [{ testCaseNo: 9, title: '  login  menggunakan username   dan password terdaftar ' }]);
     expect(r.missing).toEqual([]);
     expect(r.sections.get(9)?.position).toBe(1);
+  });
+
+  it('does not match by title against an app-built row, whose No. Test Case cell has no title (Requirement 54.1)', () => {
+    const r = findTcSectionsOnPage(body, [{ testCaseNo: 9, title: TC_NAME }]);
+    expect(r.missing).toEqual([9]);
   });
 
   it('tolerates spacing, case, and Jira key variations in the page text', () => {
