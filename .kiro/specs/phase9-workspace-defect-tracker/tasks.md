@@ -1392,6 +1392,16 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     - Verifikasi: tulis skrip ke C:\Users\90187245\ yang menjalankan typecheck dan unit test proyek (lihat package.json untuk perintah test non-watch), lalu baca log sampai selesai. Jika log tidak terbentuk, laporkan verifikasi belum berhasil.
     - Jangan mengubah status task di tasks.md.
     - _Requirements: 81.1, 81.2, 81.3_
+
+- [x] 101. Splash dari konfigurasi plugin expo-splash-screen
+  - Requirement 82.
+  - _Requirements: 82.1, 82.2, 82.3_
+  - [x] 101.1 Konfigurasi plugin expo-splash-screen di app.json dan buktikan lewat prebuild
+    - Penyebab terbukti: plugin ditulis string polos tanpa props, dan withSplashScreen.js (node_modules/expo-splash-screen/plugin/build) hanya bekerja bila props ada. Template bawaan Expo membawa splashscreen_logo.png berupa grid dan latar putih. scripts/build-apk.ps1 menjalankan prebuild di setiap build sehingga edit manual di android/ selalu tertimpa.
+    - Ubah entri plugin menjadi ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 200, "backgroundColor": "#0857C3", "resizeMode": "contain" }]. Pakai opsi lain yang valid di getAndroidSplashConfig.js bila perlu. Pertahankan blok splash di root app.json agar Expo Go tidak berubah.
+    - Buktikan hasilnya: jalankan prebuild android tanpa --clean dan tanpa install paket, lalu baca file hasil (colors.xml, styles.xml, AndroidManifest.xml, hash PNG).
+    - Jangan ubah Phase_1_Files. STATE_VERSION tetap 2. Jangan menambah paket.
+    - _Requirements: 82.1, 82.2, 82.3_
 ## Task Dependency Graph
 ```json
 {
@@ -1476,7 +1486,8 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 77, "tasks": ["94.1", "95.1", "96.1", "97.1"] },
     { "id": 78, "tasks": ["98.1"] },
     { "id": 79, "tasks": ["99"] },
-    { "id": 80, "tasks": ["100.1"] }
+    { "id": 80, "tasks": ["100.1"] },
+    { "id": 81, "tasks": ["101.1"] }
   ]
 }
 ```
