@@ -2726,6 +2726,25 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796488080583
       }
+    ],
+    "101.1 Konfigurasi plugin expo-splash-screen di app.json dan buktikan lewat prebuild": [
+      {
+        "executionId": "cef7d681-90cb-42fd-b92b-c1c2e7102317",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796570449790
+      },
+      {
+        "executionId": "cef7d681-90cb-42fd-b92b-c1c2e7102317",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796570657451
+      }
+    ],
+    "101. Splash dari konfigurasi plugin expo-splash-screen": [
+      {
+        "executionId": "cef7d681-90cb-42fd-b92b-c1c2e7102317",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796570657643
+      }
     ]
   }
 }

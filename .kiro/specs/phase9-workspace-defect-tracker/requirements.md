@@ -1206,6 +1206,16 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 81.2. WHILE PN tersimpan terkunci, THE field PN SHALL tidak dapat diedit.
 81.3. WHEN tester menekan "Ganti PN", THE field PN SHALL dapat diedit dan nilai tersimpan dihapus (sesuai Requirement 74.3).
 
+### Requirement 82: Splash dibuat oleh konfigurasi plugin, bukan edit manual android/
+
+**User Story:** Sebagai pengguna, saya ingin splash biru dengan logo QAvolution muncul sejak frame pertama pada setiap build, tanpa grid atau layar putih.
+
+#### Acceptance Criteria
+
+82.1. THE plugin expo-splash-screen di app.json SHALL dikonfigurasi dengan props (gambar logo, backgroundColor #0857C3), karena tanpa props plugin tidak mengubah splash.
+82.2. WHEN `expo prebuild` dijalankan (termasuk oleh scripts/build-apk.ps1), THE hasil di android/ SHALL berisi splashscreen_background #0857C3 dan splashscreen_logo.png berupa logo QAvolution, bukan grid bawaan template.
+82.3. THE perbaikan SHALL tetap berlaku pada build berikutnya tanpa edit manual di android/.
+
 ## Asumsi dan Pertanyaan Terbuka
 
 Semua asumsi di bawah menunggu konfirmasi user. Design memakainya sebagai nilai bawaan, dan perubahan jawaban hanya mengubah bagian yang disebut.
