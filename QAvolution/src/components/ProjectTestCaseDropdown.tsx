@@ -1,13 +1,15 @@
 // src/components/ProjectTestCaseDropdown.tsx
 // Satu test case di detail project Workspace: dropdown tertutup bawaan.
-// Isi: Data test, Test step, Expected result, Status Test Case (hasil run terbaru).
+// Isi: Data test, Test step, Expected result, Status Test Case (hasil run terbaru), dan Evidence
+// tersimpan per device (read-only, Phase 9 Requirement 36).
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { RunResult, ScenarioTestCase } from '../types/scenario';
+import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenario';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
+import EvidenceDeviceRows from './EvidenceDeviceRows';
 import ResultChip from './ResultChip';
 import { Txt } from './ui';
 import { EMPTY_FIELD, detailFields, formatTcLabel } from './tcDropdownModel';
@@ -16,6 +18,10 @@ type Props = {
   testCase: ScenarioTestCase;
   /** Hasil terbaru dari run; null bila belum pernah dijalankan. */
   status: RunResult | null;
+  /** Evidence tersimpan untuk test case ini. Hanya ditampilkan, tanpa tombol edit atau hapus. */
+  evidence: EvidenceItem[];
+  /** Opsional. Bila ada, thumbnail bisa diketuk untuk dibuka. */
+  onOpenEvidence?: (item: EvidenceItem) => void;
   expanded: boolean;
   onToggle: () => void;
 };
@@ -40,7 +46,14 @@ const FIELD_KEYS: Record<string, string> = {
   'Expected result': 'cmp.tc.expected',
 };
 
-export default function ProjectTestCaseDropdown({ testCase, status, expanded, onToggle }: Props) {
+export default function ProjectTestCaseDropdown({
+  testCase,
+  status,
+  evidence,
+  onOpenEvidence,
+  expanded,
+  onToggle,
+}: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
@@ -53,7 +66,7 @@ export default function ProjectTestCaseDropdown({ testCase, status, expanded, on
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={2}>
+        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {formatTcLabel(testCase.order, testCase.name)}
         </Txt>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
@@ -82,6 +95,10 @@ export default function ProjectTestCaseDropdown({ testCase, status, expanded, on
             ) : (
               <Txt variant="body">{t('ws.tc.notRun')}</Txt>
             )}
+          </View>
+          <View style={s.fieldRow}>
+            <Txt variant="label">{t('cmp.tc.evidence')}</Txt>
+            <EvidenceDeviceRows evidence={evidence} onOpenEvidence={onOpenEvidence} />
           </View>
         </View>
       ) : null}

@@ -33,7 +33,7 @@ import { readDeviceInfo } from '../../services/deviceInfo';
 import EvidenceAnnotator from '../../components/EvidenceAnnotator';
 import { useToast } from '../../components/ui/Toast';
 import { expoPickerPort } from '../../services/expoAdapters';
-import { pickMedia, type PickSource } from '../../services/mediaPicker';
+import { pickMediaAll, type PickSource } from '../../services/mediaPicker';
 import { openProductApp } from '../../services/openApp';
 import { countUnfinished, retagEvidenceDevice, scenarioTestCasesForProject } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
@@ -254,32 +254,44 @@ export default function GuidedRunScreen({
     setMessage(tcId, null);
     setBusy(tcId);
     try {
-      const picked = await pickMedia(expoPickerPort, source);
+      const picked = await pickMediaAll(expoPickerPort, source);
       if (picked.status === 'cancelled') return;
       if (picked.status !== 'picked') {
         setMessage(tcId, { raw: picked.message });
         return;
       }
-      const copied = await importMedia(picked.uri, picked.type);
-      if (!copied.ok) {
-        setMessage(tcId, { raw: copied.message });
-        return;
+      // Setiap aset yang dipilih disalin dan dijadikan evidence baru untuk device ini. Aset yang gagal
+      // disalin dilewati, sisanya tetap masuk, lalu pesan kegagalan ditampilkan.
+      const deviceInfo = currentDeviceInfo();
+      const created: EvidenceItem[] = [];
+      let failure: string | null = null;
+      for (const media of picked.items) {
+        const copied = await importMedia(media.uri, media.type);
+        if (!copied.ok) {
+          failure = copied.message;
+          continue;
+        }
+        created.push({
+          id: newEvidenceId(),
+          testCaseId: tcId,
+          type: media.type,
+          uri: copied.uri,
+          device,
+          capturedAt: new Date().toISOString(),
+          deviceInfo,
+        });
       }
-      const item: EvidenceItem = {
-        id: newEvidenceId(),
-        testCaseId: tcId,
-        type: picked.type,
-        uri: copied.uri,
-        device,
-        capturedAt: new Date().toISOString(),
-        deviceInfo: currentDeviceInfo(),
-      };
+      if (failure) setMessage(tcId, { raw: failure });
+      if (created.length === 0) return;
       const entry = entryFor(tcId);
       // Item lama bisa sudah dihapus selama picker terbuka; dalam kasus itu item baru ditambahkan.
+      // Saat mengganti, item pertama menggantikan item lama dan sisanya ditambahkan di akhir.
+      const [first, ...rest] = created;
       const old = replaceId ? entry.evidence.find((e) => e.id === replaceId) : undefined;
-      const evidence = old
-        ? entry.evidence.map((e) => (e.id === old.id ? item : e))
-        : [...entry.evidence, item];
+      const evidence =
+        old && first
+          ? [...entry.evidence.map((e) => (e.id === old.id ? first : e)), ...rest]
+          : [...entry.evidence, ...created];
       commitEntry(tcId, { ...entry, evidence });
       if (old) await removeEvidenceFile(old.uri);
     } finally {

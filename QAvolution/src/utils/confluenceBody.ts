@@ -134,7 +134,8 @@ function contentTypeFor(ext: string, kind: 'image' | 'video'): string {
 }
 
 // Satu sumber nama berkas, dipakai attachmentPlan dan builder body.
-function planFor(run: ProjectRun): AttachmentPlanItem[][] {
+// Hanya `results` yang dipakai, sehingga draft run di layar run (sebelum disimpan) juga bisa dipakai.
+function planFor(run: Pick<ProjectRun, 'results'>): AttachmentPlanItem[][] {
   return run.results.map((r, i) =>
     r.evidence.map((e, idx) => {
       const ext = extensionFor(e.uri, e.type);
@@ -151,7 +152,7 @@ function planFor(run: ProjectRun): AttachmentPlanItem[][] {
   );
 }
 
-export function attachmentPlan(run: ProjectRun): AttachmentPlanItem[] {
+export function attachmentPlan(run: Pick<ProjectRun, 'results'>): AttachmentPlanItem[] {
   return planFor(run).flat();
 }
 
@@ -185,7 +186,10 @@ export function datedPageTitle(projectTitle: string, confirmedAt: string): strin
  * Label dari katalog Daftar_Device (Android, iOS, Huawei) muncul lebih dulu sesuai urutan katalog.
  * Run tanpa evidence menghasilkan daftar kosong.
  */
-export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DEVICE_LABELS): string[] {
+export function deviceRowLabels(
+  run: Pick<ProjectRun, 'results'>,
+  catalog: readonly string[] = DEVICE_LABELS,
+): string[] {
   const used = new Set<string>();
   for (const r of run.results) for (const e of r.evidence) used.add(e.device);
 
@@ -211,7 +215,8 @@ export function deviceRowLabels(run: ProjectRun, catalog: readonly string[] = DE
 // ---------- Body ----------
 
 export type BodyInput = {
-  run: ProjectRun;
+  /** Hanya `results` yang dipakai. Skeleton SC saat persetujuan memakai results tanpa evidence. */
+  run: Pick<ProjectRun, 'results'>;
   testCases: ScenarioTestCase[];
   /** Katalog Daftar_Device. Builder hanya membuat baris untuk device yang dipakai run (lihat deviceRowLabels). */
   deviceLabels: readonly string[];
@@ -220,9 +225,11 @@ export type BodyInput = {
 const MISSING_TEST_CASE = '(test case tidak ditemukan)';
 const EXPAND_OPEN =
   '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>';
-const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
+export const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';
+// Heading halaman SC. Ditulis sekali di atas TC 01 (Requirement 27).
+export const SCREEN_CAPTURE_HEADING = '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>';
 
-function row(label: string, value: string): string {
+export function row(label: string, value: string): string {
   return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
 }
 
@@ -232,15 +239,30 @@ function jiraMacro(key: string): string {
   )}</ac:parameter></ac:structured-macro>`;
 }
 
-function evidenceParagraph(item: AttachmentPlanItem): string {
+// Satu capture sebagai fragmen inline (tanpa <p>). Semua capture satu device dibungkus satu paragraf
+// oleh expandBody, sehingga tampil berderet ke kanan dan turun baris hanya saat lebar sel habis (Requirement 51).
+export function evidenceInline(item: AttachmentPlanItem): string {
   const name = escapeXml(item.filename);
   return item.kind === 'image'
-    ? `<p><ac:image ac:width="${CONFLUENCE_IMAGE_WIDTH}"><ri:attachment ri:filename="${name}"/></ac:image></p>`
-    : `<p><ac:link><ri:attachment ri:filename="${name}"/></ac:link></p>`;
+    ? `<ac:image ac:width="${CONFLUENCE_IMAGE_WIDTH}"><ri:attachment ri:filename="${name}"/></ac:image>`
+    : `<ac:link><ri:attachment ri:filename="${name}"/></ac:link>`;
 }
 
-function expandBody(items: string[]): string {
-  return EXPAND_OPEN + (items.length === 0 ? '<p>-</p>' : items.join('')) + EXPAND_CLOSE;
+// Pemisah antar capture dalam satu paragraf. Tanpa spasi, gambar akan menempel satu sama lain.
+export const EVIDENCE_SEPARATOR = ' ';
+
+export function expandBody(items: string[]): string {
+  return (
+    EXPAND_OPEN +
+    (items.length === 0 ? '<p>-</p>' : `<p>${items.join(EVIDENCE_SEPARATOR)}</p>`) +
+    EXPAND_CLOSE
+  );
+}
+
+// Satu <li> per baris tidak kosong. Tanpa baris isi, hasilnya "-". Dipakai Input Data dan Expected Result (Requirement 59.1).
+export function bulletList(text: string): string {
+  const lines = text.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
+  return lines.length === 0 ? '-' : `<ul>${lines.map((l) => `<li>${textToStorage(l)}</li>`).join('')}</ul>`;
 }
 
 export function buildConfluenceStorageBody(input: BodyInput): string {
@@ -251,10 +273,10 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
   for (const tc of testCases) byId.set(tc.id, tc);
   const plans = planFor(run);
 
-  const parts: string[] = [
-    '<p><strong>TEST SCENARIO DETAIL &amp; SCREEN CAPTURE</strong></p>',
-    '<p><em>--copy begin--</em></p>',
-  ];
+  // Heading ditulis satu kali di atas TC 01 (Requirement 27.1 dan 27.3). Tanpa TC, body kosong dan heading tidak ditulis.
+  // Tiap TC adalah satu section layout single column (seperti "Add section" di editor Confluence).
+  // Isinya: "--copy begin--", tabel TC, lalu "--copy end--" di luar tabel (Requirement 27.2).
+  const parts: string[] = run.results.length > 0 ? [SCREEN_CAPTURE_HEADING] : [];
 
   run.results.forEach((res, i) => {
     const tc = byId.get(res.scenarioTestCaseId);
@@ -267,18 +289,17 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     let steps: string;
     let expected: string;
     if (tc) {
-      noValue = tc.jiraKey
-        ? `${no} : ${jiraMacro(tc.jiraKey)} - ${textToStorage(tc.name)}`
-        : `${no} - ${textToStorage(tc.name)}`;
+      // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario). Tanpa kunci Jira, sel hanya "TCxx : ".
+      // Dengan kunci Jira, bentuk "TCxx : <macro> - " dipertahankan dari format sebelumnya.
+      noValue = tc.jiraKey ? `${no} : ${jiraMacro(tc.jiraKey)} - ` : `${no} : `;
       fn = textToStorage(tc.functionName);
       scenario = textToStorage(tc.name);
-      const lines = tc.testData.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
-      inputData =
-        lines.length === 0 ? '-' : `<ul>${lines.map((l) => `<li>${textToStorage(l)}</li>`).join('')}</ul>`;
+      // Input Data dan Expected Result memakai pola yang sama: satu <li> per baris, baris kosong dilewati (Requirement 59.1).
+      inputData = bulletList(tc.testData);
       steps = `<ol>${tc.steps.map((s) => `<li>${textToStorage(s)}</li>`).join('')}</ol>`;
-      expected = textToStorage(tc.expectedResult);
+      expected = bulletList(tc.expectedResult);
     } else {
-      noValue = `${no} - ${MISSING_TEST_CASE}`;
+      noValue = `${no} : `;
       fn = scenario = inputData = steps = expected = MISSING_TEST_CASE;
     }
 
@@ -286,7 +307,7 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     const perDevice: string[][] = rowLabels.map(() => []);
     for (const item of plans[i]) {
       const idx = rowLabels.indexOf(item.device);
-      if (idx >= 0) perDevice[idx].push(evidenceParagraph(item));
+      if (idx >= 0) perDevice[idx].push(evidenceInline(item));
     }
 
     const rows = [
@@ -299,7 +320,13 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
       row('Result', resultCell(res.result)),
       ...rowLabels.map((label, d) => row(`Screen Capture (${textToStorage(label)})`, expandBody(perDevice[d]))),
     ];
-    parts.push(`<table><tbody>${rows.join('')}</tbody></table>`, '<p><br/></p>');
+    parts.push(
+      '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>',
+      '<p><em>--copy begin--</em></p>',
+      `<table><tbody>${rows.join('')}</tbody></table>`,
+      '<p><em>--copy end--</em></p>',
+      '</ac:layout-cell></ac:layout-section></ac:layout>',
+    );
   });
 
   return parts.join('');

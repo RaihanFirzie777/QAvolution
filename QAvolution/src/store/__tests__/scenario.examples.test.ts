@@ -279,7 +279,7 @@ describe('confirmProjectRun', () => {
     const approved = setProjectStatus(state, project.id, 'Approved').state;
     const out = confirmProjectRun(approved, project.id, [], NOW, NOW, TESTER, VALID_LINK, SEED);
     expect(out.result.ok).toBe(true);
-    expect(out.state.projects[0].status).toBe('Completed');
+    expect(out.state.projects[0].status).toBe('Approved');
     expect(out.state.projectRuns).toHaveLength(1);
     expect(out.state.lastFolderUrlByProduct.brimo).toBe(VALID_LINK);
   });

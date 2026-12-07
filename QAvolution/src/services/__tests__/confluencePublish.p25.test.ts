@@ -90,6 +90,9 @@ function fakeClient(opts: {
     async getPage(_b, _a, id) {
       return okR({ id, spaceKey: 'MOA' });
     },
+    async getPageBody() {
+      return okR('');
+    },
     async findPageByTitle(_b, _a, spaceKey) {
       return okR(opts.titleExists ? { id: 'OLD', spaceKey } : null);
     },
@@ -101,6 +104,9 @@ function fakeClient(opts: {
         return errR({ kind: 'http', status: 400, duplicateTitle: true }, 'duplikat');
       }
       return okR({ id: 'PAGE1', url: 'https://confluence.bri.co.id/x/PAGE1' });
+    },
+    async updatePageBody() {
+      return { ok: true, value: null };
     },
     async uploadAttachment(_b, _a, _pageId, file) {
       rec.uploads.push(file.filename);
@@ -171,7 +177,18 @@ describe('Property 25: Partial retry uploads only the failed set', () => {
         const saved: ConfluenceState[] = [];
         const first = await publishRun(inp(run, testCases), depsFor(f1.client, f1.rec, saved));
 
-        expect(f1.rec.creates).toBe(mode === 'dup400' ? 2 : 1);
+        if (mode !== 'plain') {
+          // Judul SC sudah ada (dicari, atau ditolak saat create): tidak ada unggahan dan tidak ada
+          // judul bertanggal. Requirement 15.2.
+          expect(first.reason).toBe('duplicate');
+          expect(first.confluence.status).toBe('not_sent');
+          expect(first.confluence.pageId).toBeUndefined();
+          expect(f1.rec.uploads).toEqual([]);
+          expect(f1.rec.creates).toBe(mode === 'dup400' ? 1 : 0);
+          return;
+        }
+
+        expect(f1.rec.creates).toBe(1);
         if (plan.length > 0) {
           // save dengan pageId sebelum unggahan pertama
           expect(saved[0].pageId).toBe('PAGE1');
@@ -189,7 +206,7 @@ describe('Property 25: Partial retry uploads only the failed set', () => {
         // Percobaan ulang: semua unggahan berhasil.
         const { run: run2, testCases: tcs2 } = buildRun(specs, tcCount, first.confluence);
         const f2 = fakeClient({
-          titleExists: mode === 'titleExists',
+          titleExists: false,
           dup400: false,
           createFails: false,
           failUris: new Set(),

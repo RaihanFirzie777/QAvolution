@@ -3,7 +3,12 @@
 
 import type { Project } from '../types/scenario';
 
-/** Step to open when continuing a project: 'editor' for Draft, null otherwise. */
-export function draftContinueStep(project: Pick<Project, 'status'>): 'editor' | null {
-  return project.status === 'Draft' ? 'editor' : null;
+/**
+ * Step to open when continuing a project from the Workspace: 'editor' for Draft,
+ * 'run' for Approved (Dalam proses, Phase 9 task 33), null for Completed (no button).
+ */
+export function draftContinueStep(project: Pick<Project, 'status'>): 'editor' | 'run' | null {
+  if (project.status === 'Draft') return 'editor';
+  if (project.status === 'Approved') return 'run';
+  return null;
 }

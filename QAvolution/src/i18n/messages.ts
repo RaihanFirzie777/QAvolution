@@ -79,6 +79,7 @@ const EXACT: Record<string, string> = {
   'Expected result wajib diisi': 'Expected result is required',
   'Project tidak ditemukan': 'Project not found',
   'Test case tidak dapat diubah setelah project disetujui': 'Test cases cannot be changed after the project is approved',
+  'Nama project hanya bisa diubah saat status Draft': 'Project name can only be changed while the project is Draft',
   'Perubahan status tidak diizinkan': 'Status change not allowed',
   'Project belum disetujui': 'Project is not approved yet',
   'Format Jira key tidak valid, contoh SQABRIMO26-7385': 'Invalid Jira key format, e.g. SQABRIMO26-7385',
@@ -116,6 +117,16 @@ const EXACT: Record<string, string> = {
   'Requirement ditambahkan': 'Requirement added',
   'Test case dibuat': 'Test case created',
   'Evidence dicatat': 'Evidence recorded',
+  'Create scenario': 'Create scenario',
+  'Update status': 'Update status',
+  'Delete project': 'Delete project',
+  'Project disetujui': 'Project approved',
+  'Evidence dikirim': 'Evidence sent',
+  'Project ditandai selesai': 'Project marked done',
+  // Jenis lama, hanya untuk entri yang sudah tersimpan.
+  'Project dibuat': 'Project created',
+  'Project disimpan ke Draft': 'Project saved to Draft',
+  'Project dihapus': 'Project deleted',
 };
 
 const PATTERNS: [RegExp, (...g: string[]) => string][] = [

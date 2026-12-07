@@ -3,7 +3,7 @@
 // (Req 2, 3, 4). MainTabNavigator owns only the tab bar; this screen renders its own AppBar.
 
 import React, { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import AppCard from '../components/AppCard';
@@ -50,6 +50,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Activity } from '../types/workspace';
 import type { Session } from '../utils/tokenStorage';
 import type { ScenarioStep } from './scenario/ScenarioFlow';
+
+/** Tinggi maksimum daftar Recent History (Req 43.2): kira-kira lima entri, sisanya di-scroll. */
+const HISTORY_MAX_HEIGHT = 520;
 
 type Props = {
   /** Opens the new-project form for the given product (the active product). */
@@ -417,15 +420,29 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
               onPress={openForm}
             />
           )}
-          <Stats
-            items={[
-              { label: t('dash.statProject'), value: counts.projects },
-              { label: t('dash.statTestCase'), value: counts.testCases },
-              { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
-              { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
-            ]}
-          />
         </Card>
+        <View style={{ gap: 12, marginTop: 12 }}>
+          <Card>
+            <Stats
+              items={[
+                { label: t('dash.statProject'), value: counts.projects },
+                { label: t('dash.statDone'), value: counts.doneProjects },
+                { label: t('dash.statInProgress'), value: counts.inProgressProjects },
+                { label: t('dash.statDraft'), value: counts.draftProjects },
+              ]}
+            />
+          </Card>
+          <Card>
+            <Stats
+              items={[
+                { label: t('dash.statTestCase'), value: counts.testCases, wrap: true },
+                { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
+                { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
+                { label: t('dash.statNotYet'), value: counts.notYet },
+              ]}
+            />
+          </Card>
+        </View>
       </View>
 
       {/* Quick_History */}
@@ -434,15 +451,22 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
         {history.length === 0 ? (
           <EmptyState body={t('dash.historyEmpty')} />
         ) : (
-          <ListGroup>
-            {history.map((a) => (
-              <View key={a.id} style={{ padding: 14, gap: 6 }}>
-                <Tag label={tm(a.type)} tone="brand" />
-                <Txt variant="sub">{tm(a.description)}</Txt>
-                <Txt variant="meta">{formatTimestamp(a.createdAt, locale)}</Txt>
-              </View>
-            ))}
-          </ListGroup>
+          // Req 43.2: tinggi tetap sehingga kira-kira lima entri terlihat; sisanya di-scroll dalam kartu.
+          <ScrollView
+            style={{ maxHeight: HISTORY_MAX_HEIGHT }}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator
+          >
+            <ListGroup>
+              {history.map((a) => (
+                <View key={a.id} style={{ padding: 14, gap: 6 }}>
+                  <Tag label={tm(a.type)} tone="brand" />
+                  <Txt variant="sub">{tm(a.description)}</Txt>
+                  <Txt variant="meta">{formatTimestamp(a.createdAt, locale)}</Txt>
+                </View>
+              ))}
+            </ListGroup>
+          </ScrollView>
         )}
       </View>
     </>

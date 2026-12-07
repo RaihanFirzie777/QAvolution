@@ -36,6 +36,7 @@ import { canDeleteTestCase } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import type { ScenarioTestCase } from '../../types/scenario';
 import { haptic } from '../../utils/haptics';
+import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
 export type ScenarioEditorScreenProps = {
   projectId: string;
@@ -325,15 +326,22 @@ export function ScenarioEditorScreen({
     </View>
   );
 
-  const subtitle = [
-    project.mode === 'ai' ? t('sc.editor.modeAi') : t('sc.editor.modeManual'),
-    tm(project.status),
-    t('sc.editor.count', { n: testCases.length }),
-  ].join(' ┬À ');
+  const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
+    project.title,
+    t(projectModeKey(project)),
+    t(`hist.project.status.${project.status}`),
+    testCases.length,
+  );
 
   return (
     <Screen>
-      <AppBar title={project.title} subtitle={subtitle} onBack={onBack} backLabel={t('common.back')} />
+      <AppBar
+        title={headerTitle}
+        subtitle={headerSubtitle}
+        wrapTitle
+        onBack={onBack}
+        backLabel={t('common.back')}
+      />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

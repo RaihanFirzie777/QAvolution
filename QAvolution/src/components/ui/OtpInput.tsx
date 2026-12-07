@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { font, radius } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
 import { maskOtp } from '../../utils/otpMask';
+import { nextLastSubmitted, shouldAutoSubmitOtp } from '../../utils/otpAutoSubmit';
 
 type Props = {
   value: string;
@@ -21,6 +22,14 @@ export default function OtpInput({ value, onChange, onSubmit, editable = true, i
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, length - 1);
   const masked = maskOtp(value, length);
+  const lastSubmittedRef = useRef<string | null>(null);
+
+  // Kirim otomatis saat digit lengkap. Ref mencegah kiriman ganda untuk nilai yang sama.
+  useEffect(() => {
+    const submit = shouldAutoSubmitOtp(value, length, lastSubmittedRef.current);
+    lastSubmittedRef.current = nextLastSubmitted(value, length, lastSubmittedRef.current);
+    if (submit) onSubmit?.();
+  }, [value, length]);
 
   return (
     <View>

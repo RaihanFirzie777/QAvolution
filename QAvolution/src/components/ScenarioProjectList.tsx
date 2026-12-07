@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { PRODUCT_APPS } from '../constants/config';
 import { useI18n } from '../i18n/I18nProvider';
-import type { Project, ProjectStatus, RunResult, ScenarioTestCase } from '../types/scenario';
+import type { EvidenceItem, Project, ProjectStatus, RunResult, ScenarioTestCase } from '../types/scenario';
 import ProjectTestCaseDropdown from './ProjectTestCaseDropdown';
 import { Button, Card, EmptyState, Tag, Txt } from './ui';
 
@@ -30,6 +30,8 @@ type Props = {
   testCasesOf: (projectId: string) => ScenarioTestCase[];
   /** Hasil terbaru sebuah test case dari run project; null bila belum dijalankan. */
   statusOf: (scenarioTestCaseId: string) => RunResult | null;
+  /** Evidence tersimpan sebuah test case; hanya ditampilkan (Phase 9 Requirement 36). */
+  evidenceOf: (scenarioTestCaseId: string) => EvidenceItem[];
 };
 
 /** Product name for an id; falls back to the raw id if the product is unknown. */
@@ -43,6 +45,7 @@ export default function ScenarioProjectList({
   isLocked,
   testCasesOf,
   statusOf,
+  evidenceOf,
 }: Props) {
   const { t } = useI18n();
   // Semua tertutup saat pertama kali; beberapa dropdown boleh terbuka bersamaan.
@@ -92,6 +95,7 @@ export default function ScenarioProjectList({
                       key={tc.id}
                       testCase={tc}
                       status={statusOf(tc.id)}
+                      evidence={evidenceOf(tc.id)}
                       expanded={openCases.has(tc.id)}
                       onToggle={() => toggle(setOpenCases, tc.id)}
                     />

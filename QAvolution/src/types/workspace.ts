@@ -5,7 +5,22 @@ import type { Project, ProjectRun, ScenarioTestCase } from './scenario';
 export type RequirementStatus = 'Draft' | 'Aktif' | 'Selesai';
 export type Priority = 'Tinggi' | 'Sedang' | 'Rendah';
 export type EvidenceStatus = 'Pass' | 'Fail' | 'Blocked';
-export type ActivityType = 'Requirement ditambahkan' | 'Test case dibuat' | 'Evidence dicatat';
+export type ActivityType =
+  | 'Requirement ditambahkan'
+  | 'Test case dibuat'
+  | 'Evidence dicatat'
+  // Phase 9 Requirement 29: satu aksi user, satu entri Recent History.
+  | 'Create scenario'        // project dibuat, termasuk Simpan ke Draft
+  | 'Update status'          // hasil TC disimpan (ringkasan Pass, Fail, Blocked)
+  | 'Delete project'         // project dihapus
+  // Phase 9 Requirement 26: approve dan tandai selesai tetap entri terpisah.
+  | 'Project disetujui'
+  | 'Evidence dikirim'
+  | 'Project ditandai selesai'
+  // Jenis lama. Tidak lagi ditulis, tetapi tetap diterima saat state dimuat (tanpa migrasi).
+  | 'Project dibuat'
+  | 'Project disimpan ke Draft'
+  | 'Project dihapus';
 
 export type Requirement = {
   id: string;

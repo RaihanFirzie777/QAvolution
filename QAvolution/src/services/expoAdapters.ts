@@ -35,6 +35,14 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   quality: 0.7,
 };
 
+// Galeri boleh memilih banyak berkas sekaligus. selectionLimit 0 berarti tanpa batas (expo-image-picker 58).
+// Kamera tetap memakai PICKER_OPTIONS dan menghasilkan satu aset per aksi.
+const GALLERY_OPTIONS: ImagePicker.ImagePickerOptions = {
+  ...PICKER_OPTIONS,
+  allowsMultipleSelection: true,
+  selectionLimit: 0,
+};
+
 export const expoPickerPort: PickerPort = {
   async requestPermission(source) {
     const response =
@@ -47,7 +55,7 @@ export const expoPickerPort: PickerPort = {
     const result =
       source === 'camera'
         ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
-        : await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
+        : await ImagePicker.launchImageLibraryAsync(GALLERY_OPTIONS);
     // Hasil dibatalkan membawa assets: null; port mengharapkan undefined.
     return { canceled: result.canceled, assets: result.assets ?? undefined };
   },

@@ -32,11 +32,17 @@ function makeFake(uploadResults: ClientResult<null>[]) {
     async getPage(_b, _a, id) {
       return ok({ id, spaceKey: 'MOA' });
     },
+    async getPageBody() {
+      return ok('');
+    },
     async findPageByTitle() {
       return ok(null);
     },
     async createPage() {
       return ok({ id: 'P1', url: 'https://confluence.bri.co.id/x/P1' });
+    },
+    async updatePageBody() {
+      return ok(null);
     },
     async uploadAttachment() {
       const next = uploadResults[uploadCalls];

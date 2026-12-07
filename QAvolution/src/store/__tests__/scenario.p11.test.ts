@@ -85,7 +85,8 @@ describe('Property 11: Confirmation atomicity', () => {
           expect(added[0].confluence.status).toBe('not_sent');
 
           const updated = s.projects.find((p) => p.id === project.id)!;
-          expect(updated.status).toBe('Completed');
+          // Konfirmasi run tidak lagi menandai project Completed (Phase 9 task 36.1).
+          expect(updated.status).toBe('Approved');
           expect(updated.confluenceFolderUrl).toBe(link.trimmed);
 
           expect(s.lastFolderUrlByProduct[productId]).toBe(link.trimmed);

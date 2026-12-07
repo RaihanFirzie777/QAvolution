@@ -4,8 +4,16 @@ import type { ConfluenceState } from './confluence';
 
 export type ProjectMode = 'manual' | 'ai';
 export type ProjectStatus = 'Draft' | 'Approved' | 'Completed';
+/** Asal project: dibuat dari impor file, atau dari form manual. Data lama tanpa field ini dianggap manual. */
+export type ProjectSource = 'import' | 'manual';
 export type RunResult = 'Pass' | 'Fail' | 'Blocked';
 export type ScenarioType = 'Normal' | 'Variasi' | 'Abnormal';
+
+/** Halaman SC yang dibuat saat persetujuan project (Phase 9 Requirement 15). */
+export type ScPageRef = {
+  pageId: string;
+  pageUrl: string;
+};
 
 export type Project = {
   id: string;
@@ -17,6 +25,24 @@ export type Project = {
   confluenceFolderUrl: string | null; // folder (parent page) link, parsed and allowlisted when stored
   status: ProjectStatus;
   createdAt: string; // ISO 8601
+  /**
+   * Opsional. 'import' untuk project dari impor file (label "Generate File"). Project manual tidak
+   * menulis field ini, sehingga data lama dan project manual sama-sama dibaca sebagai manual.
+   */
+  source?: ProjectSource;
+  /** Opsional. Terisi saat Setuju dan Lanjutkan membuat halaman SC. Data lama tidak memilikinya. */
+  scPage?: ScPageRef;
+  /**
+   * Opsional. Draft hasil testing (Pass/Fail/Blocked dan evidence) yang disimpan setiap kali
+   * status atau evidence berubah, sehingga progres tetap ada saat user keluar dari layar run.
+   * Hanya berisi test case milik project ini, berurutan sesuai order. Data lama tidak memilikinya.
+   */
+  draftResults?: RunTestCaseResult[];
+  /**
+   * Opsional. Id evidence yang sudah terunggah ke halaman SC (status sent). Evidence ini tidak bisa
+   * dihapus dari layar run, agar catatan di Confluence tetap sesuai. Data lama tidak memilikinya.
+   */
+  sentEvidenceIds?: string[];
 };
 
 export type ScenarioTestCase = {

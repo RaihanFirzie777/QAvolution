@@ -5,6 +5,7 @@ import { AppBar, Button, Card, Content, Divider, Screen, Txt } from '../componen
 import { Session } from '../utils/tokenStorage';
 import { fetchDisplayName } from '../services/profile';
 import ConfluenceSettingsCard from '../components/ConfluenceSettingsCard';
+import JiraSettingsCard from '../components/JiraSettingsCard';
 import PreferencesCard from '../components/PreferencesCard';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
@@ -124,6 +125,8 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
         <PreferencesCard />
 
         <ConfluenceSettingsCard session={session} />
+
+        <JiraSettingsCard session={session} />
       </Content>
       </KeyboardAvoidingView>
     </Screen>

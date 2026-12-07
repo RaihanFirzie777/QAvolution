@@ -1,4 +1,4 @@
-import { createConfluenceClient, type FetchLike } from '../confluence';
+import { createConfluenceClient, type ClientResult, type ConfluenceClient, type FetchLike } from '../confluence';
 import {
   createConfluenceCredentials,
   credentialKey,
@@ -7,10 +7,10 @@ import {
   type SecureStoreLike,
 } from '../../utils/confluenceCredentials';
 import { patMetaKey } from '../../utils/patLock';
-import { validateAndStorePat, type PatValidatorDeps } from '../patValidator';
+import { resolveConnectionBaseUrl, validateAndStorePat, type PatValidatorDeps } from '../patValidator';
+import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, CONFLUENCE_CONNECTION_TEST_URL } from '../../constants/config';
 
 // Semua request lewat fake fetch. Tidak ada panggilan ke Confluence sungguhan.
-const BASE = 'https://confluence.bri.co.id';
 const PN = 'PN.001';
 const OLD_PAT = 'old-pat-9Zk4xQ';
 const NEW_PAT = 'new-pat-7Hq2wR';
@@ -110,8 +110,9 @@ function setup(reply: Reply, opts: { failSet?: boolean; seedOld?: boolean } = {}
   return { deps, ...f, secure, metaStore, save, markLocked };
 }
 
+// Tanpa baseUrl, validator memakai CONFLUENCE_CONNECTION_TEST_URL (Requirement 18.7).
 function run(deps: PatValidatorDeps, token: string, pn = PN) {
-  return validateAndStorePat(deps, pn, BASE, token);
+  return validateAndStorePat(deps, pn, token);
 }
 
 describe('validateAndStorePat: accepted PAT', () => {
@@ -156,7 +157,7 @@ describe('validateAndStorePat: accepted PAT', () => {
 
     expect(t.calls).toHaveLength(1);
     const [call] = t.calls;
-    expect(call.url).toBe(`${BASE}/rest/api/user/current`);
+    expect(call.url).toBe('https://confluence.bri.co.id/rest/api/user/current');
     expect(call.init.method).toBe('GET');
     expect(call.init.redirect).toBe('manual');
     const headers = call.init.headers as Record<string, string>;
@@ -240,5 +241,182 @@ describe('validateAndStorePat: input checks before any request', () => {
     });
     expect(t.calls).toHaveLength(0);
     expect(t.secure.data.size).toBe(0);
+  });
+});
+
+// Phase 9 (Requirement 18.2, 18.3, 18.4, 18.7, Property 29): tes koneksi memakai URL tetap.
+describe('validateAndStorePat: connection test uses the fixed URL (Phase 9)', () => {
+  function fakeClient(result: ClientResult<{ displayName: string | null }>) {
+    const calls: Array<{ baseUrl: string; auth: unknown }> = [];
+    const client = {
+      async testConnection(baseUrl: string, auth: unknown) {
+        calls.push({ baseUrl, auth });
+        return result;
+      },
+    } as unknown as ConfluenceClient;
+    return { client, calls };
+  }
+
+  function depsWith(client: ConfluenceClient) {
+    const secure = memorySecureStore();
+    const metaStore = memoryMetaStore();
+    const credentials = createConfluenceCredentials(secure.store, metaStore.meta);
+    const deps: PatValidatorDeps = { client, credentials, now: () => NOW };
+    return { deps, secure, metaStore };
+  }
+
+  it('the fixed URL is the Confluence host and is a bri.co.id address', () => {
+    expect(CONFLUENCE_CONNECTION_TEST_URL).toBe('https://confluence.bri.co.id/');
+  });
+
+  it('always calls testConnection with the constant URL and the trimmed PAT', async () => {
+    const f = fakeClient({ ok: true, value: { displayName: 'Budi' } });
+    const { deps } = depsWith(f.client);
+    await validateAndStorePat(deps, PN, `  ${NEW_PAT}  `);
+
+    expect(f.calls).toEqual([{ baseUrl: CONFLUENCE_CONNECTION_TEST_URL, auth: { kind: 'pat', token: NEW_PAT } }]);
+  });
+
+  it('a valid PAT returns ok with the connected name and is stored and locked', async () => {
+    const f = fakeClient({ ok: true, value: { displayName: 'Budi Santoso' } });
+    const { deps, secure, metaStore } = depsWith(f.client);
+    const result = await validateAndStorePat(deps, PN, NEW_PAT);
+
+    expect(result).toEqual({ ok: true, displayName: 'Budi Santoso', message: 'Terhubung sebagai Budi Santoso' });
+    expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
+    expect(JSON.parse(metaStore.data.get(patMetaKey(PN)!)!)).toEqual({ lockedAt: NOW, lastVerifiedAt: NOW, expired: false });
+  });
+
+  it('an invalid PAT (401) returns the invalid-token message and writes nothing', async () => {
+    const f = fakeClient({
+      ok: false,
+      error: { kind: 'http', status: 401, duplicateTitle: false },
+      message: 'HTTP 401',
+    });
+    const { deps, secure, metaStore } = depsWith(f.client);
+    const result = await validateAndStorePat(deps, PN, NEW_PAT);
+
+    expect(result).toEqual({ ok: false, message: 'PAT tidak valid atau ditolak Confluence' });
+    expect(secure.data.size).toBe(0);
+    expect(metaStore.data.size).toBe(0);
+  });
+
+  it('the constant URL passes the existing host allowlist and reaches fetch', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', displayName: 'Budi' }),
+    });
+    const allowlisted = createConfluenceClient(
+      { allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES },
+      t.fetchImpl,
+      { requestMs: 20, videoUploadMs: 20 },
+    );
+    const result = await validateAndStorePat({ ...t.deps, client: allowlisted }, PN, NEW_PAT);
+
+    expect(result.ok).toBe(true);
+    expect(t.calls).toHaveLength(1);
+    expect(t.calls[0].url).toBe('https://confluence.bri.co.id/rest/api/user/current');
+  });
+});
+
+// Phase 9 Requirement 18 (task 29.1): base URL tes koneksi dari link, atau URL tetap bila tidak ada link.
+describe('resolveConnectionBaseUrl: base URL for the connection test', () => {
+  const FIXED = CONFLUENCE_CONNECTION_TEST_URL;
+
+  it.each(['', '   '])('a blank link %j uses the fixed URL', (link) => {
+    expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: FIXED });
+  });
+
+  it('a valid folder link uses its host', () => {
+    expect(
+      resolveConnectionBaseUrl('https://wiki.bri.co.id/spaces/MOA/pages/2230651492/Judul+Folder'),
+    ).toEqual({ ok: true, baseUrl: 'https://wiki.bri.co.id' });
+  });
+
+  it('a valid viewpage link uses its host', () => {
+    expect(resolveConnectionBaseUrl('https://confluence.bri.co.id/pages/viewpage.action?pageId=123')).toEqual({
+      ok: true,
+      baseUrl: 'https://confluence.bri.co.id',
+    });
+  });
+
+  it.each(['https://confluence.bri.co.id/', 'https://confluence.bri.co.id'])(
+    'the root URL %s is accepted without the folder parser',
+    (link) => {
+      expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: 'https://confluence.bri.co.id' });
+    },
+  );
+
+  it.each([
+    'https://phishing.example.com/',
+    'https://phishing.example.com/spaces/MOA/pages/1/x',
+    'https://confluence.bri.co.id.evil.com/',
+  ])('a host outside the allowlist is rejected: %s', (link) => {
+    expect(resolveConnectionBaseUrl(link)).toEqual({
+      ok: false,
+      message: 'Link Confluence harus di domain BRI (*.bri.co.id)',
+    });
+  });
+
+  it('a link with credentials is rejected', () => {
+    expect(resolveConnectionBaseUrl('https://user:pw@confluence.bri.co.id/')).toEqual({
+      ok: false,
+      message: 'Link Confluence tidak boleh berisi username atau password',
+    });
+  });
+
+  it.each(['https://confluence.bri.co.id/foo/bar', 'http://confluence.bri.co.id/', 'bukan link'])(
+    'an unrecognized link on an allowed host or non-URL text falls back to the fixed URL: %s',
+    (link) => {
+      expect(resolveConnectionBaseUrl(link)).toEqual({ ok: true, baseUrl: FIXED });
+    },
+  );
+});
+
+// Requirement 31: field "Confluence folder link" dihapus dari ConfluenceSettingsCard, sehingga
+// tes koneksi dan simpan PAT tidak lagi membaca link folder. Tes di blok ini sebelumnya
+// mengharapkan host dari link folder; sekarang mengharapkan URL tetap.
+describe('validateAndStorePat: connection test ignores any folder link (Requirement 31)', () => {
+  function fakeClient() {
+    const calls: string[] = [];
+    const client = {
+      async testConnection(baseUrl: string) {
+        calls.push(baseUrl);
+        return { ok: true as const, value: { displayName: 'Budi' } };
+      },
+    } as unknown as ConfluenceClient;
+    return { client, calls };
+  }
+
+  function depsWith(client: ConfluenceClient) {
+    const secure = memorySecureStore();
+    const metaStore = memoryMetaStore();
+    const credentials = createConfluenceCredentials(secure.store, metaStore.meta);
+    const deps: PatValidatorDeps = { client, credentials, now: () => NOW };
+    return { deps, secure, metaStore };
+  }
+
+  it('a valid PAT is tested against the fixed URL, not a folder link host, because the card no longer passes a link', async () => {
+    const f = fakeClient();
+    const { deps, secure, metaStore } = depsWith(f.client);
+    const result = await validateAndStorePat(deps, PN, NEW_PAT);
+
+    expect(f.calls).toEqual([CONFLUENCE_CONNECTION_TEST_URL]);
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(secure.data.get(credentialKey(PN)!)!)).toEqual({ token: NEW_PAT });
+    expect(JSON.parse(metaStore.data.get(patMetaKey(PN)!)!)).toEqual({ lockedAt: NOW, lastVerifiedAt: NOW, expired: false });
+  });
+
+  it('a valid PAT on the real client reaches the fixed URL, and that is the only request', async () => {
+    const t = setup({
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'known', displayName: 'Budi' }),
+    });
+    const result = await validateAndStorePat(t.deps, PN, NEW_PAT);
+
+    expect(result.ok).toBe(true);
+    expect(t.calls).toHaveLength(1);
+    expect(t.calls[0].url).toBe('https://confluence.bri.co.id/rest/api/user/current');
+    expect(t.save).toHaveBeenCalledTimes(1);
   });
 });

@@ -41,6 +41,10 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
       rec('getPage', id);
       return { ok: true, value: { id, spaceKey: 'MOA' } };
     },
+    async getPageBody() {
+      rec('getPageBody');
+      return { ok: true, value: '' };
+    },
     async findPageByTitle() {
       rec('findPageByTitle');
       return { ok: true, value: null };
@@ -48,6 +52,10 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
     async createPage(_b, _a, page) {
       rec('createPage', page.parentPageId);
       return { ok: true, value: { id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' } };
+    },
+    async updatePageBody() {
+      rec('updatePageBody');
+      return { ok: true, value: null };
     },
     async uploadAttachment() {
       rec('uploadAttachment');

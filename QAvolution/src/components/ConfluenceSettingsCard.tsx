@@ -1,16 +1,16 @@
 ﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, Divider, ErrorText, Field, Input, Txt } from './ui';
+import { Button, Card, Divider, ErrorText, Input, Txt } from './ui';
+import { useSnackbar } from './SnackbarProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { haptic } from '../utils/haptics';
-import { useStore } from '../store/StoreProvider';
 import { confluenceClient, CONFLUENCE_MESSAGES } from '../services/confluence';
 import { resolveAuth } from '../services/confluencePublish';
 import { PAT_VALIDATOR_MESSAGES, validateAndStorePat } from '../services/patValidator';
+import { CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
-import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { deriveLockState, maskedHint } from '../utils/patLock';
 import type { PatLockState } from '../utils/patLock';
 import PatGateModal from './PatGateModal';
@@ -23,12 +23,7 @@ export type ConfluenceSettingsCardProps = {
 // Keadaan PAT yang dibaca dari penyimpanan. Token asli tidak disimpan di state, hanya hint-nya.
 type PatView = { ready: boolean; lockState: PatLockState; hint: string };
 
-// Catatan hasil. `local` berarti `text` adalah key i18n; selain itu teks dari service (lewat tm).
-type Note = { text: string; ok: boolean; local?: boolean };
-
 const EMPTY_VIEW: PatView = { ready: false, lockState: 'missing', hint: '' };
-
-const LINK_PLACEHOLDER = 'https://confluence.bri.co.id/spaces/MOA/pages/2230651492/...';
 
 const patDeps = {
   client: confluenceClient,
@@ -53,36 +48,23 @@ async function readPatView(personalNumber: string): Promise<PatView> {
   }
 }
 
-/** Kartu PAT Confluence: PAT terkunci di balik gerbang password + OTP, lalu tes koneksi. */
+/** Kartu PAT Confluence: PAT terkunci di balik gerbang password (tanpa OTP), lalu tes koneksi. */
 export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCardProps) {
-  const { state } = useStore();
   const { t, tm } = useI18n();
   const { c } = useTheme();
+  const snackbar = useSnackbar();
   const pn = session ? session.personalNumber : '';
-  const lastLink =
-    state.activeProductId !== null ? state.lastFolderUrlByProduct[state.activeProductId] ?? '' : '';
-
-  const [link, setLink] = useState<string>(lastLink);
-  const edited = useRef(false);
 
   const [pat, setPat] = useState<PatView>(EMPTY_VIEW);
   const [replacing, setReplacing] = useState(false);
   const [tokenInput, setTokenInput] = useState('');
-  const [tokenNote, setTokenNote] = useState<Note | null>(null);
   const [tokenBusy, setTokenBusy] = useState(false);
-  const [connectedName, setConnectedName] = useState<string | null>(null);
 
   const [gate, setGate] = useState<PatGatePurpose | null>(null);
   // Tujuan gerbang dibaca dari ref saat verifikasi selesai, agar tidak bergantung pada closure lama.
   const gateRef = useRef<PatGatePurpose | null>(null);
 
   const [testing, setTesting] = useState(false);
-  const [testNote, setTestNote] = useState<Note | null>(null);
-
-  // Isi awal dari link terakhir produk aktif, selama pengguna belum mengubahnya.
-  useEffect(() => {
-    if (!edited.current) setLink(lastLink);
-  }, [lastLink]);
 
   const refreshPat = useCallback(async () => {
     setPat(await readPatView(pn));
@@ -95,50 +77,41 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
   const { ready, lockState, hint } = pat;
   const showInput = ready && (lockState === 'missing' || replacing);
 
+  // Baris status: "Belum ada PAT" saat kosong, "PAT tersimpan & terkunci" saat PAT tersimpan (Req 79.2).
   const statusText = !ready
     ? ''
     : lockState === 'missing'
       ? t('conf.status.missing')
-      : connectedName
-        ? t('conf.status.connected', { name: connectedName })
-        : t('conf.status.locked');
+      : t('conf.status.locked');
 
-  const noteText = (n: Note) => (n.local ? t(n.text) : tm(n.text));
-
+  // Hasil simpan, hapus, dan tes koneksi tampil sebagai snackbar, bukan teks di bawah tombol (Req 62).
+  // Pesan dari service dan validator lewat tm, sama seperti sebelumnya.
   const onSave = async () => {
     if (tokenBusy) return;
-    setTokenNote(null);
     if (tokenInput.trim() === '') {
       haptic.error();
-      setTokenNote({ text: PAT_VALIDATOR_MESSAGES.tokenBlank, ok: false });
-      return;
-    }
-    // Validator memerlukan host Confluence dari link folder yang sudah valid.
-    const parsed = parseConfluenceFolderUrl(link);
-    if (!parsed.ok) {
-      haptic.error();
-      setTokenNote({ text: parsed.message, ok: false });
+      snackbar.show(tm(PAT_VALIDATOR_MESSAGES.tokenBlank));
       return;
     }
     setTokenBusy(true);
     try {
-      // Validasi ke Confluence dulu; PAT yang ditolak tidak pernah ditulis.
-      const r = await validateAndStorePat(patDeps, pn, parsed.link.baseUrl, tokenInput);
+      // Validasi dulu lewat CONFLUENCE_CONNECTION_TEST_URL; PAT yang ditolak tidak pernah ditulis.
+      const r = await validateAndStorePat(patDeps, pn, tokenInput);
       if (r.ok) {
         haptic.success();
         setTokenInput('');
         setReplacing(false);
-        setConnectedName(r.displayName);
-        setTokenNote({ text: 'conf.saved', ok: true, local: true });
+        // Kunci bersama dengan JiraSettingsCard: "PAT saved and locked".
+        snackbar.show(t('conf.status.locked'));
       } else {
         haptic.error();
         // Input dibiarkan agar pengguna bisa memperbaiki token. PAT lama tidak tersentuh.
-        setTokenNote({ text: r.message, ok: false });
+        snackbar.show(tm(r.message));
       }
       await refreshPat();
     } catch {
       haptic.error();
-      setTokenNote({ text: CONFLUENCE_MESSAGES.network, ok: false });
+      snackbar.show(tm(CONFLUENCE_MESSAGES.network));
     } finally {
       setTokenBusy(false);
     }
@@ -146,18 +119,12 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
 
   const onTest = async () => {
     if (testing) return;
-    setTestNote(null);
-    const parsed = parseConfluenceFolderUrl(link);
-    if (!parsed.ok) {
-      haptic.error();
-      setTestNote({ text: parsed.message, ok: false });
-      return;
-    }
+    // Tes koneksi selalu ke URL tetap, tidak membaca link folder (Requirement 31.2).
     setTesting(true);
     try {
       const r = await resolveAuth(
         confluenceClient,
-        parsed.link.baseUrl,
+        CONFLUENCE_CONNECTION_TEST_URL,
         session ? { tokenId: session.tokenId } : null,
         () => confluenceCredentials.load(pn),
         () => confluenceCredentials.markExpired(pn),
@@ -165,17 +132,16 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       if (r.ok) {
         haptic.success();
         await confluenceCredentials.markVerified(pn, Date.now());
-        setConnectedName(r.displayName);
-        setTestNote({ text: CONFLUENCE_MESSAGES.connectedAs(r.displayName), ok: true });
+        // Hasil tes tetap snackbar (Req 79.3); status kartu tetap "PAT tersimpan & terkunci".
+        snackbar.show(tm(CONFLUENCE_MESSAGES.connectedAs(r.displayName)));
       } else {
         haptic.error();
-        setConnectedName(null);
-        setTestNote({ text: r.message, ok: false });
+        snackbar.show(tm(r.message));
       }
       await refreshPat();
     } catch {
       haptic.error();
-      setTestNote({ text: CONFLUENCE_MESSAGES.network, ok: false });
+      snackbar.show(tm(CONFLUENCE_MESSAGES.network));
     } finally {
       setTesting(false);
     }
@@ -199,45 +165,31 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
       await confluenceCredentials.clear(pn);
       setTokenInput('');
       setReplacing(false);
-      setConnectedName(null);
       await refreshPat();
       haptic.success();
-      setTokenNote({ text: 'conf.deleted', ok: true, local: true });
+      snackbar.show(t('conf.deleted'));
     } finally {
       setTokenBusy(false);
     }
   };
 
-  // Dipanggil hanya setelah password dan OTP berhasil di PatGateModal.
+  // Dipanggil hanya setelah password benar di PatGateModal. Replace membuka field PAT baru;
+  // Delete langsung menghapus PAT tanpa konfirmasi kedua (Req 71.3).
   const onGateVerified = () => {
     const purpose = gateRef.current;
     closeGate();
     if (purpose === 'replace') {
       setTokenInput('');
-      setTokenNote(null);
       setReplacing(true);
     } else if (purpose === 'delete') {
-      Alert.alert(t('conf.alert.title'), t('conf.alert.body'), [
-        { text: t('conf.alert.cancel'), style: 'cancel' },
-        { text: t('conf.alert.confirm'), style: 'destructive', onPress: () => void deletePat() },
-      ]);
+      void deletePat();
     }
   };
 
   const cancelReplace = () => {
     setReplacing(false);
     setTokenInput('');
-    setTokenNote(null);
   };
-
-  const noteView = (n: Note | null) =>
-    n === null ? null : n.ok ? (
-      <Txt variant="sub" color={c.ok} accessibilityLiveRegion="polite">
-        {noteText(n)}
-      </Txt>
-    ) : (
-      <ErrorText text={noteText(n)} />
-    );
 
   return (
     <Card style={{ marginTop: 0 }}>
@@ -245,9 +197,12 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
 
       {statusText !== '' ? <Txt variant="sub">{statusText}</Txt> : null}
 
+      {/* Cara membuat PAT hanya tampil saat belum ada PAT tersimpan (Req 79.1). */}
+      {ready && lockState === 'missing' ? <Txt variant="small">{t('conf.howTo')}</Txt> : null}
+
       {showInput ? (
         <View style={{ gap: 12 }}>
-          <Txt variant="small">{replacing ? t('conf.replaceHint') : t('conf.howTo')}</Txt>
+          {replacing ? <Txt variant="small">{t('conf.replaceHint')}</Txt> : null}
           <Input
             value={tokenInput}
             onChangeText={setTokenInput}
@@ -310,24 +265,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
         </View>
       ) : null}
 
-      {noteView(tokenNote)}
-
       <Divider />
-
-      <Field label={t('conf.link')}>
-        <Input
-          value={link}
-          onChangeText={(v) => {
-            edited.current = true;
-            setLink(v);
-          }}
-          placeholder={LINK_PLACEHOLDER}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          accessibilityLabel={t('conf.link')}
-        />
-      </Field>
 
       <Button
         variant="secondary"
@@ -337,12 +275,13 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
         disabled={testing}
         loading={testing}
       />
-      {noteView(testNote)}
 
       <PatGateModal
         visible={gate !== null}
         personalNumber={pn}
         purpose={gate ?? 'replace'}
+        target="confluence"
+        requireOtp={false}
         onVerified={onGateVerified}
         onCancel={closeGate}
       />

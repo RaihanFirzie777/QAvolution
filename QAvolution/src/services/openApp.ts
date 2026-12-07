@@ -18,14 +18,20 @@ export function loadIntentLauncher(): LauncherLike | null {
 
 type Target = { kind: 'launch'; pkg: string } | { kind: 'url'; url: string };
 
-function buildTargets(app: ProductApp, platform: string): Target[] {
+/**
+ * Kandidat urutan buka aplikasi (fungsi murni). Android: paket utama, lalu
+ * androidAltPackages berurutan (kind launch), lalu market://details?id=<paket utama>,
+ * lalu playStoreUrl. Paket kosong dan duplikat dibuang. iOS tidak berubah.
+ */
+export function buildTargets(app: ProductApp, platform: string): Target[] {
   const targets: Target[] = [];
   const urls: (string | null | undefined)[] = [];
   if (platform === 'android') {
-    if (app.androidPackage) {
-      targets.push({ kind: 'launch', pkg: app.androidPackage });
-      urls.push(`market://details?id=${app.androidPackage}`);
+    const packages = [app.androidPackage, ...(app.androidAltPackages ?? [])];
+    for (const pkg of new Set(packages.filter((p) => !!p))) {
+      targets.push({ kind: 'launch', pkg });
     }
+    if (app.androidPackage) urls.push(`market://details?id=${app.androidPackage}`);
     urls.push(app.playStoreUrl);
   } else if (platform === 'ios') {
     urls.push(app.iosScheme, app.appStoreUrl);

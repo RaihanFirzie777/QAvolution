@@ -4,24 +4,26 @@
 // di EvidenceViewer. Tombol Hapus memakai HapusDialog.
 
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
+import Breadcrumb from '../components/Breadcrumb';
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
 import ProjectTestCaseDropdown from '../components/ProjectTestCaseDropdown';
 import RunCard from '../components/RunCard';
 import { useSnackbar } from '../components/SnackbarProvider';
-import { AppBar, Button, Content, EmptyState, Screen, Tag, Txt } from '../components/ui';
+import { AppBar, Button, Card, Content, EmptyState, Screen, Stats, Tag, Txt, resultTone } from '../components/ui';
 import { PRODUCT_APPS } from '../constants/config';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
+import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../store/projectProgress';
 import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
-import { latestTestCaseResult } from '../store/testCaseStatus';
 import type { EvidenceItem, ProjectRun, ProjectStatus } from '../types/scenario';
 import type { Session } from '../types/session';
+import { projectBreadcrumbSteps, projectStatusKey } from '../utils/breadcrumbSteps';
 import { haptic } from '../utils/haptics';
 
 export type ProjectDetailScreenProps = {
@@ -31,8 +33,11 @@ export type ProjectDetailScreenProps = {
   onBack: () => void;
   /** True bila project sedang dipakai ScenarioFlow. Menonaktifkan tombol Hapus. */
   isLocked?: (projectId: string) => boolean;
-  /** Lanjutkan project Draft ke langkah tersimpan (Req 9.13). */
-  onContinue?: (projectId: string, step: 'editor') => void;
+  /**
+   * Lanjutkan project: Draft ke editor (Req 9.13), Approved ke run (task 33.1).
+   * Completed tidak punya tombol.
+   */
+  onContinue?: (projectId: string, step: 'editor' | 'run') => void;
 };
 
 const STATUS_KEY: Record<ProjectStatus, string> = {
@@ -60,7 +65,7 @@ function newestFirst(runs: ProjectRun[]): ProjectRun[] {
 }
 
 export default function ProjectDetailScreen({ projectId, session, onBack, isLocked, onContinue }: ProjectDetailScreenProps) {
-  const { state, deleteScenarioProject } = useStore();
+  const { state, deleteScenarioProject, markProjectCompleted } = useStore();
   const { t } = useI18n();
   const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
@@ -123,22 +128,75 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   }
 
   const continueStep = draftContinueStep(project);
+  const progress = projectProgress(state, projectId);
+
+  // Tandai selesai hanya mengubah status saat ditekan. Bila belum semua TC Pass atau Fail, user diminta
+  // konfirmasi dulu; keputusan tetap di tangan user.
+  const completeProject = () => {
+    const finish = () => {
+      const out = markProjectCompleted(projectId);
+      if (out.ok) {
+        haptic.success();
+        snackbar.show(t('ws.complete.done'));
+      } else {
+        haptic.error();
+      }
+    };
+    if (allRecordedPassOrFail(progress)) {
+      finish();
+      return;
+    }
+    Alert.alert(
+      t('ws.complete.title'),
+      t('ws.complete.partial', { n: progress.total - progress.pass - progress.fail }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('ws.complete.button'), onPress: finish },
+      ],
+    );
+  };
 
   return (
     <Screen>
-      <AppBar title={project.title} onBack={onBack} />
+      <AppBar title={project.title.trim()} wrapTitle onBack={onBack} />
       <Content>
+        <Breadcrumb
+          steps={projectBreadcrumbSteps({
+            workspaceLabel: t('ws.title'),
+            statusLabel: t(projectStatusKey(project.status)),
+            title: project.title,
+            onBack,
+          })}
+        />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Tag label={productName(project.productId)} tone="brand" />
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
 
+        {project.status !== 'Draft' ? (
+          <Card>
+            <Stats
+              items={[
+                { label: t('ws.detail.statTotal'), value: progress.total, wrap: true },
+                { label: t('result.Pass'), value: progress.pass, tone: resultTone('Pass'), wrap: true },
+                { label: t('result.Fail'), value: progress.fail, tone: resultTone('Fail'), wrap: true },
+                { label: t('result.Blocked'), value: progress.blocked, tone: resultTone('Blocked'), wrap: true },
+                { label: t('dash.statNotYet'), value: progress.notRecorded, wrap: true },
+              ]}
+            />
+          </Card>
+        ) : null}
+
         {continueStep !== null && onContinue ? (
           <Button
             variant="primary"
-            label={t('sc.draft.continue')}
+            label={t(continueStep === 'run' ? 'sc.draft.continueTesting' : 'sc.draft.continue')}
             onPress={() => onContinue(projectId, continueStep)}
           />
+        ) : null}
+
+        {project.status === 'Approved' ? (
+          <Button variant="secondary" label={t('ws.complete.button')} onPress={completeProject} />
         ) : null}
 
         {runs.length > 0 ? (
@@ -149,6 +207,11 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               session={session}
               testCaseById={testCaseById}
               onOpenEvidence={setViewing}
+              hideNotSentBadge={project.status === 'Approved'}
+              scPageUrl={project.scPage?.pageUrl?.trim() || null}
+              progress={progress}
+              resultOf={(id) => savedResultOf(state, id, projectId)}
+              evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
             />
           ))
         ) : testCases.length === 0 ? (
@@ -159,7 +222,9 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               <ProjectTestCaseDropdown
                 key={tc.id}
                 testCase={tc}
-                status={latestTestCaseResult(state, tc.id)}
+                status={savedResultOf(state, tc.id, projectId)}
+                evidence={savedEvidenceOf(state, tc.id, projectId)}
+                onOpenEvidence={setViewing}
                 expanded={openCases.has(tc.id)}
                 onToggle={() => toggleCase(tc.id)}
               />
@@ -171,9 +236,9 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
           <Button
             variant="danger"
-            size="sm"
             label={t('hist.project.delete')}
             accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
+            style={{ minHeight: 56, paddingHorizontal: 28 }}
             disabled={locked}
             onPress={() => setPendingDelete({ projectId, title: project.title, runCount: runs.length })}
           />

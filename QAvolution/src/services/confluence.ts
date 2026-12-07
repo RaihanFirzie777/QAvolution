@@ -68,6 +68,8 @@ export interface ConfluenceClient {
     auth: ConfluenceAuth,
   ): Promise<ClientResult<{ displayName: string | null }>>;
   getPage(baseUrl: string, auth: ConfluenceAuth, pageId: string): Promise<ClientResult<PageRef>>;
+  /** Storage body (format XML Confluence) halaman. Dipakai untuk mencocokkan TC di halaman SC. */
+  getPageBody(baseUrl: string, auth: ConfluenceAuth, pageId: string): Promise<ClientResult<string>>;
   findPageByTitle(
     baseUrl: string,
     auth: ConfluenceAuth,
@@ -84,6 +86,16 @@ export interface ConfluenceClient {
     auth: ConfluenceAuth,
     pageId: string,
     file: { uri: string; filename: string; contentType: string; kind: 'image' | 'video' },
+  ): Promise<ClientResult<null>>;
+  /**
+   * Menulis ulang storage body halaman. Judul halaman dibaca ulang, dan versi dinaikkan satu
+   * dari versi yang dibaca saat itu (Confluence menolak tulisan tanpa versi berikutnya).
+   */
+  updatePageBody(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    storageBody: string,
   ): Promise<ClientResult<null>>;
 }
 
@@ -169,7 +181,7 @@ function isJsonRecord(v: unknown): v is Record<string, unknown> {
 }
 
 type RequestSpec = {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PUT';
   path: string;
   extraHeaders?: Record<string, string>;
   write?: boolean;
@@ -179,7 +191,12 @@ type RequestSpec = {
   timeoutMs: number;
   /** HTTP 403 dianggap sesi ditolak (hanya testConnection). */
   forbiddenIsSso?: boolean;
+  /** Unggah lampiran: penolakan karena nama berkas sudah ada di halaman dianggap sudah terunggah. */
+  duplicateNameIsOk?: boolean;
 };
+
+/** Pesan Confluence saat lampiran dengan nama yang sama sudah ada di halaman. */
+const DUPLICATE_ATTACHMENT_RE = /same file name|already exists/i;
 
 type RawOk = { status: number; text: string };
 
@@ -294,6 +311,11 @@ export function createConfluenceClient(
       }
 
       if (status < 200 || status >= 300) {
+        // File dengan nama yang sama sudah ada di halaman: lampirannya sudah ada, jadi tidak diunggah ulang
+        // dan attachment lain di halaman tidak disentuh.
+        if (spec.duplicateNameIsOk && (status === 400 || status === 409) && DUPLICATE_ATTACHMENT_RE.test(text)) {
+          return { ok: true, value: { status, text } };
+        }
         const duplicateTitle = status === 400 && /already exists/i.test(text);
         return fail({ kind: 'http', status, duplicateTitle }, auth.kind);
       }
@@ -414,6 +436,20 @@ export function createConfluenceClient(
       return ref ? { ok: true, value: ref } : fail({ kind: 'bad_response' }, auth.kind);
     },
 
+    async getPageBody(baseUrl, auth, pageId) {
+      const r = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}?expand=body.storage`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) return r;
+      const json = parseJson(r.value);
+      const body = json && isJsonRecord(json.body) ? json.body : null;
+      const storage = body && isJsonRecord(body.storage) ? body.storage : null;
+      if (!storage || typeof storage.value !== 'string') return fail({ kind: 'bad_response' }, auth.kind);
+      return { ok: true, value: storage.value };
+    },
+
     async findPageByTitle(baseUrl, auth, spaceKey, title) {
       const r = await send(baseUrl, auth, {
         method: 'GET',
@@ -459,12 +495,44 @@ export function createConfluenceClient(
       return { ok: true, value: { id: json.id, url } };
     },
 
+    async updatePageBody(baseUrl, auth, pageId, storageBody) {
+      const id = encodeURIComponent(pageId);
+      const current = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${id}?expand=version`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!current.ok) return current;
+      const json = parseJson(current.value);
+      const version = json && isJsonRecord(json.version) ? json.version.number : undefined;
+      if (!json || typeof json.title !== 'string' || json.title === '' || typeof version !== 'number') {
+        return fail({ kind: 'bad_response' }, auth.kind);
+      }
+      const body = JSON.stringify({
+        id: pageId,
+        type: 'page',
+        title: json.title,
+        version: { number: version + 1 },
+        body: { storage: { value: storageBody, representation: 'storage' } },
+      });
+      const r = await send(baseUrl, auth, {
+        method: 'PUT',
+        path: `/rest/api/content/${id}`,
+        extraHeaders: { 'Content-Type': 'application/json' },
+        write: true,
+        body,
+        timeoutMs: timeouts.requestMs,
+      });
+      return r.ok ? { ok: true, value: null } : r;
+    },
+
     async uploadAttachment(baseUrl, auth, pageId, file) {
       const r = await send(baseUrl, auth, {
         method: 'POST',
         path: `/rest/api/content/${encodeURIComponent(pageId)}/child/attachment`,
         write: true,
         upload: { fileUri: file.uri, filename: file.filename, mimeType: file.contentType },
+        duplicateNameIsOk: true,
         timeoutMs: file.kind === 'video' ? timeouts.videoUploadMs : (timeouts.imageUploadMs ?? timeouts.requestMs),
       });
       return r.ok ? { ok: true, value: null } : r;

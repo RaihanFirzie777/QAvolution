@@ -81,7 +81,7 @@ export default function ScenarioTcDropdown({ order, name, expanded, onToggle, ch
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1 }} numberOfLines={1}>
+        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
           {title}
         </Txt>
         <Ionicons

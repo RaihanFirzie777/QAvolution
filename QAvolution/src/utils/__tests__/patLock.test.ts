@@ -4,10 +4,27 @@ import {
   attemptsKey,
   deriveLockState,
   maskedHint,
+  hasUsablePat,
   nextLockState,
   patMetaKey,
   type PatLockEvent,
 } from '../patLock';
+
+describe('hasUsablePat (Requirement 77)', () => {
+  it('false bila tidak ada PAT tersimpan (credentials.load mengembalikan null)', () => {
+    expect(hasUsablePat(null)).toBe(false);
+    expect(hasUsablePat(undefined)).toBe(false);
+  });
+
+  it('false bila token kosong atau hanya spasi', () => {
+    expect(hasUsablePat({ token: '' })).toBe(false);
+    expect(hasUsablePat({ token: '   ' })).toBe(false);
+  });
+
+  it('true bila token berisi teks', () => {
+    expect(hasUsablePat({ token: 'abc123' })).toBe(true);
+  });
+});
 
 describe('nextLockState transition table', () => {
   const saved: PatLockEvent = { type: 'saved' };

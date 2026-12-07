@@ -4,7 +4,7 @@
 // - Produk ditampilkan read-only dari produk aktif.
 // - Pilihan cara: "Buat manual" (judul + produk saja) atau "Generate via AI"
 //   (FRD wajib, TRD opsional, tombol "Generate" nonaktif).
-// - Link folder Confluence opsional di kedua mode, divalidasi inline oleh parser.
+// - Link folder Confluence wajib di kedua mode (Requirement 43.3), divalidasi inline oleh parser.
 // - "Simpan" memanggil createProject; error per field tampil di bawah input,
 //   sukses memanggil onCreated(projectId) untuk lanjut ke langkah `editor`.
 
@@ -18,7 +18,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { SCENARIO_MESSAGES } from '../../store/scenario';
 import { useStore } from '../../store/StoreProvider';
 import type { ProjectMode } from '../../types/scenario';
-import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
+import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { haptic } from '../../utils/haptics';
 import { runOnce } from '../../utils/singleFlight';
 
@@ -97,19 +97,24 @@ export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel 
   const saveProject = (kind: SubmitKind) => {
     const pre: FieldErrors = {};
     if (!product) pre.productId = SCENARIO_MESSAGES.productUnknown;
+    // Folder wajib diisi (Requirement 43.3). Pemeriksaan ini mencegah simpan saat link kosong.
+    if (folderUrl.trim().length === 0) pre.confluenceFolderUrl = FOLDER_URL_MESSAGES.blank;
     if (Object.keys(pre).length > 0) {
       haptic.error();
       setErrors(pre);
       return;
     }
-    const result = createProject({
-      title,
-      productId: activeId,
-      mode,
-      frdText,
-      trdText,
-      confluenceFolderUrl: folderUrl,
-    });
+    const result = createProject(
+      {
+        title,
+        productId: activeId,
+        mode,
+        frdText,
+        trdText,
+        confluenceFolderUrl: folderUrl,
+      },
+      kind === 'draft' ? 'draft' : 'create',
+    );
     if (result.ok) {
       setErrors({});
       haptic.success();

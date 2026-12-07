@@ -85,6 +85,11 @@ const makeDataRow = (
   return header.map((col) => values[col] ?? '');
 };
 
+// Penomor untuk ID baris valid. Tanpa ini, ID dari fc.string bisa kebetulan sama
+// di dua baris, lalu dedup (kemunculan kedua ditolak) membuat tes flaky.
+// Prefiks unik menjamin ID tidak pernah sama dan tidak pernah kosong.
+let validRowIdSeq = 0;
+
 // Generator untuk baris data valid (dengan Function dan Test Scenario Desc)
 const validDataRowArb = fc
   .record({
@@ -93,7 +98,8 @@ const validDataRowArb = fc
     testData: stringArb,
     expected: stringArb,
     steps: stringArb,
-    id: stringArb,
+    // ID unik: prefiks nomor urut, jadi dua baris valid tidak pernah punya ID sama.
+    id: stringArb.map((suffix) => `row${validRowIdSeq++}_${suffix}`),
     jenis: fc.oneof(
       fc.constant('Normal'),
       fc.constant('Variasi'),

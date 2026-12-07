@@ -29,10 +29,21 @@ import { useBackClosable } from '../navigation/OverlayStack';
 
 export type PatGatePurpose = 'replace' | 'delete';
 
+// Layanan PAT yang dijaga gerbang ini. Hanya memengaruhi teks tujuan di layar.
+export type PatGateTarget = 'confluence' | 'jira';
+
 export type PatGateModalProps = {
   visible: boolean;
   personalNumber: string;
   purpose: PatGatePurpose;
+  /** Default 'confluence'. Menentukan kalimat tujuan: "untuk menghapus PAT Jira", dst. */
+  target?: PatGateTarget;
+  /**
+   * Default true: password lalu OTP (Phase 5). False: password saja, tanpa OTP (Req 71.2).
+   * Pada mode false, tantangan OTP yang diminta BRIAM dibuang tanpa diselesaikan, karena
+   * password yang benar sudah cukup untuk melanjutkan. Tantangan itu belum punya sesi SSO.
+   */
+  requireOtp?: boolean;
   onVerified: () => void;
   onCancel: () => void;
 };
@@ -49,6 +60,8 @@ export default function PatGateModal({
   visible,
   personalNumber,
   purpose,
+  target = 'confluence',
+  requireOtp = true,
   onVerified,
   onCancel,
 }: PatGateModalProps) {
@@ -163,11 +176,12 @@ export default function PatGateModal({
         return;
       }
 
-      if (r.stage === 'otp') {
+      if (r.stage === 'otp' && requireOtp) {
         setChallenge(r.challenge);
         setStage('otp');
         return;
       }
+      // Password saja (requireOtp false): tantangan OTP dibuang. Belum ada token SSO yang perlu diakhiri.
       await markVerified(run);
     } catch {
       if (run === runRef.current) setMessage(VERIFY_MESSAGES.network);
@@ -216,6 +230,13 @@ export default function PatGateModal({
   const isPassword = stage === 'password';
   const canSubmit = !busy && (isPassword ? password !== '' : otp !== '');
   const shownMessage = message === null ? null : message === COOLDOWN_MESSAGE ? t(COOLDOWN_MESSAGE) : tm(message);
+  const purposeText = t(
+    target === 'jira'
+      ? purpose === 'replace'
+        ? 'gate.purpose.jiraReplace'
+        : 'gate.purpose.jiraDelete'
+      : `gate.purpose.${purpose}`,
+  );
 
   return (
     <Modal
@@ -225,8 +246,10 @@ export default function PatGateModal({
       statusBarTranslucent
       onRequestClose={handleCancel}
     >
+      {/* Panel dijangkar ke bawah. Di Android, behavior "height" menaikkan panel saat keyboard muncul,
+          supaya field password tetap terlihat (Req 71.4). */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay }}
       >
         <Pressable
@@ -263,7 +286,7 @@ export default function PatGateModal({
 
           <Txt variant="sub">
             {isPassword
-              ? t('gate.askPassword', { purpose: t(`gate.purpose.${purpose}`) })
+              ? t('gate.askPassword', { purpose: purposeText })
               : t('gate.askOtp')}
           </Txt>
 

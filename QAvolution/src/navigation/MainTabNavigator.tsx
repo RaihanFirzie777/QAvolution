@@ -11,6 +11,7 @@ import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
 import { tabBackTarget } from './tabBack';
+import { resumeOpensDetail } from './scenarioBack';
 import { Session } from '../utils/tokenStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
 import { isDeleteLocked } from '../store/deletion';
@@ -112,7 +113,16 @@ function MainTabContent({ session, onLogout }: Props) {
             session={session}
             onStartScenario={() => changeFlow({ step: 'new', projectId: null })}
             onStartImport={() => changeFlow({ step: 'import', projectId: null })}
-            onResumeScenario={(projectId, step) => changeFlow({ step, projectId })}
+            onResumeScenario={(projectId, step) => {
+              // Task 87.1 (Req 70.1): Draft dibuka di Detail project di Workspace, seperti Workspace > Draft.
+              if (resumeOpensDetail(step)) {
+                setFlow(null);
+                setTab('workspace');
+                setViewingProjectId(projectId);
+                return;
+              }
+              changeFlow({ step, projectId });
+            }}
           />
         );
       case 'workspace':
@@ -165,6 +175,12 @@ function MainTabContent({ session, onLogout }: Props) {
               onClose={() => {
                 changeFlow(null);
                 setTab('dashboard');
+              }}
+              onOpenProject={(projectId) => {
+                // Keluar dari run: buka Detail_Project project itu di tab Workspace (Req 44.4).
+                setFlow(null);
+                setTab('workspace');
+                setViewingProjectId(projectId);
               }}
             />
           </FadeIn>

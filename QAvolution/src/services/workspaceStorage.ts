@@ -16,11 +16,13 @@ import type {
   Project,
   ProjectMode,
   ProjectRun,
+  ProjectSource,
   ProjectStatus,
   RunResult,
   RunTestCaseResult,
   ScenarioTestCase,
   ScenarioType,
+  ScPageRef,
 } from '../types/scenario';
 import type {
   Activity,
@@ -52,6 +54,16 @@ const ACTIVITY_TYPES: readonly ActivityType[] = [
   'Requirement ditambahkan',
   'Test case dibuat',
   'Evidence dicatat',
+  'Create scenario',
+  'Update status',
+  'Delete project',
+  'Project disetujui',
+  'Evidence dikirim',
+  'Project ditandai selesai',
+  // Jenis lama tetap diterima agar entri tersimpan tidak ditolak saat dimuat (tanpa migrasi).
+  'Project dibuat',
+  'Project disimpan ke Draft',
+  'Project dihapus',
 ];
 
 // ---------------------------------------------------------------------------
@@ -118,6 +130,7 @@ function isActivity(value: unknown): value is Activity {
 
 const PROJECT_MODES: readonly ProjectMode[] = ['manual', 'ai'];
 const PROJECT_STATUSES: readonly ProjectStatus[] = ['Draft', 'Approved', 'Completed'];
+const PROJECT_SOURCES: readonly ProjectSource[] = ['import', 'manual'];
 const RUN_RESULTS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
 const EVIDENCE_TYPES: readonly EvidenceItem['type'][] = ['image', 'video'];
 const CONFLUENCE_STATUSES: readonly ConfluenceStatus[] = ['not_sent', 'sent', 'partial', 'failed'];
@@ -136,6 +149,10 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+function isScPageRef(value: unknown): value is ScPageRef {
+  return isRecord(value) && hasStrings(value, ['pageId', 'pageUrl']);
+}
+
 function isProject(value: unknown): value is Project {
   if (
     !isRecord(value) ||
@@ -146,6 +163,14 @@ function isProject(value: unknown): value is Project {
   ) {
     return false;
   }
+  // source opsional: hanya 'import' atau 'manual'. Data lama tanpa field ini tetap valid.
+  if ('source' in value && !isOneOf(value.source, PROJECT_SOURCES)) return false;
+  // scPage opsional: project tanpa field ini (data lama) tetap valid.
+  if ('scPage' in value && !isScPageRef(value.scPage)) return false;
+  // draftResults opsional dengan bentuk yang sama seperti hasil run (data lama tidak memilikinya).
+  if ('draftResults' in value && !isArrayOf(value.draftResults, isRunTestCaseResult)) return false;
+  // sentEvidenceIds opsional: daftar id evidence yang sudah terkirim (data lama tidak memilikinya).
+  if ('sentEvidenceIds' in value && !isArrayOf(value.sentEvidenceIds, isString)) return false;
   if (value.mode === 'manual') return value.frdText === null && value.trdText === null;
   return isNonBlankString(value.frdText) && isStringOrNull(value.trdText);
 }

@@ -5,10 +5,14 @@
 import type { ConfluenceClient, ConfluenceError } from './confluence';
 import type { ConfluenceCredentials } from '../utils/confluenceCredentials';
 import { patMetaKey } from '../utils/patLock';
+import { isAllowedHost, parseConfluenceFolderUrl, FOLDER_URL_MESSAGES } from '../utils/confluenceFolderUrl';
+import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, CONFLUENCE_CONNECTION_TEST_URL } from '../constants/config';
 
 export type PatValidationResult =
   | { ok: true; displayName: string | null; message: string }
   | { ok: false; message: string };
+
+export type ConnectionBaseResult = { ok: true; baseUrl: string } | { ok: false; message: string };
 
 export interface PatValidatorDeps {
   client: ConfluenceClient;
@@ -44,16 +48,63 @@ function messageForError(error: ConfluenceError, fallback: string): string {
   }
 }
 
+const SCHEME_AUTHORITY = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i;
+const ROOT_HTTPS_URL = /^https:\/\/[^/?#\s]+\/?$/i;
+
+/** Host dari bagian authority tanpa port. IPv6 berbentuk [..]. */
+function hostOfAuthority(authority: string): string {
+  const raw = authority.startsWith('[')
+    ? authority.slice(0, authority.indexOf(']') + 1)
+    : authority.replace(/:\d*$/, '');
+  return raw.toLowerCase();
+}
+
 /**
- * Memeriksa PAT lewat GET /rest/api/user/current (Bearer, tanpa cookie).
- * Hanya jika valid, PAT disimpan lalu ditandai terkunci. Pada kondisi gagal,
- * tidak ada penulisan sama sekali.
+ * Menentukan base URL untuk tes koneksi dan validasi PAT (Phase 9, Requirement 18).
+ * - Link kosong: CONFLUENCE_CONNECTION_TEST_URL.
+ * - Link folder yang lolos parseConfluenceFolderUrl: base URL dari link itu.
+ * - URL root https://<host>/ yang hostnya lolos allowlist: dipakai apa adanya.
+ * - Host di luar allowlist, atau memuat username/password: ditolak.
+ * - Format lain yang tidak dikenali: CONFLUENCE_CONNECTION_TEST_URL.
+ */
+export function resolveConnectionBaseUrl(
+  link: string,
+  suffixes: readonly string[] = CONFLUENCE_ALLOWED_HOST_SUFFIXES,
+): ConnectionBaseResult {
+  const trimmed = typeof link === 'string' ? link.trim() : '';
+  if (trimmed === '') return { ok: true, baseUrl: CONFLUENCE_CONNECTION_TEST_URL };
+
+  const parsed = parseConfluenceFolderUrl(trimmed, suffixes);
+  if (parsed.ok) return { ok: true, baseUrl: parsed.link.baseUrl };
+  if (parsed.message === FOLDER_URL_MESSAGES.hostNotAllowed) {
+    return { ok: false, message: PAT_VALIDATOR_MESSAGES.hostNotAllowed };
+  }
+  if (parsed.message === FOLDER_URL_MESSAGES.credentialsInUrl) {
+    return { ok: false, message: FOLDER_URL_MESSAGES.credentialsInUrl };
+  }
+
+  const scheme = SCHEME_AUTHORITY.exec(trimmed);
+  if (scheme === null) return { ok: true, baseUrl: CONFLUENCE_CONNECTION_TEST_URL };
+  if (!isAllowedHost(hostOfAuthority(scheme[1]), suffixes)) {
+    return { ok: false, message: PAT_VALIDATOR_MESSAGES.hostNotAllowed };
+  }
+  if (ROOT_HTTPS_URL.test(trimmed)) {
+    return { ok: true, baseUrl: `https://${scheme[1]}` };
+  }
+  return { ok: true, baseUrl: CONFLUENCE_CONNECTION_TEST_URL };
+}
+
+/**
+ * Memeriksa PAT lewat GET /rest/api/user/current (Bearer, tanpa cookie). Base URL
+ * memakai `baseUrl` bila diisi (hasil resolveConnectionBaseUrl), lalu jatuh ke
+ * CONFLUENCE_CONNECTION_TEST_URL. Hanya jika valid, PAT disimpan lalu ditandai
+ * terkunci. Pada kondisi gagal, tidak ada penulisan sama sekali.
  */
 export async function validateAndStorePat(
   deps: PatValidatorDeps,
   personalNumber: string,
-  baseUrl: string,
   token: string,
+  baseUrl?: string,
 ): Promise<PatValidationResult> {
   const trimmed = typeof token === 'string' ? token.trim() : '';
   if (trimmed === '') return { ok: false, message: PAT_VALIDATOR_MESSAGES.tokenBlank };
@@ -61,7 +112,8 @@ export async function validateAndStorePat(
     return { ok: false, message: PAT_VALIDATOR_MESSAGES.pnInvalid };
   }
 
-  const checked = await deps.client.testConnection(baseUrl, { kind: 'pat', token: trimmed });
+  const url = baseUrl && baseUrl.trim() !== '' ? baseUrl : CONFLUENCE_CONNECTION_TEST_URL;
+  const checked = await deps.client.testConnection(url, { kind: 'pat', token: trimmed });
   if (!checked.ok) {
     return { ok: false, message: messageForError(checked.error, checked.message) };
   }

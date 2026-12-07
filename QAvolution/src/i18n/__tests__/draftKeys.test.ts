@@ -1,7 +1,7 @@
 import { DICT } from '../locales';
 
 // Requirement 9.12: kunci Simpan ke Draft ada di id dan en.
-const KEYS = ['sc.draft.save', 'sc.snack.draftSaved', 'sc.draft.continue'] as const;
+const KEYS = ['sc.draft.save', 'sc.snack.draftSaved', 'sc.draft.continue', 'sc.draft.continueTesting'] as const;
 
 describe('draft keys (Requirement 9.12)', () => {
   it.each(KEYS)('%s ada, tidak kosong, dan berbeda untuk id dan en', (key) => {
@@ -17,6 +17,8 @@ describe('draft keys (Requirement 9.12)', () => {
     expect(DICT.en['sc.snack.draftSaved']).toBe('Project saved to Draft');
     expect(DICT.id['sc.draft.continue']).toBe('Lanjutkan');
     expect(DICT.en['sc.draft.continue']).toBe('Continue');
+    expect(DICT.id['sc.draft.continueTesting']).toBe('Lanjutkan testing');
+    expect(DICT.en['sc.draft.continueTesting']).toBe('Continue testing');
   });
 
   it('sc.new.saveDraft tidak berubah', () => {

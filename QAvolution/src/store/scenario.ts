@@ -7,6 +7,7 @@
 
 import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
 import type { ConfluenceState } from '../types/confluence';
+import type { TcSendOutcome } from '../services/confluencePublish';
 import type {
   Project,
   ProjectInput,
@@ -16,8 +17,10 @@ import type {
   RunTester,
   ScenarioTestCase,
   ScenarioTestCaseInput,
+  ScPageRef,
 } from '../types/scenario';
-import type { Activity, AppState } from '../types/workspace';
+import type { Activity, ActivityType, AppState } from '../types/workspace';
+import { attachmentPlan } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
 import type { Validated } from './mutations';
@@ -33,6 +36,7 @@ export const SCENARIO_MESSAGES = {
   expectedBlank: 'Expected result wajib diisi',
   projectNotFound: 'Project tidak ditemukan',
   locked: 'Test case tidak dapat diubah setelah project disetujui',
+  titleLocked: 'Nama project hanya bisa diubah saat status Draft',
   badTransition: 'Perubahan status tidak diizinkan',
   notApproved: 'Project belum disetujui',
   testCaseNotFound: 'Test case tidak ditemukan',
@@ -54,7 +58,12 @@ export function allIds(state: AppState): Set<string> {
   for (const tc of state.testCases) ids.add(tc.id);
   for (const e of state.evidence) ids.add(e.id);
   for (const a of state.activities) ids.add(a.id);
-  for (const p of state.projects) ids.add(p.id);
+  for (const p of state.projects) {
+    ids.add(p.id);
+    for (const result of p.draftResults ?? []) {
+      for (const item of result.evidence) ids.add(item.id);
+    }
+  }
   for (const stc of state.scenarioTestCases) ids.add(stc.id);
   for (const run of state.projectRuns) {
     ids.add(run.id);
@@ -160,6 +169,41 @@ export function setProjectStatus(state: AppState, projectId: string, next: Proje
   return {
     state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
     result: { ok: true, value: updated },
+  };
+}
+
+/**
+ * Mengganti judul project berstatus Draft (Req 69.2). Hanya judul yang berubah: status, produk,
+ * test case, dan data lain tetap. Judul kosong ditolak dan state tidak berubah. Judul yang sama
+ * dengan yang sudah tersimpan juga mengembalikan state yang sama, sehingga tidak ada simpan ulang.
+ */
+export function renameProject(state: AppState, projectId: string, title: string): Out<Project> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { status: SCENARIO_MESSAGES.titleLocked } } };
+  }
+  if (isBlank(title)) {
+    return { state, result: { ok: false, errors: { title: SCENARIO_MESSAGES.titleBlank } } };
+  }
+  const next = title.trim();
+  if (next === project.title) return { state, result: { ok: true, value: project } };
+  const updated: Project = { ...project, title: next };
+  return {
+    state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
+    result: { ok: true, value: updated },
+  };
+}
+
+/** Menyimpan id dan url halaman SC di project. Mengembalikan state yang sama bila project tidak ada. */
+export function setProjectScPage(state: AppState, projectId: string, page: ScPageRef): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  const scPage: ScPageRef = { pageId: page.pageId, pageUrl: page.pageUrl };
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, scPage } : p)),
   };
 }
 
@@ -365,8 +409,83 @@ export function buildProjectRun(
 }
 
 /**
- * Persists a confirmed run in one state: appends the run, completes the project,
- * remembers the folder link per product and appends one Activity (Req 7.6, 7.13, 7.14, 10.10).
+ * Menyimpan hasil TC yang sedang dikerjakan sebagai draft milik project (Req 10.1). Dipanggil setiap
+ * status atau evidence berubah. Hanya test case milik project yang disimpan, berurutan sesuai order.
+ * Entri tanpa status dan tanpa evidence dibuang. Project tidak berubah status.
+ * Mengembalikan state yang sama bila project tidak ada.
+ */
+export function saveProjectDraft(state: AppState, projectId: string, results: RunTestCaseResult[]): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  const testCases = scenarioTestCasesForProject(state, projectId);
+  const byId = new Map<string, RunTestCaseResult>();
+  for (const r of results) if (!byId.has(r.scenarioTestCaseId)) byId.set(r.scenarioTestCaseId, r);
+
+  const draftResults: RunTestCaseResult[] = [];
+  for (const t of testCases) {
+    const found = byId.get(t.id);
+    if (!found) continue;
+    const result = found.result ?? null;
+    if (result === null && found.evidence.length === 0) continue;
+    draftResults.push({ scenarioTestCaseId: t.id, result, evidence: [...found.evidence] });
+  }
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, draftResults } : p)),
+  };
+}
+
+/**
+ * Mencatat draft setelah pengiriman evidence berhasil (Phase 9 task 38.1). Draft disimpan hanya bila
+ * ada TC yang evidence-nya terunggah (status sent atau partial). Pengiriman yang gagal (ok false),
+ * TC yang tidak punya section di halaman SC (not_found), dan TC tanpa evidence tidak dicatat.
+ * Mengembalikan state yang sama bila tidak ada yang dicatat. Results harus berisi semua TC project,
+ * karena saveProjectDraft menggantikan seluruh draft.
+ */
+export function recordTcSendDraft(
+  state: AppState,
+  projectId: string,
+  results: RunTestCaseResult[],
+  outcome: TcSendOutcome,
+): AppState {
+  if (!outcome.ok) return state;
+  const testCases = scenarioTestCasesForProject(state, projectId);
+  const sentIds = new Set<string>();
+  for (const item of outcome.items) {
+    if (item.status !== 'sent' && item.status !== 'partial') continue;
+    const id = testCases[item.testCaseNo - 1]?.id;
+    if (id !== undefined) sentIds.add(id);
+  }
+  if (sentIds.size === 0) return state;
+  // Draft TC lain tidak diubah. Hanya TC yang terunggah yang diambil dari hasil kirim.
+  const saved = state.projects.find((p) => p.id === projectId)?.draftResults ?? [];
+  const merged = [
+    ...saved.filter((r) => !sentIds.has(r.scenarioTestCaseId)),
+    ...results.filter((r) => sentIds.has(r.scenarioTestCaseId)),
+  ];
+  const drafted = saveProjectDraft(state, projectId, merged);
+  // Evidence yang terunggah ditandai terkirim (Requirement 37). Lampiran yang gagal tidak ditandai.
+  const plan = attachmentPlan({ results });
+  const newlySent = new Set<string>();
+  for (const item of outcome.items) {
+    if (item.status !== 'sent' && item.status !== 'partial') continue;
+    const failedNames = new Set(item.failures.map((f) => f.filename));
+    for (const p of plan) {
+      if (p.testCaseNo === item.testCaseNo && !failedNames.has(p.filename)) newlySent.add(p.evidenceId);
+    }
+  }
+  const priorSent = state.projects.find((p) => p.id === projectId)?.sentEvidenceIds ?? [];
+  const sentEvidenceIds = Array.from(new Set([...priorSent, ...newlySent]));
+  return {
+    ...drafted,
+    projects: drafted.projects.map((p) => (p.id === projectId ? { ...p, sentEvidenceIds } : p)),
+  };
+}
+
+/**
+ * Persists a confirmed run in one state: stores the run and remembers the folder link per product
+ * (Req 7.6, 7.13, 10.10). The project keeps its status. Only the user completes a project, through
+ * markProjectCompleted. A project that already has a run gets that run replaced, so there is one run per project.
+ * Appends one Activity.
  */
 export function confirmProjectRun(
   state: AppState,
@@ -393,31 +512,86 @@ export function confirmProjectRun(
 
   const taken = allIds(state);
   for (const r of results) for (const item of r.evidence) taken.add(item.id);
-  const [runId, activityId] = freshIds(['RUN', 'ACT'], seed, taken);
+  const existing = state.projectRuns.find((r) => r.projectId === projectId);
+  const [freshRunId, activityId] = freshIds(['RUN', 'ACT'], seed, taken);
+  const runId = existing ? existing.id : freshRunId;
 
   const testCases = state.scenarioTestCases.filter((t) => t.projectId === projectId);
-  const run = buildProjectRun(project, testCases, results, finishedAt, confirmedAt, tester, runId);
+  const built = buildProjectRun(project, testCases, results, finishedAt, confirmedAt, tester, runId);
+  // Status Confluence tidak ikut berubah saat run diperbarui; publikasi dilakukan terpisah.
+  const run: ProjectRun = existing ? { ...built, confluence: existing.confluence } : built;
 
   const activity: Activity = {
     id: activityId,
     productId: project.productId,
-    type: 'Evidence dicatat',
+    type: 'Update status',
     description: `Scenario "${project.title}": ${run.pass} Pass, ${run.fail} Fail, ${run.blocked} Blocked dari ${run.total} test case`,
     createdAt: confirmedAt.toISOString(),
     archived: false,
   };
 
-  const completed: Project = { ...project, status: 'Completed', confluenceFolderUrl: link };
+  const savedProject: Project = { ...project, confluenceFolderUrl: link };
   return {
     state: {
       ...state,
-      projects: state.projects.map((p) => (p.id === projectId ? completed : p)),
-      projectRuns: [...state.projectRuns, run],
+      projects: state.projects.map((p) => (p.id === projectId ? savedProject : p)),
+      projectRuns: existing
+        ? state.projectRuns.map((r) => (r.projectId === projectId ? run : r))
+        : [...state.projectRuns, run],
       activities: [...state.activities, activity],
       lastFolderUrlByProduct: { ...state.lastFolderUrlByProduct, [project.productId]: link },
     },
     result: { ok: true, value: run },
   };
+}
+
+/**
+ * Menandai project Completed. Hanya dipanggil oleh tombol "Tandai selesai" (Req 20.5).
+ * Tidak memeriksa apakah semua TC sudah dicatat; keputusan ada di user.
+ */
+export function markProjectCompleted(state: AppState, projectId: string): Out<Project> {
+  return setProjectStatus(state, projectId, 'Completed');
+}
+
+/** Aksi user pada project yang dicatat ke Recent History (Phase 9 Requirement 26). */
+export type ProjectAction = 'create' | 'draft' | 'approve' | 'send' | 'complete' | 'delete';
+
+/**
+ * Jenis entri per aksi. Simpan ke Draft juga membuat project, jadi memakai label yang sama
+ * dengan create (Requirement 29.1). Hasil TC disimpan dicatat oleh confirmProjectRun (Update status).
+ */
+export const PROJECT_ACTIVITY_TYPE: Record<ProjectAction, ActivityType> = {
+  create: 'Create scenario',
+  draft: 'Create scenario',
+  approve: 'Project disetujui',
+  send: 'Evidence dikirim',
+  complete: 'Project ditandai selesai',
+  delete: 'Delete project',
+};
+
+/**
+ * Menambah satu Activity ke Recent History untuk aksi user pada project (Req 26.1, 26.3).
+ * Description berisi judul project, sehingga nama project ikut tersimpan. Activity baru
+ * diurutkan lewat createdAt oleh quickHistory (Req 26.2). Project tidak perlu ada di state,
+ * karena aksi hapus mencatat setelah project dihapus.
+ */
+export function recordProjectActivity(
+  state: AppState,
+  project: Pick<Project, 'productId' | 'title'>,
+  action: ProjectAction,
+  at: Date,
+  seed: IdSeed,
+): AppState {
+  const [activityId] = freshIds(['ACT'], seed, allIds(state));
+  const activity: Activity = {
+    id: activityId,
+    productId: project.productId,
+    type: PROJECT_ACTIVITY_TYPE[action],
+    description: project.title,
+    createdAt: at.toISOString(),
+    archived: false,
+  };
+  return { ...state, activities: [...state.activities, activity] };
 }
 
 /** Replaces the Confluence state of one run; the input state for an unknown run. */

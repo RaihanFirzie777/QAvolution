@@ -1,6 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Input, Notice, TextButton, Txt } from '../components/ui';
 import OtpInput from '../components/ui/OtpInput';
@@ -12,15 +11,17 @@ import { haptic } from '../utils/haptics';
 import { AuthStep, BriamError, submitCredentials, submitOtp } from '../services/briam';
 import { saveSession, Session } from '../utils/tokenStorage';
 import { MOCK_CREDENTIALS, USE_MOCK_BRIAM } from '../constants/config';
+import { clearLastPn, loadLastPn, saveLastPn } from '../utils/lastPn';
 
 type Props = { onLoggedIn: (s: Session) => void };
 
 export default function LoginScreen({ onLoggedIn }: Props) {
-  const { isDark, c } = useTheme();
+  const { isDark } = useTheme();
   const { t, tm } = useI18n();
   const s = useStyles();
   const insets = useSafeAreaInsets();
   const [personalNumber, setPersonalNumber] = useState('');
+  const [pnLocked, setPnLocked] = useState(false);
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [otp, setOtp] = useState('');
@@ -30,6 +31,22 @@ export default function LoginScreen({ onLoggedIn }: Props) {
   const [error, setError] = useState<string | null>(null);
   const pwRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
+  useEffect(() => {
+    loadLastPn().then((pn) => {
+      if (pn) {
+        setPersonalNumber((cur) => cur || pn);
+        setPnLocked(true);
+      }
+    });
+  }, []);
+
+  const changePn = () => {
+    haptic.select();
+    clearLastPn();
+    setPnLocked(false);
+    setPersonalNumber('');
+  };
+
   const fail = (msg: string) => {
     haptic.error();
     setError(msg);
@@ -38,6 +55,7 @@ export default function LoginScreen({ onLoggedIn }: Props) {
   const finish = async (tokenId: string) => {
     const s: Session = { personalNumber: personalNumber.trim(), tokenId, loginAt: new Date().toISOString() };
     await saveSession(s);
+    await saveLastPn(s.personalNumber);
     setPassword('');
     haptic.success();
     onLoggedIn(s);
@@ -67,7 +85,7 @@ export default function LoginScreen({ onLoggedIn }: Props) {
   };
 
   const handleOtp = async () => {
-    if (!/^\d{6}$/.test(otp) || !session) {
+    if (!/^\d{6}$/.test(otp)) {
       fail(t('auth.err.otp'));
       return;
     }
@@ -75,9 +93,22 @@ export default function LoginScreen({ onLoggedIn }: Props) {
     setError(null);
     setLoading(true);
     try {
-      const res = await submitOtp(session, otp);
+      let current = session;
+      if (!current) {
+        // Langkah OTP BRIAM hanya sekali pakai. Setelah OTP salah, sesi dibuang dan dibuat ulang
+        // dari PN dan password yang masih tersimpan di state (tidak dikosongkan).
+        const res = await submitCredentials(personalNumber.trim(), password);
+        if (res.status !== 'otp_required') {
+          await finish(res.result.tokenId);
+          return;
+        }
+        current = res.session;
+        setSession(current);
+      }
+      const res = await submitOtp(current, otp);
       await finish(res.tokenId);
     } catch (e) {
+      setSession(null);
       fail(e instanceof BriamError ? tm(e.message) : t('common.genericError'));
     } finally {
       setLoading(false);
@@ -102,18 +133,6 @@ export default function LoginScreen({ onLoggedIn }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {step === 'otp' && (
-            <Pressable
-              onPress={backToCredentials}
-              disabled={loading}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              style={[s.back, { top: insets.top + 8 }]}
-            >
-              <Ionicons name="chevron-back" size={22} color={c.brand} />
-            </Pressable>
-          )}
           <Lockup height={36} tone={isDark ? 'inverse' : 'brand'} />
 
           {step === 'credentials' ? (
@@ -127,23 +146,31 @@ export default function LoginScreen({ onLoggedIn }: Props) {
 
               <View style={s.form}>
                 <Field label={t('auth.pn')} nativeID="pnLabel">
-                  <Input
-                    accessibilityLabelledBy="pnLabel"
-                    accessibilityLabel={t('auth.pn')}
-                    mono
-                    invalid={missingPn}
-                    value={personalNumber}
-                    onChangeText={setPersonalNumber}
-                    placeholder={t('auth.pnPlaceholder')}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="username"
-                    textContentType="username"
-                    keyboardType="number-pad"
-                    returnKeyType="next"
-                    onSubmitEditing={() => pwRef.current?.focus()}
-                    editable={!loading}
-                  />
+                  <View>
+                    <Input
+                      accessibilityLabelledBy="pnLabel"
+                      accessibilityLabel={t('auth.pn')}
+                      mono
+                      invalid={missingPn}
+                      style={pnLocked ? s.pnFilled : undefined}
+                      value={personalNumber}
+                      onChangeText={setPersonalNumber}
+                      placeholder={t('auth.pnPlaceholder')}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="username"
+                      textContentType="username"
+                      keyboardType="number-pad"
+                      returnKeyType="next"
+                      onSubmitEditing={() => pwRef.current?.focus()}
+                      editable={!loading && !pnLocked}
+                    />
+                    {pnLocked && (
+                      <View style={s.reveal}>
+                        <TextButton label={t('auth.changePn')} onPress={changePn} />
+                      </View>
+                    )}
+                  </View>
                 </Field>
 
                 <Field label={t('auth.password')} nativeID="pwLabel">
@@ -252,10 +279,10 @@ function DemoRow({ k, v }: { k: string; v: string }) {
 const useStyles = makeStyles((c) => ({
   fill: { flex: 1, backgroundColor: c.bg },
   scroll: { flexGrow: 1, paddingHorizontal: 24, gap: 28, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  back: { position: 'absolute', left: 12, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { gap: 6 },
   form: { gap: 16 },
   reveal: { position: 'absolute', right: 10, top: 0, bottom: 0, justifyContent: 'center' },
+  pnFilled: { color: c.ink2 },
   pn: { fontFamily: font.mono, color: c.ink },
   demo: { borderWidth: 1, borderColor: c.warnLine, backgroundColor: c.warnBg, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, gap: 3 },
   demoHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

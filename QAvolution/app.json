@@ -49,14 +49,23 @@
             "minSdkVersion": 26,
             "manifestQueries": {
               "package": [
-                "id.co.bri.brimo"
+                "id.co.bri.brimo",
+                "id.co.bri.brimons"
               ]
             }
           }
         }
       ],
       "expo-video",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#0857C3",
+          "resizeMode": "contain"
+        }
+      ],
       "expo-localization",
       "./plugins/with-qa-overlay"
     ]

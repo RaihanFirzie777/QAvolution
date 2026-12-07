@@ -14,7 +14,7 @@ import {
 import type { PublishDeps, PublishInput } from '../confluencePublish';
 import type { ConfluenceAuth, ConfluenceState } from '../../types/confluence';
 import type { ProjectRun, ScenarioTestCase } from '../../types/scenario';
-import { attachmentPlan, datedPageTitle } from '../../utils/confluenceBody';
+import { attachmentPlan } from '../../utils/confluenceBody';
 
 const LABELS = ['Android', 'iOS', 'Huawei'] as const;
 const NOW = new Date('2025-03-04T05:06:07.000Z');
@@ -61,6 +61,9 @@ function makeClient(opts: FakeOpts = {}) {
       calls.push({ method: 'getPage', auth, args: [id] });
       return opts.getPage ? opts.getPage(id) : okR({ id, spaceKey: 'MOA' });
     },
+    async getPageBody() {
+      return okR('');
+    },
     async findPageByTitle(_b, auth, spaceKey, title) {
       calls.push({ method: 'findPageByTitle', auth, args: [spaceKey, title] });
       return opts.find ? opts.find(spaceKey, title) : okR(null);
@@ -70,6 +73,9 @@ function makeClient(opts: FakeOpts = {}) {
       events.push('create');
       calls.push({ method: 'createPage', auth, args: [page] });
       return opts.create ? opts.create(createN) : okR({ id: 'P1', url: 'https://confluence.bri.co.id/x/P1' });
+    },
+    async updatePageBody() {
+      return { ok: true, value: null };
     },
     async uploadAttachment(_b, auth, pageId, file) {
       events.push(`upload:${file.filename}`);
@@ -306,47 +312,32 @@ describe('publishRun', () => {
     expect(f.count('createPage')).toBe(0);
   });
 
-  it('title already in the space: creates once with the dated title', async () => {
+  it('title already in the space: no page is created and the outcome is duplicate', async () => {
     const f = makeClient({
       find: (space, title) => (title === `SC - ${TITLE}` ? okR({ id: 'OLD', spaceKey: space }) : okR(null)),
     });
-    const { run, testCases } = makeRun([]);
+    const { run, testCases } = makeRun(TWO_EVIDENCE);
     const { deps } = makeDeps(f.client);
     const out = await publishRun(input(run, testCases), deps);
-    expect(out.confluence.status).toBe('sent');
-    expect(f.count('createPage')).toBe(1);
-    const page = f.calls.find((c) => c.method === 'createPage')!.args[0] as { title: string };
-    expect(page.title).toBe(datedPageTitle(TITLE, run.confirmedAt));
-    expect(page.title).toMatch(/^SC - .+ \(\d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}\)$/);
+    expect(out.reason).toBe('duplicate');
+    expect(out.confluence).toMatchObject({ status: 'not_sent' });
+    expect(out.message).toContain(`SC - ${TITLE}`);
+    expect(f.count('createPage')).toBe(0);
+    expect(f.count('uploadAttachment')).toBe(0);
   });
 
-  it('HTTP 400 duplicate then success with the dated title', async () => {
-    const f = makeClient({
-      create: (n) =>
-        n === 1
-          ? errR({ kind: 'http', status: 400, duplicateTitle: true }, 'duplikat')
-          : okR({ id: 'P2', url: 'https://confluence.bri.co.id/x/P2' }),
-    });
-    const { run, testCases } = makeRun([]);
-    const { deps } = makeDeps(f.client);
-    const out = await publishRun(input(run, testCases), deps);
-    expect(out.confluence).toMatchObject({ status: 'sent', pageId: 'P2' });
-    const creates = f.calls.filter((c) => c.method === 'createPage');
-    expect(creates).toHaveLength(2);
-    expect((creates[0].args[0] as { title: string }).title).toBe(`SC - ${TITLE}`);
-    expect((creates[1].args[0] as { title: string }).title).toBe(datedPageTitle(TITLE, run.confirmedAt));
-  });
-
-  it('the dated title also failing gives failed after exactly two create calls', async () => {
+  it('create reports the title as taken: one create call, no dated retry, outcome duplicate', async () => {
     const f = makeClient({
       create: () => errR({ kind: 'http', status: 400, duplicateTitle: true }, 'duplikat'),
     });
     const { run, testCases } = makeRun(TWO_EVIDENCE);
     const { deps } = makeDeps(f.client);
     const out = await publishRun(input(run, testCases), deps);
-    expect(out.confluence.status).toBe('failed');
+    expect(out.reason).toBe('duplicate');
     expect(out.confluence.pageId).toBeUndefined();
-    expect(f.count('createPage')).toBe(2);
+    const creates = f.calls.filter((c) => c.method === 'createPage');
+    expect(creates).toHaveLength(1);
+    expect((creates[0].args[0] as { title: string }).title).toBe(`SC - ${TITLE}`);
     expect(f.count('uploadAttachment')).toBe(0);
   });
 
