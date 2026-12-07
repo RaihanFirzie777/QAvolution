@@ -61,6 +61,27 @@ export function tcNumber(n: number): string {
   return 'TC' + String(n).padStart(2, '0');
 }
 
+const JIRA_BROWSE_MARKER = '/browse/';
+
+/**
+ * Kunci Jira dari nilai jiraKey untuk parameter macro Jira (Requirement 88.2).
+ * Link https://jira.bri.co.id/browse/<kunci> menghasilkan <kunci> saja. Kunci bentuk lama dipakai apa adanya.
+ * Query, fragmen, dan garis miring di belakang kunci dibuang. Karakter tidak valid untuk XML dibuang.
+ * Nilai kosong, atau yang kosong setelah dibersihkan, menghasilkan string kosong.
+ */
+export function jiraKeyFromValue(jiraKey: string | undefined): string {
+  const value = (jiraKey ?? '').trim();
+  const marker = value.indexOf(JIRA_BROWSE_MARKER);
+  const raw = marker >= 0 ? value.slice(marker + JIRA_BROWSE_MARKER.length) : value;
+  const key = raw.split(/[?#/]/)[0] ?? '';
+  return stripInvalidXmlChars(key).trim();
+}
+
+/** Macro Jira Confluence dengan parameter key. Kunci di-escape untuk XML. */
+export function jiraMacro(key: string): string {
+  return `<ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">${escapeXml(stripInvalidXmlChars(key))}</ac:parameter></ac:structured-macro>`;
+}
+
 export function sanitizeDevice(device: string): string {
   const cleaned = device.replace(/[^A-Za-z0-9]/g, '');
   return cleaned === '' ? 'Device' : cleaned;
@@ -233,12 +254,6 @@ export function row(label: string, value: string): string {
   return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
 }
 
-function jiraMacro(key: string): string {
-  return `<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">${escapeXml(
-    stripInvalidXmlChars(key),
-  )}</ac:parameter></ac:structured-macro>`;
-}
-
 // Satu capture sebagai fragmen inline (tanpa <p>). Semua capture satu device dibungkus satu paragraf
 // oleh expandBody, sehingga tampil berderet ke kanan dan turun baris hanya saat lebar sel habis (Requirement 51).
 export function evidenceInline(item: AttachmentPlanItem): string {
@@ -289,9 +304,10 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     let steps: string;
     let expected: string;
     if (tc) {
-      // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario). Tanpa kunci Jira, sel hanya "TCxx : ".
-      // Dengan kunci Jira, bentuk "TCxx : <macro> - " dipertahankan dari format sebelumnya.
-      noValue = tc.jiraKey ? `${no} : ${jiraMacro(tc.jiraKey)} - ` : `${no} : `;
+      // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario).
+      // Requirement 88.2: dengan kunci Jira, sel berisi "TCxx : " diikuti macro Jira (parameter key). Tanpa kunci, hanya "TCxx : ".
+      const key = jiraKeyFromValue(tc.jiraKey);
+      noValue = key === '' ? `${no} : ` : `${no} : ${jiraMacro(key)}`;
       fn = textToStorage(tc.functionName);
       scenario = textToStorage(tc.name);
       // Input Data dan Expected Result memakai pola yang sama: satu <li> per baris, baris kosong dilewati (Requirement 59.1).

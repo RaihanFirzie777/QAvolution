@@ -48,7 +48,7 @@ export type Project = {
 export type ScenarioTestCase = {
   id: string;
   projectId: string;
-  jiraKey?: string; // optional; uppercased, /^[A-Z][A-Z0-9_]+-\d+$/; omitted (never undefined) when blank
+  jiraKey?: string; // optional; link Jira (https://...?/browse/KEY), trimmed; kunci lama Phase 4 masih dibaca; omitted (never undefined) when blank
   functionName: string; // "Function", non-blank
   name: string; // "Nama test case" (Scenario)
   testData: string; // may be empty

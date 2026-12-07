@@ -65,15 +65,13 @@ function build(r: ProjectRun, cases: ScenarioTestCase[]): string {
   return buildConfluenceStorageBody({ run: r, testCases: cases, deviceLabels: LABELS });
 }
 
-const JIRA = (k: string) =>
-  `<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">${k}</ac:parameter></ac:structured-macro>`;
 const EXPAND = (inner: string) =>
   `<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>${inner}</ac:rich-text-body></ac:structured-macro>`;
 const IMG = (name: string) => `<p><ac:image ac:width="225"><ri:attachment ri:filename="${name}"/></ac:image></p>`;
 const ROW = (l: string, v: string) => `<tr><td><strong>${l}</strong></td><td>${v}</td></tr>`;
 
 describe('buildConfluenceStorageBody examples', () => {
-  it('reproduces the user template (TC01, Jira key, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1)', () => {
+  it('reproduces the user template (TC01, Jira key from link, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1); the Jira macro with the key replaces the " - " suffix (Requirement 88.2)', () => {
     const body = build(
       run([
         {
@@ -85,7 +83,7 @@ describe('buildConfluenceStorageBody examples', () => {
           ],
         },
       ]),
-      [tc({ jiraKey: 'SQABRIMO26-7385' })],
+      [tc({ jiraKey: 'https://jira.bri.co.id/browse/SQABRIMO26-7385' })],
     );
     const scenario = 'Login Menggunakan Username dan Password Terdaftar';
     // Heading ditulis sekali di depan, lalu satu TC menghasilkan satu section layout: "--copy begin--", tabel, "--copy end--".
@@ -94,7 +92,10 @@ describe('buildConfluenceStorageBody examples', () => {
       '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' +
       '<p><em>--copy begin--</em></p>' +
       '<table><tbody>' +
-      ROW('No. Test Case', `TC01 : ${JIRA('SQABRIMO26-7385')} - `) +
+      ROW(
+        'No. Test Case',
+        'TC01 : <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">SQABRIMO26-7385</ac:parameter></ac:structured-macro>',
+      ) +
       ROW('Function', 'Login') +
       ROW('Scenario', scenario) +
       ROW('Input Data', '<ul><li>Username</li><li>Password</li></ul>') +

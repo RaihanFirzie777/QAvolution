@@ -154,13 +154,21 @@ describe('addScenarioTestCase validation', () => {
     expect(out.state).toBe(state);
   });
 
-  it('accepts a lowercase Jira key and uppercases it', () => {
+  // Requirement 88.1: field Jira menerima link, bukan kunci. Link tidak di-uppercase karena path dan huruf URL dipakai apa adanya.
+  it('accepts a Jira link and keeps it as typed, trimmed', () => {
     const { state, project } = withProject();
-    const out = addScenarioTestCase(state, project.id, tcInput({ jiraKey: ' sqabrimo26-7385 ' }), SEED);
-    expect(out.result.ok && out.result.value.jiraKey).toBe('SQABRIMO26-7385');
+    const link = 'https://jira.bri.co.id/browse/SQABRIMO26-8934';
+    const out = addScenarioTestCase(state, project.id, tcInput({ jiraKey: ` ${link} ` }), SEED);
+    expect(out.result.ok && out.result.value.jiraKey).toBe(link);
   });
 
-  it.each(['ABC', 'A-1x'])('rejects invalid Jira key %s', (jiraKey) => {
+  // Alasan: validasi link hanya memeriksa awalan https:// dan bagian /browse/; kunci saja tidak lagi diterima untuk input baru.
+  it.each([
+    'SQABRIMO26-8934',
+    'http://jira.bri.co.id/browse/SQABRIMO26-8934',
+    'https://jira.bri.co.id/projects/SQABRIMO26',
+    'jira.bri.co.id/browse/SQABRIMO26-8934',
+  ])('rejects a Jira value that is not an https link with /browse/: %s', (jiraKey) => {
     const { state, project } = withProject();
     const out = addScenarioTestCase(state, project.id, tcInput({ jiraKey }), SEED);
     expect(errorsOf(out.result).jiraKey).toBe(SCENARIO_MESSAGES.jiraInvalid);

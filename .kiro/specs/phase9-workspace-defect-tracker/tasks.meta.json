@@ -2745,6 +2745,337 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796570657643
       }
+    ],
+    "102.1 Tulis services/loginVerify.ts: verifyCredentials(fetchFn, pn, password)": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574036514
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574856790
+      }
+    ],
+    "104.1 Pasang expo-local-authentication dan tulis utils/biometric.ts": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574036725
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574857218
+      }
+    ],
+    "105.1 Ubah field Jira key di form manual dan penulisan kolom No. Test Case di utils/confluenceBody.ts": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574036884
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796575726884
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796576156742
+      }
+    ],
+    "102. Verifikasi login PN dan password via Jira": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574857001
+      }
+    ],
+    "103.1 Ubah screens/LoginScreen.tsx: hapus langkah OTP dan BRIAM, pakai verifyCredentials, placeholder \"Personal Number\", validasi PN 8 digit, dan tampil `90******` untuk PN tersimpan": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574857451
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796575162796
+      }
+    ],
+    "104.2 Tambah toggle biometrik di screens/ProfileScreen.tsx": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796574857617
+      },
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796575163192
+      }
+    ],
+    "103. Layar login tanpa OTP dengan validasi dan PN tersamarkan": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796575162969
+      }
+    ],
+    "104.3 Tombol login biometrik di screens/LoginScreen.tsx": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796575163383
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796577935509
+      }
+    ],
+    "105. Link Jira di Create Project Manual dan SC Page": [
+      {
+        "executionId": "4b77b1c1-5b3e-4d76-8d87-b426329a4b9f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796576156918
+      }
+    ],
+    "107.1 Ubah screens/LoginScreen.tsx: kembalikan alur BRIAM dan OTP (submitCredentials, submitOtp, OtpInput), pertahankan validasi PN 8 digit, placeholder, dan masking PN dari task 103.1": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796577935658
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578240864
+      }
+    ],
+    "107. Kembalikan login BRIAM dengan OTP pada login pertama": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578241053
+      }
+    ],
+    "110.1 Ubah penulisan kolom No. Test Case di utils/confluenceBody.ts dan pemakai jiraLink": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578247513
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578404657
+      }
+    ],
+    "110. Kunci Jira lama ditampilkan sebagai link": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578404803
+      }
+    ],
+    "108.1 Ubah navigation/RootNavigator.tsx: pada cold start, jangan hapus sesi bila biometrik aktif (loadBiometricEnabled true); bila tidak, perilaku lama (clearSession) tetap": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578413193
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578571300
+      }
+    ],
+    "108. Sesi disimpan saat biometrik aktif": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578571486
+      }
+    ],
+    "109.1 Verifikasi dan pertahankan tombol biometrik di screens/LoginScreen.tsx setelah 107.1, lalu uji alurnya dengan tes sesi": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578578671
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578957287
+      }
+    ],
+    "109. Tombol login biometrik berfungsi end-to-end": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578957464
+      }
+    ],
+    "111. Checkpoint Phase 10 bagian 1 (revisi)": [
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796578965378
+      },
+      {
+        "executionId": "d088e7fb-1431-4c9d-a5e7-d46f847aa16d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796579696117
+      }
+    ],
+    "112.1 Set disableDeviceFallback true pada authenticateAsync di utils/biometric.ts (dipakai login dan toggle Profile) dan tes murni bila ada.": [
+      {
+        "executionId": "11cb3828-a289-4f29-9a63-c76b296dccec",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796580002850
+      },
+      {
+        "executionId": "11cb3828-a289-4f29-9a63-c76b296dccec",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796580194392
+      }
+    ],
+    "112. Login biometrik tanpa fallback PIN perangkat": [
+      {
+        "executionId": "11cb3828-a289-4f29-9a63-c76b296dccec",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796580194552
+      }
+    ],
+    "113.1 Ubah visibilitas dan aksi tombol biometrik di utils/biometric.ts dan screens/LoginScreen.tsx: tampil bila support, tekan tanpa sesi atau tanpa flag menampilkan pesan validasi (i18n id dan en).": [
+      {
+        "executionId": "07c12db5-5f67-4207-934f-a75791c6a135",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796583649682
+      },
+      {
+        "executionId": "07c12db5-5f67-4207-934f-a75791c6a135",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796583896588
+      }
+    ],
+    "113.2 Pindahkan tombol biometrik ke sebelah kanan Continue sebagai ikon sidik jari atau wajah pada baris yang sama di screens/LoginScreen.tsx.": [
+      {
+        "executionId": "07c12db5-5f67-4207-934f-a75791c6a135",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796583897079
+      },
+      {
+        "executionId": "07c12db5-5f67-4207-934f-a75791c6a135",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796584144620
+      }
+    ],
+    "113. Tombol biometrik selalu tampil dan ikon di samping Continue": [
+      {
+        "executionId": "07c12db5-5f67-4207-934f-a75791c6a135",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796584144780
+      }
+    ],
+    "114.1 Ubah sel No. Test Case di utils/confluenceBody.ts menjadi macro Jira (key), ganti tes yang sekarang mewajibkan link biasa dan tes yang melarang macro Jira, dan perbarui jiraCellValue sesuai kebutuhan.": [
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796623083697
+      },
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624205165
+      }
+    ],
+    "114. Jira macro di kolom No. Test Case SC Page": [
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624205284
+      }
+    ],
+    "115.1 Hapus baris ringkasan atas di screens/ProjectDetailScreen.tsx dan tampilkan Not yet di ringkasan bawah Run_Card (kunci dash.statNotYet), lalu perbarui tes terkait.": [
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624865429
+      },
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625112176
+      }
+    ],
+    "115. Ringkasan Detail project: hapus baris atas dan tambah Not yet di kartu run": [
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625112350
+      }
+    ],
+    "116.1 Di components/RunCard.tsx, saat dipakai di Detail project: pindahkan Not yet ke sebelum Total, dan sembunyikan baris status Confluence. Perbarui tes runCardNotYet.test.ts.": [
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625622842
+      },
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625797798
+      }
+    ],
+    "116. Urutan Not yet dan status Confluence di Run_Card Detail project": [
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625797896
+      }
+    ],
+    "117.1 Ubah regex token `/x/<token>` di utils/confluenceFolderUrl.ts agar menerima huruf, angka, tanda hubung, dan garis bawah, lalu perbarui tes parser.": [
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627205840
+      },
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627717218
+      }
+    ],
+    "117. Link folder Confluence dengan token bertanda hubung": [
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627717391
+      }
+    ],
+    "118.1 Ubah markProjectCompleted di store/scenario.ts agar membuat ProjectRun dari draftResults bila belum ada (memakai buildProjectRun), lalu sambungkan dari ProjectDetailScreen.tsx dengan tester dan waktu saat ini. Tambah tes murni.": [
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628246248
+      },
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628571883
+      }
+    ],
+    "118. Tandai selesai menyimpan snapshot run": [
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628572065
+      }
     ]
   }
 }

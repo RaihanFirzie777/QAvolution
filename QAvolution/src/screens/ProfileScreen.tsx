@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppBar, Button, Card, Content, Divider, Screen, Txt } from '../components/ui';
 import { Session } from '../utils/tokenStorage';
@@ -9,6 +9,14 @@ import JiraSettingsCard from '../components/JiraSettingsCard';
 import PreferencesCard from '../components/PreferencesCard';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
+import {
+  authenticateBiometric,
+  checkBiometricDevice,
+  detectBiometricSupport,
+  loadBiometricEnabled,
+  saveBiometricEnabled,
+  type BiometricSupport,
+} from '../utils/biometric';
 
 export type ProfileScreenProps = {
   session: Session;
@@ -33,6 +41,92 @@ function initialsOf(name: string | null): string | null {
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
   return letters !== '' ? letters : null;
+}
+
+/**
+ * Toggle login biometrik (Requirement 87). Toggle ON hanya disimpan setelah verifikasi biometrik berhasil.
+ * Perangkat tanpa biometrik melihat toggle nonaktif dengan keterangan.
+ */
+function BiometricCard() {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  // null: pemeriksaan perangkat masih berjalan.
+  const [support, setSupport] = useState<BiometricSupport | null>(null);
+  const [enabled, setEnabled] = useState<boolean>(false);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [failed, setFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([checkBiometricDevice(), loadBiometricEnabled()])
+      .then(([info, on]) => {
+        if (!active) return;
+        setSupport(detectBiometricSupport(info));
+        setEnabled(on);
+      })
+      .catch(() => {
+        if (active) setSupport('none');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const supported = support !== null && support !== 'none';
+  const on = supported && enabled;
+  const typeName = support === 'face' ? t('prof.bio.face') : support === 'fingerprint' ? t('prof.bio.fingerprint') : null;
+  const label = typeName ? t('prof.bio.toggle', { type: typeName }) : t('prof.bio.title');
+
+  async function onToggle(next: boolean) {
+    if (busy || !supported) return;
+    setFailed(false);
+    if (!next) {
+      setEnabled(false);
+      await saveBiometricEnabled(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await authenticateBiometric(t('prof.bio.prompt'));
+      if (result.success) {
+        setEnabled(true);
+        await saveBiometricEnabled(true);
+      } else {
+        setFailed(true);
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <Txt variant="title">{t('prof.bio.title')}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Txt variant="rowTitle" style={{ flex: 1 }}>
+          {label}
+        </Txt>
+        <Switch
+          accessibilityRole="switch"
+          accessibilityLabel={label}
+          value={on}
+          onValueChange={(next) => void onToggle(next)}
+          disabled={!supported || busy}
+          trackColor={{ false: c.placeholder, true: c.ok }}
+          thumbColor="#FFFFFF"
+          ios_backgroundColor={c.placeholder}
+        />
+      </View>
+      {support === 'none' ? <Txt variant="sub">{t('prof.bio.unsupported')}</Txt> : null}
+      {failed ? (
+        <Txt variant="sub" color={c.warn}>
+          {t('prof.bio.failed')}
+        </Txt>
+      ) : null}
+    </Card>
+  );
 }
 
 export default function ProfileScreen({ session, onLogout, onBack }: ProfileScreenProps) {
@@ -123,6 +217,8 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
         </Card>
 
         <PreferencesCard />
+
+        <BiometricCard />
 
         <ConfluenceSettingsCard session={session} />
 

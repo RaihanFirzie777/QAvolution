@@ -138,7 +138,7 @@ export type StoreContextValue = {
   /** Menyimpan draft hasil TC project (Pass/Fail/Blocked dan evidence). Tidak mengubah status. */
   saveRunDraft: (projectId: string, results: RunTestCaseResult[]) => void;
   /** Tombol "Tandai selesai": Approved -> Completed. Satu-satunya jalan ke Completed. */
-  markProjectCompleted: (projectId: string) => Validated<Project>;
+  markProjectCompleted: (projectId: string, tester: RunTester) => Validated<Project>;
   /** Mengganti nama project Draft (Req 69). Tidak mengubah status dan tidak menambah Recent History. */
   renameProject: (projectId: string, title: string) => Validated<Project>;
   // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
@@ -484,13 +484,16 @@ export function StoreProvider({
   );
 
   const markProjectCompleted = useCallback(
-    (projectId: string): Validated<Project> => {
+    (projectId: string, tester: RunTester): Validated<Project> => {
       if (loadingRef.current) return LOADING_RESULT;
-      const out = markProjectCompletedCommand(stateRef.current, projectId);
-      if (out.result.ok) commitWithActivity(out.state, out.result.value, 'complete');
+      const out = markProjectCompletedCommand(stateRef.current, projectId, tester, new Date(), takeSeed());
+      if (out.result.ok) {
+        counterRef.current += 1; // one ProjectRun id, when a run is created (Activity id is added below)
+        commitWithActivity(out.state, out.result.value, 'complete');
+      }
       return out.result;
     },
-    [commitWithActivity],
+    [commitWithActivity, takeSeed],
   );
 
   // Mengganti nama project Draft. Hanya commit: tidak ada Activity baru, status tidak berubah.

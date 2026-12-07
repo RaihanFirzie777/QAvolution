@@ -184,7 +184,7 @@ describe('draft hasil TC per project (task 36.1)', () => {
     expect(withDraft.projects[0].status).toBe('Approved');
     expect(allRecordedPassOrFail(projectProgress(withDraft, projectId))).toBe(true);
 
-    const done = markProjectCompleted(withDraft, projectId);
+    const done = markProjectCompleted(withDraft, projectId, TESTER, NOW, SEED);
     if (!done.result.ok) throw new Error('markProjectCompleted gagal');
     const reloaded = roundTrip(done.state);
 
@@ -200,7 +200,7 @@ describe('draft hasil TC per project (task 36.1)', () => {
       SEED,
     );
     if (!created.result.ok) throw new Error('fixture gagal');
-    const out = markProjectCompleted(created.state, created.result.value.id);
+    const out = markProjectCompleted(created.state, created.result.value.id, TESTER, NOW, SEED);
     expect(out.result.ok).toBe(false);
     expect(out.state).toBe(created.state);
   });

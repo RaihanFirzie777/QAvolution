@@ -968,111 +968,6 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
   - _Design: Testing Strategy_
   - Jalankan `node node_modules/typescript/bin/tsc --noEmit` dan jest penuh di `QAvolution`. Hasil tsc hanya boleh menyisakan dua error lama di `EvidenceAnnotator.tsx`. STATE_VERSION tetap 2 dan package.json tidak berubah.
 
-- [ ] 56. Logo QAvolution di halaman OTP bersih
-  - Hapus garis di atas ikon logo pada halaman OTP (Requirement 42).
-  - _Requirements: 42.1, 42.2_
-  - _Design: 42. Logo OTP_
-  - [ ] 56.1 Perbaiki logo QAvolution di halaman OTP
-    - Cari komponen atau aset logo yang dipakai LoginScreen di langkah OTP (cari lewat pencarian teks "logo" dan nama aset di assets/). Hapus garis tambahan di atas ikon. Jangan ubah alur login. Bila perubahan menyentuh LoginScreen.tsx, buat sekecil mungkin dan perbarui hash di preservation.test.ts dengan alasan tertulis.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 42.1, 42.2_
-    - _Design: 42. Logo OTP_
-
-- [ ] 57. Perbaikan Dashboard
-  - Label Total Test Case penuh dan Recent History lima entri dengan scroll (Requirement 43.1, 43.2).
-  - _Requirements: 43.1, 43.2_
-  - _Design: 43. Dashboard_
-  - [ ] 57.1 Tampilkan label Total Test Case penuh di screens/DashboardScreen.tsx
-    - Hapus numberOfLines atau ellipsis pada label tile Total Test Case. Izinkan membungkus.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 43.1_
-    - _Design: 43. Dashboard_
-  - [ ] 57.2 Batasi Recent History ke lima entri dengan scroll di screens/DashboardScreen.tsx
-    - Tampilkan lima entri terbaru. Bila lebih, daftar dapat di-scroll di dalam kartu (ScrollView dengan tinggi tetap). Urutan terbaru di atas tetap, memakai quickHistory yang sudah ada.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 43.2_
-    - _Design: 43. Dashboard_
-
-- [ ] 58. Folder link Confluence wajib di form Create Project Manual dan Generate
-  - Field link folder tidak lagi opsional (Requirement 43.3).
-  - _Requirements: 43.3_
-  - _Design: 43. Form wajib_
-  - [ ] 58.1 Ubah screens/scenario/NewProjectScreen.tsx dan screens/scenario/ScenarioImportScreen.tsx
-    - Hapus label "(optional)" dan jadikan field wajib. Validasi: tombol simpan atau lanjut tidak dapat dipakai bila kosong, dan tampil pesan kesalahan. Pakai pola validasi form yang sudah ada.
-    - Tambah kunci i18n bila perlu (id dan en sama jumlahnya).
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 43.3_
-    - _Design: 43. Form wajib_
-
-- [ ] 59. Continue testing: notifikasi, SC Page, dan tautan
-  - Notifikasi hasil update dan upload, notifikasi SC Page dibuat, tautan tujuan diganti ke SC Page, dan tombol Buka SC Page (Requirement 44.1 sampai 44.3, 49).
-  - _Requirements: 44.1, 44.2, 44.3, 49.1, 49.2_
-  - _Design: 44. dan 49. Continue testing_
-  - [ ] 59.1 Notifikasi hasil "Update and Send All" di screens/scenario/ScenarioRunScreen.tsx
-    - Setelah update dan upload selesai, tampilkan snackbar sukses bila semua berhasil, atau pesan gagal yang menyebut TC atau bagian yang gagal. Pakai hasil yang sudah dikembalikan sendTcEvidence atau fungsi update yang ada.
-    - Teks baru lewat i18n id dan en dengan jumlah kunci sama.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 44.1_
-    - _Design: 44. Continue testing_
-  - [ ] 59.2 Setelah SC Page dibuat: notifikasi, field tujuan berisi tautan SC Page, field read-only, dan tombol Buka SC Page
-    - Setelah pembuatan SC berhasil, tampilkan "SC Page berhasil dibuat" dan ganti nilai field "Target Confluence link" dengan tautan SC Page. Field itu read-only bila SC Page sudah ada. Tambahkan tombol "Buka SC Page" yang membuka tautan (Linking.openURL). Gunakan field SC Page yang sudah tersimpan di project.
-    - Teks baru lewat i18n id dan en.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Depends on: 59.1_
-    - _Requirements: 44.2, 44.3, 49.1, 49.2_
-    - _Design: 44. dan 49. Continue testing_
-
-- [ ] 60. Detail project: tombol Lihat SC Page dan Delete dengan konfirmasi
-  - Tombol Lihat page SC di Confluence menggantikan Send to Confluence bila SC Page sudah ada. Tombol Delete lebih besar dan membuka pop-up Cancel dan Delete (Requirement 45).
-  - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5_
-  - _Design: 45. Detail project_
-  - [ ] 60.1 Ubah screens/ProjectDetailScreen.tsx dan components/RunCard.tsx
-    - Bila project punya SC Page, tampilkan "Lihat page SC di Confluence" (Linking.openURL) dan sembunyikan "Send to Confluence" untuk project itu. Tombol Delete diperbesar, lalu membuka dialog konfirmasi dengan "Cancel" dan "Delete". Pakai komponen dialog yang sudah ada (HapusDialog). Tombol Delete di dialog memanggil aksi hapus yang sudah ada.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Depends on: 59.2_
-    - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5_
-    - _Design: 45. Detail project_
-
-- [ ] 61. Hasil test koneksi Jira seragam dengan Confluence
-  - Hasil tes koneksi Jira tampil sebagai teks di bawah tombol, bukan snackbar (Requirement 46).
-  - _Requirements: 46.1, 46.2_
-  - _Design: 46. Respons test koneksi_
-  - [ ] 61.1 Ubah components/JiraSettingsCard.tsx
-    - Ganti snackbar hasil tes dengan teks status di bawah tombol, memakai gaya dan pola yang sama dengan hasil tes Confluence di ConfluenceSettingsCard.tsx. Pesan sukses dan gagal memakai kunci i18n yang sudah ada bila cocok.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 46.1, 46.2_
-    - _Design: 46. Respons test koneksi_
-
-- [ ] 62. Header hasil generate menjadi "Generate File"
-  - Subtitle project hasil spreadsheet atau CSV menampilkan "Generate File" (Requirement 47).
-  - _Requirements: 47.1, 47.2_
-  - _Design: 47. Header generate_
-  - [ ] 62.1 Ubah pembentuk subtitle project di utils/projectHeader.ts dan pemakainya
-    - Mode untuk project yang dibuat dari impor file menjadi "Generate File". Project manual tetap "Manual Mode". Pakai field sumber yang sudah ada. Jangan menambah field tersimpan tanpa migrasi (STATE_VERSION tetap 2).
-    - Perbarui tes projectHeader.test.ts. Tambah kunci i18n untuk "Generate File" (id dan en).
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Depends on: 60.1_
-    - _Requirements: 47.1, 47.2_
-    - _Design: 47. Header generate_
-
-- [ ] 63. Heading TEST SCENARIO DETAIL & SCREEN CAPTURE di SC Page manual
-  - Pastikan jalur pembuatan SC dari project manual juga memakai heading (Requirement 48).
-  - _Requirements: 48.1, 48.2_
-  - _Design: 48. Heading SC manual_
-  - [ ] 63.1 Telusuri semua pembuat body SC page di services/ dan utils/ dan samakan heading
-    - Cari pemanggil buildConfluenceStorageBody dan pembuat body lain (lewat pencarian teks "copy begin" dan "createScSkeleton"). Pastikan jalur manual juga memakai SCREEN_CAPTURE_HEADING satu kali di atas TC 01. Jangan ubah format TC lainnya.
-    - Tambah tes untuk jalur manual.
-    - Jalankan tsc dan jest untuk berkas terkait.
-    - _Requirements: 48.1, 48.2_
-    - _Design: 48. Heading SC manual_
-
-- [ ] 64. Checkpoint tes dan typecheck temuan build terbaru
-  - Pastikan Requirement 42 sampai 49 lolos tes dan typecheck.
-  - _Depends on: 56.1, 57.2, 58.1, 59.2, 60.1, 61.1, 62.1, 63.1_
-  - _Requirements: 8.1, 8.6, 8.7_
-  - _Design: Testing Strategy_
-  - Jalankan `node node_modules/typescript/bin/tsc --noEmit` dan jest penuh di `QAvolution`. Hasil tsc hanya boleh menyisakan dua error lama di `EvidenceAnnotator.tsx`. STATE_VERSION tetap 2 dan package.json tidak berubah.
-
 - [x] 65. Tombol back Continue testing kembali ke Detail project
   - Tombol back di halaman Continue testing kembali ke Detail_Project project itu (Requirement 44.4).
   - _Requirements: 44.4_
@@ -1188,47 +1083,6 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     - _Requirements: 62.1, 62.2, 62.3_
 
 - [x] 79. Checkpoint tes dan typecheck penyesuaian terakhir
-  - _Depends on: 75.1, 76.1, 77.1, 78.1_
-  - _Requirements: 8.1, 8.6, 8.7_
-  - Jalankan tsc (hanya 2 error lama di EvidenceAnnotator.tsx) dan jest penuh. STATE_VERSION tetap 2.
-
-- [ ] 75. Format TC dan Expected Result pada SC Page
-  - Requirement 58 dan 59.
-  - _Requirements: 58.1, 59.1_
-  - [ ] 75.1 Ubah src/utils/confluenceBody.ts: format No. Test Case `TCxx : ` dan Expected Result sebagai bullet seperti Input Data
-    - Kolom No. Test Case: `TC01 : ` (dengan spasi setelah titik dua). Kolom Expected Result: gunakan struktur list yang sama dengan Input Data (ul/li). Jaga applyTcUpdates tetap menemukan baris dengan nomor TC.
-    - Perbarui tes confluenceBody.* yang mengharapkan format lama, beri alasan tertulis. Jangan melemahkan tes lain.
-    - Jalankan tsc dan jest.
-    - _Requirements: 58.1, 59.1_
-
-- [ ] 76. Splash tanpa layar putih
-  - Requirement 60.1.
-  - _Requirements: 60.1_
-  - [ ] 76.1 Perbaiki layar putih sebelum splash di App.tsx, app.json (splash, backgroundColor), dan index.ts
-    - Cari penyebab dari kode: layar putih biasanya muncul sebelum splash native siap atau sebelum JS memanggil SplashScreen.preventAutoHideAsync. Samakan backgroundColor splash dengan tema (#0857C3 sudah ada di app.json, cek juga userInterfaceStyle), dan pastikan splash tidak disembunyikan sebelum UI siap. Perbarui config plugin expo-splash-screen bila diperlukan.
-    - Laporkan penyebab yang terbukti dari kode. Verifikasi di perangkat belum bisa dari workspace ini.
-    - Jalankan tsc dan jest.
-    - _Requirements: 60.1_
-
-- [ ] 77. PN tersimpan setelah login
-  - Requirement 61.
-  - _Requirements: 61.1, 61.2, 61.3, 61.4_
-  - [ ] 77.1 Simpan PN setelah login berhasil dan isi otomatis di screens/LoginScreen.tsx
-    - Simpan hanya PN (bukan password) di penyimpanan lokal non-rahasia (AsyncStorage atau cara yang sudah dipakai proyek untuk data non-rahasia). Saat layar login dibuka, field PN terisi. Password tetap kosong dan diminta; OTP tetap.
-    - LoginScreen.tsx termasuk Phase_1_Files. Perubahan kecil saja. Perbarui hash di src/__tests__/preservation.test.ts dengan alasan tertulis "Requirement 61: simpan PN setelah login". Jangan ubah services/briam.ts, utils/tokenStorage.ts, constants/theme.ts.
-    - Jangan menyimpan password. Tambah tes murni untuk helper penyimpanan PN bila dibuat.
-    - Jalankan tsc dan jest.
-    - _Requirements: 61.1, 61.2, 61.3, 61.4_
-
-- [ ] 78. Hasil PAT dan tes koneksi sebagai notifikasi
-  - Requirement 62.
-  - _Requirements: 62.1, 62.2, 62.3_
-  - [ ] 78.1 Hapus teks hasil simpan dan tes koneksi di components/ConfluenceSettingsCard.tsx dan components/JiraSettingsCard.tsx; tampilkan sebagai snackbar
-    - Hasil simpan dan tes koneksi (termasuk "Connected as <nama>" dan pesan gagal) jadi snackbar. Teks status "PAT saved and locked" sebagai baris di kartu tetap ada (Requirement 62.3). Hapus state note/testNote yang hanya dipakai untuk teks hijau.
-    - Jalankan tsc dan jest.
-    - _Requirements: 62.1, 62.2, 62.3_
-
-- [ ] 79. Checkpoint tes dan typecheck penyesuaian terakhir
   - _Depends on: 75.1, 76.1, 77.1, 78.1_
   - _Requirements: 8.1, 8.6, 8.7_
   - Jalankan tsc (hanya 2 error lama di EvidenceAnnotator.tsx) dan jest penuh. STATE_VERSION tetap 2.
@@ -1402,6 +1256,124 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     - Buktikan hasilnya: jalankan prebuild android tanpa --clean dan tanpa install paket, lalu baca file hasil (colors.xml, styles.xml, AndroidManifest.xml, hash PNG).
     - Jangan ubah Phase_1_Files. STATE_VERSION tetap 2. Jangan menambah paket.
     - _Requirements: 82.1, 82.2, 82.3_
+
+- [x] 102. Verifikasi login PN dan password via Jira
+  - Requirement 83.
+  - _Requirements: 83.1, 83.2, 83.3, 83.4_
+  - [x] 102.1 Tulis services/loginVerify.ts: verifyCredentials(fetchFn, pn, password)
+    - Basic auth ke GET https://jira.bri.co.id/rest/api/2/myself. 200 berarti sukses. 401 dan 403 berarti kredensial salah. Lainnya atau jaringan gagal dikembalikan sebagai hasil terketik, bukan melempar. Tes dengan fetch palsu di src/services/__tests__/loginVerify.test.ts.
+    - Asumsi A19: Jira BRI menerima Basic auth. Tes manual curl belum dikonfirmasi; laporkan hasil tes pertama di perangkat.
+    - _Requirements: 83.2, 83.3, 83.4_
+
+- [x] 103. Layar login tanpa OTP dengan validasi dan PN tersamarkan
+  - Requirements 83.1, 84, 85.
+  - _Requirements: 83.1, 84.1, 84.2, 85.1, 85.2_
+  - [x] 103.1 Ubah screens/LoginScreen.tsx: hapus langkah OTP dan BRIAM, pakai verifyCredentials, placeholder "Personal Number", validasi PN 8 digit, dan tampil `90******` untuk PN tersimpan
+    - Perbarui hash LoginScreen.tsx di src/__tests__/preservation.test.ts dengan alasan "Requirement 83-85: login PN dan password". Jangan ubah services/briam.ts, utils/tokenStorage.ts, constants/theme.ts (berkas Phase 1). Teks baru lewat i18n id dan en.
+    - _Depends on: 102.1_
+    - _Requirements: 83.1, 84.1, 84.2, 85.1, 85.2_
+
+- [ ] 104. Login biometrik dan toggle Profile
+  - Requirement 86 dan 87.
+  - _Requirements: 86.1, 86.2, 86.3, 87.1, 87.2_
+  - [x] 104.1 Pasang expo-local-authentication dan tulis utils/biometric.ts
+    - Paket baru disetujui user. Jalankan npx expo install expo-local-authentication dari QAvolution (tanpa paket lain). Tulis fungsi murni untuk status dukungan dan pengaturan toggle (disimpan di AsyncStorage non-rahasia), dengan tes.
+    - _Requirements: 86.1, 87.2_
+  - [x] 104.2 Tambah toggle biometrik di screens/ProfileScreen.tsx
+    - Toggle geser: OFF di kiri abu-abu, ON di kanan hijau. Saat diaktifkan, minta verifikasi biometrik dulu.
+    - _Depends on: 104.1_
+    - _Requirements: 87.1, 87.2_
+  - [ ] 104.3 Tombol login biometrik di screens/LoginScreen.tsx
+    - Tampil bila biometrik aktif dan didukung. Membuka sesi tersimpan (PN dan PAT di SecureStore) setelah verifikasi biometrik. Jika gagal, tampilkan form biasa.
+    - _Depends on: 103.1, 104.1_
+    - _Requirements: 86.1, 86.2, 86.3_
+
+- [x] 105. Link Jira di Create Project Manual dan SC Page
+  - Requirement 88.
+  - _Requirements: 88.1, 88.2_
+  - [x] 105.1 Ubah field Jira key di form manual dan penulisan kolom No. Test Case di utils/confluenceBody.ts
+    - Field menerima link Jira. Kolom No. Test Case berisi `TCxx : [link]` bila link ada, dan `TCxx : ` bila kosong. Perbarui tes confluenceBody.* dengan alasan tertulis.
+    - _Requirements: 88.1, 88.2_
+
+- [ ] 106. Checkpoint Phase 10 bagian 1
+  - _Depends on: 102.1, 103.1, 104.2, 104.3, 105.1_
+  - _Requirements: 8.1, 8.6, 8.7_
+  - Jalankan typecheck (hanya 2 error lama di EvidenceAnnotator.tsx) dan unit test. STATE_VERSION tetap 2.
+
+- [x] 107. Kembalikan login BRIAM dengan OTP pada login pertama
+  - Requirement 83.1, 83.4 (revisi keputusan opsi 1).
+  - _Requirements: 83.1, 83.4_
+  - [x] 107.1 Ubah screens/LoginScreen.tsx: kembalikan alur BRIAM dan OTP (submitCredentials, submitOtp, OtpInput), pertahankan validasi PN 8 digit, placeholder, dan masking PN dari task 103.1
+    - Hapus pemakaian verifyCredentials untuk login. Pulihkan langkah OTP dan finish dengan tokenId BRIAM. Perbarui hash LoginScreen.tsx di src/__tests__/preservation.test.ts dengan alasan "Requirement 83: login BRIAM dengan OTP". Jangan ubah services/briam.ts, utils/tokenStorage.ts, constants/theme.ts.
+    - _Requirements: 83.1, 83.4_
+
+- [x] 108. Sesi disimpan saat biometrik aktif
+  - Revisi aturan A14 dan Requirement 13, sesuai keputusan opsi 1.
+  - _Requirements: 83.2, 86.2_
+  - [x] 108.1 Ubah navigation/RootNavigator.tsx: pada cold start, jangan hapus sesi bila biometrik aktif (loadBiometricEnabled true); bila tidak, perilaku lama (clearSession) tetap
+    - Perbarui catatan A14 di requirements.md dengan revisi tertulis.
+    - _Depends on: 107.1_
+    - _Requirements: 83.2, 86.2_
+
+- [x] 109. Tombol login biometrik berfungsi end-to-end
+  - Requirement 86 (tombol dari task 104.3 harus tetap ada setelah 107.1).
+  - _Requirements: 86.1, 86.2, 86.3_
+  - [x] 109.1 Verifikasi dan pertahankan tombol biometrik di screens/LoginScreen.tsx setelah 107.1, lalu uji alurnya dengan tes sesi
+    - Tombol tampil bila sesi ada, biometrik aktif, dan perangkat mendukung. Gagal biometrik menampilkan form biasa.
+    - _Depends on: 107.1, 108.1_
+    - _Requirements: 86.1, 86.2, 86.3_
+
+- [x] 110. Kunci Jira lama ditampilkan sebagai link
+  - Keputusan user: kunci Jira lama diubah menjadi link https://jira.bri.co.id/browse/<kunci>.
+  - _Requirements: 88.2_
+  - [x] 110.1 Ubah penulisan kolom No. Test Case di utils/confluenceBody.ts dan pemakai jiraLink
+    - Kunci lama (SQABRIMO26-7385) menjadi TCxx : https://jira.bri.co.id/browse/SQABRIMO26-7385. Perbarui tes dengan alasan tertulis.
+    - _Requirements: 88.2_
+
+- [x] 111. Checkpoint Phase 10 bagian 1 (revisi)
+  - _Depends on: 107.1, 108.1, 109.1, 110.1_
+  - _Requirements: 8.1, 8.6, 8.7_
+  - Jalankan typecheck (hanya 2 error lama di EvidenceAnnotator.tsx) dan unit test. STATE_VERSION tetap 2.
+
+- [x] 112. Login biometrik tanpa fallback PIN perangkat
+  - _Requirements: 86.4_
+  - [x] 112.1 Set disableDeviceFallback true pada authenticateAsync di utils/biometric.ts (dipakai login dan toggle Profile) dan tes murni bila ada.
+    - _Requirements: 86.4_
+
+- [x] 113. Tombol biometrik selalu tampil dan ikon di samping Continue
+  - _Requirements: 86.1, 86.2, 86.5, 86.6_
+  - [x] 113.1 Ubah visibilitas dan aksi tombol biometrik di utils/biometric.ts dan screens/LoginScreen.tsx: tampil bila support, tekan tanpa sesi atau tanpa flag menampilkan pesan validasi (i18n id dan en).
+    - _Requirements: 86.1, 86.2, 86.6_
+
+  - [x] 113.2 Pindahkan tombol biometrik ke sebelah kanan Continue sebagai ikon sidik jari atau wajah pada baris yang sama di screens/LoginScreen.tsx.
+    - _Depends on: 113.1_
+    - _Requirements: 86.5_
+
+- [x] 114. Jira macro di kolom No. Test Case SC Page
+  - _Requirements: 88.2_
+  - [x] 114.1 Ubah sel No. Test Case di utils/confluenceBody.ts menjadi macro Jira (key), ganti tes yang sekarang mewajibkan link biasa dan tes yang melarang macro Jira, dan perbarui jiraCellValue sesuai kebutuhan.
+    - _Requirements: 88.2_
+
+- [x] 115. Ringkasan Detail project: hapus baris atas dan tambah Not yet di kartu run
+  - _Requirements: 89.1, 89.2, 89.3_
+  - [x] 115.1 Hapus baris ringkasan atas di screens/ProjectDetailScreen.tsx dan tampilkan Not yet di ringkasan bawah Run_Card (kunci dash.statNotYet), lalu perbarui tes terkait.
+    - _Requirements: 89.1, 89.2, 89.3_
+
+- [x] 116. Urutan Not yet dan status Confluence di Run_Card Detail project
+  - _Requirements: 89.2, 89.4_
+  - [x] 116.1 Di components/RunCard.tsx, saat dipakai di Detail project: pindahkan Not yet ke sebelum Total, dan sembunyikan baris status Confluence. Perbarui tes runCardNotYet.test.ts.
+    - _Requirements: 89.2, 89.4_
+
+- [x] 117. Link folder Confluence dengan token bertanda hubung
+  - _Requirements: 90.1, 90.2_
+  - [x] 117.1 Ubah regex token `/x/<token>` di utils/confluenceFolderUrl.ts agar menerima huruf, angka, tanda hubung, dan garis bawah, lalu perbarui tes parser.
+    - _Requirements: 90.1, 90.2_
+
+- [x] 118. Tandai selesai menyimpan snapshot run
+  - _Requirements: 91.1, 91.2, 91.3, 91.4_
+  - [x] 118.1 Ubah markProjectCompleted di store/scenario.ts agar membuat ProjectRun dari draftResults bila belum ada (memakai buildProjectRun), lalu sambungkan dari ProjectDetailScreen.tsx dengan tester dan waktu saat ini. Tambah tes murni.
+    - _Requirements: 91.1, 91.2, 91.3, 91.4_
+
 ## Task Dependency Graph
 ```json
 {
@@ -1487,7 +1459,23 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 78, "tasks": ["98.1"] },
     { "id": 79, "tasks": ["99"] },
     { "id": 80, "tasks": ["100.1"] },
-    { "id": 81, "tasks": ["101.1"] }
+    { "id": 81, "tasks": ["101.1"] },
+    { "id": 82, "tasks": ["102.1", "104.1", "105.1"] },
+    { "id": 83, "tasks": ["103.1", "104.2"] },
+    { "id": 84, "tasks": ["104.3"] },
+    { "id": 85, "tasks": ["106"] },
+    { "id": 86, "tasks": ["107.1", "110.1"] },
+    { "id": 87, "tasks": ["108.1"] },
+    { "id": 88, "tasks": ["109.1"] },
+    { "id": 89, "tasks": ["111"] },
+    { "id": 90, "tasks": ["112.1"] },
+    { "id": 91, "tasks": ["113.1"] },
+    { "id": 92, "tasks": ["113.2"] },
+    { "id": 93, "tasks": ["114.1"] },
+    { "id": 94, "tasks": ["115.1"] },
+    { "id": 95, "tasks": ["116.1"] },
+    { "id": 96, "tasks": ["117.1"] },
+    { "id": 97, "tasks": ["118.1"] }
   ]
 }
 ```
