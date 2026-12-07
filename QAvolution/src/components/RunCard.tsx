@@ -33,7 +33,14 @@ type Props = {
    * Progres project dari projectProgress (Phase 9 Requirement 55). Bila ada, angka Pass, Fail,
    * Blocked, dan Total memakai ini, bukan angka run, agar sama dengan header project.
    */
-  progress?: Pick<ProjectProgress, 'pass' | 'fail' | 'blocked' | 'total'> | null;
+  progress?: Pick<ProjectProgress, 'pass' | 'fail' | 'blocked' | 'total' | 'notRecorded'> | null;
+  /**
+   * Tampilkan stat belum dinilai di ringkasan bawah (Phase 9 Requirement 89.2). Hanya Detail project yang
+   * mengaktifkannya; Workspace tetap memakai isi Run_Card lama (Requirement 3.11). Memakai progress.notRecorded.
+   */
+  showNotYet?: boolean;
+  /** Tampilkan baris status Confluence (Sent atau Not sent) di bawah ringkasan. Default true. Detail project mengirim false (Requirement 89.4). */
+  showConfluenceStatus?: boolean;
   /** Status tersimpan satu TC (draft lalu run), dari savedResultOf. Bila ada, dipakai untuk baris TC. */
   resultOf?: (testCaseId: string) => RunResult | null;
   /** Evidence tersimpan satu TC, dari savedEvidenceOf. Bila ada, dipakai untuk baris TC. */
@@ -63,6 +70,8 @@ export default function RunCard({
   hideNotSentBadge = false,
   scPageUrl = null,
   progress = null,
+  showNotYet = false,
+  showConfluenceStatus = true,
   resultOf,
   evidenceOf,
 }: Props) {
@@ -158,11 +167,14 @@ export default function RunCard({
           { label: t('result.Pass'), value: counts.pass, tone: 'ok' },
           { label: t('result.Fail'), value: counts.fail, tone: 'danger' },
           { label: t('result.Blocked'), value: counts.blocked, tone: 'warn' },
+          ...(showNotYet && progress ? [{ label: t('dash.statNotYet'), value: progress.notRecorded }] : []),
           { label: t('hist.total'), value: counts.total },
         ]}
       />
 
-      {hideNotSentBadge && status === 'not_sent' ? null : <ConfluenceBadge status={status} />}
+      {showConfluenceStatus && !(hideNotSentBadge && status === 'not_sent') ? (
+        <ConfluenceBadge status={status} />
+      ) : null}
       {run.confluence.lastError ? <ErrorText text={tm(run.confluence.lastError)} /> : null}
 
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>{action}</View>

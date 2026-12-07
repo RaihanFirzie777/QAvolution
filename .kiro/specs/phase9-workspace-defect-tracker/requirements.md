@@ -1038,7 +1038,38 @@ Catatan revisi (opsi 1): saat biometrik aktif (Requirement 86), sesi tetap disim
 #### Acceptance Criteria
 
 88.1. THE field Jira key pada Create Project Manual SHALL menerima link Jira (contoh https://jira.bri.co.id/browse/SQABRIMO26-8934).
-88.2. THE kolom No. Test Case di SC Page SHALL berisi `TCxx : [link Jira]` bila link diisi.
+88.2. THE kolom No. Test Case di SC Page SHALL berisi `TCxx : ` diikuti macro Jira Confluence (`ac:name="jira"`) dengan parameter key berisi kunci Jira, sehingga tampil sebagai Jira | <kunci> (bukan link biasa). Bila kunci kosong, kolom hanya berisi `TCxx : `.
+
+### Requirement 89: Ringkasan Detail project disederhanakan
+
+**User Story:** Sebagai tester, saya ingin ringkasan di Detail project hanya di kartu run, dengan Not yet ikut tampil, agar tidak ada angka ganda di layar.
+
+#### Acceptance Criteria
+
+89.1. THE QAvolution_App SHALL NOT menampilkan baris ringkasan atas (Total TC, Pass, Fail, Blocked, Not yet) di layar Detail project.
+89.2. THE Run_Card di Detail project SHALL menampilkan ringkasan bawah dengan urutan Pass, Fail, Blocked, Not yet, Total (Not yet berada di sebelah kiri Total).
+89.4. THE Run_Card di Detail project SHALL NOT menampilkan baris status Confluence (Sent atau Not sent) di bawah ringkasan.
+89.3. THE teks Not yet SHALL memakai kunci i18n yang sudah ada (dash.statNotYet) untuk id dan en.
+
+### Requirement 90: Link folder Confluence bebas diisi user
+
+**User Story:** Sebagai tester, saya ingin bebas memasukkan link folder Confluence apa pun di domain BRI, agar tidak ditolak hanya karena format token.
+
+#### Acceptance Criteria
+
+90.1. THE parser link folder SHALL menerima link Share Confluence (`/x/<token>`) dengan token yang berisi huruf, angka, tanda hubung (-), atau garis bawah (_).
+90.2. THE QAvolution_App SHALL NOT menampilkan "Link folder Confluence tidak dikenali" untuk link Share Confluence di domain BRI yang valid secara format.
+
+### Requirement 91: Tandai selesai menyimpan snapshot run
+
+**User Story:** Sebagai tester, saya ingin project yang saya tandai selesai tetap menampilkan run card di Detail project, walau belum semua TC Pass atau Fail, agar hasil testing saya tetap terlihat.
+
+#### Acceptance Criteria
+
+91.1. WHEN tester menekan "Tandai selesai" dan project belum punya ProjectRun, THE QAvolution_App SHALL membuat ProjectRun dari draftResults yang tersimpan, memakai fungsi buildProjectRun.
+91.2. WHEN project sudah punya ProjectRun, THE QAvolution_App SHALL NOT membuat ProjectRun baru dan SHALL mempertahankan run yang ada.
+91.3. THE ProjectRun hasil snapshot SHALL memuat status Confluence not_sent, dan tetap berisi TC yang belum dinilai sebagai not run.
+91.4. THE Detail project SHALL menampilkan run card untuk project Done yang memiliki ProjectRun.
 
 ## Asumsi dan Pertanyaan Terbuka
 

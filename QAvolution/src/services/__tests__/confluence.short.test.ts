@@ -40,6 +40,13 @@ describe('resolveShortLink', () => {
     expect(h['X-Atlassian-Token']).toBeUndefined();
   });
 
+  it('accepts a token with a hyphen or underscore and requests /x/<token> (Requirement 90.1)', async () => {
+    const { client, calls } = setup({ url: `${BASE}/pages/viewpage.action?pageId=321` });
+    const r = await client.resolveShortLink(BASE, 'iV-1j_x', PAT);
+    expect(r).toEqual({ ok: true, value: { baseUrl: BASE, pageId: '321' } });
+    expect(calls[0].url).toBe(`${BASE}/x/iV-1j_x`);
+  });
+
   it('sends only the cookie for sso', async () => {
     const { client, calls } = setup({ url: `${BASE}/spaces/MOA/pages/55/T` });
     const r = await client.resolveShortLink(BASE, 'vxX3iw', SSO);

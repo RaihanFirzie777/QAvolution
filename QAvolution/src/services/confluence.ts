@@ -360,7 +360,7 @@ export function createConfluenceClient(
         error: { kind: 'bad_response' },
         message,
       });
-      if (!/^[A-Za-z0-9]{4,16}$/.test(token)) return bad(SHORT_LINK_MESSAGES.notPage);
+      if (!/^[A-Za-z0-9_-]{4,32}$/.test(token)) return bad(SHORT_LINK_MESSAGES.notPage);
       if (auth.kind === 'sso' && !isSafeTokenId(auth.tokenId)) return fail({ kind: 'sso_rejected' }, auth.kind);
       if (auth.kind === 'pat' && !isSafeTokenId(auth.token)) {
         return fail({ kind: 'http', status: 401, duplicateTitle: false }, auth.kind);

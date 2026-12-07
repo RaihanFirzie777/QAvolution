@@ -2981,6 +2981,101 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796584144780
       }
+    ],
+    "114.1 Ubah sel No. Test Case di utils/confluenceBody.ts menjadi macro Jira (key), ganti tes yang sekarang mewajibkan link biasa dan tes yang melarang macro Jira, dan perbarui jiraCellValue sesuai kebutuhan.": [
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796623083697
+      },
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624205165
+      }
+    ],
+    "114. Jira macro di kolom No. Test Case SC Page": [
+      {
+        "executionId": "9e01d77f-a246-4b39-a543-ae13f81841d1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624205284
+      }
+    ],
+    "115.1 Hapus baris ringkasan atas di screens/ProjectDetailScreen.tsx dan tampilkan Not yet di ringkasan bawah Run_Card (kunci dash.statNotYet), lalu perbarui tes terkait.": [
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796624865429
+      },
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625112176
+      }
+    ],
+    "115. Ringkasan Detail project: hapus baris atas dan tambah Not yet di kartu run": [
+      {
+        "executionId": "5616ee0f-86cd-4019-8e3e-23c6df7195bd",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625112350
+      }
+    ],
+    "116.1 Di components/RunCard.tsx, saat dipakai di Detail project: pindahkan Not yet ke sebelum Total, dan sembunyikan baris status Confluence. Perbarui tes runCardNotYet.test.ts.": [
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625622842
+      },
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625797798
+      }
+    ],
+    "116. Urutan Not yet dan status Confluence di Run_Card Detail project": [
+      {
+        "executionId": "778ff834-f5ad-485a-ac62-2ccd164c4472",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796625797896
+      }
+    ],
+    "117.1 Ubah regex token `/x/<token>` di utils/confluenceFolderUrl.ts agar menerima huruf, angka, tanda hubung, dan garis bawah, lalu perbarui tes parser.": [
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627205840
+      },
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627717218
+      }
+    ],
+    "117. Link folder Confluence dengan token bertanda hubung": [
+      {
+        "executionId": "f1360b60-e2ad-41ff-87e5-3b1d62901e13",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796627717391
+      }
+    ],
+    "118.1 Ubah markProjectCompleted di store/scenario.ts agar membuat ProjectRun dari draftResults bila belum ada (memakai buildProjectRun), lalu sambungkan dari ProjectDetailScreen.tsx dengan tester dan waktu saat ini. Tambah tes murni.": [
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628246248
+      },
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628571883
+      }
+    ],
+    "118. Tandai selesai menyimpan snapshot run": [
+      {
+        "executionId": "507d831f-eeb5-4875-ae3d-e47b281a1252",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796628572065
+      }
     ]
   }
 }

@@ -71,7 +71,7 @@ const IMG = (name: string) => `<p><ac:image ac:width="225"><ri:attachment ri:fil
 const ROW = (l: string, v: string) => `<tr><td><strong>${l}</strong></td><td>${v}</td></tr>`;
 
 describe('buildConfluenceStorageBody examples', () => {
-  it('reproduces the user template (TC01, Jira link, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1); the link replaces the Jira macro and the " - " suffix (Requirement 88.2, keputusan user: link langsung)', () => {
+  it('reproduces the user template (TC01, Jira key from link, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1); the Jira macro with the key replaces the " - " suffix (Requirement 88.2)', () => {
     const body = build(
       run([
         {
@@ -92,7 +92,10 @@ describe('buildConfluenceStorageBody examples', () => {
       '<ac:layout><ac:layout-section ac:type="single"><ac:layout-cell>' +
       '<p><em>--copy begin--</em></p>' +
       '<table><tbody>' +
-      ROW('No. Test Case', 'TC01 : https://jira.bri.co.id/browse/SQABRIMO26-7385') +
+      ROW(
+        'No. Test Case',
+        'TC01 : <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">SQABRIMO26-7385</ac:parameter></ac:structured-macro>',
+      ) +
       ROW('Function', 'Login') +
       ROW('Scenario', scenario) +
       ROW('Input Data', '<ul><li>Username</li><li>Password</li></ul>') +

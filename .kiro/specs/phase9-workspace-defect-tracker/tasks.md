@@ -1349,6 +1349,31 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     - _Depends on: 113.1_
     - _Requirements: 86.5_
 
+- [x] 114. Jira macro di kolom No. Test Case SC Page
+  - _Requirements: 88.2_
+  - [x] 114.1 Ubah sel No. Test Case di utils/confluenceBody.ts menjadi macro Jira (key), ganti tes yang sekarang mewajibkan link biasa dan tes yang melarang macro Jira, dan perbarui jiraCellValue sesuai kebutuhan.
+    - _Requirements: 88.2_
+
+- [x] 115. Ringkasan Detail project: hapus baris atas dan tambah Not yet di kartu run
+  - _Requirements: 89.1, 89.2, 89.3_
+  - [x] 115.1 Hapus baris ringkasan atas di screens/ProjectDetailScreen.tsx dan tampilkan Not yet di ringkasan bawah Run_Card (kunci dash.statNotYet), lalu perbarui tes terkait.
+    - _Requirements: 89.1, 89.2, 89.3_
+
+- [x] 116. Urutan Not yet dan status Confluence di Run_Card Detail project
+  - _Requirements: 89.2, 89.4_
+  - [x] 116.1 Di components/RunCard.tsx, saat dipakai di Detail project: pindahkan Not yet ke sebelum Total, dan sembunyikan baris status Confluence. Perbarui tes runCardNotYet.test.ts.
+    - _Requirements: 89.2, 89.4_
+
+- [x] 117. Link folder Confluence dengan token bertanda hubung
+  - _Requirements: 90.1, 90.2_
+  - [x] 117.1 Ubah regex token `/x/<token>` di utils/confluenceFolderUrl.ts agar menerima huruf, angka, tanda hubung, dan garis bawah, lalu perbarui tes parser.
+    - _Requirements: 90.1, 90.2_
+
+- [x] 118. Tandai selesai menyimpan snapshot run
+  - _Requirements: 91.1, 91.2, 91.3, 91.4_
+  - [x] 118.1 Ubah markProjectCompleted di store/scenario.ts agar membuat ProjectRun dari draftResults bila belum ada (memakai buildProjectRun), lalu sambungkan dari ProjectDetailScreen.tsx dengan tester dan waktu saat ini. Tambah tes murni.
+    - _Requirements: 91.1, 91.2, 91.3, 91.4_
+
 ## Task Dependency Graph
 ```json
 {
@@ -1445,7 +1470,12 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 89, "tasks": ["111"] },
     { "id": 90, "tasks": ["112.1"] },
     { "id": 91, "tasks": ["113.1"] },
-    { "id": 92, "tasks": ["113.2"] }
+    { "id": 92, "tasks": ["113.2"] },
+    { "id": 93, "tasks": ["114.1"] },
+    { "id": 94, "tasks": ["115.1"] },
+    { "id": 95, "tasks": ["116.1"] },
+    { "id": 96, "tasks": ["117.1"] },
+    { "id": 97, "tasks": ["118.1"] }
   ]
 }
 ```

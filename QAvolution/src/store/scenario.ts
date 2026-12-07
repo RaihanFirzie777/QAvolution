@@ -547,9 +547,38 @@ export function confirmProjectRun(
 /**
  * Menandai project Completed. Hanya dipanggil oleh tombol "Tandai selesai" (Req 20.5).
  * Tidak memeriksa apakah semua TC sudah dicatat; keputusan ada di user.
+ *
+ * Bila project belum punya ProjectRun, run dibuat dari draftResults (atau daftar kosong) lewat
+ * buildProjectRun, dengan finishedAt dan confirmedAt = now, status Confluence not_sent (Req 91.1, 91.3).
+ * Bila run sudah ada, tidak ada run baru yang dibuat dan run lama dipertahankan (Req 91.2).
+ * Bila status tidak bisa diubah, state dikembalikan apa adanya.
  */
-export function markProjectCompleted(state: AppState, projectId: string): Out<Project> {
-  return setProjectStatus(state, projectId, 'Completed');
+export function markProjectCompleted(
+  state: AppState,
+  projectId: string,
+  tester: RunTester,
+  now: Date,
+  seed: IdSeed,
+): Out<Project> {
+  const completed = setProjectStatus(state, projectId, 'Completed');
+  if (!completed.result.ok) return completed;
+  if (state.projectRuns.some((r) => r.projectId === projectId)) return completed;
+
+  const project = completed.result.value;
+  const [runId] = freshIds(['RUN'], seed, allIds(state));
+  const run = buildProjectRun(
+    project,
+    scenarioTestCasesForProject(state, projectId),
+    project.draftResults ?? [],
+    now,
+    now,
+    tester,
+    runId,
+  );
+  return {
+    state: { ...completed.state, projectRuns: [...completed.state.projectRuns, run] },
+    result: completed.result,
+  };
 }
 
 /** Aksi user pada project yang dicatat ke Recent History (Phase 9 Requirement 26). */

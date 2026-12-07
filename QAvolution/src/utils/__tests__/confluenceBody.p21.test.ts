@@ -10,7 +10,8 @@ const textArb = fc.string({
   maxLength: 15,
 });
 const labelArb = fc.string({ unit: fc.constantFrom(...'abcXYZ019 '.split('')), minLength: 1, maxLength: 8 });
-const JIRA_LINK = /^https:\/\/[^\s/]+\/browse\/[A-Z][A-Z0-9_]+-\d+$/;
+// Link Jira yang dihasilkan generator. Grup 1 adalah kunci yang harus muncul di macro.
+const JIRA_LINK = /^https:\/\/[^\s/]+\/browse\/([A-Z][A-Z0-9_]+-\d+)$/;
 
 const casesArb = fc.array(
   fc.record({
@@ -135,15 +136,18 @@ describe('Property 21: Template invariants', () => {
             expect(/^[ :-]/.test(noCell.slice(prefix.length))).toBe(true);
 
             const c = cases[i];
-            // Requirement 88.2: sel berisi "TCxx : <link>" dengan link langsung, tanpa macro Jira dan tanpa " - ".
-            // Test case yang tidak ditemukan tidak punya link, sehingga selnya hanya "TCxx : ".
+            // Test case yang tidak ditemukan tidak punya kunci, sehingga selnya hanya "TCxx : ".
             if (c.missing) {
               expect(noCell).toBe(`${prefix} : `);
               return;
             }
-            expect(noCell).toBe(`${prefix} : ${c.jiraKey ?? ''}`);
-            expect(noCell).not.toContain('ac:name="jira"');
-            if (c.jiraKey) expect(c.jiraKey).toMatch(JIRA_LINK);
+            // Requirement 88.2: sel berisi "TCxx : " lalu macro Jira dengan kunci dari link. Tanpa kunci hanya "TCxx : ".
+            const key = c.jiraKey ? JIRA_LINK.exec(c.jiraKey)?.[1] : undefined;
+            if (c.jiraKey) expect(key).toBeDefined();
+            const expectedNo = key
+              ? `${prefix} : <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">${key}</ac:parameter></ac:structured-macro>`
+              : `${prefix} : `;
+            expect(noCell).toBe(expectedNo);
 
             const lines = c.testData.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
             const input = cell(rows[3]);
