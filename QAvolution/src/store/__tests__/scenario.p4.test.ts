@@ -4,7 +4,7 @@ import { STATE_VERSION } from '../seed';
 import type { Project, ScenarioTestCase, ScenarioTestCaseInput } from '../../types/scenario';
 import type { AppState } from '../../types/workspace';
 
-const JIRA = /^[A-Z][A-Z0-9_]+-\d+$/;
+const isJiraLink = (s: string) => s.startsWith('https://') && s.includes('/browse/');
 const SEED = { counter: 1, now: 1_700_000_000_000 };
 
 const chars = (set: string, min: number, max: number) =>
@@ -16,11 +16,17 @@ const padded = (core: fc.Arbitrary<string>) =>
   fc.tuple(ws, core, ws).map(([a, b, c]) => `${a}${b}${c}`);
 const blank = chars(' \t\n', 0, 4);
 
+// Requirement 88.1: link Jira berawalan https:// dan memuat /browse/.
 const validJiraCore = fc
-  .tuple(chars('ABCabcXYZ', 1, 1), chars('ABCabc019_', 1, 6), fc.nat({ max: 99999 }))
-  .map(([a, b, n]) => `${a}${b}-${n}`);
-const invalidJiraCore = chars('abcABC019-_x ', 1, 10).filter(
-  (s) => s.trim().length > 0 && !JIRA.test(s.trim().toUpperCase()),
+  .tuple(
+    fc.constantFrom('https://jira.bri.co.id/browse/', 'https://jira.example.org/x/browse/'),
+    chars('ABCabcXYZ', 1, 1),
+    chars('ABCabc019_', 1, 6),
+    fc.nat({ max: 99999 }),
+  )
+  .map(([host, a, b, n]) => `${host}${a}${b}-${n}`);
+const invalidJiraCore = chars('abchtps:/ABC019-_x', 1, 14).filter(
+  (s) => s.trim().length > 0 && !isJiraLink(s.trim()),
 );
 
 const stepArb = fc.oneof(padded(word), blank);
@@ -79,7 +85,7 @@ function expected(input: ScenarioTestCaseInput) {
     steps: input.steps.map((s) => s.trim()).filter((s) => s.length > 0),
     expectedResult: input.expectedResult.trim(),
   };
-  const jira = input.jiraKey.trim().toUpperCase();
+  const jira = input.jiraKey.trim();
   if (jira.length > 0) out.jiraKey = jira;
   return out;
 }
@@ -167,7 +173,7 @@ describe('Property 4: Test-case normalization and validation', () => {
     expect('scenarioType' in updated).toBe(false);
   });
 
-  it('stores trimmed fields, uppercased Jira key, no blank steps (add)', () => {
+  it('stores trimmed fields, trimmed Jira link, no blank steps (add)', () => {
     fc.assert(
       fc.property(validInput, (raw) => {
         const input = plain(raw);

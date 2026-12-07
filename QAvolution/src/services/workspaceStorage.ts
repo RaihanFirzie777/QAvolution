@@ -10,6 +10,7 @@
 import { PRODUCT_APPS } from '../constants/config';
 import { createSeedData, STATE_VERSION } from '../store/seed';
 import { sanitizeSprintRanges } from '../store/sprintRange';
+import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
 import type {
   EvidenceItem,
@@ -134,7 +135,6 @@ const PROJECT_SOURCES: readonly ProjectSource[] = ['import', 'manual'];
 const RUN_RESULTS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
 const EVIDENCE_TYPES: readonly EvidenceItem['type'][] = ['image', 'video'];
 const CONFLUENCE_STATUSES: readonly ConfluenceStatus[] = ['not_sent', 'sent', 'partial', 'failed'];
-const JIRA_KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 const SCENARIO_TYPES: readonly ScenarioType[] = ['Normal', 'Variasi', 'Abnormal'];
 
 function isNonBlankString(value: unknown): value is string {
@@ -190,7 +190,8 @@ function isScenarioTestCase(value: unknown): value is ScenarioTestCase {
   if ('sourceId' in value && !isString(value.sourceId)) return false;
   if ('scenarioType' in value && !isOneOf(value.scenarioType, SCENARIO_TYPES)) return false;
   if ('jiraKey' in value) {
-    return isString(value.jiraKey) && JIRA_KEY_PATTERN.test(value.jiraKey);
+    // Requirement 88.1: link Jira. Kunci bentuk lama tetap diterima agar data tersimpan tidak hilang.
+    return isString(value.jiraKey) && (isJiraLink(value.jiraKey) || isLegacyJiraKey(value.jiraKey));
   }
   return true;
 }

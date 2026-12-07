@@ -6,6 +6,7 @@
 // project, unknown id) the returned state is the input state itself.
 
 import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
+import { isJiraLink } from '../utils/jiraLink';
 import type { ConfluenceState } from '../types/confluence';
 import type { TcSendOutcome } from '../services/confluencePublish';
 import type {
@@ -40,12 +41,10 @@ export const SCENARIO_MESSAGES = {
   badTransition: 'Perubahan status tidak diizinkan',
   notApproved: 'Project belum disetujui',
   testCaseNotFound: 'Test case tidak ditemukan',
-  jiraInvalid: 'Format Jira key tidak valid, contoh SQABRIMO26-7385',
+  jiraInvalid: 'Link Jira tidak valid, contoh https://jira.bri.co.id/browse/SQABRIMO26-8934',
 } as const;
 
 export type Out<T> = { state: AppState; result: Validated<T> };
-
-const JIRA_KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 
 function isBlank(value: string | null | undefined): boolean {
   return typeof value !== 'string' || value.trim().length === 0;
@@ -215,8 +214,8 @@ function normalizeTestCase(
 ): { ok: true; value: NormalizedTestCase } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
 
-  const jiraKey = typeof input.jiraKey === 'string' ? input.jiraKey.trim().toUpperCase() : '';
-  if (jiraKey.length > 0 && !JIRA_KEY_PATTERN.test(jiraKey)) errors.jiraKey = SCENARIO_MESSAGES.jiraInvalid;
+  const jiraKey = typeof input.jiraKey === 'string' ? input.jiraKey.trim() : '';
+  if (jiraKey.length > 0 && !isJiraLink(jiraKey)) errors.jiraKey = SCENARIO_MESSAGES.jiraInvalid;
 
   if (isBlank(input.functionName)) errors.functionName = SCENARIO_MESSAGES.functionBlank;
   if (isBlank(input.name)) errors.name = SCENARIO_MESSAGES.nameBlank;

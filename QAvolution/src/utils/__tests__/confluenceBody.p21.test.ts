@@ -10,11 +10,18 @@ const textArb = fc.string({
   maxLength: 15,
 });
 const labelArb = fc.string({ unit: fc.constantFrom(...'abcXYZ019 '.split('')), minLength: 1, maxLength: 8 });
-const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+const JIRA_LINK = /^https:\/\/[^\s/]+\/browse\/[A-Z][A-Z0-9_]+-\d+$/;
 
 const casesArb = fc.array(
   fc.record({
-    jiraKey: fc.option(fc.constantFrom('SQA-1', 'ABC_D-77', 'X1-9999'), { nil: undefined }),
+    jiraKey: fc.option(
+      fc.constantFrom(
+        'https://jira.bri.co.id/browse/SQA-1',
+        'https://jira.bri.co.id/browse/ABC_D-77',
+        'https://jira.bri.co.id/browse/X1-9999',
+      ),
+      { nil: undefined },
+    ),
     functionName: textArb,
     name: textArb,
     testData: textArb,
@@ -128,12 +135,15 @@ describe('Property 21: Template invariants', () => {
             expect(/^[ :-]/.test(noCell.slice(prefix.length))).toBe(true);
 
             const c = cases[i];
+            // Requirement 88.2: sel berisi "TCxx : <link>" dengan link langsung, tanpa macro Jira dan tanpa " - ".
+            // Test case yang tidak ditemukan tidak punya link, sehingga selnya hanya "TCxx : ".
             if (c.missing) {
-              expect(noCell).not.toContain('ac:name="jira"');
+              expect(noCell).toBe(`${prefix} : `);
               return;
             }
-            expect(noCell.includes('<ac:structured-macro ac:name="jira">')).toBe(c.jiraKey !== undefined);
-            if (c.jiraKey) expect(c.jiraKey).toMatch(JIRA_KEY);
+            expect(noCell).toBe(`${prefix} : ${c.jiraKey ?? ''}`);
+            expect(noCell).not.toContain('ac:name="jira"');
+            if (c.jiraKey) expect(c.jiraKey).toMatch(JIRA_LINK);
 
             const lines = c.testData.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
             const input = cell(rows[3]);

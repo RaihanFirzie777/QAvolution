@@ -82,7 +82,7 @@ const EXACT: Record<string, string> = {
   'Nama project hanya bisa diubah saat status Draft': 'Project name can only be changed while the project is Draft',
   'Perubahan status tidak diizinkan': 'Status change not allowed',
   'Project belum disetujui': 'Project is not approved yet',
-  'Format Jira key tidak valid, contoh SQABRIMO26-7385': 'Invalid Jira key format, e.g. SQABRIMO26-7385',
+  'Link Jira tidak valid, contoh https://jira.bri.co.id/browse/SQABRIMO26-8934': 'Invalid Jira link, e.g. https://jira.bri.co.id/browse/SQABRIMO26-8934',
   'Tambahkan minimal satu test case sebelum menyetujui': 'Add at least one test case before approving',
   'Project tidak dapat disetujui': 'Project cannot be approved',
   'Hasil tidak dapat disimpan': 'Results could not be saved',

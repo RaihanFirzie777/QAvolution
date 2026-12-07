@@ -4,7 +4,7 @@
 // - Mode AI: blok "Dokumen sumber" (FRD/TRD, read-only) dan aksi "Generate via AI"
 //   yang dinonaktifkan (belum ada endpoint AI).
 // - Daftar "Test case N" dengan ubah/hapus selama status Draft.
-// - Form urutan: Jira key (opsional), Function, Nama test case (Scenario),
+// - Form urutan: Link Jira (opsional), Function, Nama test case (Scenario),
 //   Data test, daftar Test step dinamis, Expected result.
 // - "Tinjau" menuju layar review.
 
@@ -227,12 +227,13 @@ export function ScenarioEditorScreen({
         <Input
           mono
           value={jiraKey}
+          keyboardType="url"
           onChangeText={(v) => {
-            setJiraKey(v.toUpperCase());
+            setJiraKey(v);
             clearError('jiraKey');
           }}
           placeholder={t('sc.editor.jiraPh')}
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoCorrect={false}
           invalid={!!errors.jiraKey}
         />

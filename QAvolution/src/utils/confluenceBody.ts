@@ -3,6 +3,7 @@
 // Tanpa React dan tanpa modul native.
 import type { ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
 import { DEVICE_LABELS } from '../constants/config';
+import { isJiraLink, isLegacyJiraKey } from './jiraLink';
 
 // ---------- Teks dan escaping ----------
 
@@ -59,6 +60,21 @@ export function textToStorage(s: string): string {
 
 export function tcNumber(n: number): string {
   return 'TC' + String(n).padStart(2, '0');
+}
+
+export const JIRA_BROWSE_PREFIX = 'https://jira.bri.co.id/browse/';
+
+/**
+ * Nilai sel Jira untuk kolom No. Test Case (Requirement 88.2). Link yang sudah benar dibiarkan.
+ * Kunci lama (contoh SQABRIMO26-7385) dikonversi menjadi JIRA_BROWSE_PREFIX + kunci.
+ * Nilai kosong menghasilkan string kosong.
+ */
+export function jiraCellValue(jiraKey: string | undefined): string {
+  const value = (jiraKey ?? '').trim();
+  if (value === '') return '';
+  if (isJiraLink(value)) return value;
+  if (isLegacyJiraKey(value)) return JIRA_BROWSE_PREFIX + value;
+  return value;
 }
 
 export function sanitizeDevice(device: string): string {
@@ -233,12 +249,6 @@ export function row(label: string, value: string): string {
   return `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`;
 }
 
-function jiraMacro(key: string): string {
-  return `<ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">${escapeXml(
-    stripInvalidXmlChars(key),
-  )}</ac:parameter></ac:structured-macro>`;
-}
-
 // Satu capture sebagai fragmen inline (tanpa <p>). Semua capture satu device dibungkus satu paragraf
 // oleh expandBody, sehingga tampil berderet ke kanan dan turun baris hanya saat lebar sel habis (Requirement 51).
 export function evidenceInline(item: AttachmentPlanItem): string {
@@ -289,9 +299,11 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     let steps: string;
     let expected: string;
     if (tc) {
-      // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario). Tanpa kunci Jira, sel hanya "TCxx : ".
-      // Dengan kunci Jira, bentuk "TCxx : <macro> - " dipertahankan dari format sebelumnya.
-      noValue = tc.jiraKey ? `${no} : ${jiraMacro(tc.jiraKey)} - ` : `${no} : `;
+      // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario).
+      // Requirement 88.2: dengan link Jira, sel berisi "TCxx : <link>" dengan link langsung (bukan macro Jira).
+      // Kunci lama dikonversi menjadi link lewat jiraCellValue. Tanpa link, sel hanya "TCxx : ".
+      const jiraValue = jiraCellValue(tc.jiraKey);
+      noValue = `${no} : ${escapeXml(stripInvalidXmlChars(jiraValue))}`;
       fn = textToStorage(tc.functionName);
       scenario = textToStorage(tc.name);
       // Input Data dan Expected Result memakai pola yang sama: satu <li> per baris, baris kosong dilewati (Requirement 59.1).

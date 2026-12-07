@@ -103,7 +103,8 @@ describe('Property 7: Test-case round-trip', () => {
       fc.property(
         fc.array(
           fc.record({
-            jiraKey: fc.oneof(fc.constant(''), jiraKeyArb),
+            // Requirement 88.1: input baru berupa link Jira (addScenarioTestCase menolak kunci saja).
+            jiraKey: fc.oneof(fc.constant(''), jiraKeyArb.map((k) => `https://jira.bri.co.id/browse/${k}`)),
             functionName: nonBlankArb,
             name: nonBlankArb,
             testData: fc.string({ maxLength: 20 }),
