@@ -42,9 +42,12 @@ const PHASE1_FILE_HASHES: Record<string, string> = {
   'screens/LoginScreen.tsx': 'ee77f857fad9086f43e4ce0e2a41e390db3545b1784fff6ec76af3f714781c12',
   // Intentional change requested by the user: BRIAM logout fix (end SSO session, reject stale session).
   // Folder restructure: import path updated (../constants/config).
-  'services/briam.ts': '511fcf21b43c88037d5f234f11eb2593f622df6f6733cb17bc93efcdda9ac595',
+  // Intentional change: TOTP hint (OTP_HINT regex) agar langkah TOTP BRIAM dikenali sebagai OTP,
+  // bukan ditolak. Perilaku login non-TOTP tidak berubah. Hash dihitung dari byte LF.
+  'services/briam.ts': '6595d689dc92f50afea0ef95238b81780ff7c4d169daa23c67dfbc3b74d719b1',
   // Folder restructure: moved from services/storage.ts; Session type now imported from types/session.ts.
-  'utils/tokenStorage.ts': '24d7052b8bf13fdf49914927ec53828f558c6446c11ed4d6e8d0c9fed9f79646',
+  // Hash dihitung dari byte LF — identik dengan versi sebelumnya, tidak ada perubahan isi.
+  'utils/tokenStorage.ts': '8151f8380addf2f1d937be7524e7f2759c423eb57d406ae9a33a3631de346d20',
   // Folder restructure: moved from theme.ts; bytes unchanged.
   'constants/theme.ts': 'cdcc809c4b21ac563f13c7c8d20bf8c991a281f43f0a6259b1d794a8578d9a91',
 };

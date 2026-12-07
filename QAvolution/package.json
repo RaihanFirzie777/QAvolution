@@ -17,7 +17,11 @@
     ],
     "setupFiles": [
       "./jest.setup.ts"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^expo-device$": "<rootDir>/src/__mocks__/expo-device.ts",
+      "^expo-document-picker$": "<rootDir>/src/__mocks__/expo-document-picker.ts"
+    }
   },
   "dependencies": {
     "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
