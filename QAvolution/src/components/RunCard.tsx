@@ -41,10 +41,16 @@ type Props = {
   showNotYet?: boolean;
   /** Tampilkan baris status Confluence (Sent atau Not sent) di bawah ringkasan. Default true. Detail project mengirim false (Requirement 89.4). */
   showConfluenceStatus?: boolean;
+  /** Tampilkan header kartu (tag produk, tanggal dan jam, judul). Default true. Detail project mengirim false (Requirement 89.5). */
+  showHeader?: boolean;
   /** Status tersimpan satu TC (draft lalu run), dari savedResultOf. Bila ada, dipakai untuk baris TC. */
   resultOf?: (testCaseId: string) => RunResult | null;
   /** Evidence tersimpan satu TC, dari savedEvidenceOf. Bila ada, dipakai untuk baris TC. */
   evidenceOf?: (testCaseId: string) => EvidenceItem[];
+  /** Key issue Test Jira satu TC (jiraTestLabel). Bila ada, baris Jira Test tampil di detail TC. */
+  jiraTestKeyOf?: (testCaseId: string) => string | null;
+  /** Run pratinjau di memori (project belum punya run). Tanpa tombol kirim dan tanpa operasi store. Default false. */
+  isPreview?: boolean;
 };
 
 /** Product name for an id; falls back to the raw id if the product is unknown. */
@@ -72,8 +78,11 @@ export default function RunCard({
   progress = null,
   showNotYet = false,
   showConfluenceStatus = true,
+  showHeader = true,
   resultOf,
   evidenceOf,
+  jiraTestKeyOf,
+  isPreview = false,
 }: Props) {
   // Angka header: progres project bila ada (sama dengan header project), bila tidak angka run.
   const counts = progress ?? { pass: run.pass, fail: run.fail, blocked: run.blocked, total: run.total };
@@ -107,7 +116,7 @@ export default function RunCard({
   };
 
   const send = async (kind: 'publish' | 'retry') => {
-    if (!session) return;
+    if (!session || isPreview) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -125,7 +134,17 @@ export default function RunCard({
   };
 
   let action: React.ReactNode;
-  if (status === 'sent') {
+  if (isPreview) {
+    action = scPageUrl ? (
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="open-outline"
+        label={t('hist.scPage.open')}
+        onPress={() => openLink(scPageUrl)}
+      />
+    ) : null;
+  } else if (status === 'sent') {
     action = (
       <Button variant="secondary" size="sm" label={t('hist.open')} onPress={() => openLink(run.confluence.pageUrl)} />
     );
@@ -152,14 +171,18 @@ export default function RunCard({
   }
 
   return (
-    <Card style={{ marginBottom: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Tag label={productName(run.productId)} tone="brand" />
-        <Txt variant="meta" style={{ flexShrink: 1, textAlign: 'right' }}>
-          {formatTimestamp(run.finishedAt, locale)}
-        </Txt>
-      </View>
-      <Txt variant="rowTitle">{run.title}</Txt>
+    <Card style={showHeader ? { marginBottom: 12 } : { marginBottom: 12, paddingTop: 4 }}>
+      {showHeader ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Tag label={productName(run.productId)} tone="brand" />
+            <Txt variant="meta" style={{ flexShrink: 1, textAlign: 'right' }}>
+              {formatTimestamp(run.finishedAt, locale)}
+            </Txt>
+          </View>
+          <Txt variant="rowTitle">{run.title}</Txt>
+        </>
+      ) : null}
 
       <Stats
         flush={false}
@@ -191,6 +214,7 @@ export default function RunCard({
             expanded={openIds.has(r.scenarioTestCaseId)}
             onToggle={() => toggle(r.scenarioTestCaseId)}
             onOpenEvidence={onOpenEvidence}
+            jiraTestKey={jiraTestKeyOf ? jiraTestKeyOf(r.scenarioTestCaseId) : null}
           />
         ))}
       </View>

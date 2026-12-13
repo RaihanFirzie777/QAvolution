@@ -61,8 +61,8 @@ function run(results: { id?: string; result: RunResult | null; evidence?: Eviden
   };
 }
 
-function build(r: ProjectRun, cases: ScenarioTestCase[]): string {
-  return buildConfluenceStorageBody({ run: r, testCases: cases, deviceLabels: LABELS });
+function build(r: ProjectRun, cases: ScenarioTestCase[], jiraTestKeys?: Record<string, string>): string {
+  return buildConfluenceStorageBody({ run: r, testCases: cases, deviceLabels: LABELS, jiraTestKeys });
 }
 
 const EXPAND = (inner: string) =>
@@ -71,7 +71,7 @@ const IMG = (name: string) => `<p><ac:image ac:width="225"><ri:attachment ri:fil
 const ROW = (l: string, v: string) => `<tr><td><strong>${l}</strong></td><td>${v}</td></tr>`;
 
 describe('buildConfluenceStorageBody examples', () => {
-  it('reproduces the user template (TC01, Jira key from link, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1); the Jira macro with the key replaces the " - " suffix (Requirement 88.2)', () => {
+  it('reproduces the user template (TC01, Test Jira key, Pass, three device rows); No. Test Case has no scenario title (Requirement 54.1); the Jira macro with the Test key follows "TC01 : " (Requirement 94.1)', () => {
     const body = build(
       run([
         {
@@ -83,7 +83,8 @@ describe('buildConfluenceStorageBody examples', () => {
           ],
         },
       ]),
-      [tc({ jiraKey: 'https://jira.bri.co.id/browse/SQABRIMO26-7385' })],
+      [tc()],
+      { tc1: 'SQABRIMO26-7385' },
     );
     const scenario = 'Login Menggunakan Username dan Password Terdaftar';
     // Heading ditulis sekali di depan, lalu satu TC menghasilkan satu section layout: "--copy begin--", tabel, "--copy end--".

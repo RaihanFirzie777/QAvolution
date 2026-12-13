@@ -45,6 +45,10 @@ import {
   SCENARIO_MESSAGES,
   saveProjectDraft,
   scenarioTestCasesForProject,
+  setProjectJiraScPagePatched,
+  setProjectJiraTestKey,
+  setProjectJiraTestSet,
+  setProjectJiraTestSetLinked,
   setProjectScPage,
   setProjectStatus,
   setRunConfluence,
@@ -55,6 +59,7 @@ import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/co
 import { confluenceClient } from '../services/confluence';
 import {
   createScSkeleton,
+  updateScPageJiraMacros,
   PUBLISH_MESSAGES,
   publishRun as publishRunOrchestrator,
   retryPublish as retryPublishOrchestrator,
@@ -64,6 +69,16 @@ import {
   type TcSendOutcome,
 } from '../services/confluencePublish';
 import { createScPageForApproval, type ApprovalPageOutcome } from './scenarioApproval';
+import {
+  JIRA_SYNC_UNEXPECTED_MESSAGE,
+  syncJiraTestsForProject,
+  testCasesWithoutJiraTest,
+  type JiraSyncOutcome,
+  type JiraSyncResult,
+} from './scenarioJira';
+import { createJiraClient } from '../services/jiraClient';
+import type { JiraFetchFn } from '../services/jira';
+import { jiraCredentials } from '../utils/jiraCredentials';
 import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
 import { expoEvidenceFs } from '../services/expoAdapters';
@@ -155,6 +170,8 @@ export type StoreContextValue = {
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
   // Phase 9 Requirement 15 (task 32.1): Setuju dan Lanjutkan membuat halaman SC lalu menyetujui project
   approveProjectWithSc: (projectId: string, session: Session) => Promise<ApprovalPageOutcome>;
+  // Phase 9 Requirement 99.3: ulangi sinkronisasi Test Set dan Test Jira dari Continue testing
+  syncJiraTestsForProjectNow: (projectId: string, session: Session) => Promise<JiraSyncResult>;
   // Phase 9 Requirement 15: kirim evidence per TC
   sendTcEvidence: (args: SendTcArgs, session: Session) => Promise<TcSendOutcome>;
 };
@@ -208,6 +225,9 @@ const EMPTY_STATE: AppState = {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
+// Fetch global untuk klien Jira. Dibungkus agar sesuai dengan tipe JiraFetchFn (sama seperti komponen Jira).
+const globalJiraFetch: JiraFetchFn = (url, init) => fetch(url, init);
+
 type Props = {
   children?: React.ReactNode;
   /** Storage handle; defaults to AsyncStorage. Tests pass an in-memory fake. */
@@ -232,6 +252,7 @@ export function StoreProvider({
   const counterRef = useRef(0);
   const publishingRef = useRef<Set<string>>(new Set());
   const approvingRef = useRef<Set<string>>(new Set());
+  const syncingJiraRef = useRef<Set<string>>(new Set());
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
   const removeEvidenceRef = useRef(removeEvidence);
@@ -558,6 +579,7 @@ export function StoreProvider({
             projectTitle: project?.title ?? '',
             folderUrl: project?.confluenceFolderUrl ?? null,
             scPage: project?.scPage ?? null,
+            jiraTestKeys: project?.jiraTestKeys,
           },
           deps,
         );
@@ -571,9 +593,105 @@ export function StoreProvider({
   );
 
   /**
-   * Setuju dan Lanjutkan (Requirement 15, task 32.1). Urutannya: buat halaman SC dengan semua TC
-   * NOT RUN (judul dicek di dalamnya), simpan pageId dan url di project, lalu setujui project.
-   * Bila halaman tidak dibuat, project tetap Draft. Project yang sedang disetujui tidak bisa diproses dua kali.
+   * Langkah Jira sebelum halaman SC dibuat (Phase 9 task 123.1, Requirement 93.6 sampai 93.8).
+   * Tidak melempar dan tidak menghentikan pembuatan SC Page. Key disimpan begitu tiap langkah berhasil,
+   * sehingga tekan ulang hanya mencoba TC yang belum punya key.
+   */
+  const syncJiraTests = useCallback(
+    async (projectId: string, personalNumber: string): Promise<JiraSyncOutcome> => {
+      const project = stateRef.current.projects.find((p) => p.id === projectId);
+      if (!project) return { status: 'failed', message: SCENARIO_MESSAGES.projectNotFound };
+      const client = createJiraClient(() => jiraCredentials.load(personalNumber), globalJiraFetch);
+      try {
+        // Tiap commit membaca stateRef.current yang sudah diperbarui commit sebelumnya (commit mengisi ref
+        // secara sinkron), sehingga key Test Set dan key Test tidak saling menimpa.
+        return await syncJiraTestsForProject(
+          { project, testCases: scenarioTestCasesForProject(stateRef.current, projectId), now: new Date() },
+          client,
+          {
+            onTestSetCreated: (key) => {
+              void commit(setProjectJiraTestSet(stateRef.current, projectId, key));
+            },
+            onTestSetLinked: () => {
+              void commit(setProjectJiraTestSetLinked(stateRef.current, projectId));
+            },
+            onTestCreated: (tcId, key) => {
+              void commit(setProjectJiraTestKey(stateRef.current, projectId, tcId, key));
+            },
+          },
+        );
+      } catch {
+        // Jalur Jira tidak boleh menggagalkan pembuatan SC Page (Requirement 93.8).
+        return { status: 'failed', message: JIRA_SYNC_UNEXPECTED_MESSAGE };
+      }
+    },
+    [commit],
+  );
+
+  /**
+   * Requirement 100: setelah sinkronisasi Jira, tulis macro Test ke SC Page yang sudah ada. Membaca
+   * stateRef.current setelah commit key terakhir. Tidak pernah melempar dan tidak mengubah hasil Jira;
+   * kegagalan hanya menjadi scPageWarning. Penanda jiraScPagePatched diset bila semua TC punya key
+   * dan halaman berhasil diperiksa atau diperbarui.
+   */
+  const patchScPageAfterSync = useCallback(
+    async (projectId: string, session: Session): Promise<{ scPageUpdated?: boolean; scPageWarning?: string }> => {
+      try {
+        const project = stateRef.current.projects.find((p) => p.id === projectId);
+        const pageId = project?.scPage?.pageId;
+        if (!project || !pageId) return {};
+        const testCases = scenarioTestCasesForProject(stateRef.current, projectId);
+        const keys = project.jiraTestKeys ?? {};
+        if (!testCases.some((tc) => (keys[tc.id] ?? '').trim() !== '')) return {};
+        const out = await updateScPageJiraMacros(
+          {
+            folderUrl: project.confluenceFolderUrl,
+            pageId,
+            testCaseIds: testCases.map((tc) => tc.id),
+            jiraTestKeys: keys,
+          },
+          makePublishDeps(session, () => undefined),
+        );
+        if (!out.ok) return { scPageWarning: out.message };
+        if (out.pageError !== undefined) return { scPageWarning: out.pageError };
+        if (testCasesWithoutJiraTest(testCases, keys).length === 0) {
+          commit(setProjectJiraScPagePatched(stateRef.current, projectId));
+        }
+        if (out.missing.length > 0) {
+          const list = out.missing.map((n) => `TC${String(n).padStart(2, '0')}`).join(', ');
+          return { scPageUpdated: out.changed, scPageWarning: `${list} tidak ditemukan di SC Page` };
+        }
+        return { scPageUpdated: out.changed };
+      } catch {
+        return { scPageWarning: PUBLISH_MESSAGES.unexpected };
+      }
+    },
+    [commit],
+  );
+
+  /** Sinkronisasi Jira yang sama dengan saat SC Page dibuat, dipakai tombol di Continue testing (Requirement 99.3). */
+  const syncJiraTestsForProjectNow = useCallback(
+    async (projectId: string, session: Session): Promise<JiraSyncResult> => {
+      if (syncingJiraRef.current.has(projectId)) {
+        return { status: 'failed', message: 'Sinkronisasi Jira sedang berjalan' };
+      }
+      syncingJiraRef.current.add(projectId);
+      try {
+        const jira = await syncJiraTests(projectId, session.personalNumber);
+        const scPage = await patchScPageAfterSync(projectId, session);
+        return { ...jira, ...scPage };
+      } finally {
+        syncingJiraRef.current.delete(projectId);
+      }
+    },
+    [syncJiraTests, patchScPageAfterSync],
+  );
+
+  /**
+   * Setuju dan Lanjutkan (Requirement 15, task 32.1). Urutannya: sinkronisasi Test Set dan Test Jira
+   * (bila link epic ada), buat halaman SC dengan semua TC NOT RUN (judul dicek di dalamnya), simpan
+   * pageId dan url di project, lalu setujui project. Bila halaman tidak dibuat, project tetap Draft.
+   * Project yang sedang disetujui tidak bisa diproses dua kali.
    */
   const approveProjectWithSc = useCallback(
     async (projectId: string, session: Session): Promise<ApprovalPageOutcome> => {
@@ -582,22 +700,29 @@ export function StoreProvider({
       }
       approvingRef.current.add(projectId);
       try {
+        const jira = await syncJiraTests(projectId, session.personalNumber);
         const made = await createScPageForApproval(stateRef.current, projectId, (input) =>
           createScSkeleton(input, makePublishDeps(session, () => undefined)),
         );
         if (!made.ok) return made;
         commit(setProjectScPage(stateRef.current, projectId, made.page));
+        // SC Page dibangun dengan jiraTestKeys terbaru. Bila semua TC punya key, tandai sudah ter-update (Requirement 100.5).
+        const tcs = scenarioTestCasesForProject(stateRef.current, projectId);
+        const latest = stateRef.current.projects.find((p) => p.id === projectId);
+        if (tcs.length > 0 && testCasesWithoutJiraTest(tcs, latest?.jiraTestKeys).length === 0) {
+          commit(setProjectJiraScPagePatched(stateRef.current, projectId));
+        }
         const approved = approveProject(projectId);
         if (!approved.ok) {
           const message = Object.values(approved.errors)[0] ?? SCENARIO_MESSAGES.badTransition;
           return { ok: false, reason: 'config', message };
         }
-        return made;
+        return jira.status === 'failed' ? { ...made, jiraWarning: jira.message } : made;
       } finally {
         approvingRef.current.delete(projectId);
       }
     },
-    [approveProject, commit],
+    [approveProject, commit, syncJiraTests],
   );
 
   /** Mengirim evidence TC yang dipilih ke halaman SC yang sudah ada. Tidak mengubah state run. */
@@ -671,6 +796,7 @@ export function StoreProvider({
       publishRun,
       retryPublish,
       approveProjectWithSc,
+      syncJiraTestsForProjectNow,
       sendTcEvidence,
     }),
     [
@@ -699,6 +825,7 @@ export function StoreProvider({
       publishRun,
       retryPublish,
       approveProjectWithSc,
+      syncJiraTestsForProjectNow,
       sendTcEvidence,
     ],
   );

@@ -48,9 +48,6 @@ Setiap folder kode menyimpan tesnya sendiri di subfolder `__tests__`
 | `src/screens/WorkspaceScreen.tsx` | Tab Workspace. |
 | `src/screens/HistoryScreen.tsx` | Tab History. |
 | `src/screens/ProfileScreen.tsx` | Tab Profil. |
-| `src/screens/workspace/RequirementAnalyzer.tsx` | Modul Requirement Analyzer di Workspace. |
-| `src/screens/workspace/TestCaseStudio.tsx` | Modul Test Case Studio di Workspace. |
-| `src/screens/workspace/EvidenceReporting.tsx` | Modul Evidence & Reporting di Workspace. |
 | `src/components/AppCard.tsx` | Kartu aplikasi produk. |
 | `src/services/briam.ts` | Autentikasi dan logout BRIAM. |
 | `src/services/profile.ts` | Mengambil nama tampilan dari BRIAM. |

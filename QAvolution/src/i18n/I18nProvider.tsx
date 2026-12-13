@@ -10,7 +10,7 @@ export type Vars = Record<string, string | number>;
 type I18nValue = {
   lang: Lang;
   setLang: (l: Lang) => void;
-  /** Teks UI berdasarkan key, mis. t('common.save') atau t('tcs.count', { n: 3 }). */
+  /** Teks UI berdasarkan key, mis. t('common.save') atau t('ws.tcCount', { n: 3 }). */
   t: (key: string, vars?: Vars) => string;
   /**
    * Terjemahkan teks yang berasal dari service/store/data (pesan validasi, error Confluence,

@@ -67,7 +67,7 @@
         }
       ],
       "expo-localization",
-      "./plugins/with-qa-overlay"
+      "expo-status-bar"
     ]
   }
 }

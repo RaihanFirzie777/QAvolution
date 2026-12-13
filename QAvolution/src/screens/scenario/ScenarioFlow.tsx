@@ -1,5 +1,5 @@
 // src/screens/scenario/ScenarioFlow.tsx
-// Phase 4: pengendali alur scenario, dipasang sebagai overlay layar penuh oleh
+// Phase 4: pengendali alur scenario, dipasang sebagai layar penuh di atas tab oleh
 // MainTabNavigator (Req 1.2, 5.3, 6.1, 7.2, 7.5, 7.6).
 //
 // - Memilih layar berdasarkan flow.step: new, import, editor, review, run.
@@ -7,25 +7,21 @@
 //   atau evidence berubah (saveRunDraft, Phase 9 Req 10.1). Keluar dari run tidak menghapus draft.
 //   Status Completed tidak diubah di sini; hanya tombol "Tandai selesai" yang melakukannya.
 // - Mengambil nama tampilan BRIAM sekali saat masuk run (fetchDisplayName).
-// - Phase 8 (D3): step run merender ScenarioRunScreen. GuidedRunScreen tidak lagi
-//   dirender (filenya tetap ada) dan overlay Phase 6 tidak dipasang pada step ini.
+// - Phase 8 (D3): step run merender ScenarioRunScreen.
 // - BackHandler Android: melangkah satu layar mundur, atau menutup alur.
 
-import Constants from 'expo-constants';
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { AppBar, Button, Screen, Txt } from '../../components/ui';
 import ScCreatedDialog from '../../components/ScCreatedDialog';
 import { useSnackbar } from '../../components/SnackbarProvider';
-import { OVERLAY_ENABLED, PRODUCT_APPS } from '../../constants/config';
+import { PRODUCT_APPS } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useRunOverlay } from '../../hooks/useRunOverlay';
-import { createDefaultOverlayBridge, createOverlayBridge, resolveOverlayMode } from '../../services/overlay/bridge';
 import { openProductApp } from '../../services/openApp';
 import { fetchDisplayName } from '../../services/profile';
 import { isDeleteLocked } from '../../store/deletion';
-import { SCENARIO_MESSAGES, scenarioTestCasesForProject } from '../../store/scenario';
+import { SCENARIO_MESSAGES } from '../../store/scenario';
 import { savedResultsOf } from '../../store/projectProgress';
 import { useStore } from '../../store/StoreProvider';
 import type { Session } from '../../types/session';
@@ -50,6 +46,11 @@ export type ScenarioFlowState = {
   projectId: string | null;
   fromGenerate?: boolean;
   scChoice?: boolean;
+  /**
+   * Asal alur. 'workspace': menutup editor atau review kembali ke tab Workspace.
+   * 'dashboard': run dibuka dari My scenarios; back dari run menutup alur ke Dashboard (Req 116).
+   */
+  from?: 'workspace' | 'dashboard';
 };
 
 export type ScenarioFlowProps = {
@@ -101,36 +102,11 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
   const displayNameRequested = useRef(false);
   const mountedRef = useRef(true);
 
-  // Phase 6: mode overlay diputuskan sekali. Hook dipanggil tanpa syarat (aturan hooks), tetapi
-  // di luar mode native ia memakai bridge tanpa port, sehingga tidak ada pemanggilan native.
-  // Phase 8: overlay tidak dioper ke ScenarioRunScreen; stopOverlay saat keluar run tetap aman (no-op).
-  const [overlaySetup] = useState(() => {
-    const decision = resolveOverlayMode({
-      platform: Platform.OS,
-      executionEnvironment: Constants.executionEnvironment,
-    });
-    const native = OVERLAY_ENABLED && decision.mode === 'native';
-    return {
-      native,
-      skipMessage: OVERLAY_ENABLED && decision.mode === 'skip' ? decision.message : null,
-      bridge: native ? createDefaultOverlayBridge() : createOverlayBridge(null),
-    };
-  });
-  const overlayTestCases = scenarioTestCasesForProject(state, projectId ?? '').map((tc) => ({
-    id: tc.id,
-    name: tc.name,
-  }));
-  const overlay = useRunOverlay({
-    projectId: projectId ?? '',
-    projectTitle: state.projects.find((p) => p.id === projectId)?.title ?? '',
-    testCases: overlayTestCases,
-    results,
-    onResultsChange: handleResultsChange,
-    bridge: overlaySetup.bridge,
-  });
-  const overlayRef = useRef(overlay);
-  overlayRef.current = overlay;
   const uploadBusyRef = useRef(false);
+  const runBackGuardRef = useRef<(() => boolean) | null>(null);
+  const registerRunBackGuard = React.useCallback((guard: (() => boolean) | null) => {
+    runBackGuardRef.current = guard;
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -163,12 +139,11 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
 
   const project = projectId ? state.projects.find((p) => p.id === projectId) : undefined;
 
-  // Keluar dari run: overlay dihentikan tanpa menunggu rekaman (R1.4). No-op bila tidak aktif.
-  // Draft hasil sudah tersimpan di store, jadi tidak ada dialog buang draft. Run setelah generate
-  // kembali ke Dashboard (Req 67.1). Run lain kembali ke Detail_Project project ini (Req 44.4).
+  // Keluar dari run: draft hasil sudah tersimpan di store, jadi tidak ada dialog buang draft.
+  // Run setelah generate kembali ke Dashboard (Req 67.1). Run lain kembali ke Detail_Project
+  // project ini (Req 44.4).
   const closeRun = () => {
-    overlayRef.current.stopOverlay().catch(() => undefined);
-    if (projectId && runBackTarget(flow.fromGenerate === true) === 'projectDetail') onOpenProject(projectId);
+    if (projectId && runBackTarget({ fromGenerate: flow.fromGenerate, from: flow.from }) === 'projectDetail') onOpenProject(projectId);
     else onClose();
   };
 
@@ -176,6 +151,9 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
   const stepBack = () => {
     // Selama upload berjalan, tombol back diabaikan (Phase 8, Requirement 13).
     if (uploadBusyRef.current) return;
+    // Di run, penjaga milik ScenarioRunScreen menangani status TC yang belum dikirim (Requirement 105).
+    // Bila ia mengembalikan true, back sudah ditangani (pop-up tampil atau ditahan).
+    if (step === 'run' && runBackGuardRef.current?.() === true) return;
     // Back saat pilihan SC terbuka ikut keluar dari run setelah generate (Req 67.1).
     if (scChoiceOpen) {
       closeRun();
@@ -214,6 +192,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
     return (
       <View style={FILL}>
         <NewProjectScreen
+          session={session}
           onCreated={(createdId) => onChange({ step: 'editor', projectId: createdId })}
           onSavedDraft={onClose}
           onCancel={onClose}
@@ -226,6 +205,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
     return (
       <View style={FILL}>
         <ScenarioImportScreen
+          session={session}
           onImported={(importedId) => onChange({ step: 'review', projectId: importedId })}
           onSavedDraft={onClose}
           onCancel={onClose}
@@ -297,6 +277,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
           }}
           onClose={closeRun}
           onBack={stepBack}
+          onRegisterBackGuard={registerRunBackGuard}
         />
       </View>
     );

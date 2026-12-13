@@ -43,6 +43,25 @@ export type Project = {
    * dihapus dari layar run, agar catatan di Confluence tetap sesuai. Data lama tidak memilikinya.
    */
   sentEvidenceIds?: string[];
+  /**
+   * Opsional. Key epic Jira (contoh SQABRIMO26-8976) dari link epic yang ditempel tester. Dipakai
+   * untuk membuat Test Set saat SC Page dibuat (Phase 9 Requirement 92, 93). Data lama tidak memilikinya.
+   */
+  jiraEpicKey?: string;
+  /** Opsional. Key Test Set Jira yang sudah dibuat untuk project ini (Requirement 93.7, 95.1). */
+  jiraTestSetKey?: string;
+  /**
+   * Opsional. true bila Test Set sudah ditautkan ke epic (Requirement 98.4). Data lama tanpa penanda
+   * dianggap belum tertaut dan dicoba tautkan sekali.
+   */
+  jiraTestSetLinked?: boolean;
+  /** Opsional. Key issue Test Jira per TC: tcId (ScenarioTestCase.id) -> key Test (Requirement 95.1). */
+  jiraTestKeys?: Record<string, string>;
+  /**
+   * Opsional. true bila SC Page sudah memuat macro Test (Requirement 100). Data lama tanpa penanda
+   * dianggap belum ter-update.
+   */
+  jiraScPagePatched?: boolean;
 };
 
 export type ScenarioTestCase = {
@@ -114,6 +133,8 @@ export type ProjectInput = {
   frdText: string;
   trdText: string;
   confluenceFolderUrl: string;
+  /** Opsional. Key epic Jira (contoh SQABRIMO26-8976), sudah diambil dari link. Data lama tidak memakainya. */
+  jiraEpicKey?: string;
 };
 
 export type ScenarioTestCaseInput = {

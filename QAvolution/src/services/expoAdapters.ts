@@ -31,10 +31,11 @@ export const expoEvidenceFs: EvidenceFs = {
 };
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
-  mediaTypes: ['images', 'videos'],
+  mediaTypes: ['images'],
   quality: 0.7,
 };
 
+// Hanya gambar yang diminta; validasi akhir (gif, video) ada di isAllowedEvidenceAsset.
 // Galeri boleh memilih banyak berkas sekaligus. selectionLimit 0 berarti tanpa batas (expo-image-picker 58).
 // Kamera tetap memakai PICKER_OPTIONS dan menghasilkan satu aset per aksi.
 const GALLERY_OPTIONS: ImagePicker.ImagePickerOptions = {

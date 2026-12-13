@@ -7,6 +7,7 @@
 
 import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
 import { isJiraLink } from '../utils/jiraLink';
+import { JIRA_EPIC_KEY_PATTERN } from '../utils/jiraEpicLink';
 import type { ConfluenceState } from '../types/confluence';
 import type { TcSendOutcome } from '../services/confluencePublish';
 import type {
@@ -123,6 +124,12 @@ export function createProject(
     if (!parsed.ok) errors.confluenceFolderUrl = parsed.message;
   }
 
+  // Key epic opsional di sini (data lama dan impor lama tidak memberinya). Wajib di layar (Requirement 92.4).
+  const epicKey = typeof input.jiraEpicKey === 'string' ? input.jiraEpicKey.trim() : '';
+  if (epicKey.length > 0 && !JIRA_EPIC_KEY_PATTERN.test(epicKey)) {
+    errors.jiraEpicKey = SCENARIO_MESSAGES.jiraInvalid;
+  }
+
   if (Object.keys(errors).length > 0 || (input.mode !== 'manual' && input.mode !== 'ai')) {
     return { state, result: { ok: false, errors } };
   }
@@ -141,6 +148,7 @@ export function createProject(
     confluenceFolderUrl: folderUrl.length > 0 ? folderUrl : null,
     status: 'Draft',
     createdAt: now.toISOString(),
+    ...(epicKey.length > 0 && { jiraEpicKey: epicKey }),
   };
 
   return {
@@ -203,6 +211,47 @@ export function setProjectScPage(state: AppState, projectId: string, page: ScPag
   return {
     ...state,
     projects: state.projects.map((p) => (p.id === projectId ? { ...p, scPage } : p)),
+  };
+}
+
+/** Menyimpan key Test Set Jira di project (Requirement 93.7, 95.1). Project tidak ada: state sama. */
+export function setProjectJiraTestSet(state: AppState, projectId: string, testSetKey: string): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, jiraTestSetKey: testSetKey } : p)),
+  };
+}
+
+/** Menandai Test Set project sudah tertaut ke epic (Requirement 98.4). Project tidak ada: state sama. */
+export function setProjectJiraTestSetLinked(state: AppState, projectId: string): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, jiraTestSetLinked: true } : p)),
+  };
+}
+
+/** Menandai SC Page project sudah memuat macro Test (Requirement 100). Project tidak ada: state sama. */
+export function setProjectJiraScPagePatched(state: AppState, projectId: string): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, jiraScPagePatched: true } : p)),
+  };
+}
+
+/**
+ * Menyimpan key issue Test Jira untuk satu TC (Requirement 93.5, 95.1). Key TC lain tidak berubah.
+ * Project tidak ada: state sama.
+ */
+export function setProjectJiraTestKey(state: AppState, projectId: string, tcId: string, key: string): AppState {
+  if (!state.projects.some((p) => p.id === projectId)) return state;
+  return {
+    ...state,
+    projects: state.projects.map((p) =>
+      p.id === projectId ? { ...p, jiraTestKeys: { ...(p.jiraTestKeys ?? {}), [tcId]: key } } : p,
+    ),
   };
 }
 
@@ -405,6 +454,23 @@ export function buildProjectRun(
     total: ordered.length,
     confluence: { status: 'not_sent' },
   };
+}
+
+/** Awalan id ProjectRun pratinjau. Id ini tidak pernah ada di store. */
+export const PREVIEW_RUN_PREFIX = 'preview-';
+
+/**
+ * ProjectRun pratinjau di memori untuk project yang belum punya run. Murni: tidak mengubah input dan
+ * tidak menyentuh store. Id memakai awalan PREVIEW_RUN_PREFIX.
+ */
+export function previewRunFor(
+  project: Project,
+  testCases: ScenarioTestCase[],
+  results: RunTestCaseResult[],
+  tester: RunTester,
+  now: Date,
+): ProjectRun {
+  return buildProjectRun(project, testCases, results, now, now, tester, `${PREVIEW_RUN_PREFIX}${project.id}`);
 }
 
 /**

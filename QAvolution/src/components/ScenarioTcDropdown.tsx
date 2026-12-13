@@ -10,6 +10,7 @@ import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
 import type { ScenarioTestCase } from '../types/scenario';
 import { formatScenarioTcTitle } from '../utils/scenarioTcTitle';
+import JiraTestRow from './JiraTestRow';
 import { Txt } from './ui';
 
 type Props = {
@@ -45,11 +46,12 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /** Isi detail baku: function, test data, steps, expected result, jenis scenario. */
-export function ScenarioTcFields({ tc }: { tc: ScenarioTestCase }) {
+export function ScenarioTcFields({ tc, jiraTestKey }: { tc: ScenarioTestCase; jiraTestKey?: string | null }) {
   const { t } = useI18n();
   const { c } = useTheme();
   return (
     <>
+      <JiraTestRow jiraTestKey={jiraTestKey} style={{ marginBottom: 0 }} />
       <Row label={t('sc.lbl.function')} value={tc.functionName} />
       <Row label={t('sc.lbl.testData')} value={tc.testData.trim() === '' ? t('common.none') : tc.testData} />
       <View style={{ gap: 2 }}>

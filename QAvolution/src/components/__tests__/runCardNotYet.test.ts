@@ -12,7 +12,6 @@ const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 
 const runCard = read('components/RunCard.tsx');
 const detail = read('screens/ProjectDetailScreen.tsx');
-const workspaceResults = read('components/ScenarioResultsSection.tsx');
 
 describe('Requirement 89.1: Detail project tanpa baris ringkasan atas', () => {
   it('ProjectDetailScreen tidak lagi menampilkan Stats atas (Total TC, Pass, Fail, Blocked, Not yet)', () => {
@@ -22,9 +21,9 @@ describe('Requirement 89.1: Detail project tanpa baris ringkasan atas', () => {
     expect(detail).not.toMatch(/\bStats\b|\bresultTone\b/);
   });
 
-  it('ProjectDetailScreen tetap menampilkan Run_Card dan daftar TC', () => {
+  it('ProjectDetailScreen tetap menampilkan Run_Card dan tidak lagi merender daftar TC dropdown', () => {
     expect(detail).toMatch(/<RunCard\b/);
-    expect(detail).toMatch(/<ProjectTestCaseDropdown\b/);
+    expect(detail).not.toMatch(/ProjectTestCaseDropdown/);
   });
 });
 
@@ -78,8 +77,16 @@ describe('Requirement 89.3: teks Not yet memakai kunci dash.statNotYet', () => {
   });
 });
 
-describe('Requirement 3.11: Run_Card tetap sama di Workspace', () => {
-  it('ScenarioResultsSection tidak mengaktifkan showNotYet', () => {
-    expect(workspaceResults).not.toMatch(/showNotYet/);
+describe('Requirement 89.5: header Run_Card tidak tampil di Detail project', () => {
+  it('ProjectDetailScreen mengirim showHeader={false} ke RunCard', () => {
+    const call = detail.match(/<RunCard\b[\s\S]*?\/>/);
+    expect(call).not.toBeNull();
+    expect(call![0]).toMatch(/showHeader=\{false\}/);
+  });
+
+  it('RunCard punya prop showHeader default true dan menjaga header dengannya', () => {
+    expect(runCard).toMatch(/showHeader\?\s*:\s*boolean/);
+    expect(runCard).toMatch(/showHeader\s*=\s*true/);
+    expect(runCard).toMatch(/\{showHeader \? \(\s*<>\s*<View[\s\S]*?<Tag label=\{productName[\s\S]*?run\.title/);
   });
 });

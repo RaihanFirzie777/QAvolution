@@ -60,8 +60,6 @@ export const IOS_DEVICE_LABELS: readonly string[] = ['iOS'];
 export function deviceLabelsForPlatform(os: string): readonly string[] {
   return os === 'ios' ? IOS_DEVICE_LABELS : ANDROID_DEVICE_LABELS;
 }
-// Overlay dinonaktifkan: keamanan BRImo tidak mengizinkan overlay.
-export const OVERLAY_ENABLED = false;
 
 // Phase 4: sufiks host yang boleh menerima sesi BRIAM / token Confluence.
 // Entri dengan titik di depan cocok untuk subdomain, dan host persis tanpa titik (bri.co.id).

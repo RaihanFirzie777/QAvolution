@@ -32,8 +32,9 @@ import {
 import { AI_GENERATION_ENABLED } from '../../constants/config';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
-import { canDeleteTestCase } from '../../store/deletion';
+import { canDeleteTestCase, runsOfProject } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
+import { jiraTestLabel } from '../../store/scenarioJira';
 import type { ScenarioTestCase } from '../../types/scenario';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
@@ -71,7 +72,8 @@ export function ScenarioEditorScreen({
   onBack,
   deleteLocked,
 }: ScenarioEditorScreenProps) {
-  const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
+  const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase, deleteScenarioProject } =
+    useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
 
@@ -101,6 +103,27 @@ export function ScenarioEditorScreen({
   const [openIds, setOpenIds] = useState<string[]>([]);
   const toggleOpen = (id: string) =>
     setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  // Hapus project (hanya Draft), perilaku sama dengan Detail project (Req 110.4).
+  const [projectDeleteOpen, setProjectDeleteOpen] = useState(false);
+  const [projectDeleting, setProjectDeleting] = useState(false);
+  const confirmProjectDelete = () => {
+    if (projectDeleting || deleteLocked) return;
+    setProjectDeleting(true);
+    try {
+      const res = deleteScenarioProject(projectId);
+      setProjectDeleteOpen(false);
+      if (res.ok) {
+        haptic.success();
+        snackbar.show(t('sc.snack.projectDeleted'));
+        onBack?.();
+      } else {
+        haptic.error();
+      }
+    } finally {
+      setProjectDeleting(false);
+    }
+  };
 
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
 
@@ -399,7 +422,7 @@ export function ScenarioEditorScreen({
                     <Tag label={tc.jiraKey} mono />
                   </View>
                 ) : null}
-                <ScenarioTcFields tc={tc} />
+                <ScenarioTcFields tc={tc} jiraTestKey={jiraTestLabel(project, tc.id)} />
                 {isDraft && formOpen && editingId === tc.id ? renderForm() : null}
                 {isDraft && !(formOpen && editingId === tc.id) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -432,7 +455,18 @@ export function ScenarioEditorScreen({
           {isDraft && formOpen && !editingId ? <Card>{renderForm()}</Card> : null}
 
           <Button label={t('sc.editor.review')} onPress={onReview} />
-          {onBack ? <Button label={t('common.back')} variant="ghost" onPress={onBack} /> : null}
+          {isDraft ? (
+            <>
+              {deleteLocked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}
+              <Button
+                variant="danger"
+                label={t('hist.project.delete')}
+                accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
+                disabled={deleteLocked}
+                onPress={() => setProjectDeleteOpen(true)}
+              />
+            </>
+          ) : null}
         </Content>
       </KeyboardAvoidingView>
 
@@ -445,6 +479,16 @@ export function ScenarioEditorScreen({
           if (deleteTarget) remove(deleteTarget.id);
         }}
         onCancel={() => setConfirmDeleteId(null)}
+      />
+      <HapusDialog
+        visible={projectDeleteOpen}
+        title={t('ws.delete.title')}
+        message={t('ws.delete.message', { title: project.title, n: runsOfProject(state, projectId).length })}
+        busy={projectDeleting}
+        onConfirm={confirmProjectDelete}
+        onCancel={() => {
+          if (!projectDeleting) setProjectDeleteOpen(false);
+        }}
       />
     </Screen>
   );

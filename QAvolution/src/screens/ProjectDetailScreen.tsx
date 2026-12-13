@@ -1,6 +1,6 @@
 // src/screens/ProjectDetailScreen.tsx
 // Phase 9 task 3.1: detail satu project. Header (judul, tag produk, status), satu RunCard per
-// run (terbaru dulu), atau daftar test case sebagai dropdown bila belum ada run. Evidence dibuka
+// run (terbaru dulu), atau satu RunCard pratinjau di memori bila belum ada run. Evidence dibuka
 // di EvidenceViewer. Tombol Hapus memakai HapusDialog.
 
 import React, { useMemo, useState } from 'react';
@@ -9,7 +9,6 @@ import { Alert, View } from 'react-native';
 import Breadcrumb from '../components/Breadcrumb';
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
-import ProjectTestCaseDropdown from '../components/ProjectTestCaseDropdown';
 import RunCard from '../components/RunCard';
 import { useSnackbar } from '../components/SnackbarProvider';
 import { AppBar, Button, Content, EmptyState, Screen, Tag, Txt } from '../components/ui';
@@ -18,8 +17,15 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
-import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../store/projectProgress';
-import { scenarioTestCasesForProject } from '../store/scenario';
+import {
+  allRecordedPassOrFail,
+  projectProgress,
+  savedEvidenceOf,
+  savedResultOf,
+  savedResultsOf,
+} from '../store/projectProgress';
+import { previewRunFor, scenarioTestCasesForProject } from '../store/scenario';
+import { jiraTestLabel } from '../store/scenarioJira';
 import { useStore } from '../store/StoreProvider';
 import type { EvidenceItem, ProjectRun, ProjectStatus, RunTester } from '../types/scenario';
 import type { Session } from '../types/session';
@@ -71,7 +77,6 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
-  const [openCases, setOpenCases] = useState<Set<string>>(() => new Set());
 
   // Back Android menutup EvidenceViewer lebih dulu.
   useBackClosable(viewing !== null, () => setViewing(null));
@@ -85,12 +90,13 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
   const testCaseById = useMemo(() => new Map(testCases.map((tc) => [tc.id, tc])), [testCases]);
 
-  const toggleCase = (id: string) =>
-    setOpenCases((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  // Run pratinjau di memori untuk project tanpa run. Tidak disimpan ke store.
+  const personalNumber = session?.personalNumber ?? '';
+  const previewRun = useMemo(() => {
+    if (!project || runs.length > 0 || testCases.length === 0) return null;
+    const tester: RunTester = { personalNumber, displayName: null };
+    return previewRunFor(project, testCases, savedResultsOf(state, projectId), tester, new Date());
+  }, [state, project, projectId, runs.length, testCases, personalNumber]);
 
   const locked = isLocked?.(projectId) ?? false;
 
@@ -199,27 +205,33 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               scPageUrl={project.scPage?.pageUrl?.trim() || null}
               showNotYet
               showConfluenceStatus={false}
+              showHeader={false}
               progress={progress}
               resultOf={(id) => savedResultOf(state, id, projectId)}
               evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
+              jiraTestKeyOf={(id) => jiraTestLabel(project, id)}
             />
           ))
-        ) : testCases.length === 0 ? (
-          <Txt variant="small">{t('ws.tc.none')}</Txt>
+        ) : previewRun ? (
+          <RunCard
+            key={previewRun.id}
+            run={previewRun}
+            session={session}
+            testCaseById={testCaseById}
+            onOpenEvidence={setViewing}
+            hideNotSentBadge={project.status === 'Approved'}
+            scPageUrl={project.scPage?.pageUrl?.trim() || null}
+            showNotYet
+            showConfluenceStatus={false}
+            showHeader={false}
+            progress={progress}
+            resultOf={(id) => savedResultOf(state, id, projectId)}
+            evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
+            jiraTestKeyOf={(id) => jiraTestLabel(project, id)}
+            isPreview
+          />
         ) : (
-          <View>
-            {testCases.map((tc) => (
-              <ProjectTestCaseDropdown
-                key={tc.id}
-                testCase={tc}
-                status={savedResultOf(state, tc.id, projectId)}
-                evidence={savedEvidenceOf(state, tc.id, projectId)}
-                onOpenEvidence={setViewing}
-                expanded={openCases.has(tc.id)}
-                onToggle={() => toggleCase(tc.id)}
-              />
-            ))}
-          </View>
+          <Txt variant="small">{t('ws.tc.none')}</Txt>
         )}
 
         {locked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}

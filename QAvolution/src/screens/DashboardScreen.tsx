@@ -51,8 +51,13 @@ import type { Activity } from '../types/workspace';
 import type { Session } from '../utils/tokenStorage';
 import type { ScenarioStep } from './scenario/ScenarioFlow';
 
-/** Tinggi maksimum daftar Recent History (Req 43.2): kira-kira lima entri, sisanya di-scroll. */
-const HISTORY_MAX_HEIGHT = 520;
+/**
+ * Tinggi maksimum daftar Recent History (Requirement 112.2): kira-kira lima entri terlihat, sisanya
+ * (hingga 10 entri, Requirement 112.1) di-scroll. Satu entri satu baris deskripsi = padding 14x2 +
+ * Tag ~20 + gap 6 + sub 19 + gap 6 + meta 17 = ~96, plus garis pemisah 1. Lima entri + border
+ * kartu 2 = ~486, dibulatkan ke 490 agar entri keenam tidak ikut terlihat.
+ */
+const HISTORY_MAX_HEIGHT = 490;
 
 type Props = {
   /** Opens the new-project form for the given product (the active product). */
@@ -451,7 +456,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
         {history.length === 0 ? (
           <EmptyState body={t('dash.historyEmpty')} />
         ) : (
-          // Req 43.2: tinggi tetap sehingga kira-kira lima entri terlihat; sisanya di-scroll dalam kartu.
+          // Requirement 112.2: tinggi maksimum sehingga kira-kira lima entri terlihat; sisanya di-scroll dalam kartu.
           <ScrollView
             style={{ maxHeight: HISTORY_MAX_HEIGHT }}
             nestedScrollEnabled

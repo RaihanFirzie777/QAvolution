@@ -19,6 +19,8 @@ export interface ImportProjectInput {
   title: string;
   productId: string;
   confluenceFolderUrl?: string;
+  /** Key epic Jira dari link yang sudah divalidasi layar (Phase 9 Requirement 92.4). */
+  jiraEpicKey?: string;
 }
 
 export interface ImportCreated {
@@ -56,6 +58,7 @@ export function createImportedProject(
       frdText: '',
       trdText: '',
       confluenceFolderUrl: input.confluenceFolderUrl ?? '',
+      ...(input.jiraEpicKey !== undefined && { jiraEpicKey: input.jiraEpicKey }),
     },
     new Date(seed.now),
     seed,

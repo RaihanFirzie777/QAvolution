@@ -1,10 +1,15 @@
-// Requirement 88.2: kolom No. Test Case berisi "TCxx : " diikuti macro Jira Confluence (ac:name="jira")
-// dengan parameter key. Kunci diambil dari link https://jira.bri.co.id/browse/<kunci>. Kolom kosong hanya "TCxx : ".
+// Requirement 94.1: kolom No. Test Case berisi "TCxx : " diikuti macro Jira Confluence (ac:name="jira")
+// dengan key issue Test dari project.jiraTestKeys. Requirement 94.2: tanpa key, kolom hanya "TCxx : ".
+// Requirement 97.3: body SC tidak memuat link epic atau Test Set.
 import { buildConfluenceStorageBody, jiraKeyFromValue, jiraMacro } from '../confluenceBody';
 import { DEVICE_LABELS } from '../../constants/config';
 import type { ProjectRun, ScenarioTestCase } from '../../types/scenario';
 
-function tc(jiraKey: string | undefined): ScenarioTestCase {
+const EPIC_KEY = 'SQABRIMO26-8976';
+const TEST_SET_KEY = 'SQABRIMO26-9001';
+const TEST_KEY = 'SQABRIMO26-8934';
+
+function tc(over: Partial<ScenarioTestCase> = {}): ScenarioTestCase {
   return {
     id: 'tc1',
     projectId: 'p1',
@@ -14,7 +19,7 @@ function tc(jiraKey: string | undefined): ScenarioTestCase {
     steps: ['Masukkan Username'],
     expectedResult: 'Login Sukses',
     order: 1,
-    ...(jiraKey === undefined ? {} : { jiraKey }),
+    ...over,
   };
 }
 
@@ -35,13 +40,18 @@ const RUN = {
   confluence: { status: 'none' },
 } as unknown as ProjectRun;
 
-function bodyFor(jiraKey: string | undefined): string {
-  return buildConfluenceStorageBody({ run: RUN, testCases: [tc(jiraKey)], deviceLabels: DEVICE_LABELS });
+function bodyFor(jiraTestKeys: Record<string, string> | undefined, over: Partial<ScenarioTestCase> = {}): string {
+  return buildConfluenceStorageBody({
+    run: RUN,
+    testCases: [tc(over)],
+    deviceLabels: DEVICE_LABELS,
+    jiraTestKeys,
+  });
 }
 
 // Isi sel No. Test Case. Macro berisi "<", sehingga pola mengambil sampai </td> terakhir pada baris itu.
-function noValueCell(jiraKey: string | undefined): string {
-  const match = bodyFor(jiraKey).match(/<td><strong>No\. Test Case<\/strong><\/td><td>(.*?)<\/td><\/tr>/);
+function noValueCell(jiraTestKeys: Record<string, string> | undefined): string {
+  const match = bodyFor(jiraTestKeys).match(/<td><strong>No\. Test Case<\/strong><\/td><td>(.*?)<\/td><\/tr>/);
   if (!match) throw new Error('sel No. Test Case tidak ditemukan');
   return match[1];
 }
@@ -49,12 +59,12 @@ function noValueCell(jiraKey: string | undefined): string {
 const JIRA_MACRO = (key: string) =>
   `<ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">${key}</ac:parameter></ac:structured-macro>`;
 
-describe('jiraKeyFromValue (Requirement 88.2)', () => {
+describe('jiraKeyFromValue (Requirement 94.1)', () => {
   it('extracts the key from a browse link', () => {
     expect(jiraKeyFromValue('https://jira.bri.co.id/browse/SQABRIMO26-8934')).toBe('SQABRIMO26-8934');
   });
 
-  it('keeps a bare legacy key as is', () => {
+  it('keeps a bare key as is', () => {
     expect(jiraKeyFromValue('SQABRIMO26-7385')).toBe('SQABRIMO26-7385');
   });
 
@@ -75,9 +85,9 @@ describe('jiraKeyFromValue (Requirement 88.2)', () => {
   });
 });
 
-describe('jiraMacro (Requirement 88.2)', () => {
+describe('jiraMacro (Requirement 94.1)', () => {
   it('builds the Jira macro with the key parameter', () => {
-    expect(jiraMacro('SQABRIMO26-8934')).toBe(JIRA_MACRO('SQABRIMO26-8934'));
+    expect(jiraMacro(TEST_KEY)).toBe(JIRA_MACRO(TEST_KEY));
   });
 
   it('escapes XML special characters in the key', () => {
@@ -85,26 +95,53 @@ describe('jiraMacro (Requirement 88.2)', () => {
   });
 });
 
-describe('No. Test Case cell in the SC body (Requirement 88.2)', () => {
-  it('writes "TC01 : " followed by the Jira macro for a link', () => {
-    expect(noValueCell('https://jira.bri.co.id/browse/SQABRIMO26-8934')).toBe(
-      'TC01 : ' + JIRA_MACRO('SQABRIMO26-8934'),
-    );
+describe('No. Test Case cell in the SC body (Requirement 94.1 and 94.2)', () => {
+  it('writes "TC01 : " followed by the Jira macro with the Test key of the TC', () => {
+    expect(noValueCell({ tc1: TEST_KEY })).toBe('TC01 : ' + JIRA_MACRO(TEST_KEY));
   });
 
-  it('writes the Jira macro for a legacy key', () => {
-    expect(noValueCell('SQABRIMO26-7385')).toBe('TC01 : ' + JIRA_MACRO('SQABRIMO26-7385'));
+  it('accepts a Test key stored as a browse link and writes only its key in the macro', () => {
+    expect(noValueCell({ tc1: `https://jira.bri.co.id/browse/${TEST_KEY}` })).toBe('TC01 : ' + JIRA_MACRO(TEST_KEY));
   });
 
-  it('contains ac:name="jira" when a key exists and not when the key is empty', () => {
-    expect(bodyFor('https://jira.bri.co.id/browse/SQABRIMO26-8934')).toContain('ac:name="jira"');
-    expect(bodyFor(undefined)).not.toContain('ac:name="jira"');
+  it('uses the key of the matching TC only', () => {
+    const run = {
+      ...RUN,
+      results: [...RUN.results, { scenarioTestCaseId: 'tc2', result: 'Pass', evidence: [] }],
+    } as unknown as ProjectRun;
+    const body = buildConfluenceStorageBody({
+      run,
+      testCases: [tc(), tc({ id: 'tc2', order: 2 })],
+      deviceLabels: DEVICE_LABELS,
+      jiraTestKeys: { tc2: TEST_KEY },
+    });
+    expect(body).toContain('<td>TC01 : </td>');
+    expect(body).toContain('TC02 : ' + JIRA_MACRO(TEST_KEY));
   });
 
-  it('writes only "TC01 : " for an empty column (no jiraKey, blank, or link without key)', () => {
+  it('writes only "TC01 : " when the project has no Test key for the TC', () => {
     expect(noValueCell(undefined)).toBe('TC01 : ');
-    expect(noValueCell('')).toBe('TC01 : ');
-    expect(noValueCell('  ')).toBe('TC01 : ');
-    expect(noValueCell('https://jira.bri.co.id/browse/')).toBe('TC01 : ');
+    expect(noValueCell({})).toBe('TC01 : ');
+    expect(noValueCell({ tc1: '' })).toBe('TC01 : ');
+    expect(noValueCell({ tc1: '   ' })).toBe('TC01 : ');
+    expect(noValueCell({ tc1: 'https://jira.bri.co.id/browse/' })).toBe('TC01 : ');
+    expect(bodyFor({ tc1: '' })).not.toContain('ac:name="jira"');
+  });
+
+  it('ignores the Jira link stored on the TC itself (Requirement 94.2 only uses the Test key)', () => {
+    const body = bodyFor(undefined, { jiraKey: `https://jira.bri.co.id/browse/${TEST_KEY}` });
+    expect(noValueCell(undefined)).toBe('TC01 : ');
+    expect(body).not.toContain('ac:name="jira"');
+  });
+
+  it('does not write the epic link or the Test Set key into the SC body (Requirement 97.3)', () => {
+    // Builder tidak menerima epic maupun Test Set. Project dengan kedua key itu tetap menghasilkan body tanpa keduanya.
+    const body = bodyFor({ tc1: TEST_KEY });
+    expect(body).toContain(JIRA_MACRO(TEST_KEY));
+    expect(body).not.toContain(EPIC_KEY);
+    expect(body).not.toContain(TEST_SET_KEY);
+    expect(body).not.toContain('customfield_10100');
+    expect(body).not.toContain('Test Set');
+    expect(body).not.toContain('/browse/');
   });
 });

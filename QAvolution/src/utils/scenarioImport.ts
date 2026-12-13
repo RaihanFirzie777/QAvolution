@@ -81,6 +81,19 @@ export function validateImportForm(
   return { ok: true, value: { title, productId, confluenceFolderUrl: folder } };
 }
 
+/**
+ * Produk awal layar Generate Project (Requirement 109.1, 109.2).
+ * Memakai produk aktif bila dikenal di `apps`; selain itu null (pengguna wajib memilih).
+ * Murni dan tidak mengubah produk aktif.
+ */
+export function initialImportProductId(
+  activeProductId: string | null | undefined,
+  apps: ReadonlyArray<{ id: string }>,
+): string | null {
+  if (!activeProductId) return null;
+  return apps.some((a) => a.id === activeProductId) ? activeProductId : null;
+}
+
 export type FormatCheck = { kind: 'csv' } | { kind: 'xlsx' } | { kind: 'not_csv' };
 
 const CSV_EXTENSION = '.csv';

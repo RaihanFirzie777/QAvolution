@@ -7,7 +7,7 @@
 // - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case
 //   disimpan bersamaan, lalu review dibuka. Impor gagal tidak memanggil store.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import FileReadyCard from '../../components/FileReadyCard';
@@ -20,9 +20,13 @@ import { expoCsvPickerPort } from '../../services/expoAdapters';
 import { fetchSpreadsheetCsv } from '../../services/spreadsheetFetch';
 import { useStore } from '../../store/StoreProvider';
 import { haptic } from '../../utils/haptics';
+import { jiraCredentials } from '../../utils/jiraCredentials';
+import { browserJiraFetch, checkJiraEpicLink } from '../../utils/jiraEpicCheck';
+import { parseJiraEpicLink } from '../../utils/jiraEpicLink';
 import type { FileReadySource } from '../../utils/fileReadyModel';
 import {
   importCsvText,
+  initialImportProductId,
   type HeaderFound,
   validateImportForm,
   type ImportedCaseDraft,
@@ -34,6 +38,8 @@ import { runOnce } from '../../utils/singleFlight';
 import { parseSpreadsheetLink } from '../../utils/spreadsheetLink';
 
 export type ScenarioImportScreenProps = {
+  /** Sesi aktif. Dipakai untuk membaca PAT Jira saat memeriksa link epic. */
+  session?: { personalNumber: string } | null;
   /** Dipanggil setelah project dan test case tersimpan. Flow membuka review. */
   onImported: (projectId: string) => void;
   /** Dipanggil setelah Simpan ke Draft berhasil; flow menutup ke Dashboard tanpa membuka review. */
@@ -56,14 +62,21 @@ type ImportError = { message: string; missing?: string[]; found?: HeaderFound; s
 
 const SAVE_FAILED_MESSAGE = 'Data gagal disimpan.';
 
-export default function ScenarioImportScreen({ onImported, onSavedDraft, onCancel }: ScenarioImportScreenProps) {
-  const { createProjectFromImport } = useStore();
+export default function ScenarioImportScreen({ session, onImported, onSavedDraft, onCancel }: ScenarioImportScreenProps) {
+  const { state, createProjectFromImport } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
+  const pn = session ? session.personalNumber : '';
 
   const [title, setTitle] = useState('');
-  const [productId, setProductId] = useState<string | null>(null);
+  // Produk awal dari produk aktif (bila dikenal). Pilihan manual hanya mengisi state lokal ini.
+  const [activeAtOpen] = useState(() => initialImportProductId(state.activeProductId, PRODUCT_APPS));
+  const [productId, setProductId] = useState<string | null>(activeAtOpen);
+  const lockedProduct = useMemo(() => PRODUCT_APPS.find((p) => p.id === activeAtOpen) ?? null, [activeAtOpen]);
   const [folderUrl, setFolderUrl] = useState('');
+  const [epicLink, setEpicLink] = useState('');
+  // Error link epic tampil di field (Requirement 92.2, 92.3). Hanya diisi saat menyimpan.
+  const [epicError, setEpicError] = useState<string | null>(null);
   const [linkMode, setLinkMode] = useState(false);
   const [link, setLink] = useState('');
   const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
@@ -169,11 +182,30 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
     void runOnce(busyRef, async () => {
       setBusyAction(kind);
       try {
+        // Link epic wajib sebelum project dibuat (Requirement 92.4). Format dan tipe dicek sebelum store dipanggil.
+        const epicFormat = parseJiraEpicLink(epicLink);
+        if (!epicFormat.ok) {
+          haptic.error();
+          setEpicError(epicFormat.message);
+          return;
+        }
+        const check = await checkJiraEpicLink(epicLink, {
+          loadPat: () => jiraCredentials.load(pn),
+          fetchFn: browserJiraFetch,
+        });
+        if (check.status === 'invalid') {
+          haptic.error();
+          setEpicError(check.message);
+          return;
+        }
+        setEpicError(null);
+
         const saved = createProjectFromImport(
           {
             title: form.value.title,
             productId: form.value.productId,
             confluenceFolderUrl: form.value.confluenceFolderUrl,
+            jiraEpicKey: check.key,
           },
           pending.drafts,
           kind === 'draft' ? 'draft' : 'create',
@@ -183,13 +215,14 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
           return;
         }
         haptic.success();
-        if (kind === 'draft') {
-          snackbar.show(t('sc.snack.draftSaved'));
-          onSavedDraft?.();
-          return;
+        // Peringatan PAT atau Jira menggantikan notifikasi sukses, karena layar langsung berpindah.
+        if (check.status === 'warning') {
+          snackbar.show(check.message);
+        } else {
+          snackbar.show(t(kind === 'draft' ? 'sc.snack.draftSaved' : 'sc.snack.projectSaved'));
         }
-        snackbar.show(t('sc.snack.projectSaved'));
-        onImported(saved.value.projectId);
+        if (kind === 'draft') onSavedDraft?.();
+        else onImported(saved.value.projectId);
       } finally {
         setBusyAction(null);
       }
@@ -222,6 +255,9 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
             </Field>
 
             <Field label={t('sc.lbl.product')} error={formErrors.productId ? tm(formErrors.productId) : undefined}>
+              {lockedProduct ? (
+                <Input editable={false} value={lockedProduct.name} />
+              ) : (
               <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
                 {PRODUCT_APPS.map((app) => (
                   <Chip
@@ -239,6 +275,7 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
                   />
                 ))}
               </View>
+              )}
             </Field>
 
             <Field label={t('sc.new.folder')} error={formErrors.confluenceFolderUrl ? tm(formErrors.confluenceFolderUrl) : undefined}>
@@ -256,6 +293,22 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
                 keyboardType="url"
                 editable={!busy}
                 invalid={!!formErrors.confluenceFolderUrl}
+              />
+            </Field>
+
+            <Field label={t('sc.new.epic')} error={epicError ? tm(epicError) : undefined}>
+              <Input
+                value={epicLink}
+                onChangeText={(v) => {
+                  setEpicLink(v);
+                  setEpicError(null);
+                }}
+                placeholder={t('sc.new.epicPh')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                editable={!busy}
+                invalid={epicError !== null}
               />
             </Field>
           </Card>

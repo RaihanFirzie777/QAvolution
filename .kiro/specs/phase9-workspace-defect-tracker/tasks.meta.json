@@ -3076,6 +3076,880 @@
         "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
         "timestamp": 1796628572065
       }
+    ],
+    "119.1 Tambah services/jiraClient.ts dengan fungsi baca saja: GET /rest/api/2/myself, GET issue epic, GET /rest/api/2/field, dan GET /rest/api/2/issuetype. Memakai PAT Jira dari penyimpanan yang ada. Tidak ada request tulis.": [
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796633376359
+      },
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796634384712
+      }
+    ],
+    "120.1 Tambah utils/jiraEpicLink.ts: parser murni untuk `https://jira.bri.co.id/browse/<KEY>`, mengembalikan KEY atau pesan kesalahan. Tes murni untuk link valid, host salah, format KEY salah, dan link kosong.": [
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796633376646
+      },
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796634384997
+      }
+    ],
+    "120. Parser link epic Jira": [
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796634385207
+      }
+    ],
+    "119.2 Tampilkan hasil tes koneksi dan daftar ID field (Working Months, Cucumber Scenario, Test Type, Expected Result, Issue in epic) di layar debug atau log terkontrol agar user dapat mengirim ID-nya.": [
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796634385416
+      },
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796635250178
+      }
+    ],
+    "119. Tes koneksi Jira dan penemuan field (baca saja)": [
+      {
+        "executionId": "857fca74-7ad5-4bb8-b37c-54ee653f5ea1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796635250535
+      }
+    ],
+    "127.1 Di screens/ProfileScreen.tsx, hapus render JiraDiscoveryCard (impor boleh tetap bila tes memerlukannya). Jangan hapus components/JiraDiscoveryCard.tsx. Perbarui tes yang memeriksa keberadaan kartu di Profil bila ada.": [
+      {
+        "executionId": "3a9b1888-2a60-4568-a9e5-6a94d6f3916d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796640137466
+      },
+      {
+        "executionId": "3a9b1888-2a60-4568-a9e5-6a94d6f3916d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796640316815
+      }
+    ],
+    "127. Sembunyikan kartu tes koneksi Jira di Profil sementara": [
+      {
+        "executionId": "3a9b1888-2a60-4568-a9e5-6a94d6f3916d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796640316927
+      }
+    ],
+    "121.1 Tambah fungsi createTestSet di services/jiraClient.ts yang membuat issue Test Set di project epic dan menghubungkannya ke epic lewat field \"Issue in epic\". Judul `TS - <judul epic>`. Idempotent: bila key Test Set sudah tersimpan, tidak dibuat ulang.": [
+      {
+        "executionId": "34646008-aa75-4620-8d13-035458af985f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796715485182
+      },
+      {
+        "executionId": "34646008-aa75-4620-8d13-035458af985f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796715882334
+      }
+    ],
+    "121. Pembuatan Test Set dan link epic": [
+      {
+        "executionId": "34646008-aa75-4620-8d13-035458af985f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796715882497
+      }
+    ],
+    "122.1 Tambah fungsi createTestIssue di services/jiraClient.ts memakai ID field dari 119.2. Set Summary, Expected Result, Working Months (bulan saat pembuatan), Test Type = Cucumber, Cucumber Scenario = Test Steps, dan hubungkan ke Test Set. Simpan key per TC setelah tiap keberhasilan. Lewati TC yang sudah punya key.": [
+      {
+        "executionId": "34646008-aa75-4620-8d13-035458af985f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796715882642
+      },
+      {
+        "executionId": "313ccda9-9d9b-4613-b680-14d55c0c29f6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796717276193
+      }
+    ],
+    "123.1 Tambah field opsional jiraTestSetKey dan jiraTestKeys pada project di store (tanpa menaikkan STATE_VERSION). Jalankan pembuatan Test Set dan Test otomatis saat tombol buat SC Page ditekan, sebelum halaman SC dibuat, tanpa dialog konfirmasi. Pembuatan hanya sekali per project (93.7).": [
+      {
+        "executionId": "313ccda9-9d9b-4613-b680-14d55c0c29f6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796717276386
+      },
+      {
+        "executionId": "313ccda9-9d9b-4613-b680-14d55c0c29f6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796717280535
+      }
+    ],
+    "123. Penyimpanan key dan konfirmasi kirim": [
+      {
+        "executionId": "313ccda9-9d9b-4613-b680-14d55c0c29f6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796717280703
+      }
+    ],
+    "128.1 Tambah field link epic (opsional saat ini, wajib untuk pembuatan project baru sesuai 92.4) di layar Generate Test Cases (screens/scenario/NewProjectScreen.tsx dan ScenarioImportScreen.tsx). Validasi dengan parseJiraEpicLink, lalu baca issue epic dengan getIssue dan tolak bila issuetype bukan Epic. Simpan jiraEpicKey di project.": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796718895637
+      },
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796719670405
+      }
+    ],
+    "128. Field link epic Jira di Generate Test Cases": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796719670572
+      }
+    ],
+    "124.1 Di utils/confluenceBody.ts, kolom No. Test Case memakai macro Jira dengan key Test bila ada, dan `TCxx : ` saja bila belum. Perbarui tes.": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796719690793
+      },
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720514853
+      }
+    ],
+    "126.1 Di screens/ProjectDetailScreen.tsx, tampilkan key Jira Test di samping judul TC bila ada (jiraTestKeys), dan tidak tampil bila belum ada. Tambah tes murni.": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796719691002
+      },
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720515227
+      }
+    ],
+    "124. Link Test di SC Page": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720515042
+      }
+    ],
+    "126. Tampilkan key Jira di Detail project": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720515379
+      }
+    ],
+    "129.1 Di layar Continue testing (screens/scenario/ScenarioRunScreen.tsx atau yang memuat field link SC Page), tampilkan link Test Set (jiraTestSetKey) sebagai tautan di bawah field link SC Page. Hanya tampil bila key ada. Tambah tes murni untuk fungsi yang menentukan tautan.": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720533203
+      },
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720780338
+      }
+    ],
+    "129. Link Test Set di layar Continue testing": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720780532
+      }
+    ],
+    "125. Checkpoint Phase 10 bagian 2": [
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796720792264
+      },
+      {
+        "executionId": "f0e1703f-8109-44fa-96a4-6c15dc1dbfab",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796763115864
+      }
+    ],
+    "130.1 Perbaiki dua celah: (a) syncJiraTests di store/StoreProvider.tsx membuang hasil sinkronisasi, sehingga kegagalan Jira tidak terlihat. Kembalikan hasilnya, tampilkan pesan gagal lewat snackbar saat approveProjectWithSc. (b) Di screens/scenario/ScenarioRunScreen.tsx, tampilkan selalu baris Jira Test Set di bawah field link SC Page (tautan bila key ada, \"Belum dibuat\" bila belum, \"Link epic belum diisi\" bila tanpa epic) dan tombol \"Buat Test Set dan Test\" untuk mengulang sinkronisasi. Selidiki juga penyebab Test Set tidak terbuat (urutan commit state, nama issue type, field) dan laporkan temuannya.": [
+      {
+        "executionId": "504d4ed4-8995-4e0a-b317-81aaeffe177f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796905740737
+      },
+      {
+        "executionId": "504d4ed4-8995-4e0a-b317-81aaeffe177f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796906159701
+      }
+    ],
+    "130. Hasil sinkronisasi Jira terlihat dan dapat diulang": [
+      {
+        "executionId": "504d4ed4-8995-4e0a-b317-81aaeffe177f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796906159990
+      }
+    ],
+    "131.1 Hapus customfield_10100 dari createTestSet di services/jiraClient.ts. Tambah linkIssueToEpic (POST /rest/agile/1.0/epic/{epicKey}/issue, body issues berisi key Test Set), panggil setelah Test Set dibuat di store/scenarioJira.ts, dan simpan penanda jiraTestSetLinked agar kegagalan penautan dicoba ulang tanpa membuat Test Set baru. Perbarui tes.": [
+      {
+        "executionId": "936b29c0-4044-42a3-8d24-cec71403b1e9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796907031681
+      },
+      {
+        "executionId": "936b29c0-4044-42a3-8d24-cec71403b1e9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796907592167
+      }
+    ],
+    "131. Tautkan Test Set ke epic lewat API Jira Software": [
+      {
+        "executionId": "936b29c0-4044-42a3-8d24-cec71403b1e9",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796907592375
+      }
+    ],
+    "132.1 Di services/jiraClient.ts kirim customfield_11904 dan customfield_11400 sebagai objek {value}. Tambah fallback penautan epic lewat PUT edit issue bila POST agile gagal 401, 403, atau 404. Sertakan nama langkah dan status HTTP di pesan gagal. Perbarui tes.": [
+      {
+        "executionId": "76c51c4e-f15b-4ad0-8f93-2425ba592c6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796908344808
+      },
+      {
+        "executionId": "76c51c4e-f15b-4ad0-8f93-2425ba592c6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796908608226
+      }
+    ],
+    "132. Perbaiki bentuk field Test dan fallback penautan epic": [
+      {
+        "executionId": "76c51c4e-f15b-4ad0-8f93-2425ba592c6a",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796908608533
+      }
+    ],
+    "133.1 Tambah fungsi murni toGherkin(steps, expectedResult, title) di utils (mis. utils/gherkin.ts) dan pakai di createTestIssue untuk customfield_11402. Kata kunci per bahasa di satu konstanta. Tambah tes murni.": [
+      {
+        "executionId": "55e99565-ec12-4634-92d8-e7db35d2f14f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796908986012
+      },
+      {
+        "executionId": "55e99565-ec12-4634-92d8-e7db35d2f14f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796909175738
+      }
+    ],
+    "133. Cucumber Scenario berbentuk Gherkin valid": [
+      {
+        "executionId": "55e99565-ec12-4634-92d8-e7db35d2f14f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796909175972
+      }
+    ],
+    "134.1 Tambah fungsi murni yang menyisipkan macro Jira ke sel No. Test Case di body storage SC Page yang sudah ada (hanya sel itu, idempotent), fungsi layanan Confluence untuk membaca body dan memperbarui halaman, lalu panggil setelah sinkronisasi Jira di store/StoreProvider.tsx. Perluas aturan tombol di jiraTestSetRowState. Tambah tes murni.": [
+      {
+        "executionId": "7592d7b9-13f3-4b71-8ecb-572b709b9931",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796909809953
+      },
+      {
+        "executionId": "7592d7b9-13f3-4b71-8ecb-572b709b9931",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796910496145
+      }
+    ],
+    "134. Perbarui SC Page yang sudah ada dengan macro Test": [
+      {
+        "executionId": "7592d7b9-13f3-4b71-8ecb-572b709b9931",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796910496387
+      }
+    ],
+    "135.1 Buat QAvolution/design-export/tokens.json (format Tokens Studio) dari src/theme/palette.ts dan README.md cara impor ke Figma beserta batasannya.": [
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796924655640
+      },
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796924770521
+      }
+    ],
+    "135.2 Buat SVG layar Login, Dashboard, dan Profile mode terang di QAvolution/design-export/screens, berdasarkan kode layar yang ada.": [
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796924771541
+      },
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796925165273
+      }
+    ],
+    "135.3 Buat SVG layar Workspace, Detail project, dan Defect Tracker mode terang di QAvolution/design-export/screens, berdasarkan kode layar yang ada.": [
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796924771990
+      },
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796925165542
+      }
+    ],
+    "135. Ekspor desain untuk Figma": [
+      {
+        "executionId": "0481d0c3-9850-4e2d-afea-00cf715e6371",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796925165663
+      }
+    ],
+    "136.1 Buat SVG login-otp, scenario-create-manual, dan scenario-generate (impor) di QAvolution/design-export/screens berdasarkan kode layar.": [
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796963610906
+      },
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796964239962
+      }
+    ],
+    "136.2 Buat SVG scenario-editor, scenario-review, dan scenario-continue-testing di QAvolution/design-export/screens berdasarkan kode layar.": [
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796963611794
+      },
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796964314902
+      }
+    ],
+    "136.3 Buat SVG scenario-guided-run, scenario-run-confirmation, dashboard-scroll, dan profile-scroll di QAvolution/design-export/screens berdasarkan kode layar.": [
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796963612475
+      },
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796964315861
+      }
+    ],
+    "136. Ekspor SVG layar yang tersisa untuk Figma": [
+      {
+        "executionId": "6c6483ae-003c-4b6d-abde-b3b12f68a4f1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796964315976
+      }
+    ],
+    "137.1 Buat design-export/figma-variables/light.json dan dark.json (format DTCG) dari nilai di tokens.json, dan perbarui README dengan langkah impor bawaan Figma serta penjelasan perbedaan dengan tokens.json (Tokens Studio).": [
+      {
+        "executionId": "2bbd5627-8b3f-4023-aa39-21757f874195",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796970705944
+      },
+      {
+        "executionId": "2bbd5627-8b3f-4023-aa39-21757f874195",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796970826710
+      }
+    ],
+    "137. Berkas variabel DTCG untuk impor bawaan Figma": [
+      {
+        "executionId": "2bbd5627-8b3f-4023-aa39-21757f874195",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796970826806
+      }
+    ],
+    "138.1 Pasang expo-clipboard (npx expo install, satu paket saja) dan tulis utils/clipboard.ts berisi copyText yang tidak melempar, dengan tes yang memakai mock.": [
+      {
+        "executionId": "06d7763e-bedc-4d8c-94ef-e8493c0eb7ca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796976513678
+      },
+      {
+        "executionId": "06d7763e-bedc-4d8c-94ef-e8493c0eb7ca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796976702632
+      }
+    ],
+    "138.2 Ubah screens/scenario/ScenarioRunScreen.tsx: label Confluence SC Page, field Jira Test Set berisi link, tombol Open Test Set, tombol Open app again dan Done di header progres, ikon salin di kedua field, dan teks i18n id dan en.": [
+      {
+        "executionId": "06d7763e-bedc-4d8c-94ef-e8493c0eb7ca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796976703519
+      },
+      {
+        "executionId": "06d7763e-bedc-4d8c-94ef-e8493c0eb7ca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796977396716
+      }
+    ],
+    "138. Penyempurnaan layar Continue testing": [
+      {
+        "executionId": "06d7763e-bedc-4d8c-94ef-e8493c0eb7ca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796977396845
+      }
+    ],
+    "139.1 Di components/RunCard.tsx tambah prop opsional showHeader (bawaan true) untuk tag produk, tanggal, dan judul. Set false hanya dari screens/ProjectDetailScreen.tsx. Perbarui tes runCardNotYet.test.ts.": [
+      {
+        "executionId": "add0d357-7214-4739-a316-99dd110599ad",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796977748944
+      },
+      {
+        "executionId": "add0d357-7214-4739-a316-99dd110599ad",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796978007391
+      }
+    ],
+    "139. Sembunyikan header Run_Card di Detail project": [
+      {
+        "executionId": "add0d357-7214-4739-a316-99dd110599ad",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796978007519
+      }
+    ],
+    "140.1 Tambah baris \"Jira Test\" di atas Function pada detail TC di components/RunTestCaseDropdown.tsx (Continue testing) dan components/ProjectTestCaseDropdown.tsx (Detail project), berisi link Test yang bisa ditekan. Teruskan key dari ScenarioRunScreen dan ProjectDetailScreen. Tambah tes murni dan teks i18n.": [
+      {
+        "executionId": "3c7f570a-9255-41b3-afb7-79fe10886567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796978511929
+      },
+      {
+        "executionId": "3c7f570a-9255-41b3-afb7-79fe10886567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796978973367
+      }
+    ],
+    "140. Link Jira Test pada detail Test Case": [
+      {
+        "executionId": "3c7f570a-9255-41b3-afb7-79fe10886567",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1796978973512
+      }
+    ],
+    "141.1 Ubah teks sc.run.reopen menjadi \"Open App\" (id dan en). Hapus key Jira Test dari header ProjectTestCaseDropdown (jiraKey) dan dari pemanggilnya, pertahankan baris Jira Test di detail. Perbarui tes terkait.": [
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797100025013
+      },
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797100343204
+      }
+    ],
+    "141. Label Open App dan hapus key Jira dari header TC di Detail project": [
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797100343335
+      }
+    ],
+    "142.1 Tambah fungsi murni (mis. utils/runLeaveGuard.ts): hasUnsentStatusChanges(baseline, current, testCaseIds) dan revertStatuses(baseline, current, testCaseIds) yang hanya mengembalikan status dan tidak menyentuh evidence. Tes murni.": [
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797100967179
+      },
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797101225809
+      }
+    ],
+    "142.2 Sambungkan penjaga keluar di screens/scenario/ScenarioRunScreen.tsx dan screens/scenario/ScenarioFlow.tsx untuk tombol back layar, swipe back, dan tombol back sistem, dengan pop-up dua pilihan, alur Update and Send All, pembatalan yang mengembalikan status, dan teks i18n id dan en.": [
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797101226731
+      },
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797101623049
+      }
+    ],
+    "142. Konfirmasi saat keluar Continue testing dengan status TC yang belum dikirim": [
+      {
+        "executionId": "3963e956-6874-4c1c-8bd1-41783a8178c2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797101623257
+      }
+    ],
+    "143.1 Ubah components/EvidenceViewer.tsx: gambar di tengah, ikon X di pojok kanan atas, hapus tombol Close di bawah, label aksesibilitas i18n id dan en. Tambah tes berbasis sumber.": [
+      {
+        "executionId": "5c2e62a6-e278-4a79-9cf5-398ac2d494a4",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797102521082
+      },
+      {
+        "executionId": "5c2e62a6-e278-4a79-9cf5-398ac2d494a4",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797102724085
+      }
+    ],
+    "143. Tampilan penampil evidence": [
+      {
+        "executionId": "5c2e62a6-e278-4a79-9cf5-398ac2d494a4",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797102724233
+      }
+    ],
+    "144.1 Ubah components/EvidenceViewer.tsx (hapus info perangkat, video, galat video, animasi) dan batasi pemilih evidence ke gambar statis di services/mediaPicker.ts dan pemanggilnya, dengan penolakan video dan GIF serta tes.": [
+      {
+        "executionId": "788eae9d-a4c0-403c-9e99-932a25cbd91d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797103102506
+      },
+      {
+        "executionId": "788eae9d-a4c0-403c-9e99-932a25cbd91d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797103499925
+      }
+    ],
+    "144. Evidence hanya gambar statis": [
+      {
+        "executionId": "788eae9d-a4c0-403c-9e99-932a25cbd91d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797103500038
+      }
+    ],
+    "145.1 Perbaiki components/EvidenceViewer.tsx: latar menutupi seluruh layar (status bar dan bar navigasi), gambar tepat di tengah dengan padding simetris, ikon X di ujung kanan atas. Perbarui tes.": [
+      {
+        "executionId": "7bad22bb-535b-48c7-b0ec-35accab6e4a1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797104110459
+      },
+      {
+        "executionId": "7bad22bb-535b-48c7-b0ec-35accab6e4a1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105026018
+      }
+    ],
+    "145.2 Ubah baris Jira Test menjadi informasi biasa (bukan link) dan tampilkan di semua halaman project yang menampilkan detail TC. Hapus aksi buka link dan perbarui tes.": [
+      {
+        "executionId": "7bad22bb-535b-48c7-b0ec-35accab6e4a1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797104110693
+      },
+      {
+        "executionId": "7bad22bb-535b-48c7-b0ec-35accab6e4a1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105027208
+      }
+    ],
+    "145. Perbaikan penampil evidence dan baris Jira Test sebagai informasi": [
+      {
+        "executionId": "7bad22bb-535b-48c7-b0ec-35accab6e4a1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105027413
+      }
+    ],
+    "146.1 Tambah fungsi murni klasifikasi per TC (hanya status, hanya evidence, keduanya, tidak ada perubahan) di utils/sendAllPreview.ts, dengan tes murni.": [
+      {
+        "executionId": "ffb9e4e6-87ae-439b-9b08-336426b1a909",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105720169
+      },
+      {
+        "executionId": "ffb9e4e6-87ae-439b-9b08-336426b1a909",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105827811
+      }
+    ],
+    "146.2 Tampilkan pop-up konfirmasi di tengah layar pada tombol Update and Send All di screens/scenario/ScenarioRunScreen.tsx, dengan ringkasan, daftar status per TC, tombol Ya dan Batal, dan teks i18n id dan en.": [
+      {
+        "executionId": "ffb9e4e6-87ae-439b-9b08-336426b1a909",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797105835837
+      },
+      {
+        "executionId": "ffb9e4e6-87ae-439b-9b08-336426b1a909",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797106175575
+      }
+    ],
+    "146. Konfirmasi sebelum Update and Send All": [
+      {
+        "executionId": "ffb9e4e6-87ae-439b-9b08-336426b1a909",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797106175745
+      }
+    ],
+    "147.1 Ubah components/SendAllConfirmDialog.tsx dan screens/scenario/ScenarioRunScreen.tsx menjadi pop-up berisi pertanyaan dan dua tombol saja. Hapus utils/sendAllPreview.ts beserta tesnya dan kunci i18n ringkasan yang tidak terpakai. Perbarui tes.": [
+      {
+        "executionId": "2d5f7190-a387-4c08-939d-b6102211c6eb",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797106379365
+      },
+      {
+        "executionId": "2d5f7190-a387-4c08-939d-b6102211c6eb",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797106683721
+      }
+    ],
+    "147. Sederhanakan pop-up konfirmasi Update and Send All": [
+      {
+        "executionId": "2d5f7190-a387-4c08-939d-b6102211c6eb",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797106683938
+      }
+    ],
+    "148.1 Ubah judul sc.import.title menjadi \"Generate Project\" dan pakai produk aktif Dashboard di screens/scenario/ScenarioImportScreen.tsx (field Product tanpa pilihan bila ada produk aktif, pilihan produk bila belum ada). Tambah tes.": [
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797108902256
+      },
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797109172608
+      }
+    ],
+    "148. Generate Project: judul dan produk aktif": [
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797109172779
+      }
+    ],
+    "149.1 Buka editor langsung saat project Draft dipilih dari Workspace (navigation/MainTabNavigator.tsx), tambahkan tombol hapus project Draft di screens/scenario/ScenarioEditorScreen.tsx, dan pastikan back kembali ke Workspace. Tambah tes.": [
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797109180097
+      },
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797109494126
+      }
+    ],
+    "149. Project Draft hanya dua halaman": [
+      {
+        "executionId": "c0014934-d340-4322-9620-816998d4d775",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797109494264
+      }
+    ],
+    "150.1 Ubah onResumeScenario di navigation/MainTabNavigator.tsx agar Draft dari My scenarios langsung membuka editor (back ke Dashboard), hapus resumeOpensDetail di navigation/scenarioBack.ts bila tidak terpakai, dan perbarui tes.": [
+      {
+        "executionId": "bb563fda-8b25-4467-ab80-df02c0df3416",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797141768214
+      },
+      {
+        "executionId": "bb563fda-8b25-4467-ab80-df02c0df3416",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797141989547
+      }
+    ],
+    "150. Draft dari Dashboard langsung ke editor": [
+      {
+        "executionId": "bb563fda-8b25-4467-ab80-df02c0df3416",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797141989753
+      }
+    ],
+    "151.1 Buat run pratinjau (tidak disimpan) untuk project tanpa run di screens/ProjectDetailScreen.tsx, tampilkan lewat RunCard dengan prop pratinjau yang menyembunyikan tombol kirim, gantikan daftar TC dropdown lama, dan tambah tes.": [
+      {
+        "executionId": "fc407cc6-71ea-4f79-b791-0efca3443134",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797143273722
+      },
+      {
+        "executionId": "fc407cc6-71ea-4f79-b791-0efca3443134",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797143583635
+      }
+    ],
+    "151. Run card pratinjau di Detail project": [
+      {
+        "executionId": "fc407cc6-71ea-4f79-b791-0efca3443134",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797143583833
+      }
+    ],
+    "152.1 Ubah QUICK_HISTORY_LIMIT di store/selectors.ts dari 5 menjadi 10, pastikan area scroll di screens/DashboardScreen.tsx tetap menampilkan kira-kira lima entri, dan perbarui tes yang mengunci angka 5.": [
+      {
+        "executionId": "d18a2f91-a9f1-4adc-a436-d7a9654b4ba1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797143850720
+      },
+      {
+        "executionId": "d18a2f91-a9f1-4adc-a436-d7a9654b4ba1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797144126588
+      }
+    ],
+    "152. Batas Recent History menjadi 10 entri": [
+      {
+        "executionId": "d18a2f91-a9f1-4adc-a436-d7a9654b4ba1",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797144126814
+      }
+    ],
+    "153.1 Ubah store/sprintScenarioSummary.ts agar project Approved selalu terhitung dan hasilnya diambil tanpa memeriksa rentang sprint, perbarui tes yang mengunci aturan lama, dan tambah tes baru termasuk properti.": [
+      {
+        "executionId": "b22f4e4e-d146-4c88-b061-8a4726aedc03",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797144746992
+      },
+      {
+        "executionId": "b22f4e4e-d146-4c88-b061-8a4726aedc03",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797145248956
+      }
+    ],
+    "153. Project In progress selalu terhitung di Sprint Summary": [
+      {
+        "executionId": "b22f4e4e-d146-4c88-b061-8a4726aedc03",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797145249364
+      }
+    ],
+    "154.1 Kembalikan store/sprintScenarioSummary.ts ke aturan hanya project dengan createdAt di dalam rentang sprint (semua status), dan perbarui tes yang ditambahkan task 153.1 agar sesuai aturan ini.": [
+      {
+        "executionId": "a4cd5761-cf40-4409-9419-7a3c171c125d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797145560652
+      },
+      {
+        "executionId": "a4cd5761-cf40-4409-9419-7a3c171c125d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797145786293
+      }
+    ],
+    "154. Kembalikan Sprint Summary ke aturan rentang tanggal": [
+      {
+        "executionId": "a4cd5761-cf40-4409-9419-7a3c171c125d",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797145786469
+      }
+    ],
+    "155.1 Hapus fitur overlay: modul native, plugin, entri app.json, hook, services/overlay, constants/overlay, tes plugin, OVERLAY_ENABLED, sambungan di ScenarioFlow, dan teks i18n yang hanya dipakai overlay. Pertahankan OverlayStack.tsx.": [
+      {
+        "executionId": "37e4a51f-9bdc-4771-81e7-1c1053ef1c53",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797148250595
+      },
+      {
+        "executionId": "37e4a51f-9bdc-4771-81e7-1c1053ef1c53",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797149513236
+      }
+    ],
+    "155.2 Hapus kode mati tanpa pemakai (GuidedRunScreen, RunConfirmationScreen, EvidenceAnnotator, tiga modul workspace lama, ScenarioProjectList, ScenarioResultsSection, ProjectTestCaseDropdown, loginVerify) beserta tes dan teks i18n yang hanya dipakai berkas itu, lalu laporkan paket yang menjadi tidak terpakai.": [
+      {
+        "executionId": "37e4a51f-9bdc-4771-81e7-1c1053ef1c53",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797149548497
+      },
+      {
+        "executionId": "37e4a51f-9bdc-4771-81e7-1c1053ef1c53",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797150691940
+      }
+    ],
+    "155. Pembersihan fitur yang tidak jadi dikembangkan": [
+      {
+        "executionId": "37e4a51f-9bdc-4771-81e7-1c1053ef1c53",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797150692154
+      }
+    ],
+    "156.1 Tambah fungsi murni riwayat tab (navigation/tabHistory.ts) dan perbarui resolveBackAction di navigation/backAction.ts agar kembali ke tab sebelumnya, dengan tes murni dan properti.": [
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152243376
+      },
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152250284
+      },
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152394074
+      }
+    ],
+    "156.2 Sambungkan riwayat tab ke navigation/MainTabNavigator.tsx (tab bar, tombol back AppBar, back sistem, penutupan alur scenario) dan perbarui tes terkait.": [
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152397444
+      },
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152404333
+      },
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152840030
+      }
+    ],
+    "156. Back kembali ke halaman sebelumnya": [
+      {
+        "executionId": "559212d0-295d-4116-888d-37415adf7eed",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797152840264
+      }
+    ],
+    "157.1 Tambah asal 'dashboard' pada alur run: perluas ScenarioFlowState.from di screens/scenario/ScenarioFlow.tsx, perbarui runBackTarget di navigation/scenarioBack.ts (asal Dashboard dan fromGenerate menutup alur, asal lain ke Detail project), isi from 'dashboard' pada onResumeScenario untuk step run di navigation/MainTabNavigator.tsx, dan perbarui tes (scenarioBack.test.ts, tes properti).": [
+      {
+        "executionId": "215261b0-8ce7-4767-a363-d4140bb1a5b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797153382769
+      },
+      {
+        "executionId": "215261b0-8ce7-4767-a363-d4140bb1a5b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797153391395
+      },
+      {
+        "executionId": "215261b0-8ce7-4767-a363-d4140bb1a5b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797153562597
+      }
+    ],
+    "157. Back dari Continue testing mengikuti halaman asal": [
+      {
+        "executionId": "215261b0-8ce7-4767-a363-d4140bb1a5b3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797153563075
+      }
     ]
   }
 }

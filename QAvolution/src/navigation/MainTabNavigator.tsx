@@ -10,8 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
-import { tabBackTarget } from './tabBack';
-import { resumeOpensDetail } from './scenarioBack';
+import { popTab, pushTab, type TabHistory } from './tabHistory';
+import { workspaceOpenTarget } from './scenarioBack';
 import { Session } from '../utils/tokenStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
 import { isDeleteLocked } from '../store/deletion';
@@ -40,7 +40,7 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
 function MainTabContent({ session, onLogout }: Props) {
   const insets = useSafeAreaInsets();
   const { t, tm } = useI18n();
-  const { loading, saveError } = useStore();
+  const { state, loading, saveError } = useStore();
   const [tab, setTab] = useState<MainTab>('dashboard');
   // Scenario flow overlay: null when closed, otherwise the step and project it shows.
   const [flow, setFlow] = useState<ScenarioFlowState | null>(null);
@@ -49,13 +49,50 @@ function MainTabContent({ session, onLogout }: Props) {
   // count through refs, so it never works with stale values.
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  // Requirement 115: riwayat tab untuk tombol back (terbaru di akhir).
+  const [tabHistory, setTabHistory] = useState<TabHistory>([]);
+  const historyRef = useRef<TabHistory>(tabHistory);
+  historyRef.current = tabHistory;
+  // Pindah tab biasa: tab asal didorong ke riwayat.
+  const goTab = (next: MainTab) => {
+    const pushed = pushTab(historyRef.current, tabRef.current, next);
+    historyRef.current = pushed;
+    tabRef.current = next;
+    setTabHistory(pushed);
+    setTab(next);
+  };
+  // Back ke tab sebelumnya: pop riwayat lalu pindah tanpa mendorong riwayat.
+  const goPreviousTab = () => {
+    const popped = popTab(historyRef.current);
+    historyRef.current = popped.history;
+    tabRef.current = popped.tab;
+    setTabHistory(popped.history);
+    setTab(popped.tab);
+  };
   // Phase 9: project whose detail is open in the Workspace tab (null = list).
   const [viewingProjectId, setViewingProjectId] = useState<string | null>(null);
   const viewingRef = useRef(viewingProjectId);
   viewingRef.current = viewingProjectId;
   const changeFlow = (next: ScenarioFlowState | null) => {
     setViewingProjectId(null);
-    setFlow(next);
+    // Asal Workspace dibawa antara editor dan review project yang sama, tidak ke run atau project lain.
+    const keepFrom =
+      next !== null &&
+      next.from === undefined &&
+      flow?.from === 'workspace' &&
+      flow.projectId === next.projectId &&
+      (next.step === 'editor' || next.step === 'review');
+    setFlow(keepFrom ? { ...next, from: 'workspace' } : next);
+  };
+  // Pilih project di daftar Workspace: Draft langsung ke editor, lainnya ke Detail project (Req 110.1, 110.6).
+  const openWorkspaceProject = (projectId: string) => {
+    const project = state.projects.find((p) => p.id === projectId);
+    if (project && workspaceOpenTarget(project) === 'editor') {
+      setViewingProjectId(null);
+      setFlow({ step: 'editor', projectId, from: 'workspace' });
+      return;
+    }
+    setViewingProjectId(projectId);
   };
   const stackRef = useOverlayStackRef();
 
@@ -88,11 +125,14 @@ function MainTabContent({ session, onLogout }: Props) {
         openOverlays: stackRef.count(),
         tab: tabRef.current,
         projectDetailOpen: tabRef.current === 'workspace' && viewingRef.current !== null,
+        tabHistory: historyRef.current,
       });
       if (action === 'closeTopOverlay') {
         stackRef.closeTop();
       } else if (action === 'closeProjectDetail') {
         setViewingProjectId(null);
+      } else if (action === 'goPreviousTab') {
+        goPreviousTab();
       } else if (action === 'goDashboard') {
         setTab('dashboard');
       } else if (action === 'openLogout') {
@@ -104,8 +144,21 @@ function MainTabContent({ session, onLogout }: Props) {
   }, [flow, stackRef]);
 
   const renderTab = () => {
-    // Back button only for tabs with a back target (Dashboard has none).
-    const onBack = tabBackTarget(tab) !== null ? () => setTab(tabBackTarget(tab) ?? 'dashboard') : undefined;
+    // Tombol back AppBar memakai resolveBackAction dengan riwayat; Dashboard tidak punya tombol back.
+    const onBack =
+      tab === 'dashboard'
+        ? undefined
+        : () => {
+            const action = resolveBackAction({
+              flowOpen: false,
+              openOverlays: 0,
+              tab,
+              projectDetailOpen: false,
+              tabHistory: historyRef.current,
+            });
+            if (action === 'goPreviousTab') goPreviousTab();
+            else setTab('dashboard');
+          };
     switch (tab) {
       case 'dashboard':
         return (
@@ -113,16 +166,11 @@ function MainTabContent({ session, onLogout }: Props) {
             session={session}
             onStartScenario={() => changeFlow({ step: 'new', projectId: null })}
             onStartImport={() => changeFlow({ step: 'import', projectId: null })}
-            onResumeScenario={(projectId, step) => {
-              // Task 87.1 (Req 70.1): Draft dibuka di Detail project di Workspace, seperti Workspace > Draft.
-              if (resumeOpensDetail(step)) {
-                setFlow(null);
-                setTab('workspace');
-                setViewingProjectId(projectId);
-                return;
-              }
-              changeFlow({ step, projectId });
-            }}
+            // Draft dari My scenarios langsung ke editor, Approved ke run (Req 110.7, 110.8).
+            // Tanpa asal workspace, jadi back kembali ke tab Dashboard (Req 110.9).
+            // Step run mencatat asal Dashboard agar back menutup alur, bukan ke Detail project (Req 116.1).
+            onResumeScenario={(projectId, step) =>
+              changeFlow(step === 'run' ? { step, projectId, from: 'dashboard' } : { step, projectId })}
           />
         );
       case 'workspace':
@@ -141,8 +189,8 @@ function MainTabContent({ session, onLogout }: Props) {
           <WorkspaceScreen
             session={session}
             isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
-            onOpenDashboard={() => setTab('dashboard')}
-            onOpenProject={setViewingProjectId}
+            onOpenDashboard={() => goTab('dashboard')}
+            onOpenProject={openWorkspaceProject}
             onBack={onBack}
           />
         );
@@ -173,13 +221,16 @@ function MainTabContent({ session, onLogout }: Props) {
               session={session}
               onChange={changeFlow}
               onClose={() => {
+                // Kembali ke tab asal alur (tab tidak berubah selama alur terbuka); from workspace
+                // tetap ke Workspace (Req 110.5). Riwayat tab tidak berubah.
+                const backTab: MainTab = flow.from === 'workspace' ? 'workspace' : tab;
                 changeFlow(null);
-                setTab('dashboard');
+                setTab(backTab);
               }}
               onOpenProject={(projectId) => {
                 // Keluar dari run: buka Detail_Project project itu di tab Workspace (Req 44.4).
                 setFlow(null);
-                setTab('workspace');
+                goTab('workspace');
                 setViewingProjectId(projectId);
               }}
             />
@@ -191,7 +242,7 @@ function MainTabContent({ session, onLogout }: Props) {
 
       {!flow && !loading && <MainTabBar active={tab} onChange={(next) => {
           setViewingProjectId(null);
-          setTab(next);
+          goTab(next);
         }} />}
 
       <LogoutDialog

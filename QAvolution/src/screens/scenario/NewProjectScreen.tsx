@@ -20,9 +20,14 @@ import { useStore } from '../../store/StoreProvider';
 import type { ProjectMode } from '../../types/scenario';
 import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { haptic } from '../../utils/haptics';
+import { jiraCredentials } from '../../utils/jiraCredentials';
+import { browserJiraFetch, checkJiraEpicLink } from '../../utils/jiraEpicCheck';
+import { parseJiraEpicLink } from '../../utils/jiraEpicLink';
 import { runOnce } from '../../utils/singleFlight';
 
 export type NewProjectScreenProps = {
+  /** Sesi aktif. Dipakai untuk membaca PAT Jira saat memeriksa link epic. */
+  session?: { personalNumber: string } | null;
   /** Produk yang dipakai; default produk aktif di store. */
   productId?: string;
   /** Dipanggil setelah project Draft tersimpan; flow lanjut ke `editor`. */
@@ -33,22 +38,34 @@ export type NewProjectScreenProps = {
   onCancel?: () => void;
 };
 
-type FieldKey = 'title' | 'mode' | 'frdText' | 'confluenceFolderUrl' | 'productId' | 'form';
+type FieldKey = 'title' | 'mode' | 'frdText' | 'confluenceFolderUrl' | 'jiraEpicLink' | 'productId' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type SubmitKind = 'continue' | 'draft';
 
-export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel }: NewProjectScreenProps) {
+/** Error dari store memakai nama field store. Field epic di layar bernama jiraEpicLink. */
+function mapStoreErrors(errors: Record<string, string>): FieldErrors {
+  const out: FieldErrors = {};
+  for (const [field, message] of Object.entries(errors)) {
+    if (field === 'jiraEpicKey') out.jiraEpicLink = message;
+    else out[field as FieldKey] = message;
+  }
+  return out;
+}
+
+export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, onCancel }: NewProjectScreenProps) {
   const { state, createProject } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
   const activeId = productId ?? state.activeProductId ?? '';
   const product = useMemo(() => PRODUCT_APPS.find((p) => p.id === activeId) ?? null, [activeId]);
+  const pn = session ? session.personalNumber : '';
 
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<ProjectMode | null>(AI_GENERATION_ENABLED ? null : 'manual');
   const [frdText, setFrdText] = useState('');
   const [trdText, setTrdText] = useState('');
   const [folderUrl, setFolderUrl] = useState('');
+  const [epicLink, setEpicLink] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState<SubmitKind | null>(null);
   const savingRef = useRef(false);
@@ -87,23 +104,37 @@ export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel 
     void runOnce(savingRef, async () => {
       setSaving(kind);
       try {
-        saveProject(kind);
+        await saveProject(kind);
       } finally {
         setSaving(null);
       }
     });
   };
 
-  const saveProject = (kind: SubmitKind) => {
+  const saveProject = async (kind: SubmitKind) => {
     const pre: FieldErrors = {};
     if (!product) pre.productId = SCENARIO_MESSAGES.productUnknown;
     // Folder wajib diisi (Requirement 43.3). Pemeriksaan ini mencegah simpan saat link kosong.
     if (folderUrl.trim().length === 0) pre.confluenceFolderUrl = FOLDER_URL_MESSAGES.blank;
+    // Link epic wajib sebelum project dibuat (Requirement 92.4). Format dicek di sini, lalu tipe di Jira.
+    const epicFormat = parseJiraEpicLink(epicLink);
+    if (!epicFormat.ok) pre.jiraEpicLink = epicFormat.message;
     if (Object.keys(pre).length > 0) {
       haptic.error();
       setErrors(pre);
       return;
     }
+
+    const check = await checkJiraEpicLink(epicLink, {
+      loadPat: () => jiraCredentials.load(pn),
+      fetchFn: browserJiraFetch,
+    });
+    if (check.status === 'invalid') {
+      haptic.error();
+      setErrors({ jiraEpicLink: check.message });
+      return;
+    }
+
     const result = createProject(
       {
         title,
@@ -112,22 +143,24 @@ export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel 
         frdText,
         trdText,
         confluenceFolderUrl: folderUrl,
+        jiraEpicKey: check.key,
       },
       kind === 'draft' ? 'draft' : 'create',
     );
     if (result.ok) {
       setErrors({});
       haptic.success();
-      if (kind === 'draft') {
-        snackbar.show(t('sc.snack.draftSaved'));
-        onSavedDraft?.();
+      // Peringatan PAT atau Jira menggantikan notifikasi sukses, karena layar langsung berpindah.
+      if (check.status === 'warning') {
+        snackbar.show(check.message);
       } else {
-        snackbar.show(t('sc.snack.projectSaved'));
-        onCreated(result.value.id);
+        snackbar.show(t(kind === 'draft' ? 'sc.snack.draftSaved' : 'sc.snack.projectSaved'));
       }
+      if (kind === 'draft') onSavedDraft?.();
+      else onCreated(result.value.id);
     } else {
       haptic.error();
-      setErrors(result.errors as FieldErrors);
+      setErrors(mapStoreErrors(result.errors));
     }
   };
 
@@ -179,6 +212,21 @@ export function NewProjectScreen({ productId, onCreated, onSavedDraft, onCancel 
                 autoCorrect={false}
                 keyboardType="url"
                 invalid={!!errors.confluenceFolderUrl}
+              />
+            </Field>
+
+            <Field label={t('sc.new.epic')} error={err('jiraEpicLink')}>
+              <Input
+                value={epicLink}
+                onChangeText={(v) => {
+                  setEpicLink(v);
+                  clearError('jiraEpicLink');
+                }}
+                placeholder={t('sc.new.epicPh')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                invalid={!!errors.jiraEpicLink}
               />
             </Field>
 

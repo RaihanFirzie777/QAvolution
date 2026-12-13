@@ -1,23 +1,27 @@
 // src/navigation/scenarioBack.ts
 // Phase 9 (Req 44.4, 67.1): tujuan tombol back saat layar run ditutup.
 // Fungsi murni: tanpa React dan tanpa react-native, sehingga bisa diuji langsung.
-import type { ScenarioStep } from '../screens/scenario/ScenarioFlow';
+import type { Project } from '../types/scenario';
 
 export type RunBackTarget = 'dashboard' | 'projectDetail';
 
-/**
- * Run yang dibuka tepat setelah generate berhasil (fromGenerate true) kembali ke Dashboard.
- * Run yang dibuka dari Detail project (Continue testing) atau dari Dashboard (resume)
- * kembali ke Detail_Project project itu (Req 44.4).
- */
-export function runBackTarget(fromGenerate: boolean): RunBackTarget {
-  return fromGenerate ? 'dashboard' : 'projectDetail';
-}
+export type RunBackOrigin = { fromGenerate?: boolean; from?: 'workspace' | 'dashboard' };
 
 /**
- * Resume dari Dashboard (Req 70.1). Draft (step 'editor') dibuka di Detail project,
- * sama dengan Workspace > Draft. Step lain (Approved, 'run') tetap membuka alur scenario.
+ * Run yang dibuka tepat setelah generate berhasil (fromGenerate true) atau dari My scenarios
+ * di Dashboard (from 'dashboard') kembali ke Dashboard (Req 67.1, 116.2). Run dari Detail
+ * project atau Workspace kembali ke Detail_Project project itu (Req 44.4, 116.3).
  */
-export function resumeOpensDetail(step: ScenarioStep): boolean {
-  return step === 'editor';
+export function runBackTarget(origin: RunBackOrigin): RunBackTarget {
+  return origin.fromGenerate === true || origin.from === 'dashboard' ? 'dashboard' : 'projectDetail';
+}
+
+export type WorkspaceOpenTarget = 'editor' | 'detail';
+
+/**
+ * Project yang dipilih dari daftar Workspace (Req 110.1, 110.6). Draft langsung ke editor;
+ * Approved dan Completed tetap membuka Detail project.
+ */
+export function workspaceOpenTarget(project: Pick<Project, 'status'>): WorkspaceOpenTarget {
+  return project.status === 'Draft' ? 'editor' : 'detail';
 }

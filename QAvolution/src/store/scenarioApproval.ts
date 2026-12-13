@@ -16,7 +16,7 @@ export type CreateScPage = (input: ScSkeletonInput) => Promise<ScSkeletonOutcome
 export type ApprovalBlockReason = 'config' | 'invalid' | 'busy' | ScSkeletonBlockReason;
 
 export type ApprovalPageOutcome =
-  | { ok: true; page: ScPageRef }
+  | { ok: true; page: ScPageRef; /** Pesan gagal Jira (Requirement 99.1). SC Page tetap dibuat. */ jiraWarning?: string }
   | { ok: false; reason: ApprovalBlockReason; message: string };
 
 /**
@@ -39,6 +39,7 @@ export async function createScPageForApproval(
     projectTitle: project.title,
     folderUrl: project.confluenceFolderUrl,
     testCases: scenarioTestCasesForProject(state, projectId),
+    jiraTestKeys: project.jiraTestKeys,
   });
   if (!out.ok) return { ok: false, reason: out.reason, message: out.message };
   return { ok: true, page: { pageId: out.pageId, pageUrl: out.pageUrl } };

@@ -1374,6 +1374,239 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
   - [x] 118.1 Ubah markProjectCompleted di store/scenario.ts agar membuat ProjectRun dari draftResults bila belum ada (memakai buildProjectRun), lalu sambungkan dari ProjectDetailScreen.tsx dengan tester dan waktu saat ini. Tambah tes murni.
     - _Requirements: 91.1, 91.2, 91.3, 91.4_
 
+- [x] 119. Tes koneksi Jira dan penemuan field (baca saja)
+  - _Requirements: 92.3_
+  - [x] 119.1 Tambah services/jiraClient.ts dengan fungsi baca saja (myself, issue epic, field, issuetype) memakai PAT Jira. Tidak ada request tulis.
+    - _Requirements: 92.3_
+  - [x] 119.2 Tampilkan hasil tes koneksi dan daftar ID field yang dibutuhkan agar user dapat mengirim ID-nya.
+    - _Requirements: 92.3_
+
+- [x] 120. Parser link epic Jira
+  - _Requirements: 92.1, 92.2_
+  - [x] 120.1 Tambah utils/jiraEpicLink.ts: parser murni untuk link browse Jira, mengembalikan KEY atau pesan kesalahan, dengan tes murni.
+    - _Requirements: 92.1, 92.2_
+
+- [x] 121. Pembuatan Test Set dan link epic
+  - _Depends on: 119.1, 120.1_
+  - _Requirements: 93.1, 93.5, 93.6_
+  - [x] 121.1 Tambah createTestSet di services/jiraClient.ts. Judul TS - judul epic. Idempotent bila key Test Set sudah tersimpan.
+    - _Requirements: 93.1, 93.5_
+
+- [x] 122. Pembuatan issue Test per TC
+  - _Depends on: 121.1_
+  - _Requirements: 93.2, 93.3, 93.4, 93.5_
+  - [x] 122.1 Tambah createTestIssue di services/jiraClient.ts (Summary, Expected Result, Working Months, Test Type Cucumber, Cucumber Scenario, hubungan ke Test Set). Simpan key per TC dan lewati TC yang sudah punya key.
+    - _Requirements: 93.2, 93.3, 93.4, 93.5_
+
+- [x] 123. Penyimpanan key dan pembuatan otomatis
+  - _Depends on: 122.1_
+  - _Requirements: 93.6, 93.7, 95.1, 95.2_
+  - [x] 123.1 Tambah field opsional jiraTestSetKey dan jiraTestKeys pada project (tanpa menaikkan STATE_VERSION) dan jalankan pembuatan Test Set dan Test otomatis saat SC Page dibuat, sekali per project.
+    - _Requirements: 93.6, 93.7, 95.1, 95.2_
+
+- [x] 124. Link Test di SC Page
+  - _Depends on: 123.1_
+  - _Requirements: 94.1, 94.2_
+  - [x] 124.1 Di utils/confluenceBody.ts, kolom No. Test Case memakai macro Jira dengan key Test bila ada, dan hanya TCxx saja bila belum. Perbarui tes.
+    - _Requirements: 94.1, 94.2_
+
+- [x] 125. Checkpoint Phase 10 bagian 2
+  - _Depends on: 124.1_
+  - _Requirements: 8.1, 8.6, 8.7_
+  - Jalankan typecheck dan jest penuh lewat skrip cmd. Penulisan ke Jira diuji manual oleh user di HP.
+
+- [x] 126. Tampilkan key Jira di Detail project
+  - _Depends on: 123.1_
+  - _Requirements: 96.1, 96.2_
+  - [x] 126.1 Tampilkan key Jira Test di Detail project bila ada. Digantikan oleh Requirement 103 dan 104.
+    - _Requirements: 96.1, 96.2_
+
+- [x] 127. Sembunyikan kartu tes koneksi Jira di Profil sementara
+  - _Requirements: 92.3_
+  - [x] 127.1 Hapus render JiraDiscoveryCard di screens/ProfileScreen.tsx. Komponen dan tesnya tetap ada.
+    - _Requirements: 92.3_
+
+- [x] 128. Field link epic Jira di Generate Test Cases
+  - _Requirements: 92.1, 92.2, 92.3, 92.4_
+  - [x] 128.1 Tambah field link epic di NewProjectScreen dan ScenarioImportScreen. Validasi dengan parseJiraEpicLink, tolak bila bukan Epic, simpan jiraEpicKey di project.
+    - _Requirements: 92.1, 92.2, 92.3, 92.4_
+
+- [x] 129. Link Test Set di layar Continue testing
+  - _Requirements: 97.2_
+  - [x] 129.1 Tampilkan link Test Set di bawah field link SC Page pada layar Continue testing, hanya bila key ada. Tes murni untuk fungsi tautan.
+    - _Requirements: 97.2_
+
+- [x] 130. Hasil sinkronisasi Jira terlihat dan dapat diulang
+  - _Requirements: 99.1, 99.2, 99.3, 99.4, 99.5, 99.6_
+  - [x] 130.1 Kembalikan hasil sinkronisasi Jira dan tampilkan pesan gagal. Selalu tampilkan baris Jira Test Set di Continue testing dengan tombol Buat Test Set dan Test untuk mengulang.
+    - _Requirements: 99.1, 99.2, 99.3, 99.4, 99.5, 99.6_
+
+- [x] 131. Tautkan Test Set ke epic lewat API Jira Software
+  - _Requirements: 98.1, 98.4_
+  - [x] 131.1 Hapus customfield_10100 dari createTestSet, tambah linkIssueToEpic, dan simpan penanda jiraTestSetLinked agar kegagalan penautan dicoba ulang tanpa Test Set baru.
+    - _Requirements: 98.1, 98.4_
+
+- [x] 132. Perbaiki bentuk field Test dan fallback penautan epic
+  - _Requirements: 98.5, 98.6, 98.7_
+  - [x] 132.1 Kirim Working Months dan Test Type sebagai objek value, tambah fallback penautan epic lewat edit issue, dan sertakan nama langkah serta status HTTP di pesan gagal.
+    - _Requirements: 98.5, 98.6, 98.7_
+
+- [x] 133. Cucumber Scenario berbentuk Gherkin valid
+  - _Requirements: 98.8, 98.9, 98.10_
+  - [x] 133.1 Tambah toGherkin di utils/gherkin.ts dan pakai di createTestIssue. Kata kunci per bahasa di satu konstanta. Tes murni.
+    - _Requirements: 98.8, 98.9, 98.10_
+
+- [x] 134. Perbarui SC Page yang sudah ada dengan macro Test
+  - _Requirements: 100.1, 100.2, 100.3, 100.4, 100.5_
+  - [x] 134.1 Tambah fungsi murni yang menyisipkan macro Jira ke sel No. Test Case SC Page yang sudah ada (idempotent), fungsi layanan Confluence untuk memperbarui halaman, dan panggil setelah sinkronisasi Jira.
+    - _Requirements: 100.1, 100.2, 100.3, 100.4, 100.5_
+
+- [x] 135. Ekspor desain untuk Figma
+  - Folder design-export sudah dihapus atas permintaan user. Catatan ini hanya riwayat.
+  - _Requirements: 101.1, 101.2, 101.3, 101.4, 101.5_
+  - [x] 135.1 Buat tokens.json (Tokens Studio) dan README ekspor Figma.
+    - _Requirements: 101.1, 101.4, 101.5_
+  - [x] 135.2 Buat SVG layar Login, Dashboard, dan Profile mode terang.
+    - _Requirements: 101.2, 101.3, 101.4, 101.5_
+  - [x] 135.3 Buat SVG layar Workspace, Detail project, dan Defect Tracker mode terang.
+    - _Requirements: 101.2, 101.3, 101.4, 101.5_
+
+- [x] 136. Ekspor SVG layar yang tersisa untuk Figma
+  - Folder design-export sudah dihapus atas permintaan user. Catatan ini hanya riwayat.
+  - _Requirements: 101.6, 101.3, 101.4, 101.5_
+  - [x] 136.1 Buat SVG login-otp, scenario-create-manual, dan scenario-generate.
+    - _Requirements: 101.6, 101.3, 101.5_
+  - [x] 136.2 Buat SVG scenario-editor, scenario-review, dan scenario-continue-testing.
+    - _Requirements: 101.6, 101.3, 101.5_
+  - [x] 136.3 Buat SVG scenario-guided-run, scenario-run-confirmation, dashboard-scroll, dan profile-scroll.
+    - _Requirements: 101.6, 101.3, 101.5_
+
+- [x] 137. Berkas variabel DTCG untuk impor bawaan Figma
+  - Folder design-export sudah dihapus atas permintaan user. Catatan ini hanya riwayat.
+  - _Requirements: 101.7, 101.4, 101.5_
+  - [x] 137.1 Buat figma-variables/light.json dan dark.json (format DTCG) dan perbarui README.
+    - _Requirements: 101.7, 101.4, 101.5_
+
+- [x] 138. Penyempurnaan layar Continue testing
+  - _Requirements: 102.1, 102.2, 102.3, 102.4, 102.5, 102.6, 102.7, 102.8_
+  - [x] 138.1 Pasang expo-clipboard dan tulis utils/clipboard.ts berisi copyText yang tidak melempar, dengan tes.
+    - _Requirements: 102.7, 102.8_
+  - [x] 138.2 Ubah ScenarioRunScreen: label Confluence SC Page, field Jira Test Set, tombol Open Test Set, Open app dan Done di header progres, ikon salin, teks i18n.
+    - _Depends on: 138.1_
+    - _Requirements: 102.1, 102.2, 102.3, 102.4, 102.5, 102.6, 102.7_
+
+- [x] 139. Sembunyikan header Run_Card di Detail project
+  - _Requirements: 89.5_
+  - [x] 139.1 Tambah prop showHeader di RunCard dan set false hanya dari ProjectDetailScreen. Perbarui tes.
+    - _Requirements: 89.5_
+
+- [x] 140. Link Jira Test pada detail Test Case
+  - _Requirements: 103.1, 103.2, 103.3, 103.4, 103.5_
+  - [x] 140.1 Tambah baris Jira Test di atas Function pada detail TC. Diubah menjadi informasi biasa oleh task 145.2.
+    - _Requirements: 103.1, 103.2, 103.3, 103.4, 103.5_
+
+- [x] 141. Label Open App dan hapus key Jira dari header TC di Detail project
+  - _Requirements: 104.1, 104.2, 104.3_
+  - [x] 141.1 Ubah teks sc.run.reopen menjadi Open App dan hapus key Jira Test dari header baris TC, pertahankan baris Jira Test di detail.
+    - _Requirements: 104.1, 104.2, 104.3_
+
+- [x] 142. Konfirmasi saat keluar Continue testing dengan status TC yang belum dikirim
+  - _Requirements: 105.1, 105.2, 105.3, 105.4, 105.5, 105.6, 105.7, 105.8, 105.9, 105.10_
+  - [x] 142.1 Tambah fungsi murni utils/runLeaveGuard.ts (hasUnsentStatusChanges, revertStatuses, snapshotStatuses) dengan tes.
+    - _Requirements: 105.1, 105.2, 105.3, 105.8_
+  - [x] 142.2 Sambungkan penjaga keluar di ScenarioRunScreen dan ScenarioFlow untuk tombol back, swipe back, dan back sistem, dengan pop-up dua pilihan.
+    - _Depends on: 142.1_
+    - _Requirements: 105.2, 105.4, 105.5, 105.6, 105.7, 105.9, 105.10_
+
+- [x] 143. Tampilan penampil evidence
+  - _Requirements: 106.1, 106.2, 106.3, 106.4, 106.5, 106.6, 106.7_
+  - [x] 143.1 Ubah EvidenceViewer: gambar di tengah, ikon X di pojok kanan atas, hapus tombol Close di bawah.
+    - _Requirements: 106.1, 106.2, 106.3, 106.4, 106.5, 106.6, 106.7_
+
+- [x] 144. Evidence hanya gambar statis
+  - _Requirements: 107.1, 107.2, 107.3, 107.4, 107.5, 107.6, 107.7_
+  - [x] 144.1 Sederhanakan EvidenceViewer dan batasi pemilih evidence ke gambar statis dengan penolakan video dan GIF.
+    - _Requirements: 107.1, 107.2, 107.3, 107.4, 107.5, 107.6, 107.7_
+
+- [x] 145. Perbaikan penampil evidence dan baris Jira Test sebagai informasi
+  - _Requirements: 106.7, 106.8, 106.9, 103.1, 103.2, 103.4_
+  - [x] 145.1 Perbaiki EvidenceViewer: latar menutupi seluruh layar, gambar tepat di tengah, ikon X di ujung kanan atas.
+    - _Requirements: 106.7, 106.8, 106.9_
+  - [x] 145.2 Ubah baris Jira Test menjadi informasi biasa dan tampilkan di semua halaman project yang menampilkan detail TC.
+    - _Requirements: 103.1, 103.2, 103.4_
+
+- [x] 146. Konfirmasi sebelum Update and Send All
+  - _Requirements: 108.1, 108.2, 108.3, 108.4, 108.5, 108.6, 108.7, 108.9, 108.10, 108.11_
+  - [x] 146.1 Tambah fungsi murni klasifikasi perubahan per TC (sudah dihapus oleh task 147.1).
+    - _Requirements: 108.2, 108.3_
+  - [x] 146.2 Tampilkan pop-up konfirmasi di tengah layar pada tombol Update and Send All.
+    - _Depends on: 146.1_
+    - _Requirements: 108.1, 108.3, 108.4, 108.5, 108.6, 108.9, 108.10, 108.11_
+
+- [x] 147. Sederhanakan pop-up konfirmasi Update and Send All
+  - _Requirements: 108.2, 108.3, 108.4, 108.7, 108.11_
+  - [x] 147.1 Ubah SendAllConfirmDialog menjadi pertanyaan dan dua tombol saja, hapus sendAllPreview dan kunci i18n ringkasan.
+    - _Requirements: 108.2, 108.3, 108.4, 108.7, 108.11_
+
+- [x] 148. Generate Project: judul dan produk aktif
+  - _Requirements: 109.1, 109.2, 109.3, 109.4, 109.5_
+  - [x] 148.1 Ubah judul menjadi Generate Project dan pakai produk aktif Dashboard di ScenarioImportScreen.
+    - _Requirements: 109.1, 109.2, 109.3, 109.4, 109.5_
+
+- [x] 149. Project Draft hanya dua halaman
+  - _Requirements: 110.1, 110.2, 110.3, 110.4, 110.5, 110.6, 110.10_
+  - [x] 149.1 Buka editor langsung saat Draft dipilih dari Workspace, tambah tombol hapus project Draft di editor, dan hapus tombol Back di bawah Review.
+    - _Depends on: 148.1_
+    - _Requirements: 110.1, 110.2, 110.3, 110.4, 110.5, 110.6, 110.10_
+
+- [x] 150. Draft dari Dashboard langsung ke editor
+  - _Requirements: 110.7, 110.8, 110.9_
+  - [x] 150.1 Ubah onResumeScenario agar Draft dari My scenarios langsung membuka editor dan hapus resumeOpensDetail.
+    - _Requirements: 110.7, 110.8, 110.9_
+
+- [x] 151. Run card pratinjau di Detail project
+  - _Requirements: 111.1, 111.2, 111.3, 111.4, 111.5, 111.6, 111.7_
+  - [x] 151.1 Buat run pratinjau di memori untuk project tanpa run dan tampilkan lewat RunCard dengan prop isPreview.
+    - _Requirements: 111.1, 111.2, 111.3, 111.4, 111.5, 111.6, 111.7_
+
+- [x] 152. Batas Recent History menjadi 10 entri
+  - _Requirements: 112.1, 112.2, 112.3, 112.4_
+  - [x] 152.1 Ubah QUICK_HISTORY_LIMIT menjadi 10 dan sesuaikan tinggi area scroll di Dashboard.
+    - _Requirements: 112.1, 112.2, 112.3, 112.4_
+
+- [x] 153. Project In progress selalu terhitung di Sprint Summary
+  - Dibatalkan oleh task 154. Aturan akhir ada di Requirement 113 yang direvisi.
+  - _Requirements: 113.1_
+  - [x] 153.1 Ubah sprintScenarioSummary agar project Approved selalu terhitung.
+    - _Requirements: 113.1_
+
+- [x] 154. Kembalikan Sprint Summary ke aturan rentang tanggal
+  - _Requirements: 113.1, 113.2, 113.3, 113.4, 113.5_
+  - [x] 154.1 Kembalikan sprintScenarioSummary ke aturan hanya project dengan createdAt di dalam rentang sprint dan perbarui tes.
+    - _Requirements: 113.1, 113.2, 113.3, 113.4, 113.5_
+
+- [x] 155. Pembersihan fitur yang tidak jadi dikembangkan
+  - _Requirements: 114.1, 114.2, 114.3, 114.4, 114.5, 114.6, 114.7_
+  - [x] 155.1 Hapus fitur overlay: modul native, plugin, hook, services/overlay, konstanta, sambungan di ScenarioFlow, dan teks i18n.
+    - _Requirements: 114.1, 114.3, 114.4, 114.5, 114.6_
+  - [x] 155.2 Hapus kode mati tanpa pemakai beserta tes dan teks i18n yang hanya dipakai berkas itu.
+    - _Depends on: 155.1_
+    - _Requirements: 114.2, 114.4, 114.5, 114.6, 114.7_
+
+- [x] 156. Back kembali ke halaman sebelumnya
+  - _Requirements: 115.1, 115.2, 115.3, 115.4, 115.5, 115.6, 115.7_
+  - [x] 156.1 Tambah fungsi murni riwayat tab (navigation/tabHistory.ts) dan perbarui resolveBackAction di navigation/backAction.ts agar kembali ke tab sebelumnya, dengan tes murni dan properti.
+    - _Requirements: 115.1, 115.2, 115.3, 115.4, 115.5_
+  - [x] 156.2 Sambungkan riwayat tab ke navigation/MainTabNavigator.tsx (tab bar, tombol back AppBar, back sistem, penutupan alur scenario) dan perbarui tes terkait.
+    - _Depends on: 156.1_
+    - _Requirements: 115.1, 115.2, 115.3, 115.4, 115.5, 115.6, 115.7_
+
+- [x] 157. Back dari Continue testing mengikuti halaman asal
+  - _Requirements: 116.1, 116.2, 116.3, 116.4, 116.5_
+  - [x] 157.1 Tambah asal 'dashboard' pada alur run: perluas ScenarioFlowState.from di screens/scenario/ScenarioFlow.tsx, perbarui runBackTarget di navigation/scenarioBack.ts (asal Dashboard dan fromGenerate menutup alur, asal lain ke Detail project), isi from 'dashboard' pada onResumeScenario untuk step run di navigation/MainTabNavigator.tsx, dan perbarui tes (scenarioBack.test.ts, tes properti).
+    - _Depends on: 156.2_
+    - _Requirements: 116.1, 116.2, 116.3, 116.4, 116.5_
+
 ## Task Dependency Graph
 ```json
 {
@@ -1475,7 +1708,51 @@ Requirement 15 sampai 17 (K9, A15, A16) dikerjakan di task 21 sampai 23. Urutan:
     { "id": 94, "tasks": ["115.1"] },
     { "id": 95, "tasks": ["116.1"] },
     { "id": 96, "tasks": ["117.1"] },
-    { "id": 97, "tasks": ["118.1"] }
+    { "id": 97, "tasks": ["118.1"] },
+    { "id": 98, "tasks": ["119.1", "120.1"] },
+    { "id": 99, "tasks": ["119.2"] },
+    { "id": 100, "tasks": ["121.1"] },
+    { "id": 101, "tasks": ["122.1"] },
+    { "id": 102, "tasks": ["123.1"] },
+    { "id": 103, "tasks": ["124.1"] },
+    { "id": 104, "tasks": ["125"] },
+    { "id": 105, "tasks": ["126.1"] },
+    { "id": 106, "tasks": ["127.1"] },
+    { "id": 107, "tasks": ["128.1"] },
+    { "id": 108, "tasks": ["129.1"] },
+    { "id": 109, "tasks": ["130.1"] },
+    { "id": 110, "tasks": ["131.1"] },
+    { "id": 111, "tasks": ["132.1"] },
+    { "id": 112, "tasks": ["133.1"] },
+    { "id": 113, "tasks": ["134.1"] },
+    { "id": 114, "tasks": ["135.1", "135.2", "135.3"] },
+    { "id": 115, "tasks": ["136.1", "136.2", "136.3"] },
+    { "id": 116, "tasks": ["137.1"] },
+    { "id": 117, "tasks": ["138.1"] },
+    { "id": 118, "tasks": ["138.2"] },
+    { "id": 119, "tasks": ["139.1"] },
+    { "id": 120, "tasks": ["140.1"] },
+    { "id": 121, "tasks": ["141.1"] },
+    { "id": 122, "tasks": ["142.1"] },
+    { "id": 123, "tasks": ["142.2"] },
+    { "id": 124, "tasks": ["143.1"] },
+    { "id": 125, "tasks": ["144.1"] },
+    { "id": 126, "tasks": ["145.1", "145.2"] },
+    { "id": 127, "tasks": ["146.1"] },
+    { "id": 128, "tasks": ["146.2"] },
+    { "id": 129, "tasks": ["147.1"] },
+    { "id": 130, "tasks": ["148.1"] },
+    { "id": 131, "tasks": ["149.1"] },
+    { "id": 132, "tasks": ["150.1"] },
+    { "id": 133, "tasks": ["151.1"] },
+    { "id": 134, "tasks": ["152.1"] },
+    { "id": 135, "tasks": ["153.1"] },
+    { "id": 136, "tasks": ["154.1"] },
+    { "id": 137, "tasks": ["155.1"] },
+    { "id": 138, "tasks": ["155.2"] },
+    { "id": 139, "tasks": ["156.1"] },
+    { "id": 140, "tasks": ["156.2"] },
+    { "id": 141, "tasks": ["157.1"] }
   ]
 }
 ```

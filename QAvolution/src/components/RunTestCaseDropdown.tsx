@@ -15,6 +15,7 @@ import { radius } from '../theme/palette';
 import { EVIDENCE_DEVICES, evidenceRowsOf } from '../utils/evidenceDevices';
 import DeviceChips from './DeviceChips';
 import EvidenceThumb from './EvidenceThumb';
+import JiraTestRow from './JiraTestRow';
 import ResultChip from './ResultChip';
 import { Button, Notice, Txt } from './ui';
 import { EMPTY_FIELD, detailFields, formatTcLabel } from './tcDropdownModel';
@@ -55,6 +56,8 @@ type Props = {
   sendOk?: boolean;
   /** Id evidence yang sudah terkirim ke halaman SC. Evidence ini tidak menampilkan tombol Remove. */
   sentEvidenceIds?: ReadonlySet<string>;
+  /** Opsional. Key issue Test. Baris Jira Test (baris pertama detail) tidak tampil bila kosong. */
+  jiraTestKey?: string | null;
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -107,6 +110,7 @@ export default function RunTestCaseDropdown({
   sendMessage = null,
   sendOk = false,
   sentEvidenceIds = EMPTY_IDS,
+  jiraTestKey,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -144,6 +148,7 @@ export default function RunTestCaseDropdown({
 
       {expanded ? (
         <View style={s.detail}>
+          <JiraTestRow jiraTestKey={jiraTestKey} />
           {rows.map((row) => {
             const numbered = row.label === 'Test step' && row.lines[0] !== EMPTY_FIELD;
             return (

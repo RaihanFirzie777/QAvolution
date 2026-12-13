@@ -1,4 +1,4 @@
-import { PICKER_MESSAGES, pickMedia, pickMediaAll } from '../mediaPicker';
+import { isAllowedEvidenceAsset, PICKER_MESSAGES, pickMedia, pickMediaAll } from '../mediaPicker';
 import type { PickerPort, PickSource } from '../mediaPicker';
 
 type LaunchResult = Awaited<ReturnType<PickerPort['launch']>>;
@@ -59,9 +59,9 @@ describe('pickMedia', () => {
     expect(await pickMedia(port, 'camera')).toEqual({ status: 'picked', type: 'image', uri: 'file:///a.jpg' });
   });
 
-  it('maps a video asset', async () => {
+  it('rejects a video asset', async () => {
     const { port } = fakePort({ launch: { canceled: false, assets: [{ uri: 'file:///a.mp4', type: 'video' }] } });
-    expect(await pickMedia(port, 'camera')).toEqual({ status: 'picked', type: 'video', uri: 'file:///a.mp4' });
+    expect(await pickMedia(port, 'camera')).toEqual({ status: 'rejected' });
   });
 
   it('treats a missing or null type as image', async () => {
@@ -85,7 +85,7 @@ describe('pickMedia', () => {
 });
 
 describe('pickMediaAll', () => {
-  it('returns every selected asset in picker order, mixing images and videos', async () => {
+  it('keeps valid images in picker order and flags rejected videos', async () => {
     const { port } = fakePort({
       launch: {
         canceled: false,
@@ -100,9 +100,9 @@ describe('pickMediaAll', () => {
       status: 'picked',
       items: [
         { type: 'image', uri: 'file:///1.jpg' },
-        { type: 'video', uri: 'file:///2.mp4' },
         { type: 'image', uri: 'file:///3.png' },
       ],
+      rejected: true,
     });
   });
 
@@ -124,5 +124,41 @@ describe('pickMediaAll', () => {
       status: 'error',
       message: PICKER_MESSAGES.failed,
     });
+  });
+});
+
+describe('isAllowedEvidenceAsset', () => {
+  it('accepts jpeg and png images', () => {
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a.jpg', type: 'image', mimeType: 'image/jpeg' })).toBe(true);
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a.png', type: 'image', mimeType: 'image/png' })).toBe(true);
+  });
+
+  it('rejects video type, video mime, gif mime and blocked extensions', () => {
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a.jpg', type: 'video' })).toBe(false);
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a', type: 'image', mimeType: 'video/mp4' })).toBe(false);
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a', type: 'image', mimeType: 'image/gif' })).toBe(false);
+    for (const ext of ['gif', 'mp4', 'mov', 'm4v', 'webm', '3gp', 'avi', 'mkv']) {
+      expect(isAllowedEvidenceAsset({ uri: 'file:///a.' + ext, type: 'image' })).toBe(false);
+    }
+  });
+
+  it('is case-insensitive on extensions and checks the file name too', () => {
+    expect(isAllowedEvidenceAsset({ uri: 'file:///A.MP4', type: 'image' })).toBe(false);
+    expect(isAllowedEvidenceAsset({ uri: 'content://media/1', type: 'image', fileName: 'x.GIF' })).toBe(false);
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a.MOV?x=1', type: 'image' })).toBe(false);
+  });
+
+  it('accepts an empty mime when the extension is an image, or unknown with type image', () => {
+    expect(isAllowedEvidenceAsset({ uri: 'file:///a.jpeg', type: 'image', mimeType: '' })).toBe(true);
+    expect(isAllowedEvidenceAsset({ uri: 'content://media/42', type: 'image', mimeType: null })).toBe(true);
+  });
+});
+
+describe('pickMediaAll image-only', () => {
+  it('flags rejected when every asset is refused, with no items', async () => {
+    const { port } = fakePort({
+      launch: { canceled: false, assets: [{ uri: 'file:///a.mp4', type: 'video' }, { uri: 'file:///b.gif', type: 'image' }] },
+    });
+    expect(await pickMediaAll(port, 'gallery')).toEqual({ status: 'picked', items: [], rejected: true });
   });
 });

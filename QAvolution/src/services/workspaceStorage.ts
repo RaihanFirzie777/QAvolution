@@ -171,6 +171,12 @@ function isProject(value: unknown): value is Project {
   if ('draftResults' in value && !isArrayOf(value.draftResults, isRunTestCaseResult)) return false;
   // sentEvidenceIds opsional: daftar id evidence yang sudah terkirim (data lama tidak memilikinya).
   if ('sentEvidenceIds' in value && !isArrayOf(value.sentEvidenceIds, isString)) return false;
+  // Field Jira opsional (Phase 9 Requirement 95.1). Tanpa menaikkan STATE_VERSION (95.2).
+  if ('jiraEpicKey' in value && !isString(value.jiraEpicKey)) return false;
+  if ('jiraTestSetKey' in value && !isString(value.jiraTestSetKey)) return false;
+  if ('jiraTestSetLinked' in value && typeof value.jiraTestSetLinked !== 'boolean') return false;
+  if ('jiraTestKeys' in value && !isStringRecord(value.jiraTestKeys)) return false;
+  if ('jiraScPagePatched' in value && typeof value.jiraScPagePatched !== 'boolean') return false;
   if (value.mode === 'manual') return value.frdText === null && value.trdText === null;
   return isNonBlankString(value.frdText) && isStringOrNull(value.trdText);
 }

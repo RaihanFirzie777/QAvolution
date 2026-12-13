@@ -91,7 +91,6 @@ describe('Property 21: Template invariants', () => {
           const testCases: ScenarioTestCase[] = cases.map((c, i) => ({
             id: `t${i}`,
             projectId: 'p',
-            ...(c.jiraKey ? { jiraKey: c.jiraKey } : {}),
             functionName: c.functionName,
             name: c.name,
             testData: c.testData,
@@ -100,7 +99,11 @@ describe('Property 21: Template invariants', () => {
             order: i + 1,
           }));
           const run = makeRun(cases, testCases, [...used].reverse());
-          const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels });
+          // Key Test per TC datang dari jiraTestKeys (Requirement 94.1), bukan dari TC.
+          const jiraTestKeys = Object.fromEntries(
+            cases.flatMap((c, i) => (c.jiraKey ? [[`t${i}`, c.jiraKey] as const] : [])),
+          );
+          const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels, jiraTestKeys });
 
           // Setiap TC adalah blok utuh: "--copy begin--", tabel, "--copy end--". Heading muncul sekali di depan.
           // Body harus sama persis dengan heading (bila ada TC) diikuti gabungan blok itu, tanpa bagian lain.
@@ -141,7 +144,7 @@ describe('Property 21: Template invariants', () => {
               expect(noCell).toBe(`${prefix} : `);
               return;
             }
-            // Requirement 88.2: sel berisi "TCxx : " lalu macro Jira dengan kunci dari link. Tanpa kunci hanya "TCxx : ".
+            // Requirement 94.1 dan 94.2: sel berisi "TCxx : " lalu macro Jira dengan key Test. Tanpa key hanya "TCxx : ".
             const key = c.jiraKey ? JIRA_LINK.exec(c.jiraKey)?.[1] : undefined;
             if (c.jiraKey) expect(key).toBeDefined();
             const expectedNo = key

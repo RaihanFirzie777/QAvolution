@@ -5,7 +5,8 @@
 // Task 6.5: field "Link folder Confluence". Task 7.x: tombol "Selesai & Upload", hasil publish, dan tombol "Tutup".
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
@@ -17,22 +18,33 @@ import { readDeviceInfo } from '../../services/deviceInfo';
 import { importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
 import { expoPickerPort } from '../../services/expoAdapters';
 import { pickMediaAll } from '../../services/mediaPicker';
+import { openProductApp } from '../../services/openApp';
+import { allRecordedPassOrFail, projectProgress } from '../../store/projectProgress';
 import { folderUrlPrefill, scenarioTestCasesForProject } from '../../store/scenario';
+import {
+  canShowCopyIcon,
+  canShowRunDoneButton,
+  jiraTestLabel,
+  jiraTestSetRowState,
+} from '../../store/scenarioJira';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
-import { makeStyles } from '../../theme/ThemeProvider';
+import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import type { AttachmentFailureDetail, TcSendItem } from '../../services/confluencePublish';
-import type { EvidenceItem, RunResult, RunTestCaseResult } from '../../types/scenario';
+import type { EvidenceItem, RunResult, RunTester, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
 import { tcNumber } from '../../utils/confluenceBody';
 import { confluenceCredentials } from '../../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
+import { copyText } from '../../utils/clipboard';
 import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
 import { hasUsablePat } from '../../utils/patLock';
+import { hasUnsentStatusChanges, leaveDecision, revertStatuses, snapshotStatuses } from '../../utils/runLeaveGuard';
 import { setOperationBusy } from '../../utils/operationBusy';
 import { type SendAllMessage, sendAllMessages } from '../../utils/sendAllSummary';
+import SendAllConfirmDialog from '../../components/SendAllConfirmDialog';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
@@ -51,6 +63,11 @@ type Props = {
   onClose: () => void;
   /** Opsional. Aksi tombol back AppBar (mis. dengan dialog buang draft). Default: onClose. */
   onBack?: () => void;
+  /**
+   * Opsional. Mendaftarkan penjaga keluar untuk back sistem (Android, gestur). Penjaga mengembalikan true
+   * bila back sudah ditangani di sini (pop-up tampil atau back ditahan), false bila boleh keluar.
+   */
+  onRegisterBackGuard?: (guard: (() => boolean) | null) => void;
 };
 
 function failureKindKey(f: AttachmentFailureDetail): string {
@@ -66,8 +83,9 @@ export default function ScenarioRunScreen({
   onBusyChange,
   onClose,
   onBack,
+  onRegisterBackGuard,
 }: Props) {
-  const { state, confirmRun, sendTcEvidence } = useStore();
+  const { state, confirmRun, sendTcEvidence, syncJiraTestsForProjectNow, markProjectCompleted } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
   const s = useStyles();
@@ -99,7 +117,16 @@ export default function ScenarioRunScreen({
   const [sendNotes, setSendNotes] = useState<Record<string, { text: string; ok: boolean }>>({});
   const [sendError, setSendError] = useState<string | null>(null);
   const sendingRef = useRef(false);
+  const [sendAllConfirmOpen, setSendAllConfirmOpen] = useState(false);
   const savedRef = useRef(false);
+
+  // Kondisi dasar status TC: yang terakhir tersimpan atau terkirim (Requirement 105.1). Diambil sekali
+  // per project; hanya pengiriman berhasil yang memperbaruinya, bukan perubahan status oleh user.
+  const baselineRef = useRef<{ projectId: string; entries: RunDraft } | null>(null);
+  if (baselineRef.current === null || baselineRef.current.projectId !== projectId) {
+    baselineRef.current = { projectId, entries: snapshotStatuses(results) };
+  }
+  const leavingRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -123,6 +150,110 @@ export default function ScenarioRunScreen({
     });
   }
 
+  // Baris "Jira Test Set" (Requirement 97.2, 99.2, 99.3, 99.6). Selalu tampil di bawah field link SC Page.
+  const jiraRow = jiraTestSetRowState(project, testCases);
+  const [jiraSyncing, setJiraSyncing] = useState(false);
+  const jiraSyncingRef = useRef(false);
+
+  function openTestSet() {
+    if (jiraRow.url === null) return;
+    Linking.openURL(jiraRow.url).catch(() => {
+      haptic.error();
+      snackbar.show(t('hist.openLinkFailed'));
+    });
+  }
+
+  // Salin link lengkap ke clipboard, lalu snackbar hasil (Requirement 102).
+  async function copyLink(link: string) {
+    const ok = await copyText(link);
+    if (!mountedRef.current) return;
+    if (ok) {
+      haptic.success();
+      snackbar.show(t('sc.run.linkCopied'));
+    } else {
+      haptic.error();
+      snackbar.show(t('sc.run.copyFailed'));
+    }
+  }
+
+  // "Open app again" di header: galat lewat snackbar.
+  async function reopenApp() {
+    if (!productApp) {
+      snackbar.show(t('sc.run.productMissing'));
+      return;
+    }
+    const out = await openProductApp(productApp);
+    if (!out.ok && mountedRef.current) snackbar.show(tm(out.message));
+  }
+
+  // "Done": menandai project selesai (pola completeProject di ProjectDetailScreen). Tidak menyentuh draft,
+  // Confluence, atau Jira. Setelah sukses layar ditutup lewat onClose (closeRun di ScenarioFlow).
+  const [completing, setCompleting] = useState(false);
+  const completingRef = useRef(false);
+
+  function finishRun() {
+    if (completingRef.current || sendingRef.current) return;
+    const tester: RunTester = { personalNumber: session.personalNumber, displayName: testerDisplayName };
+    const doComplete = () => {
+      if (completingRef.current || sendingRef.current) return;
+      completingRef.current = true;
+      setCompleting(true);
+      try {
+        const out = markProjectCompleted(projectId, tester);
+        if (out.ok) {
+          haptic.success();
+          snackbar.show(t('ws.complete.done'));
+          onClose();
+        } else {
+          haptic.error();
+        }
+      } finally {
+        completingRef.current = false;
+        if (mountedRef.current) setCompleting(false);
+      }
+    };
+    const progress = projectProgress(state, projectId);
+    if (allRecordedPassOrFail(progress)) {
+      doComplete();
+      return;
+    }
+    Alert.alert(
+      t('ws.complete.title'),
+      t('ws.complete.partial', { n: progress.total - progress.pass - progress.fail }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('ws.complete.button'), onPress: doComplete },
+      ],
+    );
+  }
+
+  // Tombol "Buat Test Set dan Test": sinkronisasi yang sama dengan saat SC Page dibuat (Requirement 99.3, 99.4).
+  async function createJiraTests() {
+    if (jiraSyncingRef.current) return;
+    jiraSyncingRef.current = true;
+    setJiraSyncing(true);
+    try {
+      const out = await syncJiraTestsForProjectNow(projectId, session);
+      if (!mountedRef.current) return;
+      if (out.status === 'failed') {
+        haptic.error();
+        snackbar.show(t('sc.jira.syncFailed', { msg: out.message }));
+      } else if (out.scPageWarning !== undefined) {
+        // Gagal memperbarui SC Page tidak menggagalkan sinkronisasi Jira (Requirement 100.4).
+        haptic.error();
+        snackbar.show(t('sc.jira.scPageWarning', { msg: out.scPageWarning }));
+      } else if (out.scPageUpdated === true) {
+        haptic.success();
+        snackbar.show(t('sc.jira.scPageUpdated'));
+      } else {
+        haptic.success();
+        snackbar.show(t(out.status === 'done' ? 'sc.jira.syncDone' : 'sc.jira.syncSkipped'));
+      }
+    } finally {
+      jiraSyncingRef.current = false;
+      if (mountedRef.current) setJiraSyncing(false);
+    }
+  }
   function entryFor(tcId: string): RunTestCaseResult {
     return resultsRef.current[tcId] ?? { scenarioTestCaseId: tcId, result: null, evidence: [] };
   }
@@ -201,6 +332,7 @@ export default function ScenarioRunScreen({
           deviceInfo,
         });
       }
+      if (picked.rejected) snackbar.show(t('sc.run.imageOnly'));
       if (failure) setMessage(tcId, tm(failure));
       if (created.length > 0) {
         // Capture ditambahkan di ujung kanan baris device-nya (Requirement 33.2). Daftar datar disusun ulang
@@ -253,7 +385,7 @@ export default function ScenarioRunScreen({
    * dilakukan di service. "Kirim semua" menyimpan run sekali bila project masih Approved, lalu mengirim.
    * Selama pengiriman, penanda 'upload' aktif (Penundaan_Sesi) dan back ditahan (onBusyChange).
    */
-  async function runSend(testCaseNos: number[], all: boolean) {
+  async function runSend(testCaseNos: number[], all: boolean): Promise<boolean> {
     sendingRef.current = true;
     setSendingNos(testCaseNos);
     setSendingAll(all);
@@ -266,7 +398,7 @@ export default function ScenarioRunScreen({
         haptic.error();
         setSendError(tm(prepared.message));
         if (all) snackbar.show(tm(prepared.message));
-        return;
+        return false;
       }
       const runResults = buildRunResults(testCases, resultsRef.current);
       // Simpan dan kirim dalam satu klik dicatat sebagai satu entri (Update status), jadi pengiriman tidak dicatat lagi.
@@ -285,7 +417,7 @@ export default function ScenarioRunScreen({
           const saveMessage = first ? tm(first) : t('sc.confirm.saveFail');
           setSendError(saveMessage);
           if (all) snackbar.show(saveMessage);
-          return;
+          return false;
         }
         savedRef.current = true;
       }
@@ -293,7 +425,7 @@ export default function ScenarioRunScreen({
         { projectId, results: runResults, folderUrl: prepared.folderUrl, testCaseNos, logActivity: !savedNow },
         session,
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return false;
       if (!out.ok) {
         haptic.error();
         const failMessage =
@@ -304,7 +436,7 @@ export default function ScenarioRunScreen({
               : tm(out.message);
         setSendError(failMessage);
         if (all) snackbar.show(failMessage);
-        return;
+        return false;
       }
       const notes: Record<string, { text: string; ok: boolean }> = {};
       for (const item of out.items) {
@@ -318,11 +450,16 @@ export default function ScenarioRunScreen({
       }
       // Notifikasi hasil "Update and Send All" (Requirement 44.1): sukses, atau bagian dan TC yang gagal.
       if (all) snackbar.show(sendAllText(sendAllMessages(out.items, out.pageError)));
+      if (out.pageError !== undefined) return false;
+      // Status yang tampil sekarang sudah dikirim: perbarui kondisi dasar (Requirement 105.1).
+      markStatusesSent(testCaseNos, all);
+      return true;
     } catch {
       if (mountedRef.current) {
         setSendError(t('sc.confirm.publishUnexpected'));
         if (all) snackbar.show(t('sc.confirm.publishUnexpected'));
       }
+      return false;
     } finally {
       sendingRef.current = false;
       setOperationBusy('upload', false);
@@ -338,7 +475,7 @@ export default function ScenarioRunScreen({
    * Requirement 77: PAT Confluence harus tersimpan sebelum update atau kirim. Pemeriksaan ini berjalan
    * sebelum confirmRun dan sebelum panggilan jaringan. Tanpa PAT, snackbar tampil dan aksi berhenti.
    */
-  async function checkPatThenSend(testCaseNos: number[], all: boolean) {
+  async function checkPatThenSend(testCaseNos: number[], all: boolean): Promise<boolean> {
     let available = false;
     try {
       available = hasUsablePat(await confluenceCredentials.load(session.personalNumber));
@@ -349,17 +486,131 @@ export default function ScenarioRunScreen({
       sendingRef.current = false;
       haptic.error();
       snackbar.show(t('sc.send.patMissing'));
-      return;
+      return false;
     }
-    await runSend(testCaseNos, all);
+    return runSend(testCaseNos, all);
   }
 
-  function handleSend(testCaseNos: number[], all: boolean) {
-    if (sendingRef.current || testCaseNos.length === 0) return;
+  /** Mengembalikan true bila pengiriman selesai tanpa galat; false bila ditolak, gagal, atau PAT hilang. */
+  function handleSend(testCaseNos: number[], all: boolean): Promise<boolean> {
+    if (sendingRef.current || testCaseNos.length === 0) return Promise.resolve(false);
     // sendingRef ditandai sejak awal agar klik ganda tidak lolos selama PAT dibaca.
     sendingRef.current = true;
-    void checkPatThenSend(testCaseNos, all);
+    return checkPatThenSend(testCaseNos, all);
   }
+
+  // Kondisi dasar ikut status yang baru terkirim. Kirim satu TC hanya memajukan TC itu.
+  function markStatusesSent(testCaseNos: number[], all: boolean) {
+    const base = baselineRef.current;
+    if (!base) return;
+    const shown = snapshotStatuses(resultsRef.current);
+    if (all) {
+      base.entries = shown;
+      return;
+    }
+    const next = { ...base.entries };
+    for (const no of testCaseNos) {
+      const tc = testCases[no - 1];
+      if (!tc) continue;
+      const entry = shown[tc.id];
+      if (entry) next[tc.id] = entry;
+      else delete next[tc.id];
+    }
+    base.entries = next;
+  }
+
+  function leaveNow() {
+    // leavingRef membuat penjaga back di ScenarioFlow tidak meminta konfirmasi lagi.
+    leavingRef.current = true;
+    try {
+      (onBack ?? onClose)();
+    } finally {
+      leavingRef.current = false;
+    }
+  }
+
+  // Tombol "Update and Send All" membuka konfirmasi dahulu (Requirement 108.1). Tidak muncul saat mengirim.
+  function openSendAllConfirm() {
+    if (sendingRef.current || sendAllConfirmOpen) return;
+    setSendAllConfirmOpen(true);
+  }
+
+  function confirmSendAll() {
+    setSendAllConfirmOpen(false);
+    void handleSend(
+      testCases.map((_, i) => i + 1),
+      true,
+    );
+  }
+
+  function hasUnsentNow(): boolean {
+    return hasUnsentStatusChanges(
+      baselineRef.current?.entries ?? {},
+      resultsRef.current,
+      testCases.map((tc) => tc.id),
+    );
+  }
+
+  // Penjaga keluar (Requirement 105.2 sampai 105.9). Mengembalikan true bila keluar ditahan atau
+  // menunggu pilihan user, false bila layar sudah ditutup lewat onBack/onClose.
+  function requestLeave(): boolean {
+    if (leavingRef.current) return false;
+    const decision = leaveDecision({ sending: sendingRef.current, hasChanges: hasUnsentNow() });
+    if (decision === 'hold') return true;
+    if (decision === 'leave') {
+      leaveNow();
+      return false;
+    }
+    Alert.alert(
+      t('sc.leave.title'),
+      t('sc.leave.body'),
+      [
+        {
+          text: t('sc.leave.update'),
+          onPress: () => {
+            void handleSend(
+              testCases.map((_, i) => i + 1),
+              true,
+            ).then((ok) => {
+              if (ok) leaveNow();
+            });
+          },
+        },
+        {
+          text: t('sc.leave.cancel'),
+          style: 'cancel',
+          onPress: () => {
+            const ids = testCases.map((tc) => tc.id);
+            const reverted = revertStatuses(baselineRef.current?.entries ?? {}, resultsRef.current, ids);
+            resultsRef.current = reverted;
+            onResultsChange(reverted);
+            leaveNow();
+          },
+        },
+      ],
+      { cancelable: false },
+    );
+    return true;
+  }
+
+  // Penjaga untuk back sistem: hanya menangani bila perlu menahan atau konfirmasi.
+  const requestLeaveRef = useRef(requestLeave);
+  requestLeaveRef.current = requestLeave;
+  const guardNeededRef = useRef(hasUnsentNow);
+  guardNeededRef.current = hasUnsentNow;
+  useEffect(() => {
+    if (!onRegisterBackGuard) return;
+    onRegisterBackGuard(() => {
+      if (leavingRef.current) return false;
+      const decision = leaveDecision({ sending: sendingRef.current, hasChanges: guardNeededRef.current() });
+      if (decision === 'leave') return false;
+      requestLeaveRef.current();
+      return true;
+    });
+    return () => onRegisterBackGuard(null);
+    // Didaftarkan sekali per mount; versi terbaru fungsi dibaca lewat ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!project) {
     return (
@@ -379,6 +630,11 @@ export default function ScenarioRunScreen({
   const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
   // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
   const sendBlocked = sendingNos.length > 0;
+  // Nilai field Jira Test Set: link penuh, atau teks status bila belum ada.
+  const jiraFieldValue =
+    jiraRow.kind === 'link' && jiraRow.url !== null
+      ? jiraRow.url
+      : t(jiraRow.kind === 'notCreated' ? 'sc.run.jiraNotCreated' : 'sc.run.jiraNoEpic');
   // Evidence yang sudah terkirim ke halaman SC (Requirement 37). Disimpan di project, bukan di draft.
   const sentIds: ReadonlySet<string> = new Set(project.sentEvidenceIds ?? []);
 
@@ -388,37 +644,89 @@ export default function ScenarioRunScreen({
         title={project.title}
         wrapTitle
         onBack={() => {
-          // Selama pengiriman berjalan, back tidak boleh menutup layar. Setelah run tersimpan, tutup langsung.
-          // Back selalu lewat onBack (ScenarioFlow: keluar run ke Detail project). Default: onClose.
-          if (sendingRef.current) return;
-          (onBack ?? onClose)();
+          requestLeave();
         }}
         backLabel={t('common.back')}
       />
       <View style={s.header}>
-        <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
-          {t('sc.run.progress', { done, total })}
-        </Txt>
+        <View style={s.headerRow}>
+          <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
+            {t('sc.run.progress', { done, total })}
+          </Txt>
+          <View style={s.headerActions}>
+            <Button
+              label={t('sc.run.reopen')}
+              variant="secondary"
+              size="sm"
+              disabled={completing}
+              onPress={() => void reopenApp()}
+            />
+            {canShowRunDoneButton(project.status) ? (
+              <Button
+                label={t('common.done')}
+                size="sm"
+                disabled={completing || sendBlocked}
+                onPress={finishRun}
+              />
+            ) : null}
+          </View>
+        </View>
         <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
       </View>
 
       <Content>
         <Card>
           <Field label={t('sc.confluence.linkLabel')}>
-            <Input
-              value={linkUrl}
-              onChangeText={setFolderUrl}
-              editable={!sendBlocked && !hasScPage}
-              placeholder={t('sc.run.folderPh')}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              accessibilityLabel={t('sc.confluence.linkLabel')}
-            />
+            <View style={s.fieldRow}>
+              <View style={s.fieldInput}>
+                <Input
+                  value={linkUrl}
+                  onChangeText={setFolderUrl}
+                  editable={!sendBlocked && !hasScPage}
+                  placeholder={t('sc.run.folderPh')}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  accessibilityLabel={t('sc.confluence.linkLabel')}
+                />
+              </View>
+              {hasScPage && canShowCopyIcon(scPageUrl) ? (
+                <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(scPageUrl)} />
+              ) : null}
+            </View>
           </Field>
           {folderError ? <Notice text={tm(folderError)} tone="danger" icon="alert-circle-outline" /> : null}
           {hasScPage ? (
             <Button label={t('sc.run.openScPage')} variant="secondary" icon="open-outline" onPress={openScPage} />
+          ) : null}
+          <Field label={t('sc.run.jiraRow')}>
+            <View style={s.fieldRow}>
+              <View style={s.fieldInput}>
+                <Input
+                  value={jiraFieldValue}
+                  editable={false}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  accessibilityLabel={t('sc.run.jiraRow')}
+                />
+              </View>
+              {jiraRow.url !== null && canShowCopyIcon(jiraRow.url) ? (
+                <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(jiraRow.url ?? '')} />
+              ) : null}
+            </View>
+          </Field>
+          {jiraRow.kind === 'link' ? (
+            <Button label={t('sc.run.openTestSet')} variant="secondary" icon="open-outline" onPress={openTestSet} />
+          ) : null}
+          {jiraRow.showCreateButton ? (
+            <Button
+              label={t('sc.run.jiraCreate')}
+              variant="secondary"
+              icon="cloud-upload-outline"
+              loading={jiraSyncing}
+              disabled={jiraSyncing}
+              onPress={() => void createJiraTests()}
+            />
           ) : null}
         </Card>
 
@@ -447,6 +755,7 @@ export default function ScenarioRunScreen({
               sendMessage={sendNotes[tc.id]?.text ?? null}
               sendOk={sendNotes[tc.id]?.ok ?? false}
               sentEvidenceIds={sentIds}
+              jiraTestKey={jiraTestLabel(project, tc.id)}
             />
           );
         })}
@@ -459,17 +768,51 @@ export default function ScenarioRunScreen({
             icon="cloud-upload-outline"
             loading={sendingAll}
             disabled={sendBlocked}
-            onPress={() => handleSend(testCases.map((_, i) => i + 1), true)}
+            onPress={openSendAllConfirm}
           />
         ) : null}
       </Content>
+
+      {sendAllConfirmOpen ? (
+        <SendAllConfirmDialog
+          visible
+          onConfirm={confirmSendAll}
+          onCancel={() => setSendAllConfirmOpen(false)}
+        />
+      ) : null}
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>
   );
 }
 
+/** Tombol ikon salin dengan area sentuh minimal 44x44. */
+function CopyLinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 8,
+        backgroundColor: pressed ? c.surface2 : 'transparent',
+      })}
+    >
+      <Ionicons name="copy-outline" size={22} color={c.ink2} />
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headerActions: { flexDirection: 'row', gap: 8 },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  fieldInput: { flex: 1 },
   header: {
     backgroundColor: c.surface,
     borderBottomWidth: 1,

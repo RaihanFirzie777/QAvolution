@@ -241,6 +241,12 @@ export type BodyInput = {
   testCases: ScenarioTestCase[];
   /** Katalog Daftar_Device. Builder hanya membuat baris untuk device yang dipakai run (lihat deviceRowLabels). */
   deviceLabels: readonly string[];
+  /**
+   * Opsional. Key issue Test Jira per TC: tcId -> key (project.jiraTestKeys, Requirement 95.1).
+   * Bila ada key untuk TC, sel No. Test Case memakai macro Jira dengan key itu (Requirement 94.1).
+   * Tanpa key, sel hanya berisi "TCxx : " (Requirement 94.2). Link Jira milik TC tidak dipakai di sini.
+   */
+  jiraTestKeys?: Readonly<Record<string, string>>;
 };
 
 const MISSING_TEST_CASE = '(test case tidak ditemukan)';
@@ -305,8 +311,8 @@ export function buildConfluenceStorageBody(input: BodyInput): string {
     let expected: string;
     if (tc) {
       // Requirement 58.1: sel No. Test Case berisi "TCxx : " (tanpa judul scenario).
-      // Requirement 88.2: dengan kunci Jira, sel berisi "TCxx : " diikuti macro Jira (parameter key). Tanpa kunci, hanya "TCxx : ".
-      const key = jiraKeyFromValue(tc.jiraKey);
+      // Requirement 94.1 dan 94.2: dengan key Test di jiraTestKeys, sel berisi "TCxx : " diikuti macro Jira. Tanpa key, hanya "TCxx : ".
+      const key = jiraKeyFromValue(input.jiraTestKeys?.[tc.id]);
       noValue = key === '' ? `${no} : ` : `${no} : ${jiraMacro(key)}`;
       fn = textToStorage(tc.functionName);
       scenario = textToStorage(tc.name);

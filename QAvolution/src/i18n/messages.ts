@@ -88,23 +88,28 @@ const EXACT: Record<string, string> = {
   'Hasil tidak dapat disimpan': 'Results could not be saved',
   'Aplikasi produk tidak ditemukan.': 'Product app not found.',
   'Terjadi kesalahan. Coba lagi.': 'Something went wrong. Try again.',
-  // services/overlay/messages.ts (Phase 6)
-  'QAvolution memerlukan izin tampil di atas aplikasi lain untuk menampilkan kontrol pengujian.':
-    'QAvolution needs permission to display over other apps to show the test controls.',
-  'Izin overlay ditolak. Run dilanjutkan tanpa kontrol melayang.': 'Overlay permission denied. The run continues without floating controls.',
-  Rekam: 'Record',
-  Stop: 'Stop',
-  Merekam: 'Recording',
-  'Perekaman terhenti. Video tersimpan sebagian.': 'Recording stopped. The video was partly saved.',
-  'Ruang penyimpanan hampir penuh.': 'Storage is almost full.',
-  'Pastikan tidak ada data sensitif yang terekam': 'Make sure no sensitive data is recorded',
-  'Izin perekaman layar ditolak.': 'Screen recording permission denied.',
-  'Perekaman layar gagal dimulai.': 'Screen recording failed to start.',
-  'Screenshot gagal diambil.': 'Screenshot could not be taken.',
-  'Fitur overlay dan perekaman hanya tersedia di APK.': 'Overlay and recording are only available in the APK.',
-  'Fitur overlay hanya tersedia di Android.': 'Overlay is only available on Android.',
-  'Fitur overlay belum tersedia di build ini.': 'Overlay is not available in this build.',
-  'Notifikasi diperlukan untuk merekam layar.': 'Notifications are required to record the screen.',
+  // services/jiraClient.ts (tes baca Jira, Phase 9 task 119.2)
+  'PAT Jira belum tersimpan': 'Jira PAT is not saved yet',
+  'PAT Jira tidak valid atau kedaluwarsa': 'Jira PAT is invalid or expired',
+  'PAT Jira tidak memiliki akses ke data ini': 'Jira PAT has no access to this data',
+  'Data Jira tidak ditemukan': 'Jira data not found',
+  'Tidak dapat terhubung ke Jira. Periksa koneksi/VPN': 'Cannot reach Jira. Check your connection/VPN',
+  'Respons Jira tidak dikenali': 'Unrecognised Jira response',
+  'Kunci issue Jira tidak valid': 'Jira issue key is invalid',
+  'Judul epic kosong': 'Epic title is empty',
+  'Jira menolak data yang dikirim': 'Jira rejected the data sent',
+  // utils/jiraEpicLink.ts
+  'Link epic Jira wajib diisi': 'Jira epic link is required',
+  'Link Jira harus diawali https://': 'Jira link must start with https://',
+  'Link Jira tidak boleh berisi username atau password': 'Jira link must not contain a username or password',
+  'Link Jira harus di host jira.bri.co.id tanpa port': 'Jira link must use host jira.bri.co.id without a port',
+  'Link Jira harus berbentuk https://jira.bri.co.id/browse/<KEY>': 'Jira link must look like https://jira.bri.co.id/browse/<KEY>',
+  'Kunci Jira tidak valid, contoh SQABRIMO26-8976': 'Invalid Jira key, e.g. SQABRIMO26-8976',
+  // utils/jiraEpicCheck.ts (Phase 9 task 128.1)
+  'Link harus berupa Epic': 'Link must be an Epic',
+  'PAT Jira belum diisi. Isi PAT Jira di Profil, lalu simpan ulang project ini.':
+    'Jira PAT is not set. Add your Jira PAT in Profile, then save this project again.',
+
   // Nilai data (types/workspace.ts, seed)
   Draft: 'Draft',
   Aktif: 'Active',
@@ -135,6 +140,10 @@ const PATTERNS: [RegExp, (...g: string[]) => string][] = [
   [/^Tidak dapat membuka (.+)\.$/, (n) => `Could not open ${n}.`],
   [/^(Pass|Fail|Blocked) untuk (.+)$/, (s, rest) => `${s} for ${rest}`],
   [/^File evidence kosong: (.+)$/, (n) => `Evidence file is empty: ${n}`],
+  [/^HTTP (\d+): (.+)$/, (status, rest) => `HTTP ${status}: ${translateMessage(rest)}`],
+  [/^Agile API: (.+); edit issue: (.+)$/, (a, b) => `Agile API: ${translateMessage(a)}; edit issue: ${translateMessage(b)}`],
+  [/^Jira mengembalikan HTTP (\d+)$/, (status) => `Jira returned HTTP ${status}`],
+  [/^Jira menolak field: (.+)$/, (fields) => `Jira rejected field: ${fields}`],
 ];
 
 export function translateMessage(message: string): string {

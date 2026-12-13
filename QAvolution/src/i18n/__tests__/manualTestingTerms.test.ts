@@ -10,11 +10,9 @@ describe('istilah manual testing di kamus (task 30.1)', () => {
     expect(DICT.id['dash.resumeApproved']).toBe('Disetujui · lanjut ke testing');
   });
 
-  it('teks konfirmasi keluar dan label perangkat memakai "testing" di id dan en', () => {
+  it('teks konfirmasi keluar memakai "testing" di id dan en', () => {
     expect(DICT.id['sc.flow.discardBody']).toBe('Hasil testing yang belum dikirim ke Confluence akan hilang.');
     expect(DICT.en['sc.flow.discardBody']).toBe('Testing results not yet sent to Confluence will be lost.');
-    expect(DICT.id['sc.run.runDevice']).toBe('Perangkat testing (untuk evidence dari overlay)');
-    expect(DICT.en['sc.run.runDevice']).toBe('Testing device (for overlay evidence)');
   });
 
   it('pesan hapus scenario memakai "testing results" di en dan "hasil testing" di id', () => {
@@ -28,8 +26,6 @@ describe('istilah manual testing di kamus (task 30.1)', () => {
       DICT.en['dash.resumeApproved'],
       DICT.id['sc.flow.discardBody'],
       DICT.en['sc.flow.discardBody'],
-      DICT.id['sc.run.runDevice'],
-      DICT.en['sc.run.runDevice'],
       DICT.id['ws.delete.message'],
       DICT.en['ws.delete.message'],
     ];

@@ -15,6 +15,7 @@ import { openProductApp } from '../../services/openApp';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
 import type { ApprovalBlockReason } from '../../store/scenarioApproval';
+import { jiraTestLabel } from '../../store/scenarioJira';
 import type { Session } from '../../types/session';
 import { reviewBreadcrumbSteps } from '../../utils/breadcrumbSteps';
 import { haptic } from '../../utils/haptics';
@@ -155,6 +156,7 @@ export default function ScenarioReviewScreen({
     setScError(null);
     try {
       let scCreated = false;
+      let jiraWarning: string | null = null;
       if (isDraft) {
         // Halaman SC dibuat dulu. Project disetujui hanya bila halaman berhasil dibuat (Requirement 15).
         const res = await approveProjectWithSc(project.id, session);
@@ -166,6 +168,7 @@ export default function ScenarioReviewScreen({
         }
         haptic.success();
         scCreated = true;
+        jiraWarning = res.jiraWarning ?? null;
       }
       // Setelah SC dibuat, pilihan "Tetap" / "Buka produk" menggantikan pembukaan otomatis (Requirement 24).
       let message: string | null = null;
@@ -174,6 +177,11 @@ export default function ScenarioReviewScreen({
         if (!opened.ok) message = opened.message;
       }
       onApproved(message, scCreated);
+      // Dipanggil setelah onApproved agar snackbar "SC Page berhasil dibuat" dari alur tidak menimpanya (Requirement 99.1).
+      if (jiraWarning !== null) {
+        haptic.error();
+        snackbar.show(t('sc.jira.syncFailedKeepPage', { msg: jiraWarning }));
+      }
     } finally {
       setBusy(false);
     }
@@ -243,7 +251,7 @@ export default function ScenarioReviewScreen({
                 <Tag label={tc.jiraKey} mono />
               </View>
             ) : null}
-            <ScenarioTcFields tc={tc} />
+            <ScenarioTcFields tc={tc} jiraTestKey={jiraTestLabel(project, tc.id)} />
           </ScenarioTcDropdown>
         ))}
 

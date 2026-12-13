@@ -11,6 +11,7 @@ import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import type { FolderLink } from '../utils/confluenceFolderUrl';
 import { applyTcUpdates } from '../utils/confluenceTcUpdate';
 import type { TcPageUpdate } from '../utils/confluenceTcUpdate';
+import { patchJiraMacrosInScBody } from '../utils/scPageJiraPatch';
 import { buildScPageTitle } from '../utils/scTitle';
 import { CONFLUENCE_MESSAGES } from './confluence';
 import type { ConfluenceClient, ConfluenceError } from './confluence';
@@ -43,6 +44,8 @@ export type PublishInput = {
   folderUrl: string | null;
   /** Halaman SC project (project.scPage). Dipakai bila run belum punya halaman sendiri. */
   scPage?: ScPageRef | null;
+  /** Opsional. project.jiraTestKeys (tcId -> key Test) untuk kolom No. Test Case di halaman baru. */
+  jiraTestKeys?: Record<string, string>;
 };
 
 /** Rincian satu lampiran yang gagal, untuk kartu hasil. Tidak disimpan di App_State. */
@@ -381,7 +384,7 @@ async function resolveShort(
 type Ctx = { pageId?: string; pageUrl?: string; planNames?: string[] };
 
 async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Promise<PublishOutcome> {
-  const { run, testCases, projectTitle } = input;
+  const { run, testCases, projectTitle, jiraTestKeys } = input;
   const { client } = deps;
 
   // 2. Link folder.
@@ -445,6 +448,7 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
     run,
     testCases,
     deviceLabels: deps.deviceLabels ?? DEVICE_LABELS,
+    jiraTestKeys,
   });
   const title = scTitle;
   const created = await client.createPage(base, auth, { spaceKey, parentPageId, title, storageBody });
@@ -663,6 +667,8 @@ export type ScSkeletonInput = {
   folderUrl: string | null;
   /** Test case project. Setiap TC dibuat dengan hasil NOT RUN. */
   testCases: ScenarioTestCase[];
+  /** Opsional. project.jiraTestKeys (tcId -> key Test) untuk kolom No. Test Case. */
+  jiraTestKeys?: Record<string, string>;
 };
 
 /**
@@ -708,6 +714,7 @@ export async function createScSkeleton(input: ScSkeletonInput, deps: PublishDeps
       run: { results: ordered.map((tc) => ({ scenarioTestCaseId: tc.id, result: null, evidence: [] })) },
       testCases: ordered,
       deviceLabels: deps.deviceLabels ?? DEVICE_LABELS,
+      jiraTestKeys: input.jiraTestKeys,
     });
     const created = await deps.client.createPage(prep.base, prep.auth, {
       spaceKey: folder.value.spaceKey,
@@ -832,6 +839,62 @@ export async function sendTcEvidence(input: TcEvidenceInput, deps: PublishDeps):
       if (!written.ok) pageError = written.message;
     }
     return pageError === undefined ? { ok: true, pageId, items } : { ok: true, pageId, items, pageError };
+  } catch {
+    return { ok: false, reason: 'searchFailed', message: PUBLISH_MESSAGES.unexpected };
+  }
+}
+
+// ---------- Perbarui SC Page yang sudah ada dengan macro Test (Phase 9 Requirement 100) ----------
+
+export type ScJiraPatchInput = {
+  folderUrl: string | null;
+  /** Halaman SC tujuan, yaitu project.scPage.pageId. */
+  pageId?: string | null;
+  /** Id test case berurutan sesuai nomor TC (indeks 0 adalah TC01). */
+  testCaseIds: readonly string[];
+  /** project.jiraTestKeys: tcId -> key Test. */
+  jiraTestKeys?: Record<string, string>;
+};
+
+/** Bentuk hasil sama dengan TcSendOutcome: gagal menulis halaman dilaporkan lewat pageError. */
+export type ScJiraPatchOutcome =
+  | {
+      ok: true;
+      pageId: string;
+      /** true bila halaman ditulis ulang. */
+      changed: boolean;
+      /** Nomor TC yang punya key tetapi selnya tidak ditemukan di halaman. */
+      missing: number[];
+      /** Terisi bila halaman tidak bisa ditulis ulang (versi bentrok, 401, 403, 404, jaringan). */
+      pageError?: string;
+    }
+  | { ok: false; reason: 'config' | 'pageMissing' | 'searchFailed'; message: string };
+
+/**
+ * Membaca body halaman SC, menyisipkan macro Jira ke sel No. Test Case, dan menulis ulang halaman
+ * hanya bila body berubah. Versi halaman dinaikkan oleh klien (updatePageBody). Tidak pernah throw.
+ */
+export async function updateScPageJiraMacros(input: ScJiraPatchInput, deps: PublishDeps): Promise<ScJiraPatchOutcome> {
+  const pageId = typeof input.pageId === 'string' ? input.pageId.trim() : '';
+  if (pageId === '') {
+    return { ok: false, reason: 'pageMissing', message: PUBLISH_MESSAGES.scPageMissing };
+  }
+  try {
+    const prep = await prepareFolderLink(input.folderUrl, deps);
+    if (!prep.ok) {
+      return { ok: false, reason: prep.reason === 'config' ? 'config' : 'searchFailed', message: prep.message };
+    }
+    const body = await deps.client.getPageBody(prep.base, prep.auth, pageId);
+    if (!body.ok) return { ok: false, reason: 'searchFailed', message: body.message };
+
+    const patched = patchJiraMacrosInScBody(body.value, input.jiraTestKeys, input.testCaseIds);
+    if (!patched.changed) return { ok: true, pageId, changed: false, missing: patched.missing };
+
+    const written = await deps.client.updatePageBody(prep.base, prep.auth, pageId, patched.body);
+    if (!written.ok) {
+      return { ok: true, pageId, changed: false, missing: patched.missing, pageError: written.message };
+    }
+    return { ok: true, pageId, changed: true, missing: patched.missing };
   } catch {
     return { ok: false, reason: 'searchFailed', message: PUBLISH_MESSAGES.unexpected };
   }
