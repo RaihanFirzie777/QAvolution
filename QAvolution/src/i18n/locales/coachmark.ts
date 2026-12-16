@@ -1,0 +1,81 @@
+// Teks coachmark menu utama (Requirement 42). Prefix `coach.`.
+// Teks umum dari task 42.1; judul dan deskripsi per langkah dari task 42.2 (kunci coach.<menu>.<n>.title|body).
+
+export default {
+  id: {
+    'coach.next': 'Berikutnya',
+    'coach.done': 'Selesai',
+    'coach.skip': 'Lewati',
+    'coach.stepOf': '{n} dari {total}',
+
+    'coach.dashboard.1.title': 'Pilih produk',
+    'coach.dashboard.1.body': 'Pilih aplikasi yang akan diuji. Semua scenario dan statistik di Dashboard mengikuti produk aktif.',
+    'coach.dashboard.2.title': 'Create Project Manual',
+    'coach.dashboard.2.body': 'Buat test case secara manual, satu per satu, tanpa file CSV atau spreadsheet.',
+    'coach.dashboard.3.title': 'Generate Project',
+    'coach.dashboard.3.body': 'Impor test case dari file CSV atau link Google Spreadsheet, lalu tinjau hasilnya.',
+    'coach.dashboard.4.title': 'Lanjutkan pekerjaan',
+    'coach.dashboard.4.body': 'Draft dan scenario yang belum selesai ada di My Scenarios.',
+
+    'coach.workspace.1.title': 'Ringkasan project',
+    'coach.workspace.1.body': 'Lihat total project dan produk yang sedang aktif.',
+    'coach.workspace.2.title': 'Daftar project',
+    'coach.workspace.2.body': 'Ketuk project untuk melihat detail, progres, dan hasil run.',
+    'coach.workspace.3.title': 'Mulai dari Dashboard',
+    'coach.workspace.3.body': 'Pilih produk dan buat scenario baru di tab Dashboard. Project-nya akan muncul di sini.',
+
+    'coach.history.1.title': 'Buat tiket defect',
+    'coach.history.1.body': 'Buat tiket Jira satu per satu atau generate dari CSV/spreadsheet, tinjau draft dulu sebelum dibuat.',
+    'coach.history.2.title': 'Refresh dan filter',
+    'coach.history.2.body': 'Muat ulang data dan saring berdasarkan tanggal, priority, status, dan demand.',
+    'coach.history.3.title': 'Grafik defect',
+    'coach.history.3.body': 'Lihat sebaran status, priority, dan tren pembuatan tiket.',
+    'coach.history.4.title': 'Daftar tiket',
+    'coach.history.4.body': 'Ketuk ⋮ pada baris untuk melihat, mengubah, atau menghapus tiket.',
+
+    'coach.profil.1.title': 'Bahasa dan tema',
+    'coach.profil.1.body': 'Ganti bahasa aplikasi dan pilih tema terang, gelap, atau ikut sistem.',
+    'coach.profil.2.title': 'Biometrik',
+    'coach.profil.2.body': 'Aktifkan login dengan sidik jari atau wajah bila perangkat mendukung.',
+    'coach.profil.3.title': 'Token akses (PAT)',
+    'coach.profil.3.body': 'Simpan PAT Jira dan Confluence agar aplikasi bisa membuat tiket dan mengirim laporan.',
+  },
+  en: {
+    'coach.next': 'Next',
+    'coach.done': 'Done',
+    'coach.skip': 'Skip',
+    'coach.stepOf': '{n} of {total}',
+
+    'coach.dashboard.1.title': 'Pick a product',
+    'coach.dashboard.1.body': 'Choose the app to test. All scenarios and statistics on the Dashboard follow the active product.',
+    'coach.dashboard.2.title': 'Create Project Manual',
+    'coach.dashboard.2.body': 'Write test cases manually, one by one, without a CSV or spreadsheet file.',
+    'coach.dashboard.3.title': 'Generate Project',
+    'coach.dashboard.3.body': 'Import test cases from a CSV file or a Google Spreadsheet link, then review the result.',
+    'coach.dashboard.4.title': 'Continue your work',
+    'coach.dashboard.4.body': 'Drafts and unfinished scenarios are in My Scenarios.',
+
+    'coach.workspace.1.title': 'Project summary',
+    'coach.workspace.1.body': 'See the total number of projects and the active product.',
+    'coach.workspace.2.title': 'Project list',
+    'coach.workspace.2.body': 'Tap a project to see its details, progress, and run results.',
+    'coach.workspace.3.title': 'Start from the Dashboard',
+    'coach.workspace.3.body': 'Pick a product and create a new scenario on the Dashboard tab. The project will show up here.',
+
+    'coach.history.1.title': 'Create defect tickets',
+    'coach.history.1.body': 'Create Jira tickets one by one or generate them from a CSV/spreadsheet. Review the drafts before they are created.',
+    'coach.history.2.title': 'Refresh and filter',
+    'coach.history.2.body': 'Reload the data and filter by date, priority, status, and demand.',
+    'coach.history.3.title': 'Defect charts',
+    'coach.history.3.body': 'See the spread of status and priority, and the ticket creation trend.',
+    'coach.history.4.title': 'Ticket list',
+    'coach.history.4.body': 'Tap ⋮ on a row to view, edit, or delete a ticket.',
+
+    'coach.profil.1.title': 'Language and theme',
+    'coach.profil.1.body': 'Change the app language and pick the light, dark, or system theme.',
+    'coach.profil.2.title': 'Biometrics',
+    'coach.profil.2.body': 'Turn on fingerprint or face login if your device supports it.',
+    'coach.profil.3.title': 'Access tokens (PAT)',
+    'coach.profil.3.body': 'Save your Jira and Confluence PATs so the app can create tickets and send reports.',
+  },
+};

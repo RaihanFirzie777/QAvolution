@@ -12,6 +12,7 @@
 // same tick each build on the latest state instead of a stale render snapshot.
 // Saves run through a promise chain so writes reach storage in dispatch order.
 
+import type { IssueRow } from '../utils/defectIssueRow';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -24,6 +25,15 @@ import {
   setActiveProduct as setActiveProductMutation,
   type Validated,
 } from './mutations';
+import {
+  applyJiraStatusesToGroups as applyJiraStatusesToGroupsMutation,
+  deleteDefectGroup as deleteDefectGroupMutation,
+  markDefectAttachment as markDefectAttachmentMutation,
+  markDefectCreated as markDefectCreatedMutation,
+  removeDefectByKey as removeDefectByKeyMutation,
+  saveDefectGroup as saveDefectGroupMutation,
+} from './defectGroups';
+import type { DefectGroup } from '../utils/defectGroup';
 import {
   clearSprintRange as clearSprintRangeMutation,
   setSprintRange as setSprintRangeMutation,
@@ -165,6 +175,16 @@ export type StoreContextValue = {
   // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD)
   setSprintRange: (productId: string, start: string, end: string) => void;
   clearSprintRange: (productId: string) => void;
+  // Phase 10 Part 3: Defect Tracker (Defect_Group)
+  /** Upsert per id dengan updatedAt = sekarang. */
+  saveDefectGroup: (group: DefectGroup) => void;
+  /** true bila terhapus; false bila tidak ada, sudah punya tiket, atau data masih dimuat. */
+  deleteDefectGroup: (groupId: string) => boolean;
+  markDefectCreated: (groupId: string, defectId: string, jiraKey: string) => void;
+  markDefectAttachment: (groupId: string, defectId: string, ok: boolean, note?: string) => void;
+  applyJiraStatusesToGroups: (issues: readonly IssueRow[]) => void;
+  /** Membuang catatan lokal defect ber-key itu dari semua kelompok (kelompok kosong ikut dibuang). */
+  removeDefectByKey: (jiraKey: string) => void;
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
@@ -345,6 +365,38 @@ export function StoreProvider({
     [dispatch],
   );
 
+  const saveDefectGroup = useCallback(
+    (group: DefectGroup) => dispatch((s) => saveDefectGroupMutation(s, group, new Date().toISOString())),
+    [dispatch],
+  );
+  const deleteDefectGroup = useCallback(
+    (groupId: string): boolean => {
+      if (loadingRef.current) return false;
+      const next = deleteDefectGroupMutation(stateRef.current, groupId);
+      if (next === stateRef.current) return false;
+      commit(next);
+      return true;
+    },
+    [commit],
+  );
+  const markDefectCreated = useCallback(
+    (groupId: string, defectId: string, jiraKey: string) =>
+      dispatch((s) => markDefectCreatedMutation(s, groupId, defectId, jiraKey, new Date().toISOString())),
+    [dispatch],
+  );
+  const markDefectAttachment = useCallback(
+    (groupId: string, defectId: string, ok: boolean, note?: string) =>
+      dispatch((s) => markDefectAttachmentMutation(s, groupId, defectId, ok, note, new Date().toISOString())),
+    [dispatch],
+  );
+  const applyJiraStatusesToGroups = useCallback(
+    (issues: readonly IssueRow[]) => dispatch((s) => applyJiraStatusesToGroupsMutation(s, issues)),
+    [dispatch],
+  );
+  const removeDefectByKey = useCallback(
+    (jiraKey: string) => dispatch((s) => removeDefectByKeyMutation(s, jiraKey)),
+    [dispatch],
+  );
   const createTestCase = useCallback(
     (productId: string, input: TestCaseInput): Validated<TestCase> => {
       if (loadingRef.current) return { ok: false, errors: { form: 'Data masih dimuat' } };
@@ -778,6 +830,12 @@ export function StoreProvider({
       setActiveProduct,
       setSprintRange,
       clearSprintRange,
+      saveDefectGroup,
+      deleteDefectGroup,
+      markDefectCreated,
+      markDefectAttachment,
+      applyJiraStatusesToGroups,
+      removeDefectByKey,
       createTestCase,
       recordEvidence,
       archive,
@@ -807,6 +865,12 @@ export function StoreProvider({
       setActiveProduct,
       setSprintRange,
       clearSprintRange,
+      saveDefectGroup,
+      deleteDefectGroup,
+      markDefectCreated,
+      markDefectAttachment,
+      applyJiraStatusesToGroups,
+      removeDefectByKey,
       createTestCase,
       recordEvidence,
       archive,

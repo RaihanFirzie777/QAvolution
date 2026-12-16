@@ -5,9 +5,9 @@
 // Task 6.5: field "Link folder Confluence". Task 7.x: tombol "Selesai & Upload", hasil publish, dan tombol "Tutup".
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, Linking, View } from 'react-native';
 
+import CopyLinkButton from '../../components/CopyLinkButton';
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
@@ -29,7 +29,7 @@ import {
 } from '../../store/scenarioJira';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
-import { makeStyles, useTheme } from '../../theme/ThemeProvider';
+import { makeStyles } from '../../theme/ThemeProvider';
 import type { AttachmentFailureDetail, TcSendItem } from '../../services/confluencePublish';
 import type { EvidenceItem, RunResult, RunTester, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
@@ -783,28 +783,6 @@ export default function ScenarioRunScreen({
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>
-  );
-}
-
-/** Tombol ikon salin dengan area sentuh minimal 44x44. */
-function CopyLinkButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 8,
-        backgroundColor: pressed ? c.surface2 : 'transparent',
-      })}
-    >
-      <Ionicons name="copy-outline" size={22} color={c.ink2} />
-    </Pressable>
   );
 }
 

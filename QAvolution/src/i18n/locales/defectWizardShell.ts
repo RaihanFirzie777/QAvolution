@@ -1,0 +1,36 @@
+// Teks untuk components/defect/DefectWizard.tsx (kerangka Defect_Wizard). Prefix key: "defect.wiz.shell."
+// Isi id dan en dengan key yang sama persis.
+export default {
+  id: {
+    'defect.wiz.shell.title': 'Buat defect',
+    'defect.wiz.shell.back': 'Kembali',
+    'defect.wiz.shell.step.info': 'Info',
+    'defect.wiz.shell.step.review': 'Review',
+    'defect.wiz.shell.step.send': 'Kirim',
+    'defect.wiz.shell.step.a11y': 'Langkah {n} dari {total}: {label}',
+    'defect.wiz.shell.step.a11yActive': 'Langkah {n} dari {total}: {label}, aktif',
+    'defect.wiz.shell.skipped': '{n} baris tanpa Descriptions dilewati.',
+    'defect.wiz.shell.duplicates': '{n} Defect ID ganda dibuang, kemunculan pertama dipertahankan.',
+    'defect.wiz.shell.dismiss': 'Tutup info',
+    'defect.wiz.shell.discard.title': 'Buang isian?',
+    'defect.wiz.shell.discard.message': 'Judul, Link Jira Task, dan sumber yang sudah diisi belum disimpan.',
+    'defect.wiz.shell.discard.keep': 'Lanjut mengisi',
+    'defect.wiz.shell.discard.confirm': 'Buang',
+  },
+  en: {
+    'defect.wiz.shell.title': 'Create defect',
+    'defect.wiz.shell.back': 'Back',
+    'defect.wiz.shell.step.info': 'Info',
+    'defect.wiz.shell.step.review': 'Review',
+    'defect.wiz.shell.step.send': 'Send',
+    'defect.wiz.shell.step.a11y': 'Step {n} of {total}: {label}',
+    'defect.wiz.shell.step.a11yActive': 'Step {n} of {total}: {label}, current',
+    'defect.wiz.shell.skipped': '{n} rows without Descriptions were skipped.',
+    'defect.wiz.shell.duplicates': '{n} duplicate Defect IDs were dropped; the first occurrence was kept.',
+    'defect.wiz.shell.dismiss': 'Dismiss',
+    'defect.wiz.shell.discard.title': 'Discard your input?',
+    'defect.wiz.shell.discard.message': 'The title, Jira Task link, and source you entered have not been saved.',
+    'defect.wiz.shell.discard.keep': 'Keep editing',
+    'defect.wiz.shell.discard.confirm': 'Discard',
+  },
+} satisfies { id: Record<string, string>; en: Record<string, string> };

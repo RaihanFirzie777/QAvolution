@@ -10,6 +10,7 @@
 import { PRODUCT_APPS } from '../constants/config';
 import { createSeedData, STATE_VERSION } from '../store/seed';
 import { sanitizeSprintRanges } from '../store/sprintRange';
+import { dropLegacyDefects, normalizeDefectGroups } from '../store/defectGroups';
 import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
 import type {
@@ -321,10 +322,12 @@ export function deserialize(raw: string | null): AppState | null {
     return null;
   }
   // sprintRanges is optional: a valid entry is kept, an invalid one is dropped,
-  // and the state is never rejected because of it.
-  if (validateState(parsed)) return sanitizeSprintRanges(parsed);
+  // and the state is never rejected because of it. The legacy `defects` key from
+  // earlier builds is dropped without error (Phase 10 Part 3 Req 10.5).
+  const clean = (s: AppState) => normalizeDefectGroups(dropLegacyDefects(sanitizeSprintRanges(s)));
+  if (validateState(parsed)) return clean(parsed);
   const migrated = migrateState(parsed);
-  return migrated !== null && validateState(migrated) ? sanitizeSprintRanges(migrated) : null;
+  return migrated !== null && validateState(migrated) ? clean(migrated) : null;
 }
 
 // ---------------------------------------------------------------------------

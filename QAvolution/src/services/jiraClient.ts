@@ -13,6 +13,8 @@
 // Tanpa throw: kegagalan dikembalikan sebagai ClientResult. Host tetap JIRA_BASE_URL (jira.bri.co.id).
 import type { ClientResult, ConfluenceError } from './confluence';
 import { toGherkin } from '../utils/gherkin';
+import { toIssueRow, type IssueRow } from '../utils/defectIssueRow';
+import { jiraProjectCode, parseJiraIssueKey } from '../utils/jiraIssueLink';
 import { JIRA_BASE_URL, type JiraFetchFn, type JiraFetchResponse } from './jira';
 
 /** Mengembalikan PAT Jira tersimpan, atau null bila belum ada. */
@@ -30,7 +32,18 @@ export const JIRA_CLIENT_MESSAGES = {
   workingMonthsMissing: 'Bulan pembuatan (Working Months) kosong',
   badRequest: 'Jira menolak data yang dikirim',
   badRequestFields: (fields: string[]) => `Jira menolak field: ${fields.join(', ')}`,
+  jqlMissing: 'JQL pencarian kosong',
+  summaryMissing: 'Judul tiket kosong',
+  defectConfigMissing: 'Priority atau tipe issue defect belum diisi di constants/defectJira.ts',
+  assigneeNotFound: 'Assignee (PN) tidak ditemukan di Jira',
+  parentNotSubTask: 'Jira Task tidak valid atau tipe issue defect bukan sub-task',
+  priorityInvalid: 'Priority tidak valid di Jira',
+  requiredFieldMissing: 'Field wajib belum diisi. Isi extraFields di constants/defectJira.ts',
   httpStatus: (status: number) => `Jira mengembalikan HTTP ${status}`,
+  forbiddenUpdate: 'Anda tidak punya izin mengubah tiket ini',
+  forbiddenDelete: 'Anda tidak punya izin menghapus tiket ini',
+  issueNotFound: 'Tiket tidak ditemukan',
+  attachNetwork: 'Gagal melampirkan: tidak dapat terhubung ke Jira. Periksa koneksi/VPN',
 } as const;
 
 /** Format kunci issue Jira: PROJEK-ANGKA (Requirement 92.1). */
@@ -57,6 +70,8 @@ export const JIRA_TEST_SETS_FIELD = 'customfield_11407';
 
 export type JiraIssueSummary = { key: string; summary: string; issueTypeName: string };
 export type JiraNamedItem = { id: string; name: string };
+/** Field Jira: item bernama plus clauseNames (nama alternatif JQL) bila ada. */
+export type JiraFieldItem = JiraNamedItem & { clauseNames?: string[] };
 
 export type JiraCreateTestSetInput = {
   /** Kunci epic, contoh SQABRIMO26-8976. Project Test Set diambil dari bagian sebelum '-'. */
@@ -104,11 +119,94 @@ export type JiraCreateTestIssueResult =
   | { ok: true; created: JiraCreatedTestIssue[] }
   | { ok: false; created: JiraCreatedTestIssue[]; error: ConfluenceError; message: string };
 
+export type JiraSearchInput = { jql: string; startAt: number; maxResults: number };
+export type JiraSearchResult = { total: number; issues: IssueRow[] };
+export type JiraCreateDefectInput = {
+  /** Key SIT_Task induk. Project Jira diambil dari bagian sebelum '-'. */
+  parentKey: string;
+  issueTypeName: string;
+  summary: string;
+  description: string;
+  /** PN, dipakai sebagai nama pengguna Jira. Kosong atau tidak diisi: field assignee tidak dikirim. */
+  assigneePn?: string;
+  priorityName: string;
+  extraFields?: Record<string, unknown>;
+};
+export type JiraSearchUsersInput = { query: string };
+/** Hasil pencarian pengguna: name adalah nama pengguna Jira (PN). */
+export type JiraUserHit = { name: string; displayName: string };
+export type JiraAddAttachmentInput = { issueKey: string; fileUri: string; fileName: string; mimeType: string };
+/** Pengunggah berkas multipart yang disuntikkan (mis. expo-file-system uploadAsync). */
+export type AttachmentUploader = (req: {
+  url: string;
+  fileUri: string;
+  fileName: string;
+  mimeType: string;
+  headers: Record<string, string>;
+}) => Promise<{ status: number; body?: string }>;
+export type JiraClientOptions = { uploader?: AttachmentUploader };
+export type JiraGetIssueDetailInput = { key: string; extraFieldIds?: string[] };
+/** Lampiran tiket. content/thumbnail hanya berisi URL di JIRA_BASE_URL, selain itu null. */
+export type JiraAttachment = {
+  id: string;
+  filename: string;
+  mimeType: string | null;
+  /** URL unduhan (butuh header Authorization). */
+  content: string | null;
+  size: number | null;
+  thumbnail: string | null;
+};
+export type JiraIssueDetail = {
+  key: string;
+  summary: string;
+  description: string;
+  status: string;
+  priority: string;
+  assignee: { name: string; displayName: string } | null;
+  /** displayName pelapor. */
+  reporter: string;
+  created: string;
+  updated: string;
+  attachments: JiraAttachment[];
+  parentKey: string | null;
+  /** Nilai teks field tambahan (select/cascading: value induk). null bila kosong. */
+  customFields: Record<string, string | null>;
+};
+export type JiraUpdateIssueInput = { key: string; fields: Record<string, unknown> };
+export type JiraDefectBatchItem = JiraCreateDefectInput & {
+  /** ID lokal (defectId). Dikembalikan lewat onCreated. */
+  id: string;
+  /** Bila terisi, baris sudah punya tiket dan tidak dikirim ulang. */
+  existingKey?: string | null;
+  /** Lampiran opsional. Kegagalan lampiran tidak membatalkan tiket. */
+  attachment?: { fileUri: string; fileName: string; mimeType: string } | null;
+};
+export type JiraCreateDefectIssuesInput = {
+  items: JiraDefectBatchItem[];
+  /** Dipanggil tepat setelah tiket dibuat, sebelum lampiran dan baris berikutnya. */
+  onCreated: (id: string, key: string) => void;
+  /** Dipanggil setelah lampiran sukses, agar pemanggil mengosongkan screenshotUri. */
+  onAttached?: (id: string, key: string) => void;
+};
+export type JiraCreatedDefect = { id: string; key: string; attachmentFailed: boolean };
+export type JiraCreateDefectIssuesResult =
+  | { ok: true; created: JiraCreatedDefect[]; skipped: string[] }
+  | {
+      ok: false;
+      created: JiraCreatedDefect[];
+      skipped: string[];
+      error: ConfluenceError;
+      message: string;
+    };
 export interface JiraReadClient {
   getMyself(): Promise<ClientResult<{ displayName: string | null }>>;
   getIssue(key: string): Promise<ClientResult<JiraIssueSummary>>;
-  listFields(): Promise<ClientResult<JiraNamedItem[]>>;
+  listFields(): Promise<ClientResult<JiraFieldItem[]>>;
   listIssueTypes(): Promise<ClientResult<JiraNamedItem[]>>;
+  /** Daftar Priority Jira (GET /rest/api/2/priority). */
+  listPriorities(): Promise<ClientResult<JiraNamedItem[]>>;
+  /** Daftar Status Jira (GET /rest/api/2/status), nama unik. */
+  listStatuses(): Promise<ClientResult<JiraNamedItem[]>>;
 }
 
 export interface JiraClient extends JiraReadClient {
@@ -125,8 +223,26 @@ export interface JiraClient extends JiraReadClient {
    * yang sudah punya key.
    */
   createTestIssue(input: JiraCreateTestIssueInput): Promise<JiraCreateTestIssueResult>;
+  /** Mencari issue (GET /rest/api/2/search). `ORDER BY created DESC` ditambahkan bila JQL belum punya. */
+  searchIssues(input: JiraSearchInput): Promise<ClientResult<JiraSearchResult>>;
+  /** Mencari pengguna Jira (GET /rest/api/2/user/search). Query kosong: hasil [] tanpa request. */
+  searchUsers(input: JiraSearchUsersInput): Promise<ClientResult<JiraUserHit[]>>;
+  /** Membuat satu tiket defect sebagai sub-task di bawah SIT_Task. Mengembalikan key. */
+  createDefectIssue(input: JiraCreateDefectInput): Promise<ClientResult<string>>;
+  /** Mengunggah lampiran (multipart, X-Atlassian-Token: no-check). Gagal: pesan memuat `HTTP <status>`. */
+  addAttachment(input: JiraAddAttachmentInput): Promise<ClientResult<null>>;
+  /** Detail tiket (GET /rest/api/2/issue/{key}) dengan field tambahan opsional. */
+  getIssueDetail(input: JiraGetIssueDetailInput): Promise<ClientResult<JiraIssueDetail>>;
+  /** Mengubah tiket (PUT /rest/api/2/issue/{key}). fields kosong: ok tanpa request. */
+  updateIssue(input: JiraUpdateIssueInput): Promise<ClientResult<null>>;
+  /** Menghapus tiket (DELETE /rest/api/2/issue/{key}), sukses 204. */
+  deleteIssue(key: string): Promise<ClientResult<null>>;
+  /**
+   * Membuat tiket defect berurutan. Berhenti di kegagalan pertama. Baris ber-key dilewati.
+   * Lampiran gagal tidak membatalkan tiket (attachmentFailed).
+   */
+  createDefectIssues(input: JiraCreateDefectIssuesInput): Promise<JiraCreateDefectIssuesResult>;
 }
-
 function fail<T>(error: ConfluenceError, message: string): ClientResult<T> {
   return { ok: false, error, message };
 }
@@ -145,6 +261,23 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 function nonEmptyString(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
+}
+
+function parseFieldList(v: unknown): JiraFieldItem[] | null {
+  const base = parseNamedList(v);
+  if (base === null || !Array.isArray(v)) return base;
+  const items: JiraFieldItem[] = [];
+  for (const entry of v) {
+    if (!isRecord(entry)) continue;
+    const id = nonEmptyString(entry.id);
+    const name = nonEmptyString(entry.name);
+    if (id === null || name === null) continue;
+    const clauseNames = Array.isArray(entry.clauseNames)
+      ? entry.clauseNames.filter((c): c is string => typeof c === 'string')
+      : [];
+    items.push(clauseNames.length > 0 ? { id, name, clauseNames } : { id, name });
+  }
+  return items;
 }
 
 function parseNamedList(v: unknown): JiraNamedItem[] | null {
@@ -236,6 +369,7 @@ async function postJson(
   fetchFn: JiraFetchFn,
   path: string,
   body: unknown,
+  translate400?: (errorBody: unknown) => string | null,
 ): Promise<ClientResult<unknown>> {
   const pat = await loadUsablePat(loadPat);
   if (pat === null) {
@@ -265,6 +399,14 @@ async function postJson(
     }
   }
 
+  if (response.status === 400 && translate400) {
+    const errorBody = await readErrorBody(response);
+    const translated = translate400(errorBody);
+    if (translated !== null) {
+      return fail({ kind: 'http', status: 400, duplicateTitle: false }, `HTTP 400: ${translated}`);
+    }
+    return writeFailure({ status: 400, json: async () => errorBody }, pat, false);
+  }
   return writeFailure(response, pat, false);
 }
 
@@ -399,11 +541,243 @@ function bothAttemptsFailed(
   return fail(edit.error, `Agile API: ${agile.message}; edit issue: ${edit.message}`);
 }
 
+const SEARCH_FIELDS = 'summary,created,updated,assignee,reporter,priority,status,resolutiondate';
+
+/** Menerjemahkan body 400 pembuatan defect ke pesan yang bisa ditindaklanjuti. null bila tak dikenali. */
+function translateDefect400(body: unknown): string | null {
+  if (!isRecord(body)) return null;
+  const errors = isRecord(body.errors) ? body.errors : {};
+  const text = `${Object.keys(errors).join(' ')} ${Object.values(errors).join(' ')} ${errorMessagesOf(body)}`.toLowerCase();
+  if (text.includes('assignee')) return JIRA_CLIENT_MESSAGES.assigneeNotFound;
+  if (text.includes('parent')) return JIRA_CLIENT_MESSAGES.parentNotSubTask;
+  if (text.includes('priority')) return JIRA_CLIENT_MESSAGES.priorityInvalid;
+  if (text.includes('customfield')) return JIRA_CLIENT_MESSAGES.requiredFieldMissing;
+  return null;
+}
+
+async function createDefect(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  input: JiraCreateDefectInput,
+): Promise<ClientResult<string>> {
+  const parent = typeof input.parentKey === 'string' ? parseJiraIssueKey(input.parentKey) : null;
+  const project = parent === null ? null : jiraProjectCode(parent);
+  if (parent === null || project === null) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+  }
+  const summary = nonEmptyString(input.summary);
+  if (summary === null) return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.summaryMissing);
+  const priority = nonEmptyString(input.priorityName);
+  const issueType = nonEmptyString(input.issueTypeName);
+  if (priority === null || issueType === null) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.defectConfigMissing);
+  }
+  const assignee = nonEmptyString(input.assigneePn);
+  const body = {
+    fields: {
+      ...(input.extraFields ?? {}),
+      project: { key: project },
+      issuetype: { name: issueType },
+      parent: { key: parent },
+      summary,
+      description: input.description,
+      ...(assignee !== null ? { assignee: { name: assignee } } : {}),
+      priority: { name: priority },
+    },
+  };
+  const r = await postJson(loadPat, fetchFn, '/rest/api/2/issue', body, translateDefect400);
+  if (!r.ok) return r;
+  const key = isRecord(r.value) ? nonEmptyString(r.value.key) : null;
+  if (key === null || !ISSUE_KEY_PATTERN.test(key)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.badResponse);
+  }
+  return { ok: true, value: key };
+}
+
+/** Ringkasan galat lampiran per status HTTP. Murni, tanpa data sensitif. */
+export function attachmentFailureText(status: number): string {
+  if (status === 400) return 'permintaan lampiran ditolak';
+  if (status === 401) return 'PAT tidak valid';
+  if (status === 403) return 'tidak punya izin melampirkan';
+  if (status === 404) return 'tiket tidak ditemukan';
+  if (status === 413) return 'berkas terlalu besar';
+  if (status >= 500) return 'galat server Jira';
+  return 'gagal melampirkan';
+}
+
+function attachmentHttpFailure(status: number): ClientResult<null> {
+  return fail(
+    { kind: 'http', status, duplicateTitle: false },
+    `HTTP ${status}: ${attachmentFailureText(status)}`,
+  );
+}
+
+async function attach(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  { issueKey, fileUri, fileName, mimeType }: JiraAddAttachmentInput,
+  uploader?: AttachmentUploader,
+): Promise<ClientResult<null>> {
+  if (typeof issueKey !== 'string' || !ISSUE_KEY_PATTERN.test(issueKey)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+  }
+  const pat = await loadUsablePat(loadPat);
+  if (pat === null) {
+    return fail({ kind: 'http', status: 401, duplicateTitle: false }, JIRA_CLIENT_MESSAGES.patMissing);
+  }
+  const url = `${JIRA_BASE_URL}/rest/api/2/issue/${encodeURIComponent(issueKey)}/attachments`;
+  if (uploader) {
+    try {
+      const res = await uploader({
+        url,
+        fileUri,
+        fileName,
+        mimeType,
+        headers: { Accept: 'application/json', Authorization: `Bearer ${pat}`, 'X-Atlassian-Token': 'no-check' },
+      });
+      if (res.status === 200) return { ok: true, value: null };
+      return attachmentHttpFailure(res.status);
+    } catch {
+      return fail({ kind: 'network' }, JIRA_CLIENT_MESSAGES.attachNetwork);
+    }
+  }
+  const form = new FormData();
+  // React Native menerima objek { uri, name, type } sebagai bagian berkas.
+  form.append('file', { uri: fileUri, name: fileName, type: mimeType } as unknown as Blob);
+  let response: JiraFetchResponse;
+  try {
+    response = await fetchFn(url, {
+      method: 'POST',
+      // Tanpa Content-Type: fetch mengisi boundary multipart sendiri.
+      headers: { Accept: 'application/json', Authorization: `Bearer ${pat}`, 'X-Atlassian-Token': 'no-check' },
+      body: form,
+    });
+  } catch {
+    return fail({ kind: 'network' }, JIRA_CLIENT_MESSAGES.attachNetwork);
+  }
+  if (response.status === 200) return { ok: true, value: null };
+  return attachmentHttpFailure(response.status);
+}
+
+/** Nilai teks field select/cascading ({ value, child }) atau string/angka. null bila kosong. */
+function fieldText(v: unknown): string | null {
+  if (typeof v === 'string') return nonEmptyString(v);
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  if (isRecord(v)) return nonEmptyString(v.value) ?? nonEmptyString(v.name);
+  if (Array.isArray(v)) {
+    const parts = v.map(fieldText).filter((p): p is string => p !== null);
+    return parts.length > 0 ? parts.join(', ') : null;
+  }
+  return null;
+}
+
+/** URL hanya diterima bila berada di JIRA_BASE_URL, agar PAT tidak pernah dikirim ke host lain. */
+function jiraHostUrl(v: unknown): string | null {
+  const url = nonEmptyString(v);
+  if (url === null || !url.startsWith(`${JIRA_BASE_URL}/`)) return null;
+  return url;
+}
+
+function toIssueDetail(value: unknown, key: string, extraIds: string[]): JiraIssueDetail | null {
+  if (!isRecord(value) || !isRecord(value.fields)) return null;
+  const f = value.fields;
+  const nameOf = (v: unknown): string => (isRecord(v) ? (nonEmptyString(v.name) ?? '') : '');
+  let assignee: JiraIssueDetail['assignee'] = null;
+  if (isRecord(f.assignee)) {
+    const name = nonEmptyString(f.assignee.name);
+    if (name !== null) assignee = { name, displayName: nonEmptyString(f.assignee.displayName) ?? name };
+  }
+  const reporter = isRecord(f.reporter)
+    ? (nonEmptyString(f.reporter.displayName) ?? nonEmptyString(f.reporter.name) ?? '')
+    : '';
+  const attachments: JiraIssueDetail['attachments'] = [];
+  if (Array.isArray(f.attachment)) {
+    for (const a of f.attachment) {
+      if (!isRecord(a)) continue;
+      const filename = nonEmptyString(a.filename);
+      if (filename === null) continue;
+      const id = typeof a.id === 'string' || typeof a.id === 'number' ? String(a.id) : '';
+      attachments.push({
+        id,
+        filename,
+        mimeType: nonEmptyString(a.mimeType),
+        content: jiraHostUrl(a.content),
+        size: typeof a.size === 'number' && Number.isFinite(a.size) && a.size >= 0 ? a.size : null,
+        thumbnail: jiraHostUrl(a.thumbnail),
+      });
+    }
+  }
+  const customFields: Record<string, string | null> = {};
+  for (const id of extraIds) customFields[id] = fieldText(f[id]);
+  return {
+    key: nonEmptyString(value.key) ?? key,
+    summary: typeof f.summary === 'string' ? f.summary : '',
+    description: typeof f.description === 'string' ? f.description : '',
+    status: nameOf(f.status),
+    priority: nameOf(f.priority),
+    assignee,
+    reporter,
+    created: typeof f.created === 'string' ? f.created : '',
+    updated: typeof f.updated === 'string' ? f.updated : '',
+    attachments,
+    parentKey: isRecord(f.parent) ? nonEmptyString(f.parent.key) : null,
+    customFields,
+  };
+}
+
+const DETAIL_FIELDS = 'summary,description,status,priority,assignee,reporter,created,updated,attachment,issuetype,parent';
+
+/** Jalur tulis tanpa body respons: PUT atau DELETE dengan PAT. Sukses bila status ada di `okStatuses`. */
+async function sendNoContent(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  method: 'PUT' | 'DELETE',
+  key: string,
+  body: unknown,
+  okStatuses: number[],
+  forbiddenMessage: string,
+): Promise<ClientResult<null>> {
+  const pat = await loadUsablePat(loadPat);
+  if (pat === null) {
+    return fail({ kind: 'http', status: 401, duplicateTitle: false }, JIRA_CLIENT_MESSAGES.patMissing);
+  }
+  let response: JiraFetchResponse;
+  try {
+    response = await fetchFn(`${JIRA_BASE_URL}/rest/api/2/issue/${encodeURIComponent(key)}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${pat}`,
+        ...(method === 'PUT' ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(method === 'PUT' ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    return fail({ kind: 'network' }, JIRA_CLIENT_MESSAGES.network);
+  }
+  if (okStatuses.includes(response.status)) return { ok: true, value: null };
+  const error: ConfluenceError = { kind: 'http', status: response.status, duplicateTitle: false };
+  if (response.status === 403) return fail(error, `HTTP 403: ${forbiddenMessage}`);
+  if (response.status === 404) return fail(error, `HTTP 404: ${JIRA_CLIENT_MESSAGES.issueNotFound}`);
+  if (response.status === 400) {
+    const errorBody = await readErrorBody(response);
+    const translated = translateDefect400(errorBody);
+    if (translated !== null) return fail(error, `HTTP 400: ${translated}`);
+    return writeFailure({ status: 400, json: async () => errorBody }, pat, true);
+  }
+  return writeFailure(response, pat, false);
+}
+
 /**
  * Klien Jira. loadPat dan fetchFn disuntikkan agar tes bisa memakai fetch palsu
  * dan PAT palsu. Pemanggil produksi memberi loadPat = () => jiraCredentials.load(personalNumber).
  */
-export function createJiraClient(loadPat: JiraLoadPat, fetchFn: JiraFetchFn): JiraClient {
+export function createJiraClient(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  options?: JiraClientOptions,
+): JiraClient {
+  const uploader = options?.uploader;
   const badResponse = <T>(): ClientResult<T> =>
     fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.badResponse);
 
@@ -440,7 +814,7 @@ export function createJiraClient(loadPat: JiraLoadPat, fetchFn: JiraFetchFn): Ji
     async listFields() {
       const r = await getJson(loadPat, fetchFn, '/rest/api/2/field');
       if (!r.ok) return r;
-      const items = parseNamedList(r.value);
+      const items = parseFieldList(r.value);
       return items === null ? badResponse() : { ok: true, value: items };
     },
 
@@ -449,6 +823,27 @@ export function createJiraClient(loadPat: JiraLoadPat, fetchFn: JiraFetchFn): Ji
       if (!r.ok) return r;
       const items = parseNamedList(r.value);
       return items === null ? badResponse() : { ok: true, value: items };
+    },
+
+    async listPriorities() {
+      const r = await getJson(loadPat, fetchFn, '/rest/api/2/priority');
+      if (!r.ok) return r;
+      const items = parseNamedList(r.value);
+      return items === null ? badResponse() : { ok: true, value: items };
+    },
+
+    async listStatuses() {
+      const r = await getJson(loadPat, fetchFn, '/rest/api/2/status');
+      if (!r.ok) return r;
+      const items = parseNamedList(r.value);
+      if (items === null) return badResponse();
+      const seen = new Set<string>();
+      const unique = items.filter((item) => {
+        if (seen.has(item.name)) return false;
+        seen.add(item.name);
+        return true;
+      });
+      return { ok: true, value: unique };
     },
 
     async createTestSet({ epicKey, epicSummary, existingTestSetKey }) {
@@ -552,6 +947,92 @@ export function createJiraClient(loadPat: JiraLoadPat, fetchFn: JiraFetchFn): Ji
         onCreated(tc.id, key);
       }
       return { ok: true, created };
+    },
+    async searchIssues({ jql, startAt, maxResults }) {
+      const base = typeof jql === 'string' ? jql.trim() : '';
+      if (base === '') return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.jqlMissing);
+      const query = /\border\s+by\b/i.test(base) ? base : `${base} ORDER BY created DESC`;
+      const start = Math.max(0, Math.trunc(startAt) || 0);
+      const max = Math.max(1, Math.trunc(maxResults) || 1);
+      const r = await getJson(
+        loadPat,
+        fetchFn,
+        `/rest/api/2/search?jql=${encodeURIComponent(query)}&startAt=${start}&maxResults=${max}&fields=${SEARCH_FIELDS}`,
+      );
+      if (!r.ok) return r;
+      if (!isRecord(r.value) || !Array.isArray(r.value.issues)) return badResponse();
+      const issues = r.value.issues.map(toIssueRow);
+      const total = typeof r.value.total === 'number' && r.value.total >= 0 ? r.value.total : issues.length;
+      return { ok: true, value: { total, issues } };
+    },
+    async searchUsers({ query }) {
+      const q = typeof query === 'string' ? query.trim() : '';
+      if (q === '') return { ok: true, value: [] };
+      const r = await getJson(
+        loadPat,
+        fetchFn,
+        `/rest/api/2/user/search?username=${encodeURIComponent(q)}&maxResults=10`,
+      );
+      if (!r.ok) return r;
+      if (!Array.isArray(r.value)) return badResponse();
+      const hits: JiraUserHit[] = [];
+      for (const entry of r.value) {
+        if (!isRecord(entry)) continue;
+        const name = nonEmptyString(entry.name);
+        if (name === null) continue;
+        hits.push({ name, displayName: nonEmptyString(entry.displayName) ?? name });
+      }
+      return { ok: true, value: hits };
+    },
+    async createDefectIssue(input) {
+      return createDefect(loadPat, fetchFn, input);
+    },
+    async addAttachment(input) {
+      return attach(loadPat, fetchFn, input, uploader);
+    },
+    async getIssueDetail({ key, extraFieldIds }) {
+      if (typeof key !== 'string' || !ISSUE_KEY_PATTERN.test(key)) {
+        return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+      }
+      const extra = [...new Set((extraFieldIds ?? []).filter((id) => typeof id === 'string' && id.trim() !== ''))];
+      const fields = [DETAIL_FIELDS, ...extra.map((id) => encodeURIComponent(id))].join(',');
+      const r = await getJson(loadPat, fetchFn, `/rest/api/2/issue/${encodeURIComponent(key)}?fields=${fields}`);
+      if (!r.ok) return r;
+      const detail = toIssueDetail(r.value, key, extra);
+      return detail === null ? badResponse() : { ok: true, value: detail };
+    },
+    async updateIssue({ key, fields }) {
+      if (typeof key !== 'string' || !ISSUE_KEY_PATTERN.test(key)) {
+        return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+      }
+      if (!isRecord(fields) || Object.keys(fields).length === 0) return { ok: true, value: null };
+      return sendNoContent(loadPat, fetchFn, 'PUT', key, { fields }, [204, 200], JIRA_CLIENT_MESSAGES.forbiddenUpdate);
+    },
+    async deleteIssue(key) {
+      if (typeof key !== 'string' || !ISSUE_KEY_PATTERN.test(key)) {
+        return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+      }
+      return sendNoContent(loadPat, fetchFn, 'DELETE', key, undefined, [204], JIRA_CLIENT_MESSAGES.forbiddenDelete);
+    },
+    async createDefectIssues({ items, onCreated, onAttached }) {
+      const created: JiraCreatedDefect[] = [];
+      const skipped: string[] = [];
+      for (const item of items) {
+        if (nonEmptyString(item.existingKey) !== null) {
+          skipped.push(item.id);
+          continue;
+        }
+        const r = await createDefect(loadPat, fetchFn, item);
+        if (!r.ok) return { ok: false, created, skipped, error: r.error, message: r.message };
+        created.push({ id: item.id, key: r.value, attachmentFailed: false });
+        onCreated(item.id, r.value);
+        if (item.attachment) {
+          const a = await attach(loadPat, fetchFn, { issueKey: r.value, ...item.attachment }, uploader);
+          if (a.ok) onAttached?.(item.id, r.value);
+          else created[created.length - 1].attachmentFailed = true;
+        }
+      }
+      return { ok: true, created, skipped };
     },
   };
 }

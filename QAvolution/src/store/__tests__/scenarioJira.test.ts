@@ -61,6 +61,12 @@ function fakeJira(options: FakeOptions = {}) {
     async listIssueTypes() {
       return { ok: true, value: [] };
     },
+    async listPriorities() {
+      return { ok: true, value: [] };
+    },
+    async listStatuses() {
+      return { ok: true, value: [] };
+    },
     async createTestSet() {
       calls.createTestSet += 1;
       seq += 1;
@@ -76,6 +82,30 @@ function fakeJira(options: FakeOptions = {}) {
         };
       }
       return { ok: true, value: null };
+    },
+    async searchIssues() {
+      return { ok: true, value: { total: 0, issues: [] } };
+    },
+    async searchUsers() {
+      return { ok: true, value: [] };
+    },
+    async createDefectIssue() {
+      return { ok: true, value: 'SQA-1' };
+    },
+    async addAttachment() {
+      return { ok: true, value: null };
+    },
+    async getIssueDetail() {
+      return { ok: false, error: { kind: 'network' }, message: 'tidak dipakai' };
+    },
+    async updateIssue() {
+      return { ok: true, value: null };
+    },
+    async deleteIssue() {
+      return { ok: true, value: null };
+    },
+    async createDefectIssues() {
+      return { ok: true, created: [], skipped: [] };
     },
     async createTestIssue(input) {
       calls.createTestIssue.push(input);

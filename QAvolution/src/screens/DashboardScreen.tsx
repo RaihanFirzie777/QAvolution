@@ -9,6 +9,8 @@ import { Ionicons } from '@expo/vector-icons';
 import AppCard from '../components/AppCard';
 import CalendarPicker from '../components/CalendarPicker';
 import { BrandIcon } from '../components/brand/Brand';
+import CoachTarget from '../components/coach/CoachTarget';
+import { useCoachScroller } from '../components/coach/useCoachScroller';
 import {
   AppBar,
   Button,
@@ -110,6 +112,7 @@ export default function DashboardScreen({
   // product picked in the picker then opens the new-project form.
   const [pendingStart, setPendingStart] = useState(false);
   const busy = useRef(false);
+  const coachScroll = useCoachScroller('dashboard');
 
   const activeProduct: ProductApp | undefined = PRODUCT_APPS.find(
     (p) => p.id === state.activeProductId,
@@ -158,13 +161,16 @@ export default function DashboardScreen({
         left={<BrandIcon size={28} />}
         right={session ? <Tag label={t('dash.pn', { pn: session.personalNumber })} mono /> : undefined}
       />
-      <Content gap={20}>
+      <Content gap={20} {...coachScroll}>
         {/* Product_Picker */}
         <View>
-          <SectionLabel text={t('dash.pickTitle')} />
-          <Txt variant="sub" style={{ marginBottom: 10 }}>
-            {t('dash.pickHint')}
-          </Txt>
+          {/* Sasaran coachmark hanya judul dan petunjuk (kecil), bukan seluruh kartu produk. */}
+          <CoachTarget id="dash.product">
+            <SectionLabel text={t('dash.pickTitle')} />
+            <Txt variant="sub" style={{ marginBottom: 10 }}>
+              {t('dash.pickHint')}
+            </Txt>
+          </CoachTarget>
           <ListGroup>
             {PRODUCT_APPS.map((app) => {
               const selected = app.id === activeProduct?.id;
@@ -203,18 +209,22 @@ export default function DashboardScreen({
         {/* Scenario_Testing */}
         <View style={{ gap: 10 }}>
           <SectionLabel text={t('dash.scenarioTitle')} />
-          <Button label={t('dash.newScenario')} icon="add" onPress={handleStartScenario} />
+          <CoachTarget id="dash.createManual">
+            <Button label={t('dash.newScenario')} icon="add" onPress={handleStartScenario} />
+          </CoachTarget>
           {pendingStart && <Notice text={t('dash.noProduct')} tone="danger" icon="alert-circle-outline" />}
-          <Button
-            label={t('dash.generate')}
-            icon="document-text-outline"
-            variant="secondary"
-            onPress={handleGenerate}
-          />
+          <CoachTarget id="dash.generate">
+            <Button
+              label={t('dash.generate')}
+              icon="document-text-outline"
+              variant="secondary"
+              onPress={handleGenerate}
+            />
+          </CoachTarget>
         </View>
 
         {resumable.length > 0 && (
-          <View>
+          <CoachTarget id="dash.myScenarios">
             <SectionLabel text={t('dash.myScenarios')} count={resumable.length} />
             <ListGroup>
               {resumable.map((project) => (
@@ -229,13 +239,15 @@ export default function DashboardScreen({
                 />
               ))}
             </ListGroup>
-          </View>
+          </CoachTarget>
         )}
 
         {activeProduct ? (
           <ActiveProductSections productId={activeProduct.id} productName={activeProduct.name} />
         ) : (
-          <EmptyState title={t('dash.noActiveTitle')} body={t('dash.noActiveBody')} />
+          <CoachTarget id="dash.sprint">
+            <EmptyState title={t('dash.noActiveTitle')} body={t('dash.noActiveBody')} />
+          </CoachTarget>
         )}
       </Content>
     </Screen>
@@ -364,7 +376,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
   return (
     <>
       {/* Sprint_Summary */}
-      <View>
+      <CoachTarget id="dash.sprint">
         <SectionLabel text={t('dash.sprintTitle')} />
         <Card>
           <Txt variant="title">{productName}</Txt>
@@ -448,7 +460,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
             />
           </Card>
         </View>
-      </View>
+      </CoachTarget>
 
       {/* Quick_History */}
       <View>

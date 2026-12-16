@@ -62,12 +62,12 @@ describe('MainTabNavigator (berbasis sumber)', () => {
     expect(nav).toMatch(/step: 'editor', projectId, from: 'workspace'/);
     expect(nav).toMatch(/flow\.from === 'workspace' \? 'workspace' : tab/);
   });
-  // Requirement 115.6: tutup alur kembali ke tab asal dan tidak mendorong riwayat.
-  it('onClose tidak memakai goTab dan tidak selalu ke Dashboard', () => {
+  // Requirement 16: tanpa riwayat tab; tutup alur kembali ke tab asal alur.
+  it('onClose tidak selalu ke Dashboard dan navigator tidak memakai riwayat tab', () => {
     const start = nav.indexOf('onClose={');
     const block = nav.slice(start, nav.indexOf('onOpenProject={(projectId)', start));
-    expect(block).not.toMatch(/goTab/);
     expect(block).not.toMatch(/'dashboard'/);
+    expect(nav).not.toMatch(/goTab|goPreviousTab|tabHistory/);
   });
 });
 

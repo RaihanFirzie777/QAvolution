@@ -7,6 +7,8 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 
+import CoachTarget from '../components/coach/CoachTarget';
+import { useCoachScroller } from '../components/coach/useCoachScroller';
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
 import { AppBar, Button, Card, Content, EmptyState, ListGroup, Row, Screen, SectionLabel, Stats, Tag, Txt, type Tone } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
@@ -38,6 +40,7 @@ function findActiveProduct(activeProductId: string | null): ProductApp | undefin
 export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack }: WorkspaceScreenProps) {
   const { state } = useStore();
   const { t } = useI18n();
+  const coachScroll = useCoachScroller('workspace');
 
   const activeProduct = findActiveProduct(state.activeProductId);
   const summary = useMemo(
@@ -52,7 +55,8 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
   return (
     <Screen>
       <AppBar title={t('ws.title')} onBack={onBack} backLabel={t('common.back')} />
-      <Content>
+      <Content {...coachScroll}>
+        <CoachTarget id="ws.summary">
         <Card>
           <Stats
             items={[
@@ -61,7 +65,9 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
             ]}
           />
         </Card>
+        </CoachTarget>
 
+        <CoachTarget id="ws.projects" style={{ gap: 12 }}>
         {!activeProduct ? (
           <EmptyState
             body={t('ws.pickFirst')}
@@ -104,6 +110,7 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
             )}
           </>
         )}
+        </CoachTarget>
       </Content>
     </Screen>
   );

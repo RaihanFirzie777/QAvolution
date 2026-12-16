@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import CoachTarget from '../components/coach/CoachTarget';
+import { useCoachScroller } from '../components/coach/useCoachScroller';
 import { AppBar, Button, Card, Content, Divider, Screen, Txt } from '../components/ui';
 import { Session } from '../utils/tokenStorage';
 import { fetchDisplayName } from '../services/profile';
@@ -134,6 +136,7 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
   const { c } = useTheme();
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const coachScroll = useCoachScroller('profil');
 
   useEffect(() => {
     let active = true;
@@ -168,7 +171,7 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-      <Content>
+      <Content {...coachScroll}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View
@@ -216,13 +219,19 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
           <Button variant="danger" icon="log-out-outline" label={t('prof.logout')} onPress={onLogout} />
         </Card>
 
-        <PreferencesCard />
+        <CoachTarget id="prof.prefs">
+          <PreferencesCard />
+        </CoachTarget>
 
-        <BiometricCard />
+        <CoachTarget id="prof.bio">
+          <BiometricCard />
+        </CoachTarget>
 
-        <ConfluenceSettingsCard session={session} />
+        <CoachTarget id="prof.pat" style={{ gap: 12 }}>
+          <ConfluenceSettingsCard session={session} />
 
-        <JiraSettingsCard session={session} />
+          <JiraSettingsCard session={session} />
+        </CoachTarget>
       </Content>
       </KeyboardAvoidingView>
     </Screen>

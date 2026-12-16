@@ -10,13 +10,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
-import { popTab, pushTab, type TabHistory } from './tabHistory';
 import { workspaceOpenTarget } from './scenarioBack';
 import { Session } from '../utils/tokenStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
 import { isDeleteLocked } from '../store/deletion';
 import { FadeIn, LoadingSkeleton, Notice, Screen } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
+import CoachmarkProvider, { useCoachmark } from '../components/coach/CoachmarkProvider';
+import { COACH_STEPS_BY_MENU } from '../constants/coachSteps';
+import { loadCoachSeen, shouldStartTour } from '../utils/coachmark';
 import LogoutDialog from '../components/LogoutDialog';
 import DashboardScreen from '../screens/DashboardScreen';
 import HistoryScreen from '../screens/HistoryScreen';
@@ -31,7 +33,9 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
   return (
     <OverlayStackProvider>
       <StoreProvider>
-        <MainTabContent session={session} onLogout={onLogout} />
+        <CoachmarkProvider>
+          <MainTabContent session={session} onLogout={onLogout} />
+        </CoachmarkProvider>
       </StoreProvider>
     </OverlayStackProvider>
   );
@@ -49,26 +53,6 @@ function MainTabContent({ session, onLogout }: Props) {
   // count through refs, so it never works with stale values.
   const tabRef = useRef(tab);
   tabRef.current = tab;
-  // Requirement 115: riwayat tab untuk tombol back (terbaru di akhir).
-  const [tabHistory, setTabHistory] = useState<TabHistory>([]);
-  const historyRef = useRef<TabHistory>(tabHistory);
-  historyRef.current = tabHistory;
-  // Pindah tab biasa: tab asal didorong ke riwayat.
-  const goTab = (next: MainTab) => {
-    const pushed = pushTab(historyRef.current, tabRef.current, next);
-    historyRef.current = pushed;
-    tabRef.current = next;
-    setTabHistory(pushed);
-    setTab(next);
-  };
-  // Back ke tab sebelumnya: pop riwayat lalu pindah tanpa mendorong riwayat.
-  const goPreviousTab = () => {
-    const popped = popTab(historyRef.current);
-    historyRef.current = popped.history;
-    tabRef.current = popped.tab;
-    setTabHistory(popped.history);
-    setTab(popped.tab);
-  };
   // Phase 9: project whose detail is open in the Workspace tab (null = list).
   const [viewingProjectId, setViewingProjectId] = useState<string | null>(null);
   const viewingRef = useRef(viewingProjectId);
@@ -117,22 +101,50 @@ function MainTabContent({ session, onLogout }: Props) {
       });
   };
 
+  // Coachmark per menu (Req 42). Tur mulai 500 ms setelah tab aktif, hanya bila belum dilihat, layar siap,
+  // dan tidak ada flow, dialog, detail project, overlay lain, atau tur yang sedang berjalan.
+  const { startTour, active: coachActive } = useCoachmark();
+  const coachActiveRef = useRef(coachActive !== null);
+  coachActiveRef.current = coachActive !== null;
+  const blockedRef = useRef(false);
+  blockedRef.current = flow !== null || logoutOpen || viewingProjectId !== null;
+  const startedMenusRef = useRef<Set<string>>(new Set());
+  const screenReady = !loading && flow === null;
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const menu = tab;
+    void loadCoachSeen(menu).then((seen) => {
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        if (cancelled || tabRef.current !== menu || startedMenusRef.current.has(menu)) return;
+        const blocked = blockedRef.current || stackRef.count() > 0 || coachActiveRef.current;
+        if (!shouldStartTour({ seen, ready: screenReady, blocked })) return;
+        startedMenusRef.current.add(menu);
+        startTour(menu, COACH_STEPS_BY_MENU[menu]);
+      }, 500);
+    });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [tab, screenReady, logoutOpen, viewingProjectId, startTour, stackRef]);
+
   useEffect(() => {
     if (Platform.OS !== 'android' || flow !== null) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Saat tur aktif, back dipegang overlay coachmark (onRequestClose): jangan pindah tab atau keluar app.
+      if (coachActiveRef.current) return true;
       const action = resolveBackAction({
         flowOpen: false,
         openOverlays: stackRef.count(),
         tab: tabRef.current,
         projectDetailOpen: tabRef.current === 'workspace' && viewingRef.current !== null,
-        tabHistory: historyRef.current,
       });
       if (action === 'closeTopOverlay') {
         stackRef.closeTop();
       } else if (action === 'closeProjectDetail') {
         setViewingProjectId(null);
-      } else if (action === 'goPreviousTab') {
-        goPreviousTab();
       } else if (action === 'goDashboard') {
         setTab('dashboard');
       } else if (action === 'openLogout') {
@@ -144,7 +156,7 @@ function MainTabContent({ session, onLogout }: Props) {
   }, [flow, stackRef]);
 
   const renderTab = () => {
-    // Tombol back AppBar memakai resolveBackAction dengan riwayat; Dashboard tidak punya tombol back.
+    // Tombol back AppBar memakai resolveBackAction (selalu ke Dashboard); Dashboard tidak punya tombol back.
     const onBack =
       tab === 'dashboard'
         ? undefined
@@ -154,10 +166,8 @@ function MainTabContent({ session, onLogout }: Props) {
               openOverlays: 0,
               tab,
               projectDetailOpen: false,
-              tabHistory: historyRef.current,
             });
-            if (action === 'goPreviousTab') goPreviousTab();
-            else setTab('dashboard');
+            if (action === 'goDashboard') setTab('dashboard');
           };
     switch (tab) {
       case 'dashboard':
@@ -189,13 +199,13 @@ function MainTabContent({ session, onLogout }: Props) {
           <WorkspaceScreen
             session={session}
             isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
-            onOpenDashboard={() => goTab('dashboard')}
+            onOpenDashboard={() => setTab('dashboard')}
             onOpenProject={openWorkspaceProject}
             onBack={onBack}
           />
         );
       case 'history':
-        return <HistoryScreen onBack={onBack} />;
+        return <HistoryScreen session={session} onBack={onBack} />;
       case 'profil':
         return <ProfileScreen session={session} onLogout={onLogout} onBack={onBack} />;
     }
@@ -222,7 +232,7 @@ function MainTabContent({ session, onLogout }: Props) {
               onChange={changeFlow}
               onClose={() => {
                 // Kembali ke tab asal alur (tab tidak berubah selama alur terbuka); from workspace
-                // tetap ke Workspace (Req 110.5). Riwayat tab tidak berubah.
+                // tetap ke Workspace (Req 110.5).
                 const backTab: MainTab = flow.from === 'workspace' ? 'workspace' : tab;
                 changeFlow(null);
                 setTab(backTab);
@@ -230,7 +240,7 @@ function MainTabContent({ session, onLogout }: Props) {
               onOpenProject={(projectId) => {
                 // Keluar dari run: buka Detail_Project project itu di tab Workspace (Req 44.4).
                 setFlow(null);
-                goTab('workspace');
+                setTab('workspace');
                 setViewingProjectId(projectId);
               }}
             />
@@ -242,7 +252,7 @@ function MainTabContent({ session, onLogout }: Props) {
 
       {!flow && !loading && <MainTabBar active={tab} onChange={(next) => {
           setViewingProjectId(null);
-          goTab(next);
+          setTab(next);
         }} />}
 
       <LogoutDialog

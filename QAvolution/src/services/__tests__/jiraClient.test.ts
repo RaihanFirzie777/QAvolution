@@ -1,4 +1,4 @@
-﻿import { createJiraClient, JIRA_CLIENT_MESSAGES, type JiraClient } from '../jiraClient';
+import { createJiraClient, JIRA_CLIENT_MESSAGES, type JiraClient } from '../jiraClient';
 import type { JiraFetchFn } from '../jira';
 
 // Semua panggilan memakai fetch palsu dan PAT palsu. Tidak ada request ke Jira sungguhan.
@@ -179,6 +179,24 @@ describe('jiraClient.listFields', () => {
     expect(calls[0].init?.method).toBe('GET');
   });
 
+  it('maps clauseNames (strings only) and ignores non-array clauseNames', async () => {
+    const { client } = clientFor({
+      status: 200,
+      body: [
+        { id: 'cf_1', name: 'A', clauseNames: ['cf[1]', 5, null, 'A'] },
+        { id: 'cf_2', name: 'B', clauseNames: 'nope' },
+        { id: 'cf_3', name: 'C', clauseNames: [] },
+      ],
+    });
+    await expect(client.listFields()).resolves.toEqual({
+      ok: true,
+      value: [
+        { id: 'cf_1', name: 'A', clauseNames: ['cf[1]', 'A'] },
+        { id: 'cf_2', name: 'B' },
+        { id: 'cf_3', name: 'C' },
+      ],
+    });
+  });
   it('returns forbidden for 403 and network for a thrown fetch', async () => {
     await expect(clientFor({ status: 403 }).client.listFields()).resolves.toMatchObject({
       ok: false,

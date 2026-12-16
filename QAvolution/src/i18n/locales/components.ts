@@ -39,8 +39,6 @@ export default {
     'cmp.tc.screenshot': 'Screenshot',
     'cmp.tc.video': 'Video',
     'cmp.tc.noEvidence': 'Tidak ada evidence',
-    'cmp.defect.title': 'Segera Hadir',
-    'cmp.defect.body': 'Pemantauan defect yang ditemukan akan tersedia di sini.',
     'cmp.del.warning': 'Tindakan ini tidak dapat dibatalkan.',
   },
   en: {
@@ -82,8 +80,6 @@ export default {
     'cmp.tc.screenshot': 'Screenshots',
     'cmp.tc.video': 'Videos',
     'cmp.tc.noEvidence': 'No evidence',
-    'cmp.defect.title': 'Coming soon',
-    'cmp.defect.body': 'Monitoring of the defects found will be available here.',
     'cmp.del.warning': 'This action cannot be undone.',
   },
 } satisfies { id: Record<string, string>; en: Record<string, string> };

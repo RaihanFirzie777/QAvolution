@@ -1,0 +1,1082 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "5.1 Buat `components/defect/DefectFormModal.tsx`: pemilih project (project tanpa SIT nonaktif dengan keterangan \"Isi Link Jira Task SIT di Detail project\"), Defect ID otomatis, Detected Date, Descriptions, PN, Severity, Screen Capture opsional (pemilih gambar yang ada), tombol \"Buat tiket\" nonaktif sampai valid, tautan key setelah sukses, data form tetap bila gagal, `useBackClosable`, konfirmasi keluar bila ada data.": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159955088
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159969412
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797161027913
+      }
+    ],
+    "5.2 Buat `components/defect/DefectImportModal.tsx`: pilih project (tanpa SIT nonaktif), pilih CSV (`pickCsvText`) atau tempel link (`fetchSpreadsheetCsv`), pratinjau baris, isi PN per baris, hapus baris, tandai duplikat \"sudah ada\", progres \"n dari total\", ringkasan (dibuat, dilewati, gagal), kunci saat berjalan, coba lagi tanpa kirim ulang baris ber-key, lampiran dari URL Screen Capture dengan catatan bila gagal.": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159955153
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797161046464
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797162208810
+      }
+    ],
+    "6.1 Ganti isi `screens/HistoryScreen.tsx`: AppBar dan back tetap, aksi (Buat manual, Impor CSV, Impor link), `ProjectFilter`, `DefectCharts`, `DefectIssueTable` (JQL dari `buildScopeJql` dan `listJql` opsional), `refreshKey` bersama, satu pencarian 100 tiket untuk grafik dan pembaruan status (`applyJiraStatuses`), pesan \"Belum ada Link Jira Task SIT\" tanpa memanggil Jira, pesan PAT belum tersimpan dengan aksi dinonaktifkan, token permintaan agar respons usang diabaikan, tombol segarkan.": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159955247
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797162226351
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797162703590
+      }
+    ],
+    "6.2 Hapus `components/DefectPlaceholder` dan kunci i18n serta tes yang hanya melayaninya bila tidak dipakai lagi, perbarui tes yang menyebut `HistoryScreen`.": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159955320
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797162716802
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797163275421
+      }
+    ],
+    "7.1 Jalankan `tsc --noEmit` dan seluruh jest, pastikan `preservation.test.ts` lulus dan STATE_VERSION tetap 2. Laporkan berkas yang diubah.": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797159955389
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797163291361
+      },
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797163912663
+      }
+    ],
+    "5. SIT, form, dan impor": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797162209006
+      }
+    ],
+    "6. Rangkai halaman Defect Tracker": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797163275561
+      }
+    ],
+    "7. Verifikasi akhir": [
+      {
+        "executionId": "ccb752d1-2d07-4766-acf4-179648a62569",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797163912833
+      }
+    ],
+    "8.1 Buat `utils/defectGroup.ts` (`DefectGroup`, `groupStatus`, `newGroup`, `addBlankDefect`, `updateDefectInGroup`, `removeDefectFromGroup`, `defectReadiness`, `isValidPn`, `canProceedToSend`, `pendingDefects`, `pnBreakdown`, `draftGroups`, `canDeleteGroup`) dan tambah field opsional `assigneeNote`, `screenshotUrl`, `attachmentNote` di `DefectDraft` tanpa menghapus field lama. Tes contoh dan tes properti fast-check untuk Property 1, Property 4, dan Property 5.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169310498
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169328329
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169641713
+      }
+    ],
+    "8.2 Buat `utils/defectWizard.ts` (`canContinueInfo`, `wizardBack`, `decideSitLookup` yang memindahkan logika `sitTaskDecision.decideSitSave`, `importToDefects`). Tes contoh dan tes properti untuk Property 2, Property 3, dan Property 7.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169310677
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169661417
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170817319
+      }
+    ],
+    "8.3 Buat `utils/defectGroupScope.ts` (`groupFilterOptions`, `buildGroupScopeJql`, `resolveGroupFilter`) dan tambah varian `defectPageStatus` di `utils/defectTracker.ts` yang memakai \"ada kelompok bertiket\". Tes properti untuk Property 6.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169310798
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169671137
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170818821
+      }
+    ],
+    "9.1 Tambah `defectGroups?: DefectGroup[]` di `AppState` (opsional, pola `sprintRanges`), `defectGroupsOf`, normalisasi saat baca (entri rusak dibuang), dan aksi `saveDefectGroup`, `deleteDefectGroup`, `markDefectCreated`, `markDefectAttachment`, serta `applyJiraStatuses` lintas kelompok di `StoreProvider`. Jangan hapus aksi lama di task ini. Tes store: state lama tanpa `defectGroups`, round trip simpan dan baca, hapus ditolak bila ada key, STATE_VERSION tetap 2.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169310902
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169682332
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170820891
+      }
+    ],
+    "11.1 Buat `components/defect/DefectInfoStep.tsx`: Judul defect, Link Jira Task SIT (validasi `getIssue` lewat `decideSitLookup`, tampil key dan judul), pilihan sumber Manual, File CSV (`pickCsvText` + `expoCsvPickerPort`), Link spreadsheet (`fetchSpreadsheetCsv`), pembacaan lewat `parseCsv` + `mapDefectRows` + `importToDefects`, jumlah baris dilewati, \"Lanjut\" yang membuat Defect_Group lewat callback. Tes sumber ringan.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311012
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170842573
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797172586478
+      }
+    ],
+    "11.2 Buat `components/defect/DefectReviewStep.tsx`: \"Defect n dari N\", Sebelumnya dan Berikutnya, chip daftar ringkas dengan tanda siap, perlu dilengkapi, atau sudah dibuat, form satu defect (Defect ID, Detected Date dan Closed Date dengan `CalendarPicker`, Descriptions, Severity, PN dengan catatan `assigneeNote`, Screen Capture galeri atau URL), Aging dan Duration terhitung, Tambah defect, Hapus defect dengan konfirmasi, ubah judul dan SIT bila belum ada tiket, defect ber-key hanya-baca dengan tautan, simpan otomatis lewat `saveDefectGroup`, \"Lanjut ke kirim\" dengan jumlah yang perlu dilengkapi. Tes sumber ringan.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311118
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170858129
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797172045169
+      }
+    ],
+    "11.3 Buat `components/defect/DefectSendStep.tsx`: ringkasan (judul, SIT, jumlah, jumlah per PN), \"Buat semua tiket\" berurutan per defect lewat `createDefectIssues` dengan `parentKey = sitTaskKey`, unduh lampiran URL lewat `expoScreenshotDownloadPort`, progres \"n dari total\", berhenti di galat pertama dengan Defect ID dan penyebab, `markDefectCreated` di `onCreated`, `markDefectAttachment`, \"Coba lagi\" tanpa kirim ulang, ringkasan akhir dengan tautan key, nonaktif dengan pesan bila konfigurasi kosong. Tes sumber ringan.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311227
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170873759
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797172047570
+      }
+    ],
+    "11.4 Buat `components/defect/DefectWizard.tsx`: layar penuh terdaftar di tumpukan overlay (`BackGuard` + `useBackClosable`), header langkah, `wizardBack`, `setOperationBusy('defect')` saat sibuk, konfirmasi keluar dari Info yang terisi, buka draft pada langkah Review lewat `groupId`, `onClose(changed)`. Tes sumber ringan.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311339
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797172616031
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797173236633
+      }
+    ],
+    "11.5 Buat `components/defect/DefectDraftList.tsx` (kartu draft dan partial dari `draftGroups`, ketuk untuk lanjut, hapus dengan konfirmasi hanya bila `canDeleteGroup`) dan `components/defect/DefectGroupFilter.tsx` (opsi \"Semua\" dan `groupFilterOptions`). Tes sumber ringan.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311442
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170883803
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797172049216
+      }
+    ],
+    "12.1 Ubah `screens/HistoryScreen.tsx`: tombol \"Buat defect\" membuka `DefectWizard`, `DefectDraftList`, `DefectGroupFilter`, JQL dari `buildGroupScopeJql`, `applyJiraStatuses` lintas kelompok, pesan Requirement 2.2 tanpa memanggil Jira, `refreshKey` naik saat wizard ditutup dengan perubahan, PAT belum ada tetap menonaktifkan aksi. Perbarui `historyScreen.test.ts`.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311570
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797173258589
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797173517852
+      }
+    ],
+    "12.2 Hapus alur lama: `DefectFormModal`, `DefectImportModal`, `ProjectFilter`, `SitTaskField` dan pemasangannya di `ProjectDetailScreen`, `utils/sitTaskDecision.ts`, `utils/defectScope.ts`, bagian `defectForm.ts` dan `defectImportFlow.ts` yang tidak lagi dipakai, `Project.sitTaskKey/sitTaskTitle`, `setProjectSit`, `defects` beserta `addDefect` dan `updateDefect`, `projectId` dan `sitTaskKey` di `DefectDraft`, kunci i18n yang tidak terpakai, dan tes yang hanya melayaninya. Kunci `defects` lama dibuang saat baca tanpa galat. Pastikan `git diff` `ProjectDetailScreen.tsx` dan `types/scenario.ts` kosong terhadap HEAD.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311658
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797173544555
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797174645598
+      }
+    ],
+    "13.1 Jalankan `tsc --noEmit` dan seluruh jest, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, dan tidak ada berkas sementara di repo. Laporkan berkas yang diubah.": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797169311759
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797174659766
+      },
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797175125134
+      }
+    ],
+    "8. Logika murni Defect_Group": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170818923
+      }
+    ],
+    "9. Store Defect_Group": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797170821047
+      }
+    ],
+    "11. Komponen Defect_Wizard dan daftar draft": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797173236753
+      }
+    ],
+    "12. Rangkai halaman dan hapus alur lama": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797174645716
+      }
+    ],
+    "13. Verifikasi akhir revisi": [
+      {
+        "executionId": "745a98c4-7a0a-4b1e-99d9-44342b20c901",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797175125280
+      }
+    ],
+    "14.1 Buat config plugin `QAvolution/plugins/withReleaseSigning.js` (memakai `@expo/config-plugins` yang sudah ikut Expo, tanpa paket baru) yang menambah `signingConfigs.release` di `android/app/build.gradle` dari properti `QAV_UPLOAD_*`, mengarahkan `buildTypes.release` ke sana, membuat build gagal bila properti kurang, dan tidak mengubah `debug`. Daftarkan di `plugins` pada `app.json`, tambah `android.versionCode: 1`. Tes jest murni atas fungsi pengubah teks gradle (idempoten, tidak dobel saat dijalankan dua kali, debug tidak berubah, tanpa nilai rahasia di keluaran).": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263458866
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419369936
+      }
+    ],
+    "14.2 Perbarui `scripts/build-apk.ps1`: cek empat properti `QAV_UPLOAD_*` di `~/.gradle/gradle.properties` dan keberadaan file keystore sebelum prebuild (gagal awal dengan pesan jelas tanpa mencetak password), jalankan `assembleRelease`, salin ke `dist\\QAvolution.apk`, lalu jalankan `apksigner verify --print-certs` (dari Android SDK build-tools) dan laporkan subjek sertifikat serta gagal bila berisi \"Android Debug\". Tambah `dist/`, `*.keystore`, `*.jks`, dan `google-services.json` ke `.gitignore` bila belum ada.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263459979
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419370151
+      }
+    ],
+    "14.3 Buat `docs/release-apk.md` berisi langkah: membuat keystore (`keytool`), mengisi `gradle.properties`, menaikkan `versionCode`, menjalankan `scripts\\build-apk.ps1 -Clean`, mengunggah manual ke Firebase App Distribution (Console, grup tester, catatan rilis), pemasangan lewat App Tester, dan peringatan kehilangan keystore serta kebijakan keamanan.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263464270
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419370303
+      }
+    ],
+    "14.4 Verifikasi: `tsc --noEmit` dan jest penuh lulus, `git diff` kosong untuk berkas terkunci, tidak ada rahasia atau keystore di repo. Build APK sebenarnya dijalankan user setelah membuat keystore (butuh kunci milik user, tidak dibuat oleh agen).": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263466329
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419370436
+      }
+    ],
+    "15.1 Ubah `navigation/backAction.ts`: hapus aksi `goPreviousTab` dan field `tabHistory`; urutan keputusan: `none` bila alur terbuka, `closeTopOverlay`, `closeProjectDetail`, `goDashboard` untuk tab bukan Dashboard, `openLogout` di Dashboard. Perbarui `backAction.test.ts` (contoh dan properti).": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263466764
+      },
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263490936
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797266790905
+      }
+    ],
+    "15.2 Ubah `navigation/MainTabNavigator.tsx`: hapus state dan ref riwayat tab, `goTab`, `goPreviousTab`; tab bar `onChange`, `onOpenDashboard`, dan perpindahan tab dari alur memakai `setTab` langsung; AppBar back dan BackHandler memakai `resolveBackAction` (goDashboard); `ScenarioFlow.onClose` tetap ke tab asal alur. Hapus `navigation/tabHistory.ts` dan `__tests__/tabHistory.test.ts`. Perbarui `scenarioBack.test.ts` dan tes sumber navigasi yang menyebut riwayat tab. Perilaku back Detail project, Continue testing, dan alur scenario tidak berubah.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263467146
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797266793245
+      }
+    ],
+    "16.1 Tambah `searchUsers({ query })` di `services/jiraClient.ts` (`GET /rest/api/2/user/search?username=<q>&maxResults=10`, hasil `{ name, displayName }[]`, tanpa throw, PAT tidak bocor) dan buat `assigneePn` opsional di `createDefectIssue` (tanpa `assignee` bila kosong). Perbarui fake klien di tes yang ada. Tes `fetch` palsu: URL ter-encode, pemetaan hasil, kosong, galat 401, tanpa assignee.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263469409
+      },
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263498127
+      }
+    ],
+    "16.2 Perluas `constants/defectJira.ts`: `DEFECT_PRIORITY_OPTIONS` (Highest, Critical, Medium, Low; nama Jira kosong sampai diisi), `DEFECT_PRIORITY_DEFAULT = 'Medium'`, `DEFECT_SQUADS` (Ace, Dawn, Crepes, Loki, Evos), `DEFECT_SQUAD_DEFAULT = 'Dawn'`, `DEFECT_SQUAD_FIELD_ID` (kosong), komentar cara mengisi. Perbarui tes konstanta.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263469967
+      },
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263506433
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797266794232
+      }
+    ],
+    "16.3 Buat `utils/defectTicket.ts` (`TicketForm`, `emptyTicketForm`, `validateTicketForm`, `canSubmitTicket`, `isTicketConfigComplete`, `buildTicketRequest`, `resetAfterCreate`, `ticketFailureMessage`, `isImageAsset`, `canAddAttachment`, `searchGate(query)` untuk jeda dan minimal 3 karakter) dan `utils/defectTicketGroup.ts` (`attachTicketToGroup`). Tes contoh dan tes properti fast-check: tombol aktif tepat bila semua wajib terisi dan konfigurasi lengkap, `resetAfterCreate` mempertahankan Task SIT dan mengembalikan bawaan Medium dan Dawn, `buildTicketRequest` memuat parent dan field Squad dan tidak memuat assignee bila kosong, `attachTicketToGroup` menjaga Defect ID unik dan tidak menghapus defect lain, satu Task SIT hanya punya satu kelompok.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263470767
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797266824829
+      }
+    ],
+    "17.1 Buat `components/defect/AssigneePicker.tsx` (input PN, jeda 400 ms, minimal 3 karakter, hasil nama lengkap dan PN, terpilih tampil nama lengkap, \"PN tidak ditemukan di Jira\", galat dengan \"Coba lagi\", abaikan respons usang) dan `i18n/locales/defectTicket.ts` (id dan en, prefix `defect.ticket.`, termasuk \"Buat Tiket Temuan\" dan \"Create Defect Ticket\" di `defect.page.create`). Tes sumber ringan dan kunci i18n.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263471852
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797267460097
+      }
+    ],
+    "17.2 Buat `components/defect/DefectTicketModal.tsx` (modal layar penuh, field sesuai Requirement 17.2, Task SIT divalidasi `getIssue` dan `decideSitLookup`, chip Priority dan Squad dengan bawaan, `AssigneePicker`, lampiran gambar maks 5 lewat pemilih yang ada, Description, pembuatan lewat `createDefectIssue` lalu `addAttachment` per gambar, hasil key sebagai tautan dengan \"Buat tiket lagi\" dan \"Selesai\", simpan lewat `saveDefectGroup` memakai `attachTicketToGroup`, kunci saat berjalan dengan `setOperationBusy('defect')`, `BackGuard` + `useBackClosable`, konfirmasi keluar). Tes sumber ringan.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263472347
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797267937104
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797268352855
+      }
+    ],
+    "17.3 Ubah `screens/HistoryScreen.tsx`: tombol \"Buat Tiket Temuan\" membuka `DefectTicketModal` menggantikan `DefectWizard`; lepas `DefectDraftList` dan `DefectWizard` dari layar (berkas tidak dihapus); PAT belum ada menonaktifkan tombol; `refreshKey` naik setelah tiket dibuat; filter, grafik, dan tabel tetap memakai `buildGroupScopeJql`. Perbarui `historyScreen.test.ts`.": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263473076
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797268360693
+      }
+    ],
+    "18.1 Jalankan `tsc --noEmit` dan seluruh jest, pastikan `preservation.test.ts` lulus dan STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo. Laporkan berkas yang diubah dan nilai yang harus diisi user (`DEFECT_PRIORITY_OPTIONS`, `DEFECT_SQUAD_FIELD_ID`, `extraFields`).": [
+      {
+        "executionId": "a208ab08-41cb-4847-be09-ed56d5f44c3f",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797263473418
+      },
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797268880377
+      }
+    ],
+    "15. Back menu utama selalu ke Dashboard": [
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797266793956
+      }
+    ],
+    "18. Verifikasi revisi": [
+      {
+        "executionId": "211bd58f-fc77-41d0-9d9a-e7ded65ad073",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797268880469
+      }
+    ],
+    "19.1 Tambah `listPriorities()` di `services/jiraClient.ts` (`GET /rest/api/2/priority`, hasil `{ id, name }[]`, tanpa throw, PAT tidak bocor) dan buat `utils/defectJiraDiscovery.ts` (murni): `findSquadFieldId(fields, configured)`, `resolvePriorityName(label, priorities, configuredName)`, `resolveTicketConfig(fields, priorities, base)` yang menghasilkan `{ ok: true, config } | { ok: false, reason: 'squadNotFound' }`, sesuai Requirement 17.14. Perbarui `isTicketConfigComplete` di `utils/defectTicket.ts` agar memeriksa hasil penemuan, bukan hanya konstanta kosong. Tes contoh dan properti fast-check (nilai eksplisit diutamakan, pencocokan tanpa peka huruf besar, tanpa kecocokan kembali ke label, field squad tidak ditemukan menghasilkan galat) serta tes `fetch` palsu untuk `listPriorities`. Perbarui fake klien di tes yang ada.": [
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797270350882
+      },
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797270363843
+      }
+    ],
+    "19.2 Ubah `components/defect/DefectTicketModal.tsx`: saat modal dibuka dan PAT ada, panggil `listFields()` dan `listPriorities()` sekali (token permintaan, ulang lewat \"Coba lagi\"), simpan hasil `resolveTicketConfig` di state, tampilkan keadaan memuat, pesan galat berbahasa pengguna (tanpa menyebut `constants/defectJira.ts`), dan pakai config hasil penemuan untuk `canSubmitTicket` dan `buildTicketRequest`. Ganti pesan konfigurasi lama di `i18n/locales/defectTicket.ts` (id dan en). Tambahkan `statusBarTranslucent` dan `navigationBarTranslucent` pada `Modal` (juga pada `DefectWizard.tsx` agar konsisten) dan pastikan header tidak menyisakan ruang di atas. Perbarui tes sumber `defectTicketModal.test.ts`.": [
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797270350977
+      },
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797270824383
+      }
+    ],
+    "19.3 Verifikasi: `tsc --noEmit` dan jest penuh lulus, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797270351031
+      },
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797271337060
+      }
+    ],
+    "19. Perbaikan temuan form Buat Tiket Temuan": [
+      {
+        "executionId": "723ba377-4287-4269-a544-0f8309753267",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797271337202
+      }
+    ],
+    "20.1 Di `services/jiraClient.ts` tambah `getIssueDetail(key)` (`GET /rest/api/2/issue/{key}` dengan field summary, description, status, priority, assignee, reporter, created, updated, attachment, serta ID field Squad, Demand, Working Months yang diberikan pemanggil; hasil ternormalisasi), `updateIssue({ key, fields })` (`PUT`, 204), dan `deleteIssue(key)` (`DELETE`, 204; 403 dan 404 diterjemahkan ke pesan pengguna). Ubah `addAttachment` agar menerima pengunggah opsional (`AttachmentUploader` yang disuntikkan, dengan `FormData` sebagai cadangan) dan gagal dengan pesan yang memuat kode status HTTP serta ringkasan galat (tanpa PAT). Tes `fetch` palsu untuk semuanya, perbarui fake klien di tes yang ada.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310603097
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310617941
+      }
+    ],
+    "20.2 Tambah `uploadAttachmentNative` di `services/expoAdapters.ts` (`expo-file-system/legacy` `uploadAsync`, multipart, field `file`, header `Authorization`, `X-Atlassian-Token: no-check`, `Accept`) sebagai `AttachmentUploader`, dan rangkai di `createJiraClient` pemanggil produksi (modal tiket). Tes murni atas pemetaan status ke pesan, tanpa memuat modul native.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310604368
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797311437323
+      }
+    ],
+    "20.3 Perluas `constants/defectJira.ts` (`DEFECT_DEMAND_OPTIONS`, `DEFECT_DEMAND_DEFAULT = 'None'`, `DEFECT_WORKING_MONTHS` 12 opsi, `DEFECT_DEMAND_FIELD_ID`, `DEFECT_WORKING_MONTHS_FIELD_ID`, keduanya kosong) dan `utils/defectJiraDiscovery.ts` (`findNamedFieldId(fields, name, configured, fallback?)`; `resolveTicketConfig` kini juga mengisi `demandFieldId` dan `workingMonthsFieldId` dan tidak gagal bila keduanya tidak ditemukan). Tambah ke `TicketForm` dan `utils/defectTicket.ts`: `demand`, `workingMonths` (bawaan None dan bulan berjalan), `buildTicketRequest` mengirim `{ value }` hanya bila field ditemukan dan nilai bukan \"None\" (Demand), `resetAfterCreate` mengembalikan bawaan, `currentWorkingMonth(date)`, `buildUpdateFields(original, edited, config)` yang hanya memuat field berubah. Tes contoh dan properti fast-check.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310604692
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310634309
+      }
+    ],
+    "21.1 Ekstrak field form dari `DefectTicketModal.tsx` menjadi `components/defect/DefectTicketFields.tsx` (dipakai bersama form edit), tambahkan `components/defect/SelectField.tsx` (dropdown generik dengan lebar penuh, tertutup oleh ketukan di luar dan back sistem), tambahkan dropdown Demand Metodologi Pengembangan dan Working Months setelah Squad BRImo dengan catatan \"Field tidak ditemukan di Jira\" bila tidak ditemukan, pakai pengunggah native untuk lampiran, tampilkan penyebab lampiran gagal (kode status dan pesan) di hasil, dan tambahkan tombol \"Coba unggah lagi\" yang hanya mengirim ulang lampiran yang gagal ke tiket yang sama. Perbarui i18n (id dan en) dan tes sumber.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310604808
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797312577717
+      }
+    ],
+    "22.1 Ubah `components/defect/DefectIssueTable.tsx`: ganti segmen \"Rows per page\" dengan dropdown (10, 20, 50, 100, memakai `SelectField`), tambah kolom aksi ⋮ tetap di tepi kanan dengan tinggi baris sama (cadangan: kolom terakhir), menu \"Lihat\", \"Update\", \"Hapus\" lewat prop `onAction(key, action)`, tutup oleh ketukan di luar dan back sistem, nonaktif bila `actionsDisabled`. Logika murni tinggi baris dan menu di `utils/defectTableActions.ts` dengan tes. Perbarui i18n dan tes.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310604933
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797313344362
+      }
+    ],
+    "22.2 Buat `components/defect/DefectTicketDetailModal.tsx` (layar Lihat hanya-baca, Requirement 19.4, memuat dari `getIssueDetail`, \"Coba lagi\", \"Buka di Jira\", modal edge-to-edge dengan `ModalFrame`, `BackGuard`) dan `utils/defectTicketDetail.ts` (normalisasi, pemformatan tanggal). Tes murni dan tes sumber.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310605044
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797313356552
+      }
+    ],
+    "22.3 Buat `components/defect/DefectTicketEditModal.tsx` memakai `DefectTicketFields` (Summary, Priority, Squad, Demand, Working Months, Assignee, Description; tanpa Task SIT dan lampiran), prefill dari `getIssueDetail`, `buildUpdateFields`, \"Simpan\" hanya bila ada perubahan, `updateIssue`, galat dengan penyebab, kunci saat berjalan, konfirmasi keluar bila ada perubahan. Tes sumber dan murni.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310605144
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797313808880
+      }
+    ],
+    "22.4 Ubah `screens/HistoryScreen.tsx`: sambungkan menu aksi tabel ke modal Lihat dan Update, dialog Hapus (`Alert` dengan key dan judul, `deleteIssue`, hapus catatan lokal lewat aksi store `removeDefectByKey` yang ditambahkan di `store/defectGroups.ts` dan `StoreProvider`, muat ulang, pesan galat), ganti label bagian \"Defect Group\" menjadi \"Filter\" di `DefectGroupFilter.tsx` dan i18n, perbaiki tata letak dropdown filter dan tombol Segarkan (Requirement 18.2), hapus semua teks \"Defect Group\". Perbarui `historyScreen.test.ts` dan tes terkait.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310605233
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797314198107
+      }
+    ],
+    "23.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797310605348
+      },
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797314721102
+      }
+    ],
+    "23. Verifikasi revisi tabel dan form": [
+      {
+        "executionId": "8cf5c22a-9882-4f4f-8cc7-8a3f8e45c12b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797314721201
+      }
+    ],
+    "24.1 Ganti \"Jira SIT Task link\" menjadi \"Jira Task Link\" (id: \"Link Jira Task\") dan hapus istilah \"SIT\" dari semua teks antarmuka Defect Tracker (form, placeholder, tombol Cek, status valid, pesan galat Jira Task, filter, tabel, layar Lihat dan Update) di `i18n/locales/*` (id dan en) dan pesan di `utils/defectWizard.ts`/`defectTicket.ts` yang tampil ke pengguna. Istilah internal di kode boleh tetap. Perbarui tes kunci i18n dan tambah tes yang memeriksa tidak ada nilai teks locale id/en yang memuat kata \"SIT\" untuk kunci berawalan `defect.`.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352699246
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352720936
+      }
+    ],
+    "24.2 Jadikan Jira Key dan Judul tiket teks biasa di `DefectIssueTable.tsx` (tanpa Linking, garis bawah, atau warna tautan), jadikan key di `DefectTicketDetailModal.tsx` teks biasa, dan ubah tombol di layar Lihat menjadi \"View Jira Ticket\" / \"Lihat Tiket di Jira\" (satu-satunya tautan). Perbarui i18n dan tes sumber.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700231
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797353145853
+      }
+    ],
+    "25.1 Ekstrak logika aksi tiket dari `HistoryScreen.tsx` menjadi `components/defect/TicketActionHost.tsx` (merender `DefectTicketDetailModal`, `DefectTicketEditModal`, alur Hapus dengan `Alert`, `deleteIssue`, `removeDefectByKey`, `setOperationBusy`, dan menyediakan `onAction(issue, action)` serta `busy`), dengan prop `notify(message)` untuk notifikasi sukses dan `onChanged()` untuk muat ulang. `HistoryScreen` memakainya dengan `notify = snackbar.show`. Perilaku halaman Defect Tracker tidak berubah. Perbarui tes sumber.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700396
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797353836137
+      }
+    ],
+    "25.2 Buat `components/defect/ModalToast.tsx` (notifikasi push hijau di dalam jendela modal: bar di atas konten dengan ikon centang, warna sukses dari tema, hilang otomatis sekitar 4 detik, tombol tutup, `accessibilityLiveRegion`, memakai safe area `ModalFrame`) dan hook kecil `useModalToast()` yang mengembalikan `{ toast, show }`. Tes murni untuk waktu dan teks, tes sumber.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700502
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352731299
+      }
+    ],
+    "25.3 Ubah `DefectTicketModal.tsx`: hapus kotak hijau dan tautan key; pada keberhasilan, tampilkan `ModalToast` hijau berisi key; ubah halaman hasil sesuai Requirement 24.2: AppBar berjudul judul Jira Task, teks \"Jira Task Link: <tautan>\", tombol \"View Jira Task\", tabel `DefectIssueTable` (muat lewat `searchIssues` dengan JQL `key in (...) ORDER BY created DESC` dari kunci tiket sesi, `showProject` false, aksi memakai `TicketActionHost` dengan `notify` dari `ModalToast`), lalu tombol \"Create another ticket\" dan \"Done\". Simpan daftar kunci tiket sesi per Jira Task; \"Create another ticket\" membuka form dengan Jira Task Link terisi dan terverifikasi; mengganti Jira Task mengosongkan daftar sesi; \"Done\" dan back sistem menutup dan membuang daftar. Peringatan lampiran gagal dan \"Coba unggah lagi\" tetap, ditampilkan di atas daftar untuk tiket terakhir. Logika murni (kunci sesi, JQL `key in`, reset) di `utils/defectTicketSession.ts` dengan tes murni dan properti. Perbarui i18n dan tes sumber.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700578
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797354265274
+      }
+    ],
+    "26.1 Tambah `listStatuses()` di `services/jiraClient.ts` (`GET /rest/api/2/status`, hasil `{ id, name }[]`, tanpa throw) beserta tes dan fake klien, dan buat `utils/defectFilters.ts` (murni): `DefectFilters { taskId, dateFrom, dateTo, priority, status }`, `defaultFilters()`, `isDefaultFilters`, `validateFilters` (Dari tidak setelah Sampai), `buildFilterJql(filters)` (klausa `created >=`, `created <=`, `priority =`, `status =` dengan escape tanda kutip dan backslash, digabung `AND`), `combineExtraJql(listJql, filterJql)`, `filterSummary(filters, labels)`. Tes contoh dan properti fast-check (escape tidak pernah menghasilkan kutip tak berpasangan, filter default menghasilkan JQL kosong, kombinasi tidak mengubah urutan klausa).": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700675
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352743714
+      }
+    ],
+    "26.2 Buat `components/defect/DefectFilterPanel.tsx`: pilihan Jira Task (memakai opsi `groupFilterOptions` yang ada), dua pemilih tanggal Dari dan Sampai (`CalendarPicker` yang ada, dapat dikosongkan), `SelectField` Priority dan Status (opsi \"Semua\" + hasil Jira), tombol \"Terapkan\" (nonaktif bila `validateFilters` gagal, pesan Requirement 26.5) dan \"Reset\", nilai draft terpisah dari nilai terapkan, tombol Segarkan tetap di baris judul. Hapus `DefectGroupFilter.tsx` bila tidak lagi dipakai. i18n (id dan en) dan tes sumber.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700754
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797353160101
+      }
+    ],
+    "26.3 Ubah `HistoryScreen.tsx`: pakai `DefectFilterPanel`, simpan `appliedFilters` terpisah dari draft, JQL = `buildGroupScopeJql(groups, applied.taskId, combineExtraJql(DEFECT_LIST_JQL, buildFilterJql(applied)))` untuk tabel dan grafik, muat daftar Priority dan Status dari Jira sekali per pembukaan (cadangan label bawaan), tabel kembali ke halaman 1 saat Terapkan, ringkasan filter di atas grafik, pesan \"Tidak ada tiket yang cocok dengan filter\" saat kosong dan filter aktif, dan muat ulang dengan filter yang sedang diterapkan setelah Update atau Hapus. Perbarui `historyScreen.test.ts`.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700853
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797354246146
+      }
+    ],
+    "27.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797352700912
+      },
+      {
+        "executionId": "1dc7f05c-7f49-470d-af70-17431e764632",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797355023280
+      }
+    ],
+    "28.1 Perluas `listFields` di `services/jiraClient.ts` agar menyertakan `clauseNames` (tanpa merusak pemakai yang ada), dan perluas `utils/defectJiraDiscovery.ts`: `findNamedFieldId` memakai normalisasi (huruf kecil, hanya huruf dan angka), daftar nama kandidat (Demand Metodologi Pengembangan, Development Methodology Demand, Demand Methodology, Metodologi Pengembangan), kecocokan lewat `name` dan `clauseNames`, pemilihan tunggal berdasarkan kata \"demand\" bersama \"metodologi\" atau \"methodology\" (tanpa menebak bila lebih dari satu), dan `nearFieldNames(fields)` (maks tiga nama terdekat). `resolveTicketConfig` mengembalikan `demandNearNames`. Tes contoh dan properti fast-check (normalisasi, kandidat Inggris dan Indonesia, ambigu tidak menebak, configured tetap diutamakan, tidak pernah melempar).": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357559487
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357582545
+      }
+    ],
+    "28.2 Jadikan Assignee wajib: label \"Assignee (PN)\" tanpa \"opsional\" di `DefectTicketFields`/`AssigneePicker` dan i18n (id dan en), `canSubmitTicket` dan `canSaveEdit` mensyaratkan assignee terpilih, keterangan \"Assignee wajib diisi\" saat kosong, `buildTicketRequest` selalu memuat assignee, `buildUpdateFields` tidak pernah menghapus assignee, dan tampilkan catatan field Demand tidak ditemukan beserta nama terdekat (`demandNearNames`). Perbarui tes murni, properti, dan tes sumber.": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357559592
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357957757
+      }
+    ],
+    "29.1 Perluas `getIssueDetail` agar lampiran memuat id, nama berkas, `mimeType`, `content`, dan ukuran; tambah port unduhan berautentikasi (`expo-file-system` `downloadAsync` ke cache dengan header Authorization, cabang adapter di `expoAdapters.ts`, tanpa menyimpan PAT di state tampilan); buat `components/defect/AttachmentGallery.tsx` (thumbnail per gambar dengan keadaan memuat dan galat \"Coba lagi\", baris nama untuk non-gambar) dan `components/defect/AttachmentViewer.tsx` (modal layar penuh, satu gambar, tombol tutup dan back); pasang di `DefectTicketDetailModal.tsx` menggantikan daftar nama saja; bersihkan cache saat modal ditutup. Logika murni (pembeda gambar, nama berkas aman, pemetaan galat) di `utils/defectAttachments.ts` dengan tes. Perbarui i18n dan tes sumber.": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357559686
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357977163
+      }
+    ],
+    "30.1 Ekstrak `CopyLinkButton` dari `ScenarioRunScreen.tsx` menjadi komponen bersama (`components/CopyLinkButton.tsx`) tanpa mengubah tampilan layar itu, ganti teks \"Jira Task Link: ...\" di `DefectTicketModal.tsx` dengan field \"Jira Task Link\" bergaya \"Target Confluence link\" (label, input hanya-baca, ikon salin 44×44 di kanan, `copyText`, notifikasi hijau \"Link disalin\" lewat `ModalToast`, `canShowCopyIcon`), pertahankan tombol \"View Jira Task\", dan tambahkan dialog konfirmasi \"Sudah selesai membuat tiket?\" (\"Ya, selesai\" / \"Lanjut buat tiket\") pada back AppBar, back sistem, dan `onRequestClose` di halaman hasil (bukan untuk tombol \"Done\"), tidak aktif saat Update, Hapus, atau unggah ulang berjalan. Logika murni keputusan back di `utils/defectTicketFlow.ts` dengan tes. Perbarui i18n dan tes sumber.": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357559805
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797359059194
+      }
+    ],
+    "31.1 Ubah `DefectFilterPanel.tsx` menjadi sheet modal `DefectFilterSheet` (dibuka tombol \"Add Filter\", dari bawah, tutup lewat tombol tutup, ketukan di luar, dan back sistem; isi Dari, Sampai, Priority, Status, Jira Task; \"Apply\" dan \"Reset\" menutup sheet), ubah `HistoryScreen.tsx` agar di bawah tombol \"+ Create Defect Ticket\" ada satu baris dengan \"Refresh\" kiri dan \"Add Filter\" kanan selebar sama, penanda jumlah filter aktif pada tombol (\"Add Filter · N\"), ringkasan filter aktif tetap di atas grafik, dan hapus panel filter yang selalu terbuka. Logika murni (`activeFilterCount`, label tombol) di `utils/defectFilterPanel.ts` dengan tes. Perbarui i18n dan tes sumber.": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357559900
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357600234
+      }
+    ],
+    "32.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797357560096
+      },
+      {
+        "executionId": "9258c5f5-199e-4ae5-8e64-1fad3bc39cca",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797359637814
+      }
+    ],
+    "33.1 Logika murni: buat `priorityChoices(jiraPriorities, fallbackLabels)` dan `defaultPriorityName(choices)` (bawaan \"Medium\", atau satu-satunya yang diawali \"Medium\", atau opsi pertama) di `utils/defectTicket.ts` atau berkas baru `utils/defectChoices.ts`; ubah `TicketForm.priority`/`TicketEditable.priority` dari label menjadi nama Priority Jira (string) dengan `buildTicketRequest` dan `buildUpdateFields` memakai nama itu apa adanya (hapus pemetaan label ke `jiraName` dan syarat `jiraName` pada `isTicketConfigComplete`); tambah `demand` pada `DefectFilters` (`defaultFilters`, `isDefaultFilters`, `validateFilters`, `activeFilterCount`, `filterSummary`) dan `buildFilterJql(f, { demandFieldId })` yang menghasilkan `cf[<angka>] = \"<nilai>\"` atau `cf[<angka>] is EMPTY` untuk \"None\" dan melewati klausa bila ID field tidak ada. Perbaiki semua pemanggil agar `tsc` bersih (perubahan UI minimal, penyempurnaan UI di 33.2). Tes contoh dan properti fast-check (default Medium, urutan klausa tetap, escape, None menjadi `is EMPTY`, jumlah filter aktif).": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797394930086
+      }
+    ],
+    "34.1 Ubah `AttachmentViewer.tsx`: hapus nama berkas, pindahkan tombol tutup menjadi \"X\" di sudut kanan atas (≥ 44×44, margin safe area), pertahankan back sistem, perbarui i18n dan tes sumber. `AttachmentGallery` tetap menampilkan nama berkas pada thumbnail.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797394937614
+      }
+    ],
+    "33.2 UI: ganti kontrol Priority di `DefectTicketFields.tsx` (dan form Update) dengan pilihan dari satu sumber bersama (`SelectField` atau chip bila ≤ 5), muat daftar Priority Jira sekali per pembukaan form (dengan cadangan label), tambahkan dropdown \"Development Methodology Demand\" pada `DefectFilterSheet.tsx` (opsi \"Semua\" + `DEFECT_DEMAND_OPTIONS`, dinonaktifkan dengan catatan bila field Demand tidak ditemukan), di `HistoryScreen.tsx` temukan `demandFieldId` lewat `listFields` dan `findDemandFieldId`, teruskan ke `buildFilterJql`, dan ganti nama label Priority di Layar Lihat dengan nama Jira. Perbarui i18n (id dan en) dan tes sumber.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797395970893
+      }
+    ],
+    "35.1 Logika murni draft: `utils/ticketDraft.ts` (`TicketDraftItem { id, summary, description, priority, squad, demand, workingMonths, assigneePn, assigneeName, attachments, attachmentUrl?, sourceId?, note? }`, `newDraftItem(defaults)`, `draftIssues(item)` alasan kurang (summary, description, assignee), `isDraftComplete`, `addDraft`, `updateDraft`, `removeDraft`, `draftToForm(item, task)` untuk dipakai `buildTicketRequest`, `incompleteCount`, `canCreateAll(drafts, taskVerified, configReady, busy)`, `afterBatch(drafts, createdIds)` yang mengeluarkan draft berhasil dan mempertahankan sisanya berurutan, dan `draftPage(drafts, page, size)` untuk paging dengan `utils/pagination.ts`). Tes contoh dan properti fast-check (urutan terjaga, hanya draft berhasil yang keluar, `canCreateAll` tepat sesuai syarat, tidak mengubah masukan).": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797395983118
+      }
+    ],
+    "35.2 Komponen: ekstrak menu ⋮ dari `DefectIssueTable.tsx` menjadi komponen bersama `TicketRowMenu.tsx` (perilaku tabel Jira tidak berubah), buat `DraftTicketTable.tsx` (kolom Defect Title, Priority, Squad, Demand, Working Months, Assignee, Attachment, Status \"Draft\"/\"Lengkapi data\"; dropdown baris per halaman dan nomor halaman; tinggi baris tetap; menu ⋮ Lihat, Update, Hapus), `DraftTicketFormModal.tsx` (modal layar penuh memakai `DefectTicketFields` tanpa Jira Task Link, lampiran gambar maks 5 dengan `pickMediaAll`, tombol \"Add to Draft\" atau \"Save Changes\", konfirmasi keluar bila ada isian, `BackGuard`) dan `DraftTicketViewModal.tsx` (hanya-baca, memuat pratinjau lampiran lokal). Hapus dialog Hapus draft dengan `Alert`. i18n (id dan en) dan tes sumber.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797397659576
+      }
+    ],
+    "35.3 Tulis ulang `DefectTicketModal.tsx` menjadi halaman draft: prop `entry` ('manual' | 'generate', generate dipakai 36.1), field \"Jira Task Link\" + tombol \"Check\" (validasi, terkunci bersama ikon salin setelah ada draft atau tiket, Requirement 36.8), tombol \"Add Defect Ticket\", `DraftTicketTable`, tombol \"Create Ticket Jira\" (pembuatan berurutan dengan progres, lampiran per tiket, berhenti di galat pertama, draft berhasil dikeluarkan), tombol \"Cancel\" dengan dialog konfirmasi (back, swipe, dan Cancel; tidak aktif saat sibuk), penemuan konfigurasi Jira, `setOperationBusy`, halaman hasil (notifikasi hijau \"n tiket berhasil dibuat\", judul Jira Task, field Jira Task Link dengan ikon salin, \"View Jira Task\", tabel tiket sesi dengan `TicketActionHost`, \"Add More Tickets\" dan \"Done\", konfirmasi keluar halaman hasil seperti Requirement 31, \"Coba unggah lagi\"). Pakai ulang `defectTicketSession`, `sendAttachments`, `buildTicketRequest`, `resolveTicketConfig`. Hapus logika form tunggal yang digantikan. Perbarui `HistoryScreen` hanya bila prop berubah. i18n dan tes (utils murni dan tes sumber).": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797398659545
+      }
+    ],
+    "36.1 Buat `utils/ticketDraftImport.ts` (murni: `importedToDrafts(imported, defaults)` dengan pemetaan Severity ke Priority, Summary dari baris pertama, PN valid, URL lampiran, `sourceId`) dengan tes properti, dan `components/defect/DefectGenerateStep.tsx` (field Jira Task Link, pilihan sumber File CSV atau Link Spreadsheet Google, pemilih berkas `pickCsvText` atau field link `fetchSpreadsheetCsv`, tombol \"Import\" nonaktif sampai lengkap, validasi Jira Task lewat `getIssue`, pembacaan `parseCsv` dan `mapDefectRows` dengan `keepInvalidDates`, galat tetap di halaman, indikator memuat, hasil `onImported(task, drafts, skipped)`), lalu sambungkan ke `DefectTicketModal` (entry 'generate': halaman Generate lalu halaman draft berjudul Jira Task dengan draft terisi dan info jumlah baris dilewati). i18n dan tes sumber.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797399473395
+      }
+    ],
+    "36.2 Ubah `HistoryScreen.tsx`: tambahkan tombol \"Generate Defect Ticket\" (sekunder, selebar penuh) tepat di bawah tombol \"Create Defect Ticket\" dan di atas baris Refresh dan Add Filter, nonaktif bila PAT belum ada, buka `DefectTicketModal` dengan `entry=\"generate\"`, `refreshKey` naik saat modal ditutup dengan tiket dibuat. Perbarui i18n dan `historyScreen.test.ts`.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797400081585
+      }
+    ],
+    "37.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "167bc3b8-393b-4952-8dc9-1d8e7c0c76d2",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797400373003
+      }
+    ],
+    "38.1 Ubah form Update (`DefectTicketEditModal.tsx`, `utils/defectTicketEdit.ts`): bagian \"Attachment\" selalu tampil dengan galeri lampiran yang sudah ada (hanya-baca, `AttachmentGallery`) dan tombol Gallery dan Camera untuk gambar baru (maks 5, hanya gambar, pratinjau dan hapus), `canSaveEdit` aktif bila ada perubahan field atau gambar baru, alur simpan: `updateIssue` hanya bila field berubah lalu unggah gambar baru satu per satu (`sendAttachments`), galat `updateIssue` menghentikan unggahan, sebagian lampiran gagal menjaga form terbuka dengan penyebab (kode HTTP) dan \"Coba unggah lagi\" yang hanya mengirim ulang yang gagal serta tidak mengirim ulang field, penutupan sukses `onClose(true)`, konfirmasi buang bila ada gambar baru belum terunggah, terkunci saat berjalan. Logika murni (rencana simpan, hasil, sisa gagal) di `utils/defectTicketEdit.ts` dengan tes contoh dan properti. Perbarui i18n (id dan en) dan tes sumber.": [
+      {
+        "executionId": "eee108b6-7920-4f7a-9716-808906967c00",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797404161001
+      }
+    ],
+    "39.1 Buat `utils/onboarding.ts` (murni: `ONBOARDING_SLIDES` berisi id, ikon, kunci judul dan deskripsi; `nextSlide`, `prevSlide`, `isLastSlide`, `showSkip`, `primaryLabelKey`; penyimpanan penanda `qavolution.onboarding.seen.v1` lewat AsyncStorage dengan `loadOnboardingSeen` dan `saveOnboardingSeen` yang tahan galat; `shouldShowOnboarding({ seen, hasLastPn, biometricEnabled, hasSession })`), `screens/OnboardingScreen.tsx` (4 slide dapat digeser horizontal dengan `ScrollView` paging, ilustrasi ikon di lingkaran warna merek, judul dan deskripsi, titik indikator, \"Lewati\" kiri bawah dan \"Berikutnya\" kanan bawah, slide terakhir tombol utama \"Lanjut ke login\" dan \"Lewati\" tersembunyi, back sistem ke slide sebelumnya, tema, safe area, aksesibilitas), `i18n/locales/onboarding.ts` (id dan en, didaftarkan di `locales/index.ts`), dan gerbang di `navigation/RootNavigator.tsx` yang menampilkan onboarding sebelum `LoginScreen` bila `shouldShowOnboarding` benar (membaca penanda, `loadLastPn`, `loadBiometricEnabled`, simpan penanda untuk pengguna lama, fade ke login). `LoginScreen.tsx` tidak diubah. Tes murni dan properti fast-check, tes sumber untuk layar dan gerbang.": [
+      {
+        "executionId": "eee108b6-7920-4f7a-9716-808906967c00",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797404777519
+      }
+    ],
+    "40.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "eee108b6-7920-4f7a-9716-808906967c00",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797405269150
+      }
+    ],
+    "41.1 Ubah teks slide 3 di `i18n/locales/onboarding.ts` (id dan en) sesuai Requirement 41.5, ubah `RootNavigator.tsx` agar penanda onboarding disimpan saat login berhasil (sesi terbentuk, termasuk biometrik) dan TIDAK saat \"Lewati\" atau \"Lanjut ke login\", pertahankan pengecualian pengguna lama (PN tersimpan atau biometrik aktif), dan perbarui `utils/onboarding.ts` bila perlu serta tes (`onboarding.test.ts`, `rootNavigatorOnboarding.test.ts`, `onboardingScreen.test.ts`). `LoginScreen.tsx` tidak diubah.": [
+      {
+        "executionId": "0dc0f572-4d03-4010-a7f9-6e32900c09a3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797406999066
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797416619661
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797416839786
+      }
+    ],
+    "42.1 Infrastruktur coachmark: `utils/coachmark.ts` (murni: id menu, kunci penyimpanan `qavolution.coach.<menu>.v1`, `loadCoachSeen`/`saveCoachSeen` tahan galat dengan gagal baca dianggap sudah dilihat, `nextStep`, `isLastStep`, `stepLabel`, `placeCard(target, window, cardSize)` untuk posisi kartu di atas atau bawah tanpa keluar layar, `shouldStartTour({ seen, ready, blocked })`), `components/coach/CoachmarkProvider.tsx` (konteks yang menyimpan registri target `registerTarget(id, ref)` dan `startTour(menu, steps)`), `components/coach/CoachTarget.tsx` (pembungkus yang mendaftarkan ref elemen), `components/coach/CoachmarkOverlay.tsx` (Modal transparan `statusBarTranslucent` dengan latar redup dan sorotan di sekitar sasaran lewat empat panel atau `react-native-svg` mask, kartu judul, deskripsi, penanda langkah, \"Berikutnya\"/\"Selesai\", \"Lewati\", back sistem menutup tur, aksesibilitas, tema), pengukuran `measureInWindow` dengan cadangan kartu tengah bila gagal, dukungan menggulir `ScrollView` lewat `scrollIntoView`, dan pemasangan `CoachmarkProvider` serta pemicu tur per tab di `MainTabNavigator.tsx` (mulai bila tab aktif, tur belum dilihat, layar siap, dan tidak ada flow atau overlay terbuka). Tes murni dan properti fast-check serta tes sumber. Tanpa paket baru.": [
+      {
+        "executionId": "0dc0f572-4d03-4010-a7f9-6e32900c09a3",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797407030883
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797416609510
+      }
+    ],
+    "41. Onboarding sampai login pertama berhasil dan teks slide": [
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797416839920
+      }
+    ],
+    "42.2 Isi tur: bungkus elemen sasaran dengan `CoachTarget` di `DashboardScreen`, `WorkspaceScreen`, `HistoryScreen`, `ProfileScreen`, dan item tab bar, definisikan 3 sampai 4 langkah per menu (Requirement 42.3) di `constants/coachSteps.ts`, tambahkan `i18n/locales/coachmark.ts` (id dan en, prefix `coach.`, judul dan deskripsi per langkah, \"Berikutnya\", \"Selesai\", \"Lewati\", \"{n} dari {total}\"), daftarkan di `locales/index.ts`, dan pastikan tidak mengubah perilaku layar-layar itu. Tes sumber (langkah, kunci i18n id/en identik, sasaran terdaftar) dan tes murni untuk definisi langkah (tiap menu 3 sampai 4 langkah, id sasaran unik).": [
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797416874771
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417617454
+      }
+    ],
+    "42. Coachmark menu utama": [
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417617549
+      }
+    ],
+    "43.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417624732
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417835859
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417864414
+      },
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797418122403
+      }
+    ],
+    "43. Verifikasi onboarding dan coachmark": [
+      {
+        "executionId": "398c3202-dfde-455f-9169-49daf346e9e6",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797417835958
+      }
+    ],
+    "44.1 Perbaiki posisi sorotan (koreksi offset jendela Modal vs jendela utama atau render overlay di ruang koordinat yang sama, dengan fungsi murni teruji), pastikan sorotan tidak memotong sasaran dan kartu dalam batas aman, perbaiki `MainTabBar.tsx` agar tab bar tidak hilang (pembungkus `CoachTarget` tidak mengubah layout), pecah langkah Dashboard menjadi `dash.createManual` dan `dash.generate` dengan teks manual vs generate (coachSteps.ts, locale id/en, DashboardScreen.tsx), tetap 3 sampai 4 langkah, dan perbarui tes (coachmark, coachSteps, coachTargets). Jangan edit tasks.md.": [
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419370588
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419404700
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419981430
+      }
+    ],
+    "44.2 Jalankan `tsc --noEmit` dan jest penuh, pastikan berkas terkunci dan `package.json` tidak berubah, STATE_VERSION tetap 2, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419370737
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797419987310
+      },
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797420367363
+      }
+    ],
+    "44. Perbaikan coachmark: sorotan, tab bar, dan teks": [
+      {
+        "executionId": "dc020de9-166b-424a-a5af-8b4cadfa4086",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797420367524
+      }
+    ]
+  }
+}

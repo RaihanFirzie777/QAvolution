@@ -166,46 +166,35 @@ describe('resolveBackAction: properti projectDetailOpen (Phase 9)', () => {
   });
 });
 
-// Requirement 115: riwayat tab pada resolveBackAction
-// Validates: Requirements 115.1, 115.2, 115.3
-describe('resolveBackAction: riwayat tab (Requirement 115)', () => {
+// Phase 10, Requirement 16: back tab menu utama selalu ke Dashboard (tanpa riwayat tab)
+// Validates: Requirements 16.1, 16.2, 16.3
+describe('resolveBackAction: back ke Dashboard (Requirement 16)', () => {
   const base = { flowOpen: false, openOverlays: 0, projectDetailOpen: false };
 
-  it('tab non-dashboard dengan riwayat -> goPreviousTab', () => {
-    expect(resolveBackAction({ ...base, tab: 'profil', tabHistory: ['workspace'] })).toBe('goPreviousTab');
+  it('tab Workspace, History, Profil -> goDashboard', () => {
+    for (const tab of ['workspace', 'history', 'profil'] as const) {
+      expect(resolveBackAction({ ...base, tab })).toBe('goDashboard');
+    }
   });
 
-  it('tab non-dashboard dengan riwayat kosong -> goDashboard', () => {
-    expect(resolveBackAction({ ...base, tab: 'profil', tabHistory: [] })).toBe('goDashboard');
+  it('dashboard -> openLogout', () => {
+    expect(resolveBackAction({ ...base, tab: 'dashboard' })).toBe('openLogout');
   });
 
-  it('dashboard tanpa riwayat -> openLogout, dengan riwayat -> goPreviousTab', () => {
-    expect(resolveBackAction({ ...base, tab: 'dashboard', tabHistory: [] })).toBe('openLogout');
-    expect(resolveBackAction({ ...base, tab: 'dashboard', tabHistory: ['history'] })).toBe('goPreviousTab');
+  it('prioritas flow, overlay, detail tetap di atas goDashboard', () => {
+    expect(resolveBackAction({ ...base, flowOpen: true, openOverlays: 1, tab: 'history' })).toBe('none');
+    expect(resolveBackAction({ ...base, openOverlays: 1, tab: 'history' })).toBe('closeTopOverlay');
+    expect(resolveBackAction({ ...base, projectDetailOpen: true, tab: 'workspace' })).toBe('closeProjectDetail');
   });
 
-  it('prioritas flow, overlay, detail tetap di atas riwayat', () => {
-    const h = ['workspace'] as const;
-    expect(resolveBackAction({ ...base, flowOpen: true, openOverlays: 1, tab: 'history', tabHistory: h })).toBe('none');
-    expect(resolveBackAction({ ...base, openOverlays: 1, tab: 'history', tabHistory: h })).toBe('closeTopOverlay');
-    expect(resolveBackAction({ ...base, projectDetailOpen: true, tab: 'workspace', tabHistory: h })).toBe(
-      'closeProjectDetail',
-    );
-  });
-
-  it('Property: tanpa flow/overlay/detail, hasil ditentukan oleh riwayat dan tab', () => {
+  it('Property: tanpa flow/overlay/detail, hasil hanya ditentukan oleh tab', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const fc = require('fast-check');
     fc.assert(
-      fc.property(
-        fc.constantFrom(...TABS),
-        fc.array(fc.constantFrom(...TABS), { maxLength: 10 }),
-        (tab: Tab, tabHistory: Tab[]) => {
-          const r = resolveBackAction({ ...base, tab, tabHistory });
-          if (tabHistory.length > 0) return r === 'goPreviousTab';
-          return r === (tab === 'dashboard' ? 'openLogout' : 'goDashboard');
-        },
-      ),
+      fc.property(fc.constantFrom(...TABS), (tab: Tab) => {
+        const r = resolveBackAction({ ...base, tab });
+        return r === (tab === 'dashboard' ? 'openLogout' : 'goDashboard');
+      }),
       { numRuns: 100 },
     );
   });

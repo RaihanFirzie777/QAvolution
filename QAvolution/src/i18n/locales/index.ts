@@ -1,8 +1,23 @@
 import auth from './auth';
+import coachmark from './coachmark';
 import common from './common';
 import components from './components';
 import dashboard from './dashboard';
+import defect from './defect';
+import defectDraft from './defectDraft';
+import defectFilterPanel from './defectFilterPanel';
+import defectTableActions from './defectTableActions';
+import defectTicket from './defectTicket';
+import defectTicketDetail from './defectTicketDetail';
+import defectTicketEdit from './defectTicketEdit';
+import defectTrackerPage from './defectTrackerPage';
+import defectWizardInfo from './defectWizardInfo';
+import defectWizardList from './defectWizardList';
+import defectWizardReview from './defectWizardReview';
+import defectWizardSend from './defectWizardSend';
+import defectWizardShell from './defectWizardShell';
 import history from './history';
+import onboarding from './onboarding';
 import profile from './profile';
 import scenario from './scenario';
 import shell from './shell';
@@ -13,9 +28,24 @@ type Table = { id: Record<string, string>; en: Record<string, string> };
 export const MODULES: Record<string, Table> = {
   common,
   auth,
+  coachmark,
   components,
   dashboard,
+  defect,
+  defectDraft,
+  defectFilterPanel,
+  defectTableActions,
+  defectTicket,
+  defectTicketDetail,
+  defectTicketEdit,
+  defectTrackerPage,
+  defectWizardInfo,
+  defectWizardList,
+  defectWizardReview,
+  defectWizardSend,
+  defectWizardShell,
   history,
+  onboarding,
   profile,
   scenario,
   shell,

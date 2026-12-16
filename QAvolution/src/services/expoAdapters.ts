@@ -4,9 +4,12 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
+import type { ScreenshotDownloadPort } from '../utils/defectImportFlow';
 import type { UploadLike } from './confluence';
 import type { CsvPickerPort } from './csvFilePicker';
 import type { EvidenceFs } from './evidenceStorage';
+import type { AttachmentCleanup, AttachmentDownloadPort } from './attachmentDownload';
+import type { AttachmentUploader } from './jiraClient';
 import type { PickerPort } from './mediaPicker';
 
 export const expoEvidenceFs: EvidenceFs = {
@@ -121,4 +124,63 @@ export const expoAttachmentUpload: UploadLike = async (req) => {
   } finally {
     if (tempUri) await FileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => undefined);
   }
+};
+
+// Unduh gambar Screen Capture (URL dari impor defect) ke cacheDirectory. Nama lampiran di Jira ditentukan
+// pemanggil, jadi nama berkas lokal cukup unik. Status dan Content-Type diperiksa di utils/defectImportFlow.
+export const expoScreenshotDownloadPort: ScreenshotDownloadPort = {
+  async download(url) {
+    const cacheDir = FileSystem.cacheDirectory;
+    if (!cacheDir) throw new Error('cacheDirectory unavailable');
+    const target = `${cacheDir}defect-shot-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const res = await FileSystem.downloadAsync(url, target);
+    const headers = (res.headers ?? {}) as Record<string, string>;
+    const headerType = Object.keys(headers).find((k) => k.toLowerCase() === 'content-type');
+    return {
+      status: res.status,
+      uri: res.uri,
+      contentType: res.mimeType ?? (headerType ? headers[headerType] : null),
+    };
+  },
+  async remove(uri) {
+    await FileSystem.deleteAsync(uri, { idempotent: true });
+  },
+};
+
+// Unggah lampiran Jira (multipart) lewat uploadAsync. Header dari jiraClient dipakai apa adanya, tanpa
+// header tipe konten manual: boundary diisi native. Galat dilempar ke pemanggil (jiraClient menangkapnya).
+export const expoAttachmentUploader: AttachmentUploader = async (req) => {
+  const result = await FileSystem.uploadAsync(req.url, req.fileUri, {
+    httpMethod: 'POST',
+    uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+    fieldName: 'file',
+    mimeType: req.mimeType,
+    headers: req.headers,
+  });
+  return { status: result.status, body: result.body };
+};
+
+// Unduh lampiran tiket Jira (Requirement 29.2) ke cacheDirectory/jira-attachments/ dengan header dari pemuat.
+// Nama berkas lokal sudah dibersihkan pemanggil (safeCacheFileName). Berkas dihapus bila status bukan 200.
+const JIRA_ATTACHMENT_DIR = 'jira-attachments/';
+
+export const expoAttachmentDownloadPort: AttachmentDownloadPort = async (req) => {
+  const cacheDir = FileSystem.cacheDirectory;
+  if (!cacheDir) throw new Error('cacheDirectory unavailable');
+  const dir = `${cacheDir}${JIRA_ATTACHMENT_DIR}`;
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  const target = `${dir}${Date.now()}-${Math.floor(Math.random() * 1e6)}-${req.fileName}`;
+  const res = await FileSystem.downloadAsync(req.url, target, { headers: req.headers });
+  if (res.status !== 200) {
+    await FileSystem.deleteAsync(res.uri, { idempotent: true }).catch(() => undefined);
+    return { status: res.status, uri: null };
+  }
+  return { status: res.status, uri: res.uri };
+};
+
+/** Menghapus seluruh folder cache lampiran Jira (idempotent). Daftar uri tidak diperlukan. */
+export const expoAttachmentCleanup: AttachmentCleanup = async () => {
+  const cacheDir = FileSystem.cacheDirectory;
+  if (!cacheDir) return;
+  await FileSystem.deleteAsync(`${cacheDir}${JIRA_ATTACHMENT_DIR}`, { idempotent: true });
 };
