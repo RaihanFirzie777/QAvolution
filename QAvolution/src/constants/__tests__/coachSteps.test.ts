@@ -32,6 +32,20 @@ describe('COACH_STEPS_BY_MENU', () => {
     expect(DICT.en['coach.dashboard.3.body']).toMatch(/Google Spreadsheet/);
   });
 
+  it('Profile punya empat langkah dengan PAT Confluence dan Jira terpisah; prof.pat dihapus (Requirement 48.1)', () => {
+    const targets = COACH_STEPS_BY_MENU.profil.map((s) => s.targetId);
+    expect(targets).toEqual(['prof.prefs', 'prof.bio', 'prof.patConfluence', 'prof.patJira']);
+    expect(all.map((s) => s.targetId)).not.toContain('prof.pat');
+    expect(DICT.id['coach.profil.3.body']).toMatch(/Confluence/);
+    expect(DICT.id['coach.profil.3.body']).toMatch(/diuji/);
+    expect(DICT.id['coach.profil.4.body']).toMatch(/Jira/);
+    expect(DICT.id['coach.profil.4.body']).toMatch(/diuji/);
+    expect(DICT.en['coach.profil.3.body']).toMatch(/Confluence/);
+    expect(DICT.en['coach.profil.3.body']).toMatch(/tested/);
+    expect(DICT.en['coach.profil.4.body']).toMatch(/Jira/);
+    expect(DICT.en['coach.profil.4.body']).toMatch(/tested/);
+  });
+
   it('kunci i18n mengikuti coach.<menu>.<n>.title|body dan ada di id dan en', () => {
     for (const menu of COACH_MENUS) {
       COACH_STEPS_BY_MENU[menu].forEach((s, i) => {

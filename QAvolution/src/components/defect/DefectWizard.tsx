@@ -4,10 +4,11 @@
 // wizardBack(step, busy). Kelompok selalu dibaca dari store (defectGroupById) agar Review dan Kirim melihat
 // data terbaru setelah saveDefectGroup dan markDefectCreated. Aturan murni ada di utils/defectWizard.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppBar, Content, Notice, TextButton, Txt } from '../ui';
 import ModalFrame from './ModalFrame';
+import { useConfirmDialog } from '../useConfirmDialog';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useBackClosable } from '../../navigation/OverlayStack';
 import { defectGroupById } from '../../store/defectGroups';
@@ -50,6 +51,7 @@ export default function DefectWizard({ visible, personalNumber, groupId, onClose
   const { t } = useI18n();
   const { c } = useTheme();
   const { state, loading, saveDefectGroup } = useStore();
+  const { confirm, dialog } = useConfirmDialog();
 
   const [step, setStep] = useState<WizardStep>(groupId ? 'review' : 'info');
   const [activeId, setActiveId] = useState<string | null>(groupId ?? null);
@@ -158,15 +160,14 @@ export default function DefectWizard({ visible, personalNumber, groupId, onClose
     const action = wizardBack(step, busyRef.current);
     if (action === 'close') {
       if (step === 'info' && activeId === null && infoDirty) {
-        Alert.alert(
-          t('defect.wiz.shell.discard.title'),
-          t('defect.wiz.shell.discard.message'),
-          [
-            { text: t('defect.wiz.shell.discard.keep'), style: 'cancel' },
-            { text: t('defect.wiz.shell.discard.confirm'), style: 'destructive', onPress: close },
-          ],
-          { cancelable: true },
-        );
+        confirm({
+          title: t('defect.wiz.shell.discard.title'),
+          message: t('defect.wiz.shell.discard.message'),
+          confirmLabel: t('defect.wiz.shell.discard.confirm'),
+          cancelLabel: t('defect.wiz.shell.discard.keep'),
+          tone: 'danger',
+          onConfirm: close,
+        });
         setGuardKey((k) => k + 1);
         return;
       }
@@ -304,6 +305,7 @@ export default function DefectWizard({ visible, personalNumber, groupId, onClose
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           {visible ? <Content keyboardShouldPersistTaps="handled">{renderBody()}</Content> : null}
         </KeyboardAvoidingView>
+        {dialog}
       </ModalFrame>
     </Modal>
   );

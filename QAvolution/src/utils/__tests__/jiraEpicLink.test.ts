@@ -74,7 +74,7 @@ describe('parseJiraEpicLink (Requirement 92.1, 92.2)', () => {
   });
 
   it('writes the error messages in Indonesian', () => {
-    expect(JIRA_EPIC_LINK_MESSAGES.blank).toBe('Link epic Jira wajib diisi');
+    expect(JIRA_EPIC_LINK_MESSAGES.blank).toBe('Jira Xray Epic wajib diisi');
     expect(JIRA_EPIC_LINK_MESSAGES.notHttps).toBe('Link Jira harus diawali https://');
   });
 });

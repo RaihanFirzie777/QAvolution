@@ -1,14 +1,8 @@
-// Phase 10 Part 3 (task 26.3): keputusan murni HistoryScreen untuk filter Defect Tracker (Requirement 26).
+// Phase 10 Part 3 (task 26.3, 46.1): keputusan murni HistoryScreen untuk filter Defect Tracker (Requirement 26, 45).
+// Cakupan tabel dan grafik selalu semua Defect_Group bertiket (ALL_GROUPS), jadi tidak ada lagi filter Jira Task.
 // Tanpa React, tanpa import native, tanpa request jaringan.
 import { priorityChoices } from './defectChoices';
 import { isDefaultFilters, type DefectFilters } from './defectFilters';
-import { resolveGroupFilter, type GroupFilterOption } from './defectGroupScope';
-
-/** Filter yang berlaku: taskId yang tidak ada di opsi kembali ke 'all' (Requirement 13.6). Objek sama bila tak berubah. */
-export function effectiveApplied(applied: DefectFilters, options: ReadonlyArray<GroupFilterOption>): DefectFilters {
-  const taskId = resolveGroupFilter(applied.taskId, options);
-  return taskId === applied.taskId ? applied : { ...applied, taskId };
-}
 
 export const EMPTY_FILTERED_KEY = 'defect.filter.emptyMatch' as const;
 export const EMPTY_DEFAULT_KEY = 'defect.table.empty' as const;

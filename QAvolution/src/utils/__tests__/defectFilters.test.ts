@@ -5,6 +5,7 @@ import {
   defaultFilters,
   escapeJqlString,
   filterSummary,
+  isAssigneeValid,
   isDefaultFilters,
   validateFilters,
   type DefectFilters,
@@ -12,7 +13,9 @@ import {
 import { DEMAND_FILTER_OPTIONS } from '../defectChoices';
 import { buildGroupScopeJql } from '../defectGroupScope';
 
-const labels = { all: 'Semua', from: 'Dari', to: 'Sampai' };
+const labels = { all: 'Semua', from: 'Dari', to: 'Sampai', assignee: 'Assignee' };
+
+const pnArb = fc.stringMatching(/^\d{5,12}$/);
 
 const dateArb = fc
   .tuple(fc.integer({ min: 2000, max: 2099 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 28 }))
@@ -25,14 +28,14 @@ describe('defectFilters examples', () => {
     expect(filterSummary(defaultFilters(), labels)).toBe('Semua');
   });
 
-  it('builds clauses in fixed order and ignores taskId', () => {
+  it('builds clauses in fixed order', () => {
     const f: DefectFilters = {
-      taskId: 'g1',
       dateFrom: '2025-12-01',
       dateTo: '2025-12-15',
       priority: 'High',
       status: 'Open',
       demand: null,
+      assignee: null,
     };
     expect(buildFilterJql(f)).toBe(
       'created >= "2025-12-01" AND created <= "2025-12-15 23:59" AND priority = "High" AND status = "Open"',
@@ -83,12 +86,14 @@ describe('defectFilters examples', () => {
   });
 
   it('summarises filters', () => {
-    const f: DefectFilters = { taskId: 'all', dateFrom: '2025-12-01', dateTo: '2025-12-15', priority: 'High', status: 'Open', demand: null };
-    expect(filterSummary(f, labels)).toBe('Semua · 01/12/2025 – 15/12/2025 · High · Open');
-    expect(filterSummary({ ...f, demand: 'Agile' }, labels)).toBe('Semua · 01/12/2025 – 15/12/2025 · High · Open · Agile');
-    expect(filterSummary({ ...defaultFilters(), taskId: 'g1', dateTo: '2025-12-15' }, { ...labels, taskLabel: 'Sprint 1' })).toBe(
-      'Sprint 1 · Sampai 15/12/2025',
+    const f: DefectFilters = { dateFrom: '2025-12-01', dateTo: '2025-12-15', priority: 'High', status: 'Open', demand: null, assignee: null };
+    expect(filterSummary(f, labels)).toBe('01/12/2025 – 15/12/2025 · High · Open');
+    expect(filterSummary({ ...f, demand: 'Agile' }, labels)).toBe('01/12/2025 – 15/12/2025 · High · Open · Agile');
+    expect(filterSummary({ ...f, assignee: '90187245' }, labels)).toBe(
+      '01/12/2025 – 15/12/2025 · High · Open · Assignee 90187245',
     );
+    expect(filterSummary({ ...defaultFilters(), dateTo: '2025-12-15' }, labels)).toBe('Sampai 15/12/2025');
+    expect(filterSummary({ ...defaultFilters(), assignee: ' 90187245 ' }, labels)).toBe('Assignee 90187245');
   });
 });
 
@@ -106,33 +111,30 @@ describe('defectFilters properties', () => {
   });
 
   it('default filters always produce empty JQL', () => {
-    fc.assert(
-      fc.property(fc.string(), (taskId) => {
-        const f = { ...defaultFilters(), taskId };
-        expect(buildFilterJql(f)).toBe('');
-      }),
-      { numRuns: 100 },
-    );
+    expect(buildFilterJql(defaultFilters())).toBe('');
+    expect(buildFilterJql(defaultFilters(), { demandFieldId: 'customfield_1' })).toBe('');
   });
 
   it('keeps clause order fixed', () => {
     fc.assert(
       fc.property(
         fc.record({
-          taskId: fc.string(),
           dateFrom: fc.option(dateArb, { nil: null }),
           dateTo: fc.option(dateArb, { nil: null }),
           priority: fc.option(fc.constantFrom('High', 'Low', 'Medium'), { nil: null }),
           status: fc.option(fc.constantFrom('Open', 'Done'), { nil: null }),
           demand: fc.option(fc.constantFrom(...DEMAND_FILTER_OPTIONS), { nil: null }),
+          assignee: fc.option(pnArb, { nil: null }),
         }),
         (f) => {
           const jql = buildFilterJql(f, { demandFieldId: 'customfield_12345' });
-          const idx = ['created >=', 'created <=', 'priority =', 'status =', 'cf[12345]'].map((k) => jql.indexOf(k));
+          const idx = ['created >=', 'created <=', 'priority =', 'status =', 'cf[12345]', 'assignee ='].map((k) =>
+            jql.indexOf(k),
+          );
           const present = idx.filter((i) => i >= 0);
           expect(present).toEqual([...present].sort((a, b) => a - b));
           expect(present).toHaveLength(
-            [f.dateFrom, f.dateTo, f.priority, f.status, f.demand].filter((v) => v !== null).length,
+            [f.dateFrom, f.dateTo, f.priority, f.status, f.demand, f.assignee].filter((v) => v !== null).length,
           );
         },
       ),
@@ -159,6 +161,77 @@ describe('defectFilters properties', () => {
         expect(combineExtraJql(combineExtraJql(s, ''), '')).toBe(combineExtraJql(s, ''));
       }),
       { numRuns: 100 },
+    );
+  });
+});
+
+describe('defectFilters Assignee (Requirement 45.3, 45.4)', () => {
+  it('has no taskId and defaults Assignee to null (semua assignee)', () => {
+    expect(defaultFilters()).toEqual({ dateFrom: null, dateTo: null, priority: null, status: null, demand: null, assignee: null });
+    expect(isDefaultFilters({ ...defaultFilters(), assignee: '90187245' })).toBe(false);
+  });
+
+  it('accepts only digit PNs of 5 to 12 digits (edges and rejects)', () => {
+    for (const ok of ['12345', '123456789012', ' 90187245 ']) expect(isAssigneeValid(ok)).toBe(true);
+    expect(isAssigneeValid(null)).toBe(true);
+    for (const bad of ['', '1234', '1234567890123', '12a45', '12 345', '-12345', 'Budi']) {
+      expect([bad, isAssigneeValid(bad)]).toEqual([bad, false]);
+    }
+  });
+
+  it('adds assignee = "<PN>" after the Demand clause', () => {
+    const f = { ...defaultFilters(), priority: 'High', demand: 'None', assignee: '90187245' };
+    expect(buildFilterJql(f, { demandFieldId: 'customfield_12345' })).toBe(
+      'priority = "High" AND cf[12345] is EMPTY AND assignee = "90187245"',
+    );
+    // Assignee tidak bergantung pada field Demand.
+    expect(buildFilterJql({ ...defaultFilters(), assignee: ' 90187245 ' })).toBe('assignee = "90187245"');
+  });
+
+  it('skips an invalid Assignee in JQL and reports reason assignee', () => {
+    const f = { ...defaultFilters(), assignee: '12a45' };
+    expect(buildFilterJql(f)).toBe('');
+    expect(validateFilters(f)).toEqual({ ok: false, reason: 'assignee' });
+    expect(validateFilters({ ...defaultFilters(), assignee: '' })).toEqual({ ok: false, reason: 'assignee' });
+    expect(validateFilters({ ...defaultFilters(), assignee: '12345' })).toEqual({ ok: true });
+  });
+
+  // **Validates: Requirements 45.3, 45.4**
+  it('property: Assignee is valid exactly when the trimmed text is 5 to 12 digits', () => {
+    const textArb = fc.oneof(
+      fc.string({ maxLength: 16 }),
+      fc.stringMatching(/^\s?\d{0,14}\s?$/),
+      pnArb,
+    );
+    fc.assert(
+      fc.property(textArb, (s) => {
+        const expected = /^\d{5,12}$/.test(s.trim());
+        expect(isAssigneeValid(s)).toBe(expected);
+        expect(validateFilters({ ...defaultFilters(), assignee: s }).ok).toBe(expected);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  // **Validates: Requirements 45.3**
+  it('property: valid PN gives exactly one trailing assignee clause, invalid or null gives none', () => {
+    fc.assert(
+      fc.property(
+        pnArb,
+        fc.string({ maxLength: 16 }),
+        fc.option(dateArb, { nil: null }),
+        fc.option(fc.constantFrom('High', 'Low'), { nil: null }),
+        (pn, text, dateFrom, priority) => {
+          const base = { ...defaultFilters(), dateFrom, priority };
+          const without = buildFilterJql(base);
+          const withPn = buildFilterJql({ ...base, assignee: pn });
+          expect(withPn).toBe(without === '' ? `assignee = "${pn}"` : `${without} AND assignee = "${pn}"`);
+          expect(withPn.match(/assignee =/g)).toHaveLength(1);
+          expect(buildFilterJql({ ...base, assignee: null })).toBe(without);
+          if (!/^\d{5,12}$/.test(text.trim())) expect(buildFilterJql({ ...base, assignee: text })).toBe(without);
+        },
+      ),
+      { numRuns: 150 },
     );
   });
 });

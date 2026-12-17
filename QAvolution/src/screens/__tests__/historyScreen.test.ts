@@ -34,12 +34,24 @@ describe('HistoryScreen (Defect Tracker)', () => {
       expect(src).toContain(`<${name}`);
     }
     expect(src).not.toContain('DefectGroupFilter');
-    expect(src).toContain('buildGroupScopeJql(groups, taskId, combineExtraJql(DEFECT_LIST_JQL, filterJql))');
-    expect(src).toContain('buildFilterJql({ taskId, dateFrom, dateTo, priority, status: statusFilter, demand }, { demandFieldId })');
+    expect(src).toContain('buildGroupScopeJql(groups, ALL_GROUPS, combineExtraJql(DEFECT_LIST_JQL, filterJql))');
+    expect(src).toContain(
+      'buildFilterJql({ dateFrom, dateTo, priority, status: statusFilter, demand, assignee }, { demandFieldId })',
+    );
     expect(src).toContain('defectGroupPageStatus(patSaved, hasTicketedGroup(groups))');
     expect(src).toContain('applyJiraStatusesToGroups');
     expect(src).toContain('applyRef.current(r.value.issues)');
-    expect(src).toContain('showProject={taskId === ALL_GROUPS}');
+    expect(src).toMatch(/<DefectIssueTable[^>]*\bshowProject\b(?!=)/);
+  });
+
+  it('cakupan selalu semua Defect_Group bertiket, tanpa filter Jira Task (Requirement 45.2)', () => {
+    for (const gone of ['taskId', 'taskLabel', 'groupFilterOptions', 'effectiveApplied', 'resolveGroupFilter', 'setAppliedFilters']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
+    expect(src).toContain('const [applied, setApplied] = useState<DefectFilters>(defaultFilters);');
+    expect(src).toContain('onApply={(f) => setApplied(f)}');
+    expect(src).not.toMatch(/<DefectFilterSheet[^>]*\bgroups=/);
+    expect(src).toContain('assignee: t(\'defect.filter.summary.assignee\')');
   });
 
   it('tidak lagi memakai alur lama', () => {
@@ -83,6 +95,23 @@ describe('HistoryScreen (Defect Tracker)', () => {
     expect(src).toContain('visible={filterOpen}');
     expect(src).toContain('disabled={!canAct}');
     expect(src).toContain('disabled={!querying}');
+  });
+
+  it('Add Filter memakai filterEnabled; Create, Generate, dan Refresh tidak berubah (Requirement 55)', () => {
+    expect(src).toContain('filterEnabled,');
+    expect(src).toContain('const addFilterEnabled = filterEnabled({');
+    expect(src).toContain('searchActive: normalizeSearchTerm(searchTerm) !== \'\'');
+    const startAt = src.indexOf('label={filterButtonLabel(');
+    expect(startAt).toBeGreaterThan(0);
+    const btn = src.slice(src.lastIndexOf('<Button', startAt), src.indexOf('/>', startAt));
+    expect(btn).toContain('disabled={!addFilterEnabled}');
+    expect(btn).not.toContain('canAct');
+    // Sheet filter hanya dibuka dari tombol Add Filter.
+    expect(src.match(/setFilterOpen\(true\)/g)).toHaveLength(1);
+    expect(btn).toContain('setFilterOpen(true)');
+    // Create dan Generate tetap memakai canAct, Refresh tetap memakai querying.
+    expect(src.match(/disabled=\{!canAct\}/g)).toHaveLength(2);
+    expect(src.match(/disabled=\{!querying\}/g)).toHaveLength(1);
   });
 
   it('tombol Generate Tiket Defect: sekunder, selebar penuh, nonaktif tanpa PAT, buka modal entry generate (Requirement 38.1)', () => {
@@ -161,8 +190,7 @@ describe('HistoryScreen (Defect Tracker)', () => {
 
   it('filter diterapkan terpisah dari draft, opsi Priority dan Status dari Jira (Requirement 26.2, 26.3)', () => {
     expect(src).toContain('useState<DefectFilters>(defaultFilters)');
-    expect(src).toContain('onApply={(f) => setAppliedFilters(f)}');
-    expect(src).toContain('effectiveApplied(appliedFilters, options)');
+    expect(src).toContain('onApply={(f) => setApplied(f)}');
     expect(src).toContain('Promise.all([client.listPriorities(), client.listStatuses(), client.listFields()])');
     expect(src).toContain('if (patSaved !== true) return;');
     expect(src).toContain('fallbackPriorityNames()');
@@ -195,7 +223,7 @@ describe('HistoryScreen (Defect Tracker)', () => {
   it('muat ulang setelah Update atau Hapus tidak mereset filter yang diterapkan (Requirement 26.7)', () => {
     expect(src).toContain('onChanged={refresh}');
     expect(src).toContain('const refresh = () => setRefreshKey((k) => k + 1);');
-    expect(src).not.toMatch(/setAppliedFilters\(defaultFilters/);
+    expect(src).not.toMatch(/setApplied\(defaultFilters/);
   });
 
   it('tidak ada teks "Defect Group" di locale id dan en', () => {

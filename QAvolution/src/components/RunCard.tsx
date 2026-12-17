@@ -2,7 +2,7 @@
 // Phase 7 task 5.2: one confirmed Project Run inside Scenario_Results_Section (Req 2, 3, 4).
 // The header, counts, and Confluence actions keep the Phase 4 behavior that used to live
 // in HistoryScreen. Test cases are listed as TcDropdown rows in run.results order.
-// Several rows can be open at once (Req 4.10). All rows start closed (Req 4.7).
+// At most one row is open at a time (Phase 10 Requirement 53, replaces Req 4.10). All rows start closed (Req 4.7).
 
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { CONFLUENCE_MESSAGES } from '../services/confluence';
 import type { ProjectProgress } from '../store/projectProgress';
 import { useStore } from '../store/StoreProvider';
+import { toggleOpenId } from '../utils/accordion';
 import { haptic } from '../utils/haptics';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
@@ -88,18 +89,14 @@ export default function RunCard({
   const counts = progress ?? { pass: run.pass, fail: run.fail, blocked: run.blocked, total: run.total };
   const { publishRun, retryPublish } = useStore();
   const { t, tm, locale } = useI18n();
-  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  // Paling banyak satu TC terbuka (Requirement 53).
+  const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Msg | null>(null);
   const status = run.confluence.status;
 
   const toggle = (id: string) => {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setOpenId((prev) => toggleOpenId(prev, id));
   };
 
   const openLink = (url: string | null | undefined) => {
@@ -211,7 +208,7 @@ export default function RunCard({
             testCase={testCaseById.get(r.scenarioTestCaseId)}
             result={resultOf ? resultOf(r.scenarioTestCaseId) : r.result}
             evidence={evidenceOf ? evidenceOf(r.scenarioTestCaseId) : r.evidence}
-            expanded={openIds.has(r.scenarioTestCaseId)}
+            expanded={openId === r.scenarioTestCaseId}
             onToggle={() => toggle(r.scenarioTestCaseId)}
             onOpenEvidence={onOpenEvidence}
             jiraTestKey={jiraTestKeyOf ? jiraTestKeyOf(r.scenarioTestCaseId) : null}

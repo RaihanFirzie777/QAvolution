@@ -50,7 +50,7 @@ describe('checkJiraEpicLink', () => {
   it('menolak link kosong tanpa memanggil Jira', async () => {
     const { fetchFn, calls } = fakeFetch({ status: 200, body: issueBody('Epic') });
     const out = await checkJiraEpicLink('   ', { loadPat: async () => PAT, fetchFn });
-    expect(out).toEqual({ status: 'invalid', message: 'Link epic Jira wajib diisi' });
+    expect(out).toEqual({ status: 'invalid', message: 'Jira Xray Epic wajib diisi' });
     expect(calls).toHaveLength(0);
   });
 

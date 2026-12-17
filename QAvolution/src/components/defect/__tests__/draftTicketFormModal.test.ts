@@ -35,8 +35,13 @@ describe('DraftTicketFormModal', () => {
     expect(src).toMatch(/useBackClosable\(true, onBack\)/);
     expect(src).toMatch(/<BackGuard key=\{guardKey\}/);
     expect(src).toMatch(/draftChanged\(/);
-    expect(src).toMatch(/Alert\.alert/);
+    expect(src).toContain("import { useConfirmDialog } from '../useConfirmDialog';");
+    expect(src).toMatch(/const \{ confirm, dialog \} = useConfirmDialog\(\);/);
+    expect(src).toMatch(/confirm\(\{/);
+    expect(src).toMatch(/<\/ModalFrame>\s*\{dialog\}\s*<\/Modal>/);
+    expect(src).not.toMatch(/\bAlert\b/);
     expect(src).toContain("'defect.draft.leave.discard'");
+    expect(src).toMatch(/tone: 'danger'/);
   });
 
   it('enables the primary button only when draftIssues is empty and builds ids from nextId', () => {

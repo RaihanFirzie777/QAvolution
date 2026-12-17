@@ -1,16 +1,20 @@
 // Phase 10 task 42.1: logika coachmark (Requirement 42).
-// **Validates: Requirements 42.2, 42.4, 42.5, 42.6, 42.7, 42.8**
+// Phase 10 task 48.1: pembatas sorotan, gulir sasaran tinggi, dan penempatan kartu.
+// **Validates: Requirements 42.2, 42.4, 42.5, 42.6, 42.7, 42.8, 48.2, 48.3**
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as fc from 'fast-check';
 import {
   COACH_MENUS,
+  clampRectToArea,
   coachKey,
+  coachScrollOffset,
   highlightRect,
   isLastStep,
   loadCoachSeen,
   nextStep,
   placeCard,
   resolveSteps,
+  safeAreaRect,
   saveCoachSeen,
   shouldStartTour,
   stepLabelVars,
@@ -79,9 +83,59 @@ describe('placeCard (contoh)', () => {
     expect(p.placement).toBe('above');
     expect(p.top).toBe(650 - 12 - 150);
   });
-  it('di tengah bila tidak muat di atas maupun bawah', () => {
-    const p = placeCard({ x: 20, y: 100, width: 100, height: 600 }, win, card);
-    expect(p.placement).toBe('center');
+  it('tidak muat di atas maupun bawah: kartu di tepi area pada sisi dengan ruang terluas', () => {
+    const above = placeCard({ x: 20, y: 100, width: 100, height: 600 }, win, card);
+    expect(above.placement).toBe('above');
+    expect(above.top).toBe(win.top);
+    const below = placeCard({ x: 20, y: 60, width: 100, height: 600 }, win, card);
+    expect(below.placement).toBe('below');
+    expect(below.top).toBe(win.bottom - card.height);
+  });
+});
+
+describe('clampRectToArea (contoh)', () => {
+  const area = { x: 0, y: 80, width: 400, height: 600 };
+  it('memotong bagian di atas dan di bawah area, lebar tetap', () => {
+    expect(clampRectToArea({ x: 10, y: 40, width: 380, height: 900 }, area)).toEqual({
+      x: 10,
+      y: 80,
+      width: 380,
+      height: 600,
+    });
+  });
+  it('rect di dalam area tidak berubah', () => {
+    const r = { x: 10, y: 100, width: 200, height: 300 };
+    expect(clampRectToArea(r, area)).toEqual(r);
+  });
+  it('rect di luar area menjadi tinggi 0 di tepi area', () => {
+    const out = clampRectToArea({ x: 10, y: 700, width: 100, height: 50 }, area);
+    expect(out.height).toBe(0);
+    expect(out.y).toBe(680);
+  });
+});
+
+describe('safeAreaRect dan coachScrollOffset (contoh)', () => {
+  it('memakai batas terukur, cadangan bila null atau terbalik', () => {
+    const fb = { top: 70, bottom: 700 };
+    expect(safeAreaRect(400, { top: 90, bottom: 650 }, fb)).toEqual({ x: 0, y: 90, width: 400, height: 560 });
+    expect(safeAreaRect(400, { top: null, bottom: null }, fb)).toEqual({ x: 0, y: 70, width: 400, height: 630 });
+    expect(safeAreaRect(400, { top: 500, bottom: 100 }, fb)).toEqual({ x: 0, y: 70, width: 400, height: 630 });
+  });
+  const vp = { top: 90, bottom: 650 };
+  it('sasaran tinggi: bagian atas tepat di bawah AppBar (jarak 8)', () => {
+    // y=400 -> harus ke 98, selisih 302 dari offset 100.
+    expect(coachScrollOffset({ x: 0, y: 400, width: 300, height: 500 }, vp, 100)).toBe(402);
+  });
+  it('sasaran tinggi yang sudah rapat di bawah AppBar tidak menggulir; offset tidak negatif', () => {
+    expect(coachScrollOffset({ x: 0, y: 98, width: 300, height: 500 }, vp, 100)).toBeNull();
+    expect(coachScrollOffset({ x: 0, y: 500, width: 300, height: 500 }, vp, 100)).toBe(100 + 500 - 98);
+    expect(coachScrollOffset({ x: 0, y: 500, width: 300, height: 500 }, vp, 0)).toBe(402);
+    expect(coachScrollOffset({ x: 0, y: 95, width: 300, height: 500 }, vp, 0)).toBe(0);
+  });
+  it('sasaran pendek: tidak menggulir bila terlihat penuh, menggulir ke sepertiga bila di luar', () => {
+    expect(coachScrollOffset({ x: 0, y: 300, width: 100, height: 40 }, vp, 50)).toBeNull();
+    const next = coachScrollOffset({ x: 0, y: 900, width: 100, height: 40 }, vp, 50);
+    expect(next).toBeCloseTo(50 + 900 - (90 + 560 / 3), 6);
   });
 });
 
@@ -119,6 +173,105 @@ describe('properti', () => {
           expect(p.top).toBeGreaterThanOrEqual(w.top);
           expect(p.top + c.height).toBeLessThanOrEqual(w.bottom + 1e-9);
           if (target === null) expect(p.placement).toBe('center');
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('placeCard: bila ada sisi yang lega, kartu tidak menutupi sasaran secara vertikal', () => {
+    fc.assert(
+      fc.property(winArb, rectArb, fc.integer({ min: 40, max: 250 }), (w, target, ch) => {
+        const c = { width: Math.min(300, w.width - 32), height: ch };
+        const gap = 12;
+        const roomBelow = target.y + target.height + gap + c.height <= w.bottom;
+        const roomAbove = target.y - gap - c.height >= w.top;
+        const p = placeCard(target, w, c, gap);
+        if (roomBelow || roomAbove) {
+          expect(p.top >= target.y + target.height || p.top + c.height <= target.y).toBe(true);
+        }
+        // Selalu di dalam area vertikal selama kartu muat di area.
+        if (c.height <= w.bottom - w.top) {
+          expect(p.top).toBeGreaterThanOrEqual(w.top);
+          expect(p.top + c.height).toBeLessThanOrEqual(w.bottom + 1e-9);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  const areaArb = fc.record({
+    x: fc.integer({ min: 0, max: 100 }),
+    y: fc.integer({ min: 0, max: 200 }),
+    width: fc.integer({ min: 100, max: 800 }),
+    height: fc.integer({ min: 50, max: 1000 }),
+  });
+
+  it('clampRectToArea: hasil selalu di dalam area', () => {
+    fc.assert(
+      fc.property(rectArb, areaArb, (r, a) => {
+        const out = clampRectToArea(r, a);
+        expect(out.x).toBeGreaterThanOrEqual(a.x);
+        expect(out.y).toBeGreaterThanOrEqual(a.y);
+        expect(out.width).toBeGreaterThanOrEqual(0);
+        expect(out.height).toBeGreaterThanOrEqual(0);
+        expect(out.x + out.width).toBeLessThanOrEqual(a.x + a.width);
+        expect(out.y + out.height).toBeLessThanOrEqual(a.y + a.height);
+      }),
+      RUNS,
+    );
+  });
+
+  it('clampRectToArea: sasaran yang sudah di dalam area tidak berubah', () => {
+    fc.assert(
+      fc.property(
+        areaArb,
+        fc.integer({ min: 0, max: 100 }),
+        fc.integer({ min: 0, max: 100 }),
+        fc.integer({ min: 0, max: 100 }),
+        fc.integer({ min: 0, max: 100 }),
+        (a, fx, fy, fw, fh) => {
+          // Persen bilangan bulat dan floor menjaga nilai tetap eksak (tanpa galat pembulatan desimal).
+          const x = a.x + Math.floor((fx * a.width) / 100);
+          const y = a.y + Math.floor((fy * a.height) / 100);
+          const r = {
+            x,
+            y,
+            width: Math.floor((fw * (a.x + a.width - x)) / 100),
+            height: Math.floor((fh * (a.y + a.height - y)) / 100),
+          };
+          expect(clampRectToArea(r, a)).toEqual(r);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('clampRectToArea: sasaran lebih tinggi dari area terpotong tepat pada batas area', () => {
+    fc.assert(
+      fc.property(areaArb, fc.integer({ min: 1, max: 500 }), fc.integer({ min: 1, max: 500 }), (a, up, down) => {
+        const r = { x: a.x, y: a.y - up, width: a.width, height: a.height + up + down };
+        expect(clampRectToArea(r, a)).toEqual({ x: a.x, y: a.y, width: a.width, height: a.height });
+      }),
+      RUNS,
+    );
+  });
+
+  it('coachScrollOffset: tidak pernah negatif; sasaran tinggi mendarat tepat di bawah batas atas', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 60, max: 120 }),
+        fc.integer({ min: 300, max: 900 }),
+        fc.integer({ min: 0, max: 2000 }),
+        fc.integer({ min: -100, max: 1500 }),
+        fc.integer({ min: 1, max: 1500 }),
+        (top, vpH, offset, y, h) => {
+          const vp = { top, bottom: top + vpH };
+          const next = coachScrollOffset({ x: 0, y, width: 300, height: h }, vp, offset);
+          if (next === null) return;
+          expect(next).toBeGreaterThanOrEqual(0);
+          const landed = y - (next - offset);
+          if (h >= vpH * 0.4 && next > 0) expect(landed).toBeCloseTo(top + 8, 6);
         },
       ),
       RUNS,

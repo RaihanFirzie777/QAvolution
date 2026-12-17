@@ -5,7 +5,7 @@
 // utils/ticketDraft, defectDraftFlow, defectTicket, defectTicketFlow, defectTicketSession, defectTicketGroup.
 // Modal layar penuh terdaftar di tumpukan overlay lewat BackGuard + useBackClosable (pola DefectWizard).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Modal, Platform } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform } from 'react-native';
 import { AppBar, Content } from '../ui';
 import DefectDraftPage from './DefectDraftPage';
 import DefectGenerateStep from './DefectGenerateStep';
@@ -14,6 +14,7 @@ import DraftTicketFormModal from './DraftTicketFormModal';
 import DraftTicketViewModal from './DraftTicketViewModal';
 import ModalFrame from './ModalFrame';
 import { useModalToast } from './ModalToast';
+import { useConfirmDialog } from '../useConfirmDialog';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useBackClosable } from '../../navigation/OverlayStack';
 import { expoAttachmentUploader, expoScreenshotDownloadPort } from '../../services/expoAdapters';
@@ -22,6 +23,7 @@ import type { ClientResult } from '../../services/confluence';
 import { createJiraClient, type JiraClient, type JiraLoadPat, type JiraSearchResult } from '../../services/jiraClient';
 import type { PickerPort } from '../../services/mediaPicker';
 import { defectGroupsOf } from '../../store/defectGroups';
+import { createActivityDescription } from '../../store/defectActivity';
 import { useStore } from '../../store/StoreProvider';
 import { toIsoDate } from '../../utils/calendarGrid';
 import { copyText } from '../../utils/clipboard';
@@ -35,6 +37,7 @@ import {
   taskLocked,
   type DraftRunResult,
 } from '../../utils/defectDraftFlow';
+import { confirmSpec } from '../../utils/confirmDialog';
 import { screenshotAttachmentMeta } from '../../utils/defectForm';
 import { downloadMimeType, isDownloadableUrl, isUsableDownload, type ScreenshotDownloadPort } from '../../utils/defectImportFlow';
 import { configErrorKey, resolveTicketConfig } from '../../utils/defectJiraDiscovery';
@@ -61,7 +64,7 @@ import {
   type UploadResult,
 } from '../../utils/defectTicketFlow';
 import { decideSitLookup } from '../../utils/defectWizard';
-import { draftDeleteAlert } from '../../utils/draftDeleteDialog';
+import { draftDeleteConfirmSpec } from '../../utils/draftDeleteDialog';
 import { nextId } from '../../utils/ids';
 import { jiraCredentials } from '../../utils/jiraCredentials';
 import { parseJiraIssueKey } from '../../utils/jiraIssueLink';
@@ -184,7 +187,10 @@ export default function DefectTicketModal({
   downloadPort,
 }: DefectTicketModalProps) {
   const { t, tm } = useI18n();
-  const { state, saveDefectGroup } = useStore();
+  const { state, saveDefectGroup, recordDefectActivity } = useStore();
+  // Aksi store lewat ref agar createAll tidak bergantung pada identitas fungsi (Req 44.1).
+  const recordActivityRef = useRef(recordDefectActivity);
+  recordActivityRef.current = recordDefectActivity;
 
   const [step, setStep] = useState<'generate' | 'draft' | 'result'>(entry === 'generate' ? 'generate' : 'draft');
   const [generateBusy, setGenerateBusy] = useState(false);
@@ -212,6 +218,7 @@ export default function DefectTicketModal({
   const [ticketSession, setTicketSession] = useState<TicketSession>(emptySession);
   const [tableRefresh, setTableRefresh] = useState(0);
   const { toast, show: showToast } = useModalToast();
+  const { confirm, dialog } = useConfirmDialog();
 
   const hostBusyRef = useRef(false);
   const configTokenRef = useRef(0);
@@ -400,15 +407,14 @@ export default function DefectTicketModal({
       // Halaman Generate: ditutup langsung bila kosong, konfirmasi bila ada isian, diabaikan saat membaca (Req 38.7).
       if (!generateBusyRef.current) {
         if (generateDirtyRef.current) {
-          Alert.alert(
-            t('defect.draft.generate.leave.title'),
-            t('defect.draft.generate.leave.body'),
-            [
-              { text: t('defect.draft.generate.leave.stay'), style: 'cancel' },
-              { text: t('defect.draft.generate.leave.confirm'), style: 'destructive', onPress: close },
-            ],
-            { cancelable: true },
-          );
+          confirm({
+            ...confirmSpec(t('defect.draft.generate.leave.title'), t('defect.draft.generate.leave.body'), {
+              confirmLabel: t('defect.draft.generate.leave.confirm'),
+              cancelLabel: t('defect.draft.generate.leave.stay'),
+              tone: 'danger',
+            }),
+            onConfirm: close,
+          });
         } else {
           close();
         }
@@ -421,33 +427,26 @@ export default function DefectTicketModal({
     // Halaman hasil: konfirmasi "Sudah selesai?" (Req 31); diabaikan saat unggah ulang, Update, atau Hapus berjalan.
     const decision = resultBackAction({ hasResult: onResult, busy: isBusy });
     if (decision === 'confirmFinish') {
-      Alert.alert(
-        t('defect.ticket.finish.title'),
-        t('defect.ticket.finish.body'),
-        [
-          { text: t('defect.ticket.finish.stay'), style: 'cancel' },
-          { text: t('defect.ticket.finish.confirm'), onPress: close },
-        ],
-        { cancelable: true },
-      );
+      confirm({
+        ...confirmSpec(t('defect.ticket.finish.title'), t('defect.ticket.finish.body'), {
+          confirmLabel: t('defect.ticket.finish.confirm'),
+          cancelLabel: t('defect.ticket.finish.stay'),
+        }),
+        onConfirm: close,
+      });
     } else if (decision === 'closeForm' && cancelAction({ busy: isBusy }) === 'confirm') {
       // Halaman draft: konfirmasi Cancel selalu tampil, juga untuk halaman kosong (Req 36.7).
-      Alert.alert(
-        t('defect.draft.cancelConfirm.title'),
-        t('defect.draft.cancelConfirm.body'),
-        [
-          { text: t('defect.draft.cancelConfirm.stay'), style: 'cancel' },
-          {
-            text: t('defect.draft.cancelConfirm.confirm'),
-            style: 'destructive',
-            onPress: () => {
-              setDrafts([]);
-              close();
-            },
-          },
-        ],
-        { cancelable: true },
-      );
+      confirm({
+        ...confirmSpec(t('defect.draft.cancelConfirm.title'), t('defect.draft.cancelConfirm.body'), {
+          confirmLabel: t('defect.draft.cancelConfirm.confirm'),
+          cancelLabel: t('defect.draft.cancelConfirm.stay'),
+          tone: 'danger',
+        }),
+        onConfirm: () => {
+          setDrafts([]);
+          close();
+        },
+      });
     }
     // Entri overlay didaftarkan lagi agar back berikutnya bekerja (dialog, sibuk, atau diabaikan).
     setGuardKey((k) => k + 1);
@@ -522,7 +521,9 @@ export default function DefectTicketModal({
     if (busyRef.current) return;
     if (action === 'view') setViewItem(item);
     else if (action === 'update') setEditItem(item);
-    else if (action === 'delete') draftDeleteAlert(item.summary, t, () => setDrafts((d) => removeDraft(d, item.id)));
+    else if (action === 'delete') {
+      confirm(draftDeleteConfirmSpec(item.summary, t, () => setDrafts((d) => removeDraft(d, item.id))));
+    }
   };
 
   /** Membuat tiket draft satu per satu; berhenti di galat pertama (Req 37.2 sampai 37.4, 37.7). */
@@ -538,6 +539,8 @@ export default function DefectTicketModal({
     setBatchFailure(null);
     const results: DraftRunResult[] = [];
     const made: TicketOutcome[] = [];
+    // Tiket yang berhasil dibuat pada aksi Create ini (untuk satu entri Recent History).
+    const createdTickets: { key: string; summary: string }[] = [];
     let failure: BatchFailure | null = null;
     let current: TicketDraftItem | null = null;
     try {
@@ -578,6 +581,7 @@ export default function DefectTicketModal({
         const uploads = [...(await sendAttachments(attachmentSender(client, issueKey, port), items)), ...unusable];
         const outcome = buildOutcome(issueKey, uploads);
         made.push(outcome);
+        createdTickets.push({ key: issueKey, summary: draft.summary });
         results.push({ id: draft.id, ok: true, key: issueKey, attachmentFailed: outcome.attachmentFailed > 0 });
         createdRef.current = true;
         runCreatedRef.current += 1;
@@ -614,6 +618,15 @@ export default function DefectTicketModal({
       };
     } finally {
       busyRef.current = false;
+      // Satu entri per aksi Create, juga bila hanya sebagian berhasil; tanpa tiket berhasil tidak dicatat (Req 44.1, 44.4).
+      const activity = createActivityDescription(createdTickets, jiraTask.key);
+      if (activity !== null) {
+        try {
+          recordActivityRef.current('Create defect ticket', activity);
+        } catch {
+          // Gagal mencatat riwayat tidak boleh mengganggu hasil pembuatan.
+        }
+      }
       if (mountedRef.current) {
         const remaining = nextDraftsAfterRun(snapshot, results);
         setSubmitting(false);
@@ -842,6 +855,7 @@ export default function DefectTicketModal({
         onClose={() => setEditItem(null)}
       />
       <DraftTicketViewModal visible={visible && viewItem !== null} item={viewItem} onClose={() => setViewItem(null)} />
+      {dialog}
     </Modal>
   );
 }

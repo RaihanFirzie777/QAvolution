@@ -1,11 +1,13 @@
 // Phase 10 (task 35.2, Requirement 36.3, 36.5): form Tambah atau Ubah draft tiket (modal layar penuh).
 // Memakai DefectTicketFields (mode 'create', tanpa slot Jira Task Link) sehingga pilihan Priority, Squad, Demand,
 // Working Months, dan Assignee satu sumber dengan form tiket. Tidak memanggil Jira; draft diserahkan lewat onSave.
-// Terdaftar di tumpukan overlay lewat BackGuard + useBackClosable. Keluar dengan isian berubah memakai konfirmasi.
+// Terdaftar di tumpukan overlay lewat BackGuard + useBackClosable. Keluar dengan isian berubah memakai
+// dialog konfirmasi (useConfirmDialog, dirender di dalam Modal ini; Req 54.3).
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppBar, Button, Card, Content, Field, Txt } from '../ui';
+import { useConfirmDialog } from '../useConfirmDialog';
 import DefectTicketFields from './DefectTicketFields';
 import ModalFrame from './ModalFrame';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -13,6 +15,7 @@ import { useBackClosable } from '../../navigation/OverlayStack';
 import { expoPickerPort } from '../../services/expoAdapters';
 import type { JiraClient } from '../../services/jiraClient';
 import { pickMediaAll, type PickerPort, type PickSource } from '../../services/mediaPicker';
+import { confirmSpec } from '../../utils/confirmDialog';
 import { screenshotAttachmentMeta } from '../../utils/defectForm';
 import {
   addAttachments,
@@ -70,6 +73,7 @@ export default function DraftTicketFormModal({
   pickerPort,
 }: DraftTicketFormModalProps) {
   const { t, tm } = useI18n();
+  const { confirm, dialog } = useConfirmDialog();
   const [item, setItem] = useState<TicketDraftItem>(() => newDraftItem({ id: '', priority: priorityDefault }));
   const [attachMessage, setAttachMessage] = useState<string | null>(null);
   const [guardKey, setGuardKey] = useState(0);
@@ -127,15 +131,14 @@ export default function DraftTicketFormModal({
       close();
       return;
     }
-    Alert.alert(
-      t('defect.draft.leave.title'),
-      t('defect.draft.leave.body'),
-      [
-        { text: t('defect.draft.leave.keep'), style: 'cancel' },
-        { text: t('defect.draft.leave.discard'), style: 'destructive', onPress: close },
-      ],
-      { cancelable: true },
-    );
+    confirm({
+      ...confirmSpec(t('defect.draft.leave.title'), t('defect.draft.leave.body'), {
+        confirmLabel: t('defect.draft.leave.discard'),
+        cancelLabel: t('defect.draft.leave.keep'),
+        tone: 'danger',
+      }),
+      onConfirm: close,
+    });
     setGuardKey((k) => k + 1);
   };
 
@@ -269,6 +272,7 @@ export default function DraftTicketFormModal({
           ) : null}
         </KeyboardAvoidingView>
       </ModalFrame>
+      {dialog}
     </Modal>
   );
 }

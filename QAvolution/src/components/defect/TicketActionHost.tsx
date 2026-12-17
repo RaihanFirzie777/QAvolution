@@ -2,17 +2,18 @@
 // Phase 10 task 25.1 (Requirement 24.4, 24.5, 23.4): logika aksi baris tiket (Lihat, Update, Hapus) yang
 // dipakai bersama oleh HistoryScreen dan modal tiket. Merender children(api) lalu modal Lihat dan Update.
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { useI18n } from '../../i18n/I18nProvider';
 import type { JiraFetchFn } from '../../services/jira';
 import type { JiraClient, JiraLoadPat } from '../../services/jiraClient';
+import { ticketActivityDescription } from '../../store/defectActivity';
 import { useStore } from '../../store/StoreProvider';
 import type { TicketAction } from '../../utils/defectTableActions';
 import { deleteConfirmParams, deleteErrorKey, ticketActionsDisabled } from '../../utils/defectTicketActions';
 import type { IssueRow } from '../../utils/defectIssueRow';
 import { setOperationBusy } from '../../utils/operationBusy';
 import { Notice } from '../ui';
+import { useConfirmDialog } from '../useConfirmDialog';
 import DefectTicketDetailModal from './DefectTicketDetailModal';
 import DefectTicketEditModal from './DefectTicketEditModal';
 
@@ -53,7 +54,13 @@ export default function TicketActionHost({
   children,
 }: TicketActionHostProps) {
   const { t } = useI18n();
-  const { removeDefectByKey } = useStore();
+  const { confirm, dialog } = useConfirmDialog();
+  const { removeDefectByKey, recordDefectActivity } = useStore();
+  // Aksi store lewat ref agar tidak memicu efek atau pemanggilan ganda (Req 44.2, 44.3).
+  const recordActivityRef = useRef(recordDefectActivity);
+  recordActivityRef.current = recordDefectActivity;
+  // Tiket yang sedang dibuka di modal Update; dikosongkan saat modal ditutup agar satu Update dicatat sekali.
+  const editTargetRef = useRef<{ key: string; summary: string } | null>(null);
 
   const [viewKey, setViewKey] = useState<string | null>(null);
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -75,10 +82,15 @@ export default function TicketActionHost({
   }, [deleting]);
 
   const closeEdit = (saved: boolean) => {
+    const target = editTargetRef.current;
+    editTargetRef.current = null;
     setEditKey(null);
     if (saved) {
       onChanged();
       notify(t('defect.table.update.success'));
+      if (target !== null) {
+        recordActivityRef.current('Update defect ticket', ticketActivityDescription(target.key, target.summary));
+      }
     }
   };
 
@@ -91,6 +103,7 @@ export default function TicketActionHost({
       const r = await client.deleteIssue(issue.key);
       if (r.ok) {
         removeDefectByKey(issue.key);
+        recordActivityRef.current('Delete defect ticket', ticketActivityDescription(issue.key, issue.summary));
         if (mountedRef.current) {
           onDeleted?.(issue.key);
           onChanged();
@@ -117,17 +130,17 @@ export default function TicketActionHost({
     if (action === 'view') {
       setViewKey(issue.key);
     } else if (action === 'update') {
+      editTargetRef.current = { key: issue.key, summary: issue.summary };
       setEditKey(issue.key);
     } else {
-      Alert.alert(
-        t('defect.table.delete.title'),
-        t('defect.table.delete.message', deleteConfirmParams(issue)),
-        [
-          { text: t('defect.table.delete.cancel'), style: 'cancel' },
-          { text: t('defect.table.delete.confirm'), style: 'destructive', onPress: () => void runDelete(issue) },
-        ],
-        { cancelable: true },
-      );
+      confirm({
+        title: t('defect.table.delete.title'),
+        message: t('defect.table.delete.message', deleteConfirmParams(issue)),
+        confirmLabel: t('defect.table.delete.confirm'),
+        cancelLabel: t('defect.table.delete.cancel'),
+        tone: 'danger',
+        onConfirm: () => void runDelete(issue),
+      });
     }
   };
 
@@ -157,6 +170,7 @@ export default function TicketActionHost({
         loadPat={loadPat}
         fetchFn={fetchFn}
       />
+      {dialog}
     </>
   );
 }

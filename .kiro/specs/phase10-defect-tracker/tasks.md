@@ -379,6 +379,101 @@ Task 8 sampai 13 menggantikan task 5.0, 5.1, 5.2, dan sebagian 6.1 (temuan user:
     - _Depends on: 44.1_
     - _Requirements: 43.5_
 
+- [x] 45. Aktivitas Defect Tracker di Recent History
+  - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5, 44.6_
+  - [x] 45.1 Tambah jenis aktivitas "Create defect ticket", "Update defect ticket", dan "Delete defect ticket" di `types/workspace.ts`, daftar `ACTIVITY_TYPES` di `services/workspaceStorage.ts`, label id/en di `i18n/messages.ts`, fungsi murni `recordDefectActivity(state, productId, type, description, at, seed)` di `store/scenario.ts` (atau berkas store terpisah), dan aksi `recordDefectActivity` di `StoreProvider.tsx` (produk aktif, lewati bila tidak ada produk aktif, satu commit). Tambah helper murni deskripsi (`<KEY> · <judul>` atau `<n> tiket · <KEY Jira Task>`). `STATE_VERSION` tetap 2. Tes murni dan properti fast-check (entri bertambah satu, state masukan tidak berubah, state lama tetap dimuat).
+    - _Requirements: 44.1, 44.2, 44.3, 44.5, 44.6_
+  - [x] 45.2 Panggil pencatatan setelah aksi berhasil: `DefectTicketModal.tsx` (satu entri per aksi Create bila minimal satu tiket berhasil dibuat), `TicketActionHost.tsx` (Update berhasil dan Hapus berhasil). Gagal tidak mencatat. Tes sumber atau murni untuk pemanggilan dan nonpencatatan saat gagal.
+    - _Depends on: 45.1_
+    - _Requirements: 44.1, 44.2, 44.3, 44.4_
+
+- [x] 46. Filter Defect Tracker: hapus Jira Task, tambah Assignee
+  - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5, 45.6_
+  - [x] 46.1 Hapus `taskId` dari `DefectFilters` (`utils/defectFilters.ts`) dan tambah `assignee: string | null` (validasi PN angka 5 sampai 12 digit, klausa JQL `assignee = "<PN>"` dengan urutan tetap setelah demand, ikut `isDefaultFilters`, ringkasan, dan penghitung filter aktif di `utils/defectFilterPanel.ts`). Hapus dropdown Jira Task dari `DefectFilterSheet.tsx` dan tambah input Assignee (PN) dengan pesan galat dan Apply nonaktif bila tidak valid. Ubah `HistoryScreen.tsx` agar cakupan selalu `ALL_GROUPS` (hapus `groupFilterOptions`/`effectiveApplied` untuk taskId, `showProject` tetap true), sesuaikan `utils/defectFilterScope.ts`, locale `defectFilterPanel.ts` (id/en identik) dan tes yang ada (filter, filterPanel, filterScope, filterSheet, HistoryScreen). Jangan mengubah tabel `DefectIssueTable.tsx`.
+    - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5, 45.6_
+
+- [x] 47. Tabel tiket: bar paginasi dan pencarian
+  - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5, 47.1, 47.2, 47.3, 47.4, 47.5, 47.6_
+  - [x] 47.1 Ganti pemilih "Baris per halaman" di atas `DefectIssueTable.tsx` dengan bar paginasi di bawah tabel seperti capture: teks "Menampilkan {from}–{to} dari {total} data", pemilih "{n} / halaman" (10, 20, 50, 100; bawaan 10), tombol "Sebelumnya", nomor halaman dengan elipsis (`visiblePages`), tombol "Berikutnya", dibungkus rapi (`flexWrap`) pada layar sempit, tampil walau satu halaman, nonaktif di batas. Perbarui locale tabel (id/en identik, kunci baru bila perlu), helper murni bila ada, dan tes yang ada (tabel, pagination). Jangan menambah pencarian di sini.
+    - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5_
+  - [x] 47.2 Tambah pencarian di atas tabel: `utils/defectSearch.ts` (fungsi murni `buildSearchClause(term, assigneeUsernames)`: pola nomor tiket, `summary ~`, PN angka, `assignee in (...)`, escape dan batas 100 karakter, gabung `OR`, kosong menghasilkan ''), field cari (ikon, tombol hapus, kirim lewat keyboard atau jeda 600 ms) di `DefectIssueTable.tsx` lewat prop `searchable`, aktifkan hanya di `HistoryScreen.tsx` yang menggabungkan klausa ke JQL tabel (bukan grafik) dan memanggil `client.searchUsers` untuk nama (gagal diabaikan), pesan "Tidak ada tiket yang cocok." dan locale id/en. Tes murni dan properti fast-check (escape tidak merusak JQL, kosong tidak menambah klausa, kunci huruf besar) serta tes sumber.
+    - _Depends on: 46.1, 47.1_
+    - _Requirements: 47.1, 47.2, 47.3, 47.4, 47.5, 47.6_
+
+- [x] 48. Coachmark Profile: PAT Confluence dan Jira terpisah dan rapi
+  - _Requirements: 48.1, 48.2, 48.3, 48.4_
+  - [x] 48.1 Pecah target `prof.pat` menjadi `prof.patConfluence` dan `prof.patJira` (pasang `CoachTarget` terpisah di `ProfileScreen.tsx`), ubah `constants/coachSteps.ts` menjadi empat langkah Profile, perbarui locale `coachmark.ts` (id/en identik, jelaskan fungsi PAT dan bahwa PAT diuji dulu). Tambah fungsi murni pembatas `clampRectToArea(rect, area)` di `utils/coachmark.ts` dan pakai di `CoachmarkOverlay.tsx` agar sorotan tidak melewati AppBar atau tab bar saat sasaran lebih tinggi dari area terlihat, atur `scrollIntoView` di `CoachmarkProvider.tsx` agar bagian atas sasaran tinggi terlihat di bawah AppBar, dan kartu penjelasan tidak menutupi sorotan utama. Perbarui tes (coachSteps, coachTargets, coachmark). Tab bar tetap terlihat.
+    - _Requirements: 48.1, 48.2, 48.3, 48.4_
+
+- [x] 49. Workspace: tabel project tunggal dengan pencarian dan filter
+  - _Requirements: 49.1, 49.2, 49.3, 49.4, 49.5, 49.6, 49.7_
+  - [x] 49.1 Fungsi murni `filterWorkspaceRows(rows, { query, status, dateFrom, dateTo })` di `store/workspaceSummary.ts` (baris membawa status dan createdAt, urutan terbaru, validasi From <= To) dengan tes properti fast-check. Ganti tiga grup di `WorkspaceScreen.tsx` dengan satu tabel (Nama Project, Status Done/In Progress/Draft berlabel, jumlah TC, Tanggal Dibuat dd/mm/yyyy, ketuk baris membuka detail), field cari nama, filter status (Semua/Done/In Progress/Draft), filter tanggal From/To (`CalendarPicker`), teks "Menampilkan {n} dari {total} project", keadaan kosong dengan "Reset filter", locale id/en identik, dan pertahankan target coach `ws.summary`, `ws.projects`. Perbarui tes yang ada.
+    - _Requirements: 49.1, 49.2, 49.3, 49.4, 49.5, 49.6, 49.7_
+
+- [x] 50. Tes koneksi sebelum PAT disimpan
+  - _Requirements: 50.1, 50.2, 50.3, 50.4, 50.5, 50.6, 50.7_
+  - [x] 50.1 Di `JiraSettingsCard.tsx`, jalankan `testJiraConnection` dengan PAT yang diketik sebelum `jiraCredentials.save`; gagal tidak menulis apa pun, input dipertahankan, snackbar alasan; berhasil menyimpan dan menampilkan "PAT saved and locked". Pastikan Replace mempertahankan PAT lama sampai PAT baru lulus, input nonaktif dan tombol loading selama proses. Di `ConfluenceSettingsCard.tsx` pertahankan `validateAndStorePat` (tes dulu baru simpan) dan tambah keterangan "PAT diuji dulu sebelum disimpan" di kedua kartu (locale `profile.ts` id/en identik). Ekstrak keputusan simpan Jira ke fungsi murni/ber-dependensi yang dapat diuji (`validateAndStoreJiraPat(deps, pn, token)` di `services/`), dengan tes: gagal tidak memanggil save, berhasil memanggil save sekali, PAT kosong ditolak. Tes sumber untuk Confluence (tes sebelum simpan). `LoginScreen.tsx` dan berkas terkunci tidak diubah.
+    - _Requirements: 50.1, 50.2, 50.3, 50.4, 50.5, 50.6, 50.7_
+
+- [x] 51. Verifikasi perbaikan Part 3 (Requirement 44 sampai 50)
+  - _Requirements: 44.6, 50.7_
+  - [x] 51.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.
+    - _Depends on: 45.2, 47.2, 48.1, 49.1, 50.1_
+    - _Requirements: 44.6, 50.7_
+
+- [x] 52. Form project dan test case manual: label, tombol, field Jira link
+  - _Requirements: 51.1, 51.2, 51.3, 51.4, 51.5_
+  - [x] 52.1 Ubah label epic menjadi "Jira Xray Epic" (id dan en, kunci `sc.new.epic` di `i18n/locales/scenario.ts`, plus pesan wajib diisi di `i18n/messages.ts`/`utils/jiraEpicLink.ts` dan teks `sc.run.jiraNoEpic`/`sc.jira.syncSkipped` yang menyebut label lama; teks Profile `prof.disc.*` tidak diubah). Buat label tombol "Simpan ke Draft"/"Save to Draft" di `NewProjectScreen.tsx` penuh tanpa terpotong (tombol lebar penuh atau baris sendiri, bukan dua kolom sempit). Hapus label, field, placeholder, dan pesan galat "Jira link (optional)" dari form test case di `ScenarioEditorScreen.tsx` (kunci `sc.editor.jira`, `sc.editor.jiraPh`), tetapi pertahankan nilai `jiraKey` TC yang sudah ada saat Ubah (state tetap diisi dari `tc.jiraKey` dan diteruskan saat simpan) dan tampilan Tag key Jira Test di detail TC. Perbarui tes yang ada (editor, newProject, i18n, copy) dan tambah tes sumber: field Jira link tidak ada di form, jiraKey lama dipertahankan saat Ubah, label tombol tidak dalam dua kolom `flex: 1` sempit.
+    - _Requirements: 51.1, 51.2, 51.3, 51.4, 51.5_
+  - [x] 52.2 Tindak lanjut 52.1: (a) di `store/scenario.ts` `normalizeTestCase`, terima juga key Jira bentuk lama (`isLegacyJiraKey` dari `utils/jiraLink`, seperti `workspaceStorage`) agar TC lama dengan `jiraKey` berupa kunci polos tetap dapat disimpan saat Ubah; (b) ganti teks 'Link epic Jira bukan issue bertipe Epic' di `store/scenarioJira.ts` (dan terjemahan di `i18n/messages.ts` bila ada) menjadi memakai "Jira Xray Epic", serta sesuaikan komentar yang menyebut label lama. Perbarui dan tambah tes (TC dengan key bentuk lama tersimpan saat Ubah, tautan baru yang tidak valid tetap ditolak).
+    - _Depends on: 52.1_
+    - _Requirements: 51.1, 51.4, 51.5_
+
+- [x] 53. Satu test case terbuka dalam satu waktu
+  - _Requirements: 52.1, 52.2, 52.3, 52.4, 52.5_
+  - [x] 53.1 Tambah fungsi murni `toggleOpenId(current: string | null, id: string): string | null` (membuka id, menutup bila sama, tutup yang lain) di `utils/` (mis. `utils/accordion.ts`) dengan tes properti fast-check (paling banyak satu terbuka, idempoten dua kali ketuk = kembali, tidak mengubah masukan). Pakai di `ScenarioEditorScreen.tsx` (termasuk `openEdit` menjadikan TC yang diubah satu-satunya yang terbuka), `ScenarioReviewScreen.tsx`, `ScenarioRunScreen.tsx` (ganti `openIds` Set; pastikan hasil, catatan, dan evidence tetap di state induk saat TC ditutup), dan `RunCard.tsx` (detail project di Workspace). Ganti state `openIds` menjadi `openId` di semua layar; komponen dropdown (`ScenarioTcDropdown`, `RunTestCaseDropdown`, `TcDropdown`) tetap menerima `expanded` dan `onToggle`. Perbarui tes yang ada dan tambah tes sumber untuk keempat layar.
+    - _Depends on: 52.1_
+    - _Requirements: 52.1, 52.2, 52.3, 52.4, 52.5_
+
+- [x] 54. Detail tiket defect: field berlabel yang rapi
+  - _Requirements: 53.1, 53.2, 53.3, 53.4, 53.5_
+  - [x] 54.1 Buat komponen bersama `ReadOnlyField` (label di atas, kotak berbingkai dengan border dan sudut membulat, latar sesuai tema, teks `selectable`, nilai kosong "-", dukungan konten kustom seperti Tag, tinggi menyesuaikan untuk teks multi-baris, label aksesibilitas) di `components/defect/`, dan susun ulang `DefectTicketDetailModal.tsx`: key dan tombol "Lihat Tiket di Jira", Judul penuh, Status dan Priority berdampingan, Squad, Demand, Working Months, Assignee dan Reporter berdampingan, Created dan Updated berdampingan, Description, Lampiran, dengan baris berdampingan membungkus ke satu kolom pada layar sempit (`flexWrap` dan `minWidth`). Tambah kunci locale `defect.detail.titleField` dan `defect.detail.status` (id dan en identik) di `i18n/locales/defectTicketDetail.ts`. Keadaan memuat, galat, noPat, penampil lampiran, dan pembersihan cache tidak berubah. Perbarui tes yang ada (detail modal) dan tambah tes sumber untuk komponen field dan susunan.
+    - _Requirements: 53.1, 53.2, 53.3, 53.4, 53.5_
+
+- [x] 55. Verifikasi perbaikan Part 3 (Requirement 51 sampai 53)
+  - _Requirements: 51.5_
+  - [x] 55.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.
+    - _Depends on: 52.2, 53.1, 54.1_
+    - _Requirements: 51.5_
+
+- [x] 56. Komponen dialog konfirmasi bersama
+  - _Requirements: 54.1, 54.2, 54.4_
+  - [x] 56.1 Buat `components/ConfirmDialog.tsx` (Modal transparan fade `statusBarTranslucent`, latar `c.overlay`, kartu `c.surface` dengan border dan `radius.xl`, judul header, pesan, tombol Batal secondary kiri dan konfirmasi primary atau danger kanan, `busy`, `accessibilityViewIsModal`, back sistem = Batal, haptic warning untuk danger) mengikuti `SendAllConfirmDialog.tsx` dan `HapusDialog.tsx`, serta hook `components/useConfirmDialog.tsx` yang mengembalikan `{ confirm(spec), dialog }` dengan `spec = { title, message, confirmLabel, cancelLabel, tone, onConfirm, onCancel? }` (pemanggil merender `{dialog}` di dalam modal yang sama). Fungsi murni untuk menyusun spec dari `Alert.alert`-style (mis. `confirmSpec`) bila membantu. Tes sumber dan tes murni.
+    - _Requirements: 54.1, 54.2, 54.4_
+
+- [x] 57. Ganti Alert.alert di Defect Tracker dengan dialog aplikasi
+  - _Requirements: 54.3, 54.5_
+  - [x] 57.1 Ganti semua `Alert.alert` di `DefectTicketModal.tsx` (Cancel pembuatan tiket, selesai/keluar halaman hasil, keluar Generate Defect Ticket), `DraftTicketFormModal.tsx` (keluar form draft), dan `utils/draftDeleteDialog.ts` beserta pemakainya (hapus draft) dengan `useConfirmDialog`, tanpa mengubah teks i18n dan perilaku Batal/konfirmasi. Perbarui tes yang menegaskan `Alert`.
+    - _Depends on: 56.1_
+    - _Requirements: 54.3, 54.5_
+  - [x] 57.2 Ganti `Alert.alert` di `TicketActionHost.tsx` (hapus tiket Jira) dan `DefectTicketEditModal.tsx` (keluar form Update) dengan `useConfirmDialog` (hapus memakai tone danger). Perbarui tes.
+    - _Depends on: 56.1_
+    - _Requirements: 54.3, 54.5_
+  - [x] 57.3 Ganti `Alert.alert` di `DefectDraftList.tsx`, `DefectReviewStep.tsx`, dan `DefectWizard.tsx` dengan `useConfirmDialog`. Perbarui tes.
+    - _Depends on: 56.1_
+    - _Requirements: 54.3, 54.5_
+
+- [x] 58. Tombol Add Filter nonaktif tanpa data
+  - _Requirements: 55.1, 55.2, 55.3_
+  - [x] 58.1 Tambah fungsi murni `filterEnabled({ querying, chartLoaded, chartError, total, filterActive, searchActive })` di `utils/defectTracker.ts` (nonaktif bila tidak ada data yang dapat dicari, atau total 0 tanpa filter dan tanpa pencarian aktif setelah pemuatan sukses; aktif bila filter atau pencarian aktif walau hasil kosong, atau saat galat) dan pakai di `HistoryScreen.tsx` untuk `disabled` tombol "Add Filter" (Create dan Generate tidak berubah). Tes murni, properti fast-check, dan tes sumber.
+    - _Requirements: 55.1, 55.2, 55.3_
+
+- [x] 59. Verifikasi perbaikan Part 3 (Requirement 54 dan 55)
+  - _Requirements: 54.5, 55.3_
+  - [x] 59.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, STATE_VERSION tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.
+    - _Depends on: 57.1, 57.2, 57.3, 58.1_
+    - _Requirements: 54.5, 55.3_
+
 ## Notes
 
 - Revisi terbaru (task 15 sampai 18) menggantikan alur Defect_Wizard di layar; impor CSV dan link spreadsheet ditunda. Task 14 (build APK) tidak terpengaruh.
@@ -447,7 +542,16 @@ Task 8 sampai 13 menggantikan task 5.0, 5.1, 5.2, dan sebagian 6.1 (temuan user:
     { "id": 53, "tasks": ["42.2"] },
     { "id": 54, "tasks": ["43.1"] },
     { "id": 55, "tasks": ["44.1"] },
-    { "id": 56, "tasks": ["44.2"] }
+    { "id": 56, "tasks": ["44.2"] },
+    { "id": 57, "tasks": ["45.1", "46.1", "47.1", "48.1"] },
+    { "id": 58, "tasks": ["45.2", "47.2", "49.1", "50.1"] },
+    { "id": 59, "tasks": ["51.1"] },
+    { "id": 60, "tasks": ["52.1", "54.1"] },
+    { "id": 61, "tasks": ["52.2", "53.1"] },
+    { "id": 62, "tasks": ["55.1"] },
+    { "id": 63, "tasks": ["56.1", "58.1"] },
+    { "id": 64, "tasks": ["57.1", "57.2", "57.3"] },
+    { "id": 65, "tasks": ["59.1"] }
   ]
 }
 ```

@@ -52,6 +52,35 @@ export function actionsEnabled(status: DefectPageStatus | DefectGroupPageStatus)
   return status === 'ready' || status === 'noSit' || status === 'empty';
 }
 
+/** Masukan keputusan tombol Add Filter (Requirement 55, A49). */
+export type FilterEnabledInput = {
+  /** Grafik dan tabel boleh memanggil Jira (PAT ada dan ada Defect_Group bertiket). */
+  querying: boolean;
+  /** Pemuatan grafik sudah selesai (berhasil atau gagal). */
+  chartLoaded: boolean;
+  /** Pemuatan grafik gagal. */
+  chartError: boolean;
+  /** Jumlah tiket yang cocok dari pencarian grafik. */
+  total: number;
+  /** Ada filter yang diterapkan. */
+  filterActive: boolean;
+  /** Ada teks pencarian tabel yang aktif. */
+  searchActive: boolean;
+};
+
+/**
+ * Tombol Add Filter aktif hanya bila ada yang bisa difilter: false tanpa query Jira; false bila pemuatan
+ * sukses dengan 0 tiket tanpa filter dan tanpa pencarian; selain itu true (termasuk galat, serta saat
+ * filter atau pencarian aktif agar user bisa mengubah atau mereset walau hasil kosong).
+ */
+export function filterEnabled(input: FilterEnabledInput): boolean {
+  if (!input.querying) return false;
+  if (input.filterActive || input.searchActive) return true;
+  if (input.chartError) return true;
+  if (input.chartLoaded && input.total === 0) return false;
+  return true;
+}
+
 /** Masukan pencarian grafik: satu halaman 100 tiket terbaru. */
 export function chartSearchInput(jql: string): { jql: string; startAt: number; maxResults: number } {
   return { jql, startAt: 0, maxResults: CHART_ISSUE_LIMIT };

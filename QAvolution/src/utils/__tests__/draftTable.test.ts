@@ -1,7 +1,7 @@
 // Phase 10 (task 35.2): tes murni draftTable dan draftDeleteDialog.
 import fc from 'fast-check';
 import { DICT } from '../../i18n/locales';
-import { confirmDeleteDraft, draftDeleteAlert, draftDeleteSpec } from '../draftDeleteDialog';
+import { draftDeleteConfirmSpec, draftDeleteSpec } from '../draftDeleteDialog';
 import {
   attachmentCount,
   draftAssigneeLabel,
@@ -105,18 +105,20 @@ describe('draft delete dialog', () => {
     expect([spec.cancel, spec.confirm]).toEqual(['Batal', 'Hapus']);
   });
 
-  it('calls onConfirm only from the destructive button', () => {
+  it('builds a danger confirm spec that calls onConfirm only on confirm', () => {
     const onConfirm = jest.fn();
-    let buttons: { text: string; onPress?: () => void }[] = [];
-    confirmDeleteDraft('X', t, onConfirm, ((_a: string, _b: string, b: typeof buttons) => {
-      buttons = b;
-    }) as never);
-    expect(buttons.map((b) => b.text)).toEqual(['Batal', 'Hapus']);
-    buttons[0].onPress?.();
+    const spec = draftDeleteConfirmSpec('X', t, onConfirm);
+    expect(spec).toMatchObject({
+      title: 'Hapus draft?',
+      confirmLabel: 'Hapus',
+      cancelLabel: 'Batal',
+      tone: 'danger',
+    });
+    expect(spec.message).toContain('X');
+    expect(spec.onCancel).toBeUndefined();
     expect(onConfirm).not.toHaveBeenCalled();
-    buttons[1].onPress?.();
+    spec.onConfirm();
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(draftDeleteAlert).toBe(confirmDeleteDraft);
   });
 });
 

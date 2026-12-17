@@ -62,6 +62,9 @@ const ACTIVITY_TYPES: readonly ActivityType[] = [
   'Project disetujui',
   'Evidence dikirim',
   'Project ditandai selesai',
+  'Create defect ticket',
+  'Update defect ticket',
+  'Delete defect ticket',
   // Jenis lama tetap diterima agar entri tersimpan tidak ditolak saat dimuat (tanpa migrasi).
   'Project dibuat',
   'Project disimpan ke Draft',

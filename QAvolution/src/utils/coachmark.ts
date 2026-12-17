@@ -64,7 +64,8 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /**
- * Posisi kartu: di bawah sasaran bila muat, selain itu di atas bila muat, selain itu di tengah.
+ * Posisi kartu: di bawah sasaran bila muat, selain itu di atas bila muat, selain itu di tepi area pada
+ * sisi dengan ruang terluas. Tanpa sasaran: di tengah.
  * left dijepit agar kartu di dalam layar dengan margin 16 (selama kartu muat).
  */
 export function placeCard(
@@ -90,7 +91,73 @@ export function placeCard(
   if (aboveTop >= win.top && aboveTop + card.height <= win.bottom) {
     return { top: aboveTop, left, placement: 'above', arrowX };
   }
-  return center;
+  // Tidak ada sisi yang cukup lega (sasaran hampir memenuhi area): tempel kartu di tepi area pada sisi
+  // dengan ruang terluas, supaya hanya sebagian kecil sorotan yang tertutup (bukan di tengah sorotan).
+  const spaceBelow = win.bottom - (target.y + target.height);
+  const spaceAbove = target.y - win.top;
+  if (spaceBelow >= spaceAbove) {
+    return { top: Math.max(win.top, win.bottom - card.height), left, placement: 'below', arrowX };
+  }
+  return { top: win.top, left, placement: 'above', arrowX };
+}
+
+/** Batas vertikal area terlihat, dalam koordinat jendela. */
+export type CoachViewport = { top: number; bottom: number };
+
+/**
+ * Jepit rect ke area: hasil selalu di dalam area (irisan rect dan area, bisa berukuran 0 bila tidak
+ * beririsan). Rect yang sudah di dalam area dikembalikan tanpa perubahan.
+ */
+export function clampRectToArea(rect: Rect, area: Rect): Rect {
+  const aw = Math.max(0, area.width);
+  const ah = Math.max(0, area.height);
+  const rw = Math.max(0, rect.width);
+  const rh = Math.max(0, rect.height);
+  const inside =
+    rect.x >= area.x && rect.y >= area.y && rect.x + rw <= area.x + aw && rect.y + rh <= area.y + ah;
+  if (inside) return { x: rect.x, y: rect.y, width: rw, height: rh };
+  const x0 = clamp(rect.x, area.x, area.x + aw);
+  const y0 = clamp(rect.y, area.y, area.y + ah);
+  const x1 = clamp(rect.x + rw, area.x, area.x + aw);
+  const y1 = clamp(rect.y + rh, area.y, area.y + ah);
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/**
+ * Area aman sorotan: lebar penuh, dari bawah AppBar sampai atas tab bar. Batas yang tidak terukur
+ * (null, bukan angka, atau area terbalik) diganti nilai cadangan.
+ */
+export function safeAreaRect(
+  width: number,
+  measured: { top: number | null; bottom: number | null },
+  fallback: CoachViewport,
+): Rect {
+  const top = measured.top !== null && Number.isFinite(measured.top) ? measured.top : fallback.top;
+  const bottom = measured.bottom !== null && Number.isFinite(measured.bottom) ? measured.bottom : fallback.bottom;
+  const v = bottom > top ? { top, bottom } : fallback;
+  return { x: 0, y: v.top, width, height: Math.max(0, v.bottom - v.top) };
+}
+
+/**
+ * Offset gulir baru agar sasaran terlihat. Sasaran tinggi (>= 40% area terlihat) selalu digulir sampai
+ * bagian atasnya tepat di bawah AppBar (jarak gap). Sasaran pendek hanya digulir bila tidak terlihat
+ * penuh, ke sekitar sepertiga area. null = tidak perlu menggulir.
+ */
+export function coachScrollOffset(rect: Rect, viewport: CoachViewport, offset: number, gap = 8): number | null {
+  const vpH = viewport.bottom - viewport.top;
+  if (!(vpH > 0)) return null;
+  const tall = rect.height >= vpH * 0.4;
+  let desiredY: number;
+  if (tall) {
+    desiredY = viewport.top + gap;
+  } else {
+    const visible = rect.y >= viewport.top && rect.y + rect.height <= viewport.bottom;
+    if (visible) return null;
+    desiredY = viewport.top + vpH / 3;
+  }
+  const delta = rect.y - desiredY;
+  if (Math.abs(delta) < 1) return null;
+  return Math.max(0, offset + delta);
 }
 
 /**

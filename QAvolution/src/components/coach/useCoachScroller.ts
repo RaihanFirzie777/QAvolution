@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, type ComponentProps, type Ref } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 
-import type { CoachMenu } from '../../utils/coachmark';
+import type { CoachMenu, CoachViewport } from '../../utils/coachmark';
 import { useCoachmark } from './CoachmarkProvider';
 
 /** Tipe instance ScrollView (di RN 0.8x `ScrollView` adalah nilai komponen, bukan tipe instance). */
@@ -20,6 +20,20 @@ export function useCoachScroller(menu: CoachMenu) {
         menu,
         (y) => scrollRef.current?.scrollTo({ y, animated: true }),
         () => offsetRef.current,
+        // Batas area gulir di jendela: atasnya tepat di bawah AppBar, bawahnya di atas tab bar.
+        () =>
+          new Promise<CoachViewport | null>((resolve) => {
+            const node = scrollRef.current;
+            if (!node) {
+              resolve(null);
+              return;
+            }
+            try {
+              node.measureInWindow((_x, y, _w, h) => resolve(Number.isFinite(y) && Number.isFinite(h) && h > 0 ? { top: y, bottom: y + h } : null));
+            } catch {
+              resolve(null);
+            }
+          }),
       ),
     [menu, registerScroller],
   );

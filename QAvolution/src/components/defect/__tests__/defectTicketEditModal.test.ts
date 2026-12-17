@@ -40,7 +40,26 @@ describe('DefectTicketEditModal', () => {
     expect(src).toMatch(/<BackGuard key=\{guardKey\}/);
     expect(src).toMatch(/setOperationBusy\(EDIT_BUSY_NAME, true\)/);
     expect(src).toMatch(/setOperationBusy\(EDIT_BUSY_NAME, false\)/);
-    expect(src).toContain('Alert.alert(');
+  });
+
+  it('confirms leaving a dirty form with a danger confirm dialog rendered inside the Modal (Req 54.3, 54.5)', () => {
+    expect(src).not.toContain('Alert.alert');
+    expect(src).toContain("import { useConfirmDialog } from '../useConfirmDialog';");
+    expect(src).toContain('const { confirm, dialog } = useConfirmDialog();');
+    const handleBack = src.slice(src.indexOf('const handleBack'), src.indexOf('const patch'));
+    expect(handleBack).toContain('confirm({');
+    expect(handleBack).toContain("title: t('defect.edit.leave.title')");
+    expect(handleBack).toContain("message: t('defect.edit.leave.body')");
+    expect(handleBack).toContain("confirmLabel: t('defect.edit.leave.discard')");
+    expect(handleBack).toContain("cancelLabel: t('defect.edit.leave.keep')");
+    expect(handleBack).toContain("tone: 'danger'");
+    expect(handleBack).toContain('onConfirm: closeSaved');
+    // Batal tidak menutup form: tanpa onCancel.
+    expect(handleBack).not.toContain('onCancel');
+    // Dialog dirender tepat sekali, di dalam pohon <Modal> form Update.
+    expect(src.match(/\{dialog\}/g)).toHaveLength(1);
+    const modalTree = src.slice(src.lastIndexOf('<Modal visible'), src.lastIndexOf('</Modal>'));
+    expect(modalTree).toContain('{dialog}');
   });
 
   it('always shows the Attachment section with the read-only gallery and the empty text (Req 39.1, 39.2)', () => {

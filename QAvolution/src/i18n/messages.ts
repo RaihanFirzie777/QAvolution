@@ -99,7 +99,7 @@ const EXACT: Record<string, string> = {
   'Judul epic kosong': 'Epic title is empty',
   'Jira menolak data yang dikirim': 'Jira rejected the data sent',
   // utils/jiraEpicLink.ts
-  'Link epic Jira wajib diisi': 'Jira epic link is required',
+  'Jira Xray Epic wajib diisi': 'Jira Xray Epic is required',
   'Link Jira harus diawali https://': 'Jira link must start with https://',
   'Link Jira tidak boleh berisi username atau password': 'Jira link must not contain a username or password',
   'Link Jira harus di host jira.bri.co.id tanpa port': 'Jira link must use host jira.bri.co.id without a port',
@@ -128,6 +128,9 @@ const EXACT: Record<string, string> = {
   'Project disetujui': 'Project approved',
   'Evidence dikirim': 'Evidence sent',
   'Project ditandai selesai': 'Project marked done',
+  'Create defect ticket': 'Create defect ticket',
+  'Update defect ticket': 'Update defect ticket',
+  'Delete defect ticket': 'Delete defect ticket',
   // Jenis lama, hanya untuk entri yang sudah tersimpan.
   'Project dibuat': 'Project created',
   'Project disimpan ke Draft': 'Project saved to Draft',
@@ -144,6 +147,8 @@ const PATTERNS: [RegExp, (...g: string[]) => string][] = [
   [/^Agile API: (.+); edit issue: (.+)$/, (a, b) => `Agile API: ${translateMessage(a)}; edit issue: ${translateMessage(b)}`],
   [/^Jira mengembalikan HTTP (\d+)$/, (status) => `Jira returned HTTP ${status}`],
   [/^Jira menolak field: (.+)$/, (fields) => `Jira rejected field: ${fields}`],
+  // Deskripsi entri Create defect ticket massal: `<n> tiket · <KEY Jira Task>` (Requirement 44.1).
+  [/^(\d+) tiket(?: · (.+))?$/, (n, key) => `${n} ${n === '1' ? 'ticket' : 'tickets'}${key ? ` · ${key}` : ''}`],
 ];
 
 export function translateMessage(message: string): string {

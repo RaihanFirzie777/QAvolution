@@ -103,12 +103,32 @@ describe('DefectIssueTable', () => {
     expect(src).toMatch(/setPageSize\(n\);\s*setPage\(1\);/);
     expect(src).toMatch(/<SelectField/);
     expect(src).not.toMatch(/Segmented/);
-    expect(src).toContain("'defect.table.rowsPerPage'");
     expect(src.match(/ScrollView horizontal/g)).toHaveLength(1);
     expect(src).toMatch(/mine !== token\.current/);
     expect(src).toContain("'defect.actions.retry'");
     expect(src).toContain("'defect.table.empty'");
-    expect(src).toContain("'defect.table.showing'");
+    expect(src).toContain("'defect.table.footer.showing'");
+  });
+
+  it('puts one pagination bar below the table (task 47.1, Requirement 46)', () => {
+    // Pemilih "Baris per halaman" di atas tabel dihapus: tidak ada label teks terpisah.
+    expect(src).not.toMatch(/<Txt variant="label">\{t\('defect\.table\.rowsPerPage'\)\}/);
+    // Bar ada setelah isi tabel, memakai SelectField, dan dibungkus pada layar sempit.
+    expect(src.indexOf('{body}')).toBeLessThan(src.indexOf('<SelectField'));
+    expect(src.indexOf('{body}')).toBeLessThan(src.indexOf("'defect.table.footer.showing'"));
+    expect(src).toMatch(/bar: \{[^}]*flexWrap: 'wrap'/);
+    expect(src).toMatch(/pager: \{[^}]*flexWrap: 'wrap'/);
+    // Tampil walau satu halaman; nonaktif di batas; label aksesibilitas dan teks tombol.
+    expect(src).toMatch(/shouldShowPager\(total\)/);
+    expect(src).toMatch(/disabled=\{!hasPrevPage\(page\)\}/);
+    expect(src).toMatch(/disabled=\{!hasNextPage\(page, count\)\}/);
+    expect(src.match(/accessibilityLabel=\{t\('defect\.table\.footer\.(prev|next)'\)\}/g)).toHaveLength(2);
+    expect(src).toContain("'defect.table.footer.perPage'");
+    expect(src).toMatch(/parsePageSize\(v\)/);
+  });
+
+  it('keeps DefectResultPage using the shared table', () => {
+    expect(read('components/defect/DefectResultPage.tsx')).toMatch(/<DefectIssueTable/);
   });
 
   it('keeps the action column outside the horizontal ScrollView, with a ⋮ button and a closable menu', () => {

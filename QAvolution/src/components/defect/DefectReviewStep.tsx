@@ -3,8 +3,9 @@
 // onChange(next), dan wizard menyimpannya lewat saveDefectGroup (simpan otomatis, Req 5.6).
 // Aturan murni ada di utils/defectGroup dan utils/defectReview.
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import CalendarPicker from '../CalendarPicker';
+import { useConfirmDialog } from '../useConfirmDialog';
 import { Button, Card, Chip, ErrorText, Field, Input, Notice, Tag, TextButton, Txt, type Tone } from '../ui';
 import { useI18n } from '../../i18n/I18nProvider';
 import { expoPickerPort } from '../../services/expoAdapters';
@@ -84,6 +85,7 @@ export default function DefectReviewStep({
 }: DefectReviewStepProps) {
   const { t, tm } = useI18n();
   const { c } = useTheme();
+  const { confirm, dialog } = useConfirmDialog();
   const today = todayProp ?? toIsoDate(new Date());
 
   const total = group.defects.length;
@@ -176,24 +178,19 @@ export default function DefectReviewStep({
     if (!editable || current === undefined) return;
     const target = current;
     const removedIndex = currentIndex;
-    Alert.alert(
-      t('defect.wiz.review.remove.title'),
-      t('defect.wiz.review.remove.message', { id: target.defectId }),
-      [
-        { text: t('defect.actions.cancel'), style: 'cancel' },
-        {
-          text: t('defect.wiz.review.remove.confirm'),
-          style: 'destructive',
-          onPress: () => {
-            const next = removeDefectFromGroup(group, target.defectId);
-            if (next === group) return;
-            onChange(next);
-            setIndex(indexAfterRemove(removedIndex, removedIndex, total));
-          },
-        },
-      ],
-      { cancelable: true },
-    );
+    confirm({
+      title: t('defect.wiz.review.remove.title'),
+      message: t('defect.wiz.review.remove.message', { id: target.defectId }),
+      confirmLabel: t('defect.wiz.review.remove.confirm'),
+      cancelLabel: t('defect.actions.cancel'),
+      tone: 'danger',
+      onConfirm: () => {
+        const next = removeDefectFromGroup(group, target.defectId);
+        if (next === group) return;
+        onChange(next);
+        setIndex(indexAfterRemove(removedIndex, removedIndex, total));
+      },
+    });
   };
 
   const pickScreenshot = async () => {
@@ -580,6 +577,7 @@ export default function DefectReviewStep({
 
   return (
     <View style={{ gap: 12 }}>
+      {dialog}
       {renderHeader()}
 
       {total === 0 ? (

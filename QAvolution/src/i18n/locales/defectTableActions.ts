@@ -4,6 +4,10 @@
 export default {
   id: {
     'defect.table.rowsPerPage': 'Baris per halaman',
+    'defect.table.footer.showing': 'Menampilkan {from}–{to} dari {total} data',
+    'defect.table.footer.perPage': '{n} / halaman',
+    'defect.table.footer.prev': 'Sebelumnya',
+    'defect.table.footer.next': 'Berikutnya',
     'defect.table.action.view': 'Lihat',
     'defect.table.action.update': 'Update',
     'defect.table.action.delete': 'Hapus',
@@ -21,9 +25,16 @@ export default {
     'defect.table.delete.error.notFound': 'Tiket tidak ditemukan di Jira.',
     'defect.table.delete.error.generic': 'Terjadi kesalahan. Coba lagi.',
     'defect.table.update.success': 'Tiket diperbarui',
+    'defect.table.search.placeholder': 'Cari judul, nomor tiket (BRIMO25-XXXX), atau assignee',
+    'defect.table.search.clear': 'Hapus pencarian',
+    'defect.table.search.empty': 'Tidak ada tiket yang cocok.',
   },
   en: {
     'defect.table.rowsPerPage': 'Rows per page',
+    'defect.table.footer.showing': 'Showing {from}–{to} of {total} data',
+    'defect.table.footer.perPage': '{n} / page',
+    'defect.table.footer.prev': 'Previous',
+    'defect.table.footer.next': 'Next',
     'defect.table.action.view': 'View',
     'defect.table.action.update': 'Update',
     'defect.table.action.delete': 'Delete',
@@ -41,5 +52,8 @@ export default {
     'defect.table.delete.error.notFound': 'The ticket was not found in Jira.',
     'defect.table.delete.error.generic': 'Something went wrong. Try again.',
     'defect.table.update.success': 'Ticket updated',
+    'defect.table.search.placeholder': 'Search title, ticket number (BRIMO25-XXXX), or assignee',
+    'defect.table.search.clear': 'Clear search',
+    'defect.table.search.empty': 'No tickets match.',
   },
 };

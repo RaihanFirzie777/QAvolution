@@ -15,7 +15,7 @@ describe('canShowCopyIcon', () => {
     expect(canShowCopyIcon(null)).toBe(false);
     expect(canShowCopyIcon(undefined)).toBe(false);
     expect(canShowCopyIcon('Belum dibuat')).toBe(false);
-    expect(canShowCopyIcon('Link epic belum diisi')).toBe(false);
+    expect(canShowCopyIcon('Jira Xray Epic belum diisi')).toBe(false);
   });
 });
 

@@ -5,11 +5,13 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import { Dimensions, type View } from 'react-native';
 
 import {
+  coachScrollOffset,
   nextStep,
   isLastStep,
   resolveSteps,
   saveCoachSeen,
   type CoachStep,
+  type CoachViewport,
   type Rect,
 } from '../../utils/coachmark';
 import CoachmarkOverlay from './CoachmarkOverlay';
@@ -32,9 +34,22 @@ export type CoachmarkApi = {
    * Layar mendaftarkan penggulirnya: scrollTo(y) menggulir ke offset konten y, getOffset (opsional)
    * mengembalikan offset gulir saat ini. Mengembalikan fungsi untuk melepas.
    */
-  registerScroller: (menu: string, scrollTo: (y: number) => void, getOffset?: () => number) => () => void;
-  /** Gulir sasaran ke area terlihat bila berada di luar. Dilewati bila layar tidak punya penggulir. */
+  registerScroller: (
+    menu: string,
+    scrollTo: (y: number) => void,
+    getOffset?: () => number,
+    measureViewport?: () => Promise<CoachViewport | null>,
+  ) => () => void;
+  /**
+   * Gulir sasaran ke area terlihat. Sasaran tinggi digulir sampai bagian atasnya tepat di bawah AppBar.
+   * Dilewati bila layar tidak punya penggulir.
+   */
   scrollIntoView: (menu: string, targetId: string) => Promise<void>;
+  /**
+   * Batas area aman sorotan di jendela: atas = bawah AppBar (atas area gulir), bawah = atas tab bar.
+   * Batas yang tidak terukur bernilai null.
+   */
+  measureBounds: (menu: string) => Promise<{ top: number | null; bottom: number | null }>;
 };
 
 const NOOP_API: CoachmarkApi = {
@@ -45,6 +60,7 @@ const NOOP_API: CoachmarkApi = {
   startTour: () => undefined,
   registerScroller: () => () => undefined,
   scrollIntoView: async () => undefined,
+  measureBounds: async () => ({ top: null, bottom: null }),
 };
 
 const CoachmarkContext = createContext<CoachmarkApi>(NOOP_API);
@@ -53,11 +69,17 @@ export function useCoachmark(): CoachmarkApi {
   return useContext(CoachmarkContext);
 }
 
-/** Batas area terlihat untuk menentukan perlu menggulir (dp). */
+/** Batas cadangan area terlihat (dp) bila area gulir atau tab bar tidak terukur. */
 const SCROLL_BOTTOM_RESERVE = 120;
-const SCROLL_TOP_RESERVE = 60;
+const SCROLL_TOP_FALLBACK = 100;
+/** Id sasaran item tab bar, dipakai untuk mengukur atas tab bar. */
+const TAB_BAR_PROBE = 'tab.dashboard';
 
-type Scroller = { scrollTo: (y: number) => void; getOffset?: () => number };
+type Scroller = {
+  scrollTo: (y: number) => void;
+  getOffset?: () => number;
+  measureViewport?: () => Promise<CoachViewport | null>;
+};
 
 export default function CoachmarkProvider({ children }: { children: React.ReactNode }) {
   const targetsRef = useRef(new Map<string, React.RefObject<CoachNode | null>>());
@@ -97,8 +119,13 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
   );
 
   const registerScroller = useCallback(
-    (menu: string, scrollTo: (y: number) => void, getOffset?: () => number) => {
-      const entry: Scroller = { scrollTo, getOffset };
+    (
+      menu: string,
+      scrollTo: (y: number) => void,
+      getOffset?: () => number,
+      measureViewport?: () => Promise<CoachViewport | null>,
+    ) => {
+      const entry: Scroller = { scrollTo, getOffset, measureViewport };
       scrollersRef.current.set(menu, entry);
       return () => {
         if (scrollersRef.current.get(menu) === entry) scrollersRef.current.delete(menu);
@@ -107,20 +134,34 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
     [],
   );
 
+  const measureBounds = useCallback(
+    async (menu: string) => {
+      const scroller = scrollersRef.current.get(menu);
+      const viewport = scroller?.measureViewport ? await scroller.measureViewport() : null;
+      const tab = await measureTarget(TAB_BAR_PROBE);
+      let bottom = viewport ? viewport.bottom : null;
+      if (tab) bottom = bottom === null ? tab.y : Math.min(bottom, tab.y);
+      return { top: viewport ? viewport.top : null, bottom };
+    },
+    [measureTarget],
+  );
+
   const scrollIntoView = useCallback(
     async (menu: string, targetId: string) => {
       const scroller = scrollersRef.current.get(menu);
       if (!scroller) return;
       const rect = await measureTarget(targetId);
       if (!rect) return;
+      const bounds = await measureBounds(menu);
       const winHeight = Dimensions.get('window').height;
-      const outside = rect.y > winHeight - SCROLL_BOTTOM_RESERVE || rect.y < SCROLL_TOP_RESERVE;
-      if (!outside) return;
-      const offset = scroller.getOffset?.() ?? 0;
-      // Sasaran berada sekitar sepertiga dari atas layar setelah menggulir.
-      scroller.scrollTo(Math.max(0, offset + rect.y - winHeight / 3));
+      const viewport: CoachViewport = {
+        top: bounds.top ?? SCROLL_TOP_FALLBACK,
+        bottom: bounds.bottom ?? winHeight - SCROLL_BOTTOM_RESERVE,
+      };
+      const next = coachScrollOffset(rect, viewport, scroller.getOffset?.() ?? 0);
+      if (next !== null) scroller.scrollTo(next);
     },
-    [measureTarget],
+    [measureTarget, measureBounds],
   );
 
   const startTour = useCallback(
@@ -152,8 +193,17 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
   }, [finish]);
 
   const api = useMemo<CoachmarkApi>(
-    () => ({ registerTarget, hasTarget, measureTarget, active, startTour, registerScroller, scrollIntoView }),
-    [registerTarget, hasTarget, measureTarget, active, startTour, registerScroller, scrollIntoView],
+    () => ({
+      registerTarget,
+      hasTarget,
+      measureTarget,
+      active,
+      startTour,
+      registerScroller,
+      scrollIntoView,
+      measureBounds,
+    }),
+    [registerTarget, hasTarget, measureTarget, active, startTour, registerScroller, scrollIntoView, measureBounds],
   );
 
   return (
@@ -166,6 +216,7 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
           index={active.index}
           measureTarget={measureTarget}
           scrollIntoView={scrollIntoView}
+          measureBounds={measureBounds}
           onNext={next}
           onSkip={finish}
         />

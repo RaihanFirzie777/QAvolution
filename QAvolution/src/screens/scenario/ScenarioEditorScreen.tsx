@@ -4,8 +4,9 @@
 // - Mode AI: blok "Dokumen sumber" (FRD/TRD, read-only) dan aksi "Generate via AI"
 //   yang dinonaktifkan (belum ada endpoint AI).
 // - Daftar "Test case N" dengan ubah/hapus selama status Draft.
-// - Form urutan: Link Jira (opsional), Function, Nama test case (Scenario),
-//   Data test, daftar Test step dinamis, Expected result.
+// - Form urutan: Function, Nama test case (Scenario), Data test, daftar Test step dinamis,
+//   Expected result. Tidak ada field link Jira; nilai `jiraKey` lama dibawa dari TC saat Ubah
+//   dan diteruskan saat simpan supaya tidak hilang (Requirement 51.3, 51.4).
 // - "Tinjau" menuju layar review.
 
 import React, { useMemo, useRef, useState } from 'react';
@@ -36,6 +37,7 @@ import { canDeleteTestCase, runsOfProject } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
 import { jiraTestLabel } from '../../store/scenarioJira';
 import type { ScenarioTestCase } from '../../types/scenario';
+import { toggleOpenId } from '../../utils/accordion';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
@@ -51,10 +53,11 @@ export type ScenarioEditorScreenProps = {
 
 type StepField = { key: string; text: string };
 
-type FieldKey = 'jiraKey' | 'functionName' | 'name' | 'steps' | 'expectedResult' | 'form';
+type FieldKey = 'functionName' | 'name' | 'steps' | 'expectedResult' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
-const FIELD_KEYS: FieldKey[] = ['jiraKey', 'functionName', 'name', 'steps', 'expectedResult', 'form'];
+// jiraKey tidak lagi punya field di form (Requirement 51.3), jadi errornya jatuh ke pesan form.
+const FIELD_KEYS: FieldKey[] = ['functionName', 'name', 'steps', 'expectedResult', 'form'];
 
 /** Memetakan errors dari store; kunci tak dikenal dijadikan pesan form. */
 function toFieldErrors(errors: Record<string, string>): FieldErrors {
@@ -91,6 +94,7 @@ export function ScenarioEditorScreen({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Tanpa field di form. Diisi dari tc.jiraKey saat Ubah dan dikosongkan untuk TC baru.
   const [jiraKey, setJiraKey] = useState('');
   const [functionName, setFunctionName] = useState('');
   const [name, setName] = useState('');
@@ -100,9 +104,9 @@ export function ScenarioEditorScreen({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sourceOpen, setSourceOpen] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) =>
-    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // Paling banyak satu TC terbuka (Requirement 53).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggleOpen = (id: string) => setOpenId((prev) => toggleOpenId(prev, id));
 
   // Hapus project (hanya Draft), perilaku sama dengan Detail project (Req 110.4).
   const [projectDeleteOpen, setProjectDeleteOpen] = useState(false);
@@ -169,7 +173,7 @@ export function ScenarioEditorScreen({
     setSteps(tc.steps.length > 0 ? tc.steps.map((s) => newStep(s)) : [newStep()]);
     setExpectedResult(tc.expectedResult);
     setErrors({});
-    setOpenIds((prev) => (prev.includes(tc.id) ? prev : [...prev, tc.id]));
+    setOpenId(tc.id);
     setFormOpen(true);
   };
 
@@ -245,22 +249,6 @@ export function ScenarioEditorScreen({
   const renderForm = () => (
     <View style={{ gap: 16 }}>
       <Txt variant="title">{editingId ? t('sc.editor.editTitle') : t('sc.tcN', { n: testCases.length + 1 })}</Txt>
-
-      <Field label={t('sc.editor.jira')} error={err('jiraKey')}>
-        <Input
-          mono
-          value={jiraKey}
-          keyboardType="url"
-          onChangeText={(v) => {
-            setJiraKey(v);
-            clearError('jiraKey');
-          }}
-          placeholder={t('sc.editor.jiraPh')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          invalid={!!errors.jiraKey}
-        />
-      </Field>
 
       <Field label={t('sc.lbl.function')} error={err('functionName')}>
         <Input
@@ -414,7 +402,7 @@ export function ScenarioEditorScreen({
                 key={tc.id}
                 order={tc.order}
                 name={tc.name}
-                expanded={openIds.includes(tc.id)}
+                expanded={openId === tc.id}
                 onToggle={() => toggleOpen(tc.id)}
               >
                 {tc.jiraKey ? (

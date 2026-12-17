@@ -9,6 +9,8 @@ import { haptic } from '../utils/haptics';
 import { jiraCredentials, maskJiraPat } from '../utils/jiraCredentials';
 import { testJiraConnection } from '../services/jira';
 import type { JiraFailureReason, JiraFetchFn } from '../services/jira';
+import { validateAndStoreJiraPat } from '../services/jiraPatValidator';
+import type { JiraPatFailureReason, JiraPatValidatorDeps } from '../services/jiraPatValidator';
 import PatGateModal from './PatGateModal';
 import type { PatGatePurpose } from './PatGateModal';
 
@@ -23,8 +25,21 @@ const REASON_KEY: Record<JiraFailureReason, string> = {
   unknown: 'jira.test.unknown',
 };
 
+// Pesan untuk hasil Simpan & Kunci: alasan tes ditambah PAT kosong dan gagal simpan.
+const SAVE_REASON_KEY: Record<JiraPatFailureReason, string> = {
+  blank: 'jira.tokenBlank',
+  saveFailed: 'jira.saveFailed',
+  ...REASON_KEY,
+};
+
 // Fetch global dipakai di UI. Dibungkus agar sesuai dengan tipe JiraFetchFn.
 const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
+
+// Dependensi Simpan & Kunci: tes koneksi lalu simpan.
+const jiraPatDeps: JiraPatValidatorDeps = {
+  testConnection: (pat) => testJiraConnection(globalFetch, pat),
+  save: (pn, token) => jiraCredentials.save(pn, token),
+};
 
 // Keadaan PAT yang tampil. Token asli tidak disimpan di state, hanya bentuk masked-nya.
 type PatView = { saved: boolean; hint: string };
@@ -75,8 +90,10 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
     }
     setBusy(true);
     try {
-      const ok = await jiraCredentials.save(pn, token);
-      if (ok) {
+      // Tes koneksi dulu dengan PAT yang diketik; save hanya dipanggil bila tes lolos (Req 50).
+      // Saat Replace, PAT lama tidak dihapus dan tetap tersimpan sampai PAT baru lolos.
+      const r = await validateAndStoreJiraPat(jiraPatDeps, pn, token);
+      if (r.ok) {
         haptic.success();
         setToken('');
         setReplacing(false);
@@ -85,8 +102,12 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
         snackbar.show(t('conf.status.locked'));
       } else {
         haptic.error();
-        snackbar.show(t('jira.saveFailed'));
+        // Input dibiarkan agar pengguna bisa memperbaiki PAT. Tidak ada penulisan saat gagal tes.
+        snackbar.show(t(SAVE_REASON_KEY[r.reason]));
       }
+    } catch {
+      haptic.error();
+      snackbar.show(t('jira.test.unknown'));
     } finally {
       setBusy(false);
     }
@@ -187,6 +208,7 @@ export default function JiraSettingsCard({ session }: JiraSettingsCardProps) {
             editable={!busy}
             accessibilityLabel={t('jira.token')}
           />
+          <Txt variant="small">{t('conf.testedFirst')}</Txt>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button
               style={{ flex: 1 }}

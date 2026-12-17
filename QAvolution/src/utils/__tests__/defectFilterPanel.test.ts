@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { defaultFilters, isDefaultFilters, validateFilters, type DefectFilters } from '../defectFilters';
 import {
   activeFilterCount,
+  assigneeFromInput,
   filterButtonLabel,
   ANY_OPTION,
   canApply,
@@ -19,13 +20,15 @@ const dateArb = fc
 const maybeDate = fc.option(fc.oneof(dateArb, fc.constant('2024-13-45'), fc.constant('abc')), { nil: null });
 const maybeName = fc.option(fc.constantFrom('High', 'Low', 'Done', 'Open'), { nil: null });
 
+const maybePn = fc.option(fc.oneof(fc.stringMatching(/^\d{5,12}$/), fc.constantFrom('1234', '12a45', '')), { nil: null });
+
 const filtersArb: fc.Arbitrary<DefectFilters> = fc.record({
-  taskId: fc.constantFrom('all', 'g1', 'g2'),
   dateFrom: maybeDate,
   dateTo: maybeDate,
   priority: maybeName,
   status: maybeName,
   demand: fc.option(fc.constantFrom('None', 'Agile', 'Waterfall'), { nil: null }),
+  assignee: maybePn,
 });
 
 describe('defectFilterPanel examples', () => {
@@ -36,12 +39,27 @@ describe('defectFilterPanel examples', () => {
       'defect.filter.error.dateOrder',
     );
     expect(validationMessageKey({ ...base, dateFrom: '2024-13-01' })).toBe('defect.filter.error.dateFormat');
+    expect(validationMessageKey({ ...base, assignee: '1234' })).toBe('defect.filter.error.assignee');
+    expect(validationMessageKey({ ...base, assignee: '12345' })).toBeNull();
+  });
+
+  it('invalid Assignee disables apply, valid or empty keeps it enabled (Requirement 45.4)', () => {
+    expect(canApply({ ...defaultFilters(), assignee: 'abc' })).toBe(false);
+    expect(canApply({ ...defaultFilters(), assignee: '12345678' })).toBe(true);
+    expect(canApply(defaultFilters())).toBe(true);
+  });
+
+  it('assigneeFromInput maps blank text to null and keeps other text as typed', () => {
+    expect(assigneeFromInput('')).toBeNull();
+    expect(assigneeFromInput('   ')).toBeNull();
+    expect(assigneeFromInput('9018')).toBe('9018');
   });
 
   it('default draft equals default applied and is not dirty', () => {
     expect(isDraftDirty(defaultFilters(), defaultFilters())).toBe(false);
     expect(isDraftDirty({ ...defaultFilters(), status: 'Done' }, defaultFilters())).toBe(true);
     expect(isDraftDirty({ ...defaultFilters(), demand: 'Agile' }, defaultFilters())).toBe(true);
+    expect(isDraftDirty({ ...defaultFilters(), assignee: '12345' }, defaultFilters())).toBe(true);
   });
 
   it('disabled blocks apply even for a valid draft', () => {
@@ -62,11 +80,12 @@ describe('defectFilterPanel examples', () => {
 describe('activeFilterCount and filterButtonLabel', () => {
   it('examples', () => {
     expect(activeFilterCount(defaultFilters())).toBe(0);
-    expect(activeFilterCount({ ...defaultFilters(), taskId: 'g1', status: 'Done' })).toBe(2);
+    expect(activeFilterCount({ ...defaultFilters(), assignee: '90187245', status: 'Done' })).toBe(2);
     expect(
-      activeFilterCount({ taskId: 'g1', dateFrom: '2024-01-01', dateTo: '2024-02-01', priority: 'High', status: 'Done', demand: 'Agile' }),
+      activeFilterCount({ dateFrom: '2024-01-01', dateTo: '2024-02-01', priority: 'High', status: 'Done', demand: 'Agile', assignee: '90187245' }),
     ).toBe(6);
     expect(activeFilterCount({ ...defaultFilters(), demand: 'None' })).toBe(1);
+    expect(activeFilterCount({ ...defaultFilters(), assignee: '90187245' })).toBe(1);
     expect(filterButtonLabel(0, 'Add Filter')).toBe('Add Filter');
     expect(filterButtonLabel(3, 'Add Filter')).toBe('Add Filter · 3');
   });
@@ -79,9 +98,9 @@ describe('activeFilterCount and filterButtonLabel', () => {
         expect(n).toBeGreaterThanOrEqual(0);
         expect(n).toBeLessThanOrEqual(6);
         expect(activeFilterCount(base)).toBe(0);
-        const expected = [f.taskId !== 'all', f.dateFrom !== null, f.dateTo !== null, f.priority !== null, f.status !== null, f.demand !== null].filter(Boolean).length;
+        const expected = [f.dateFrom !== null, f.dateTo !== null, f.priority !== null, f.status !== null, f.demand !== null, f.assignee !== null].filter(Boolean).length;
         expect(n).toBe(expected);
-        expect(activeFilterCount({ ...base, taskId: f.taskId })).toBe(f.taskId !== 'all' ? 1 : 0);
+        expect(activeFilterCount({ ...base, assignee: f.assignee })).toBe(f.assignee !== null ? 1 : 0);
         expect(activeFilterCount({ ...base, dateFrom: f.dateFrom })).toBe(f.dateFrom !== null ? 1 : 0);
         expect(activeFilterCount({ ...base, dateTo: f.dateTo })).toBe(f.dateTo !== null ? 1 : 0);
         expect(activeFilterCount({ ...base, priority: f.priority })).toBe(f.priority !== null ? 1 : 0);

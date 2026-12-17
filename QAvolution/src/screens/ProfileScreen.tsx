@@ -227,9 +227,11 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
           <BiometricCard />
         </CoachTarget>
 
-        <CoachTarget id="prof.pat" style={{ gap: 12 }}>
+        <CoachTarget id="prof.patConfluence">
           <ConfluenceSettingsCard session={session} />
+        </CoachTarget>
 
+        <CoachTarget id="prof.patJira">
           <JiraSettingsCard session={session} />
         </CoachTarget>
       </Content>

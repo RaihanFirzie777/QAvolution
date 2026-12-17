@@ -24,6 +24,7 @@ export const COACH_STEPS_BY_MENU: Record<CoachMenu, CoachStep[]> = {
   profil: [
     { id: 'profil.1', targetId: 'prof.prefs', titleKey: 'coach.profil.1.title', bodyKey: 'coach.profil.1.body' },
     { id: 'profil.2', targetId: 'prof.bio', titleKey: 'coach.profil.2.title', bodyKey: 'coach.profil.2.body', scroll: true },
-    { id: 'profil.3', targetId: 'prof.pat', titleKey: 'coach.profil.3.title', bodyKey: 'coach.profil.3.body', scroll: true },
+    { id: 'profil.3', targetId: 'prof.patConfluence', titleKey: 'coach.profil.3.title', bodyKey: 'coach.profil.3.body', scroll: true },
+    { id: 'profil.4', targetId: 'prof.patJira', titleKey: 'coach.profil.4.title', bodyKey: 'coach.profil.4.body', scroll: true },
   ],
 };

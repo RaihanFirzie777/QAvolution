@@ -34,6 +34,11 @@ describe('CoachmarkOverlay', () => {
     expect(src).toContain("addEventListener('hardwareBackPress'");
     expect(src).toContain('onSkip();');
   });
+  it('sorotan dijepit ke area aman (di bawah AppBar, di atas tab bar) lewat clampRectToArea', () => {
+    expect(src).toContain('clampRectToArea');
+    expect(src).toContain('safeAreaRect');
+    expect(src).toContain('measureBounds');
+  });
   it('aksesibilitas dan teks lewat t()', () => {
     expect(src).toContain('accessibilityViewIsModal');
     expect(src).toContain('announceForAccessibility');
@@ -48,6 +53,12 @@ describe('CoachmarkProvider dan CoachTarget', () => {
     expect(src).toContain('measureInWindow');
     expect(src).toContain('saveCoachSeen');
     expect(src).toContain('scrollIntoView');
+  });
+  it('provider menggulir sasaran tinggi ke bawah AppBar lewat coachScrollOffset dan batas area gulir', () => {
+    const src = read('components/coach/CoachmarkProvider.tsx');
+    expect(src).toContain('coachScrollOffset');
+    expect(src).toContain('measureBounds');
+    expect(read('components/coach/useCoachScroller.ts')).toContain('measureInWindow');
   });
   it('CoachTarget collapsable={false} dan mendaftarkan ref', () => {
     const src = read('components/coach/CoachTarget.tsx');

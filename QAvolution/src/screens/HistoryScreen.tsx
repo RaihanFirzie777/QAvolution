@@ -26,7 +26,8 @@ import { useStore } from '../store/StoreProvider';
 import { activeFilterCount, filterButtonLabel } from '../utils/defectFilterPanel';
 import { priorityChoices } from '../utils/defectChoices';
 import { findDemandFieldId } from '../utils/defectJiraDiscovery';
-import { effectiveApplied, emptyTextKey, fallbackPriorityNames } from '../utils/defectFilterScope';
+import { buildSearchClause, isTicketKeyTerm, normalizeSearchTerm } from '../utils/defectSearch';
+import { emptyTextKey, fallbackPriorityNames } from '../utils/defectFilterScope';
 import {
   buildFilterJql,
   combineExtraJql,
@@ -36,18 +37,14 @@ import {
   type DefectFilters,
 } from '../utils/defectFilters';
 import type { IssueRow } from '../utils/defectIssueRow';
-import {
-  ALL_GROUPS,
-  buildGroupScopeJql,
-  groupFilterOptions,
-  hasTicketedGroup,
-} from '../utils/defectGroupScope';
+import { ALL_GROUPS, buildGroupScopeJql, hasTicketedGroup } from '../utils/defectGroupScope';
 import {
   actionsEnabled,
   canQueryJira,
   chartSearchInput,
   createRequestToken,
   defectGroupPageStatus,
+  filterEnabled,
 } from '../utils/defectTracker';
 import { jiraCredentials } from '../utils/jiraCredentials';
 import type { Session } from '../utils/tokenStorage';
@@ -97,21 +94,19 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
   }, [load]);
 
   // Filter yang diterapkan (draft ada di dalam DefectFilterSheet). Layar dipasang ulang tiap tab dibuka,
-  // jadi selalu mulai dari bawaan. Jira Task yang hilang dari opsi kembali ke "Semua" (Requirement 13.6, 26.2).
+  // jadi selalu mulai dari bawaan. Cakupan selalu semua Defect_Group bertiket (Requirement 45.2).
   const groups = useMemo(() => defectGroupsOf(state), [state]);
-  const [appliedFilters, setAppliedFilters] = useState<DefectFilters>(defaultFilters);
-  const options = useMemo(() => groupFilterOptions(groups), [groups]);
-  const applied = effectiveApplied(appliedFilters, options);
-  const { taskId, dateFrom, dateTo, priority, status: statusFilter, demand } = applied;
+  const [applied, setApplied] = useState<DefectFilters>(defaultFilters);
+  const { dateFrom, dateTo, priority, status: statusFilter, demand, assignee } = applied;
   // ID field Demand dari Jira (listFields + findDemandFieldId); null bila belum dimuat, gagal, atau tidak ada.
   const [demandFieldId, setDemandFieldId] = useState<string | null>(null);
   const filterJql = useMemo(
-    () => buildFilterJql({ taskId, dateFrom, dateTo, priority, status: statusFilter, demand }, { demandFieldId }),
-    [taskId, dateFrom, dateTo, priority, statusFilter, demand, demandFieldId],
+    () => buildFilterJql({ dateFrom, dateTo, priority, status: statusFilter, demand, assignee }, { demandFieldId }),
+    [dateFrom, dateTo, priority, statusFilter, demand, assignee, demandFieldId],
   );
   const jql = useMemo(
-    () => buildGroupScopeJql(groups, taskId, combineExtraJql(DEFECT_LIST_JQL, filterJql)),
-    [groups, taskId, filterJql],
+    () => buildGroupScopeJql(groups, ALL_GROUPS, combineExtraJql(DEFECT_LIST_JQL, filterJql)),
+    [groups, filterJql],
   );
   const filterActive = !isDefaultFilters(applied);
   const summary = filterActive
@@ -119,7 +114,7 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
         all: t('defect.filter.all'),
         from: t('defect.filter.from'),
         to: t('defect.filter.to'),
-        taskLabel: options.find((o) => o.id === taskId)?.label,
+        assignee: t('defect.filter.summary.assignee'),
       })
     : '';
   const status = defectGroupPageStatus(patSaved, hasTicketedGroup(groups));
@@ -162,10 +157,37 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
   const refresh = () => setRefreshKey((k) => k + 1);
 
   // Loader tabel di-memo per JQL: loader baru berarti cakupan berubah, tabel kembali ke halaman 1 (13.4).
-  const tableLoad = useMemo<DefectIssueLoader | null>(
-    () => (jql === null ? null : (startAt, maxResults) => client.searchIssues({ jql, startAt, maxResults })),
-    [client, jql],
-  );
+  // Pencarian hanya untuk tabel (Requirement 47.2): klausa digabung AND ke JQL cakupan+filter. Grafik memakai
+  // `jql` tanpa pencarian. Nama assignee dicari lewat searchUsers sekali per loader; gagal atau kosong diabaikan
+  // dan pencarian tetap jalan dengan klausa lain (47.4). Teks berubah = loader baru = halaman kembali ke 1.
+  const [searchTerm, setSearchTerm] = useState('');
+  const tableLoad = useMemo<DefectIssueLoader | null>(() => {
+    if (jql === null) return null;
+    const term = normalizeSearchTerm(searchTerm);
+    if (term === '') return (startAt, maxResults) => client.searchIssues({ jql, startAt, maxResults });
+    let clause: Promise<string> | null = null;
+    const resolveClause = (): Promise<string> => {
+      if (clause === null) {
+        clause = (async () => {
+          let usernames: string[] = [];
+          if (!isTicketKeyTerm(term)) {
+            try {
+              const r = await client.searchUsers({ query: term });
+              if (r.ok) usernames = r.value.map((u) => u.name);
+            } catch {
+              usernames = [];
+            }
+          }
+          return buildSearchClause(term, usernames);
+        })();
+      }
+      return clause;
+    };
+    return async (startAt, maxResults) => {
+      const searched = combineExtraJql(jql, await resolveClause());
+      return client.searchIssues({ jql: searched, startAt, maxResults });
+    };
+  }, [client, jql, searchTerm]);
 
   // Grafik: satu pencarian 100 tiket terbaru, hasilnya juga memperbarui status defect di Defect_Group
   // (Requirement 7.1, 9.2, 9.3).
@@ -200,6 +222,15 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
   }, [querying, jql, client, refreshKey, tokens, t]);
 
   const [filterOpen, setFilterOpen] = useState(false);
+  // Add Filter nonaktif bila tidak ada yang bisa difilter (Requirement 55, A49). filterOpen hanya diset dari tombol ini.
+  const addFilterEnabled = filterEnabled({
+    querying,
+    chartLoaded: !chart.loading,
+    chartError: chart.error !== null,
+    total: chart.total,
+    filterActive,
+    searchActive: normalizeSearchTerm(searchTerm) !== '',
+  });
   // Satu DefectTicketModal untuk dua pintu masuk; modal mereset state sendiri tiap visible berubah.
   const [ticketModal, setTicketModal] = useState<null | 'manual' | 'generate'>(null);
   const closeTicket = (created: boolean) => {
@@ -248,10 +279,13 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
                 <DefectIssueTable
                   load={tableLoad}
                   refreshKey={refreshKey}
-                  showProject={taskId === ALL_GROUPS}
+                  showProject
                   emptyText={t(emptyTextKey(applied))}
                   onAction={api.onAction}
                   actionsDisabled={api.actionsDisabled}
+                  searchable
+                  searchTerm={searchTerm}
+                  onSearch={setSearchTerm}
                 />
               </CoachTarget>
             </>
@@ -297,7 +331,7 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
             label={filterButtonLabel(activeFilterCount(applied), t('defect.filter.add'))}
             icon="funnel-outline"
             variant="secondary"
-            disabled={!canAct}
+            disabled={!addFilterEnabled}
             onPress={() => setFilterOpen(true)}
             style={{ flex: 1 }}
           />
@@ -309,9 +343,8 @@ export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: His
       <DefectFilterSheet
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
-        groups={groups}
         applied={applied}
-        onApply={(f) => setAppliedFilters(f)}
+        onApply={(f) => setApplied(f)}
         priorityOptions={priorityOptions}
         statusOptions={statusOptions}
         demandDisabled={fieldsLoaded && demandFieldId === null}

@@ -48,6 +48,13 @@ describe('sasaran coachmark terpasang', () => {
     expect(screen).not.toContain('dash.newScenario"');
   });
 
+  it('Profile: kartu Confluence dan Jira punya CoachTarget terpisah; prof.pat dihapus (Requirement 48.1)', () => {
+    const screen = read('screens/ProfileScreen.tsx');
+    expect(screen).toMatch(/<CoachTarget id="prof\.patConfluence">\s*<ConfluenceSettingsCard/);
+    expect(screen).toMatch(/<CoachTarget id="prof\.patJira">\s*<JiraSettingsCard/);
+    expect(screen).not.toContain('prof.pat"');
+  });
+
   it('Content meneruskan scrollRef ke ScrollView tanpa mengubah perilaku lama', () => {
     const ui = read('components/ui/index.tsx');
     expect(ui).toContain('scrollRef');

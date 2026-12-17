@@ -1,4 +1,5 @@
-// Phase 10 Part 3 (task 31.1): sheet filter Defect Tracker (Requirement 32, 33, 26.4 sampai 26.7).
+// Phase 10 Part 3 (task 31.1, 46.1): sheet filter Defect Tracker (Requirement 32, 33, 26.5 sampai 26.7, 45).
+// Isi: Created date From/To, Priority, Status, Demand, Assignee (PN). Tanpa dropdown Jira Task.
 // Bottom sheet dalam Modal transparan edge-to-edge. Kontrol hanya mengubah draft lokal; filter baru berlaku lewat
 // Apply (onApply(draft)) atau Reset (onApply(defaultFilters())), keduanya lalu menutup sheet. Ditutup lewat tombol
 // tutup, ketukan di luar, atau back sistem tanpa menerapkan draft: isi sheet hanya dipasang saat terlihat, jadi
@@ -13,24 +14,22 @@ import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { radius } from '../../theme/palette';
 import { fromIsoDate, toIsoDate } from '../../utils/calendarGrid';
 import { DEMAND_FILTER_OPTIONS, priorityChoices } from '../../utils/defectChoices';
-import { defaultFilters, type DefectFilters } from '../../utils/defectFilters';
+import { defaultFilters, isAssigneeValid, type DefectFilters } from '../../utils/defectFilters';
 import {
+  assigneeFromInput,
   canApply,
   fromSelectValue,
   nameOptions,
   toSelectValue,
   validationMessageKey,
 } from '../../utils/defectFilterPanel';
-import type { DefectGroup } from '../../utils/defectGroup';
-import { ALL_GROUPS, groupFilterOptions, resolveGroupFilter } from '../../utils/defectGroupScope';
 import CalendarPicker from '../CalendarPicker';
-import { Button, ErrorText, Txt } from '../ui';
+import { Button, ErrorText, Input, Txt } from '../ui';
 import SelectField from './SelectField';
 
 export type DefectFilterSheetProps = {
   visible: boolean;
   onClose: () => void;
-  groups: readonly DefectGroup[];
   applied: DefectFilters;
   onApply: (filters: DefectFilters) => void;
   /** Nama Priority dari Jira. Kosong: hanya "Semua". */
@@ -43,6 +42,8 @@ export type DefectFilterSheetProps = {
 type DateField = 'dateFrom' | 'dateTo';
 
 const SHEET_MAX_RATIO = 0.85;
+/** Batas ketik Assignee: 12 digit PN ditambah ruang untuk spasi tempel; validasi tetap di isAssigneeValid. */
+const ASSIGNEE_MAX_INPUT = 16;
 
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
@@ -92,7 +93,6 @@ type BodyProps = Omit<DefectFilterSheetProps, 'visible'>;
 
 function SheetContent({
   onClose,
-  groups,
   applied,
   onApply,
   priorityOptions,
@@ -107,15 +107,6 @@ function SheetContent({
   const [draft, setDraft] = useState<DefectFilters>(applied);
   const [picking, setPicking] = useState<DateField | null>(null);
 
-  const taskOptions = useMemo(() => groupFilterOptions(groups), [groups]);
-  const taskChoices = useMemo(
-    () => [
-      { value: ALL_GROUPS as string, label: t('defect.filter.all') },
-      ...taskOptions.map((o) => ({ value: o.id, label: o.label })),
-    ],
-    [taskOptions, t],
-  );
-  const taskValue = resolveGroupFilter(draft.taskId, taskOptions);
   // Priority: sumber yang sama dengan form tiket (daftar Jira, cadangan label), "Semua" di depan.
   const priorityItems = useMemo(
     () => nameOptions(priorityChoices(priorityOptions), draft.priority, t('defect.filter.all')),
@@ -209,13 +200,6 @@ function SheetContent({
           contentContainerStyle={[s.body, { paddingBottom: 16 }]}
           keyboardShouldPersistTaps="handled"
         >
-          <SelectField
-            label={t('defect.filter.task')}
-            value={taskValue}
-            options={taskChoices}
-            onChange={(v) => update({ taskId: v })}
-          />
-
           <View style={{ gap: 4 }}>
             <Txt variant="small">{t('defect.filter.created')}</Txt>
             <View style={s.row}>
@@ -254,6 +238,21 @@ function SheetContent({
               onChange={(v) => update({ demand: fromSelectValue(v) })}
               disabled={demandDisabled}
               note={demandDisabled ? t('defect.ticket.field.notFound') : undefined}
+            />
+          </View>
+
+          <View style={{ gap: 4 }}>
+            <Txt variant="small">{t('defect.filter.assignee')}</Txt>
+            <Input
+              value={draft.assignee ?? ''}
+              onChangeText={(text) => update({ assignee: assigneeFromInput(text) })}
+              placeholder={t('defect.filter.assigneePlaceholder')}
+              keyboardType="number-pad"
+              autoCapitalize="none"
+              autoCorrect={false}
+              maxLength={ASSIGNEE_MAX_INPUT}
+              invalid={!isAssigneeValid(draft.assignee)}
+              accessibilityLabel={t('defect.filter.assignee')}
             />
           </View>
 

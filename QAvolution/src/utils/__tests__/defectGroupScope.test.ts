@@ -4,9 +4,7 @@ import type { DefectGroup } from '../defectGroup';
 import {
   ALL_GROUPS,
   buildGroupScopeJql,
-  groupFilterOptions,
   hasTicketedGroup,
-  resolveGroupFilter,
 } from '../defectGroupScope';
 
 // Phase 10 Part 3 revisi, task 8.3.
@@ -46,23 +44,6 @@ const b = group({ id: 'b', title: 'Transfer', sitTaskKey: 'QRIS-7', createdAt: '
 const sameSit = group({ id: 'c', title: 'Login ulang', sitTaskKey: 'BRIMO25-100', createdAt: '2026-10-03T00:00:00.000Z' });
 const noTicket = group({ id: 'd', title: 'Draft', sitTaskKey: 'X-1', defects: [draft()] });
 
-describe('groupFilterOptions', () => {
-  it('hanya kelompok bertiket, terbaru dahulu, label judul · KEY', () => {
-    expect(groupFilterOptions([a, noTicket, b, sameSit])).toEqual([
-      { id: 'b', label: 'Transfer · QRIS-7' },
-      { id: 'c', label: 'Login ulang · BRIMO25-100' },
-      { id: 'a', label: 'Login · BRIMO25-100' },
-    ]);
-    expect(groupFilterOptions([noTicket, group({ id: 'e', defects: [] })])).toEqual([]);
-  });
-
-  it('tidak mengubah urutan masukan', () => {
-    const input = [a, b];
-    groupFilterOptions(input);
-    expect(input).toEqual([a, b]);
-  });
-});
-
 describe('buildGroupScopeJql', () => {
   it('semua: parent in tanpa duplikat, hanya kelompok bertiket', () => {
     expect(buildGroupScopeJql([a, sameSit, b, noTicket], ALL_GROUPS)).toBe('parent in (BRIMO25-100, QRIS-7)');
@@ -92,16 +73,6 @@ describe('buildGroupScopeJql', () => {
 
   it('key SIT dinormalisasi ke huruf besar', () => {
     expect(buildGroupScopeJql([group({ id: 'x', sitTaskKey: ' brimo25-9 ' })], 'x')).toBe('parent = BRIMO25-9');
-  });
-});
-
-describe('resolveGroupFilter', () => {
-  it('kembali ke all bila pilihan tidak ada', () => {
-    const options = groupFilterOptions([a, b]);
-    expect(resolveGroupFilter('a', options)).toBe('a');
-    expect(resolveGroupFilter('d', options)).toBe(ALL_GROUPS);
-    expect(resolveGroupFilter(ALL_GROUPS, options)).toBe(ALL_GROUPS);
-    expect(resolveGroupFilter('a', [])).toBe(ALL_GROUPS);
   });
 });
 

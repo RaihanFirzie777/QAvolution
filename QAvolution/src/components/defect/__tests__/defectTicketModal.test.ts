@@ -66,7 +66,7 @@ describe('DefectTicketModal (draft flow)', () => {
     expect(src).toMatch(/mode="add"/);
     expect(src).toMatch(/mode="edit"/);
     expect(src).toMatch(/<DraftTicketViewModal/);
-    expect(src).toMatch(/draftDeleteAlert\(item\.summary, t,/);
+    expect(src).toMatch(/confirm\(draftDeleteConfirmSpec\(item\.summary, t,/);
     expect(src).toMatch(/addDraft\(d, item\)/);
     expect(src).toMatch(/updateDraft\(d, item\.id, item\)/);
     expect(src).toMatch(/removeDraft\(d, item\.id\)/);
@@ -128,8 +128,9 @@ describe('DefectTicketModal (draft flow)', () => {
     const back = src.slice(src.indexOf('const handleBack'), src.indexOf('const changeTaskInput'));
     expect(back).toMatch(/cancelAction\(\{ busy: isBusy \}\) === 'confirm'/);
     for (const k of ['title', 'body', 'stay', 'confirm']) expect(back).toContain(`defect.draft.cancelConfirm.${k}`);
-    expect(back).toMatch(/\{ text: t\('defect\.draft\.cancelConfirm\.stay'\), style: 'cancel' \}/);
-    expect(back).toMatch(/style: 'destructive'/);
+    expect(back).toMatch(/cancelLabel: t\('defect\.draft\.cancelConfirm\.stay'\)/);
+    expect(back).toMatch(/confirmLabel: t\('defect\.draft\.cancelConfirm\.confirm'\)/);
+    expect(back).toMatch(/tone: 'danger'/);
     expect(back).toMatch(/setDrafts\(\[\]\);\s*close\(\);/);
     expect(back).toMatch(/setGuardKey\(\(k\) => k \+ 1\);/);
     expect(src).toMatch(/onCancel=\{handleBack\}/);
@@ -192,8 +193,9 @@ describe('DefectTicketModal (draft flow)', () => {
     const back = src.slice(src.indexOf('const handleBack'), src.indexOf('const changeTaskInput'));
     expect(back).toMatch(/decision === 'confirmFinish'/);
     for (const k of ['title', 'body', 'stay', 'confirm']) expect(back).toContain(`defect.ticket.finish.${k}`);
-    expect(back).toMatch(/\{ text: t\('defect\.ticket\.finish\.stay'\), style: 'cancel' \}/);
-    expect(back).toMatch(/onPress: close \}/);
+    expect(back).toMatch(/cancelLabel: t\('defect\.ticket\.finish\.stay'\)/);
+    expect(back).toMatch(/confirmLabel: t\('defect\.ticket\.finish\.confirm'\)/);
+    expect(back).toMatch(/onConfirm: close,/);
     expect(src).toMatch(/onDone=\{close\}/);
     const close = src.slice(src.indexOf('const close = useCallback'), src.indexOf('/** Back sistem'));
     expect(close).not.toMatch(/Alert/);
@@ -356,7 +358,8 @@ describe('DefectTicketModal (draft flow)', () => {
     expect(back).toMatch(/!generateBusyRef\.current/);
     expect(back).toMatch(/generateDirtyRef\.current/);
     for (const k of ['title', 'body', 'stay', 'confirm']) expect(back).toContain(`defect.draft.generate.leave.${k}`);
-    expect(back).toMatch(/onPress: close/);
+    expect(back).toMatch(/onConfirm: close/);
+    expect(back).toMatch(/tone: 'danger'/);
     expect(back).toMatch(/setGuardKey\(\(k\) => k \+ 1\)/);
     expect(src).toMatch(/onCancel=\{handleBack\}\s*loadPat/);
   });
@@ -366,7 +369,33 @@ describe('DefectTicketModal (draft flow)', () => {
     expect(src).toMatch(/setDrafts\(initialDrafts \?\? \[\]\)/);
   });
 
+  // Phase 10 task 57.1 (Requirement 54.3, 54.5): dialog konfirmasi sendiri, tanpa Alert.alert.
+  it('uses useConfirmDialog with the dialog rendered inside the Modal, and no Alert.alert', () => {
+    expect(src).toContain("import { useConfirmDialog } from '../useConfirmDialog';");
+    expect(src).toMatch(/const \{ confirm, dialog \} = useConfirmDialog\(\);/);
+    expect(src.match(/\bconfirm\(/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(src).not.toMatch(/Alert\.alert|\bAlert\b/);
+    expect(src).toMatch(/<DraftTicketViewModal [^\n]*\/>\s*\{dialog\}\s*<\/Modal>/);
+  });
+
   it('does not import the old wizard', () => {
     expect(src).not.toMatch(/from '\.\/DefectWizard'/);
+  });
+
+  // Phase 10 task 45.2 (Requirement 44.1, 44.4): satu entri Recent History per aksi Create.
+  it('records one "Create defect ticket" activity per Create action, only when a ticket was created', () => {
+    expect(src).toContain("import { createActivityDescription } from '../../store/defectActivity';");
+    expect(src).toContain('const { state, saveDefectGroup, recordDefectActivity } = useStore();');
+    expect(src.match(/recordActivityRef\.current\('Create defect ticket'/g)).toHaveLength(1);
+    expect(src).toContain('createActivityDescription(createdTickets, jiraTask.key)');
+    // Hanya tiket yang berhasil masuk daftar, dan hanya setelah createDefectIssue ok.
+    const body = src.slice(src.indexOf('const createAll'), src.indexOf('const retryUploads'));
+    expect(body.indexOf('if (!created.ok)')).toBeLessThan(body.indexOf('createdTickets.push('));
+    expect(body.match(/createdTickets\.push\(/g)).toHaveLength(1);
+    // Pencatatan di finally (sekali per aksi), dijaga null (tanpa tiket berhasil tidak dicatat).
+    const fin = body.slice(body.indexOf('} finally {'));
+    expect(fin).toMatch(/if \(activity !== null\) \{\s*try \{\s*recordActivityRef\.current\('Create defect ticket', activity\)/);
+    // Tidak ada pencatatan di retryUploads atau di tempat lain.
+    expect(src.slice(src.indexOf('const retryUploads'))).not.toContain('recordActivityRef.current(');
   });
 });

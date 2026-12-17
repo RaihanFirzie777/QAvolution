@@ -31,7 +31,14 @@ describe('DefectWizard', () => {
     expect(src).toMatch(/onRequestClose=\{handleBack\}/);
     expect(src).toMatch(/wizardBack\(step, busyRef\.current\)/);
     expect(src).toMatch(/setGuardKey\(\(k\) => k \+ 1\)/);
-    expect(src).toMatch(/Alert\.alert\(/);
+    expect(src).toMatch(/useConfirmDialog\(\)/);
+    expect(src).toMatch(/confirm\(\{/);
+    expect(src).toMatch(/tone: 'danger'/);
+    expect(src).toMatch(/onConfirm: close/);
+    expect(src).not.toMatch(/Alert/);
+    // dialog dirender di dalam pohon Modal wizard
+    expect(src.indexOf('{dialog}')).toBeGreaterThan(src.indexOf('<Modal '));
+    expect(src.indexOf('{dialog}')).toBeLessThan(src.indexOf('</Modal>'));
     expect(src).toMatch(/step === 'info' && activeId === null && infoDirty/);
   });
 

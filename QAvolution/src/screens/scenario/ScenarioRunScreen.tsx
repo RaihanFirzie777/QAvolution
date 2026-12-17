@@ -38,6 +38,7 @@ import { confluenceCredentials } from '../../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
 import { copyText } from '../../utils/clipboard';
 import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
+import { toggleOpenId } from '../../utils/accordion';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
 import { hasUsablePat } from '../../utils/patLock';
@@ -98,8 +99,9 @@ export default function ScenarioRunScreen({
   const counterRef = useRef(0);
   const mountedRef = useRef(true);
 
-  // Beberapa dropdown boleh terbuka bersamaan.
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
+  // Paling banyak satu dropdown terbuka (Requirement 53). Hasil, catatan, dan evidence disimpan
+  // di draft induk per TC, jadi tidak hilang saat dropdown ditutup oleh pembukaan TC lain.
+  const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
@@ -275,12 +277,7 @@ export default function ScenarioRunScreen({
   }
 
   function toggle(tcId: string) {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(tcId)) next.delete(tcId);
-      else next.add(tcId);
-      return next;
-    });
+    setOpenId((prev) => toggleOpenId(prev, tcId));
   }
 
   function newEvidenceId(): string {
@@ -741,7 +738,7 @@ export default function ScenarioRunScreen({
               testCase={tc}
               result={entry.result}
               evidence={entry.evidence}
-              expanded={openIds.has(tc.id)}
+              expanded={openId === tc.id}
               onToggle={() => toggle(tc.id)}
               onSetResult={(value: RunResult | null) => commitEntry(tc.id, { ...entry, result: value })}
               onAddEvidence={(source, device) => void addEvidence(tc.id, source, device)}

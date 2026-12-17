@@ -9,6 +9,7 @@ import {
   defectPageStatus,
   type DefectGroupPageStatus,
   type DefectPageStatus,
+  filterEnabled,
   showChartLimitNote,
 } from '../defectTracker';
 import { buildGroupScopeJql, hasTicketedGroup } from '../defectGroupScope';
@@ -91,6 +92,62 @@ describe('showChartLimitNote', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 100000 }), (total) => {
         expect(showChartLimitNote(total)).toBe(total > CHART_ISSUE_LIMIT);
+      }),
+    );
+  });
+});
+
+// Requirement 55, A49. **Validates: Requirements 55**
+describe('filterEnabled', () => {
+  const base = { querying: true, chartLoaded: true, chartError: false, total: 5, filterActive: false, searchActive: false };
+
+  it('contoh: nonaktif tanpa query, nonaktif saat sukses kosong, aktif selain itu', () => {
+    expect(filterEnabled({ ...base, querying: false })).toBe(false);
+    expect(filterEnabled({ ...base, total: 0 })).toBe(false);
+    expect(filterEnabled({ ...base, total: 0, filterActive: true })).toBe(true);
+    expect(filterEnabled({ ...base, total: 0, searchActive: true })).toBe(true);
+    expect(filterEnabled({ ...base, total: 0, chartError: true })).toBe(true);
+    expect(filterEnabled({ ...base, chartLoaded: false, total: 0 })).toBe(true);
+    expect(filterEnabled(base)).toBe(true);
+  });
+
+  const inputArb = fc.record({
+    querying: fc.boolean(),
+    chartLoaded: fc.boolean(),
+    chartError: fc.boolean(),
+    total: fc.integer({ min: 0, max: 1000 }),
+    filterActive: fc.boolean(),
+    searchActive: fc.boolean(),
+  });
+
+  it('properti: tanpa querying selalu false', () => {
+    fc.assert(fc.property(inputArb, (i) => expect(filterEnabled({ ...i, querying: false })).toBe(false)));
+  });
+
+  it('properti: querying dengan filter atau pencarian aktif selalu true', () => {
+    fc.assert(
+      fc.property(inputArb, fc.boolean(), (i, which) => {
+        const input = { ...i, querying: true, filterActive: which || i.filterActive, searchActive: !which || i.searchActive };
+        expect(filterEnabled(input)).toBe(true);
+      }),
+    );
+  });
+
+  it('properti: sukses dengan total 0 tanpa filter dan pencarian selalu false', () => {
+    fc.assert(
+      fc.property(inputArb, (i) => {
+        expect(
+          filterEnabled({ ...i, querying: true, chartLoaded: true, chartError: false, total: 0, filterActive: false, searchActive: false }),
+        ).toBe(false);
+      }),
+    );
+  });
+
+  it('properti: querying dengan total > 0 atau galat selalu true', () => {
+    fc.assert(
+      fc.property(inputArb, fc.integer({ min: 1, max: 1000 }), (i, total) => {
+        expect(filterEnabled({ ...i, querying: true, total })).toBe(true);
+        expect(filterEnabled({ ...i, querying: true, chartError: true })).toBe(true);
       }),
     );
   });

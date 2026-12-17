@@ -20,9 +20,42 @@ describe('DefectFilterSheet', () => {
   it('uses SelectField, CalendarPicker, and validateFilters (via the pure helpers)', () => {
     expect(src).toContain('<SelectField');
     expect(src).toContain('<CalendarPicker');
-    expect(src).toMatch(/groupFilterOptions\(groups\)/);
-    expect(src).toMatch(/resolveGroupFilter\(draft\.taskId, taskOptions\)/);
     expect(logic).toMatch(/validateFilters\(/);
+  });
+
+  it('tanpa dropdown Jira Task: isi sheet From/To, Priority, Status, Demand, lalu Assignee (Requirement 45.1)', () => {
+    for (const gone of ['taskId', 'groupFilterOptions', 'resolveGroupFilter', 'ALL_GROUPS', 'defect.filter.task', 'groups']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
+    expect(Object.keys(locale.id)).not.toContain('defect.filter.task');
+    expect(Object.keys(locale.en)).not.toContain('defect.filter.task');
+    expect(src.match(/<SelectField/g)).toHaveLength(3); // Priority, Status, Demand
+    const order = [
+      "t('defect.filter.created')",
+      "t('defect.filter.priority')",
+      "t('defect.filter.status')",
+      "t('defect.filter.demand')",
+      "t('defect.filter.assignee')",
+      "t('defect.filter.apply')",
+    ].map((k) => src.indexOf(k));
+    for (const p of order) expect(p).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+  });
+
+  it('input Assignee: kosong berarti semua, galat dan Apply nonaktif bila tidak valid (Requirement 45.3, 45.4)', () => {
+    expect(src).toContain('<Input');
+    expect(src).toContain("value={draft.assignee ?? ''}");
+    expect(src).toContain('onChangeText={(text) => update({ assignee: assigneeFromInput(text) })}');
+    expect(src).toContain('invalid={!isAssigneeValid(draft.assignee)}');
+    expect(src).toContain('keyboardType="number-pad"');
+    expect(src).toContain('disabled={!applyEnabled}');
+    expect(src).toContain('const applyEnabled = canApply(draft);');
+    expect(src).toContain('{errorKey !== null ? <ErrorText text={t(errorKey)} /> : null}');
+    expect(src.indexOf("t('defect.filter.assignee')")).toBeLessThan(src.indexOf('<ErrorText'));
+    expect(DICT.id['defect.filter.error.assignee']).toBe('PN harus berupa angka 5 sampai 12 digit');
+    expect(DICT.en['defect.filter.error.assignee']).toBe('PN must be digits only, 5 to 12 digits');
+    expect(DICT.id['defect.filter.assignee']).toBe('Assignee (PN)');
+    expect(DICT.en['defect.filter.assignee']).toBe('Assignee (PN)');
   });
 
   it('is a transparent edge-to-edge bottom sheet with scrollable content capped at 85% height', () => {
@@ -105,6 +138,8 @@ describe('defect.filter i18n keys', () => {
       ...keysIn(read('screens/HistoryScreen.tsx')),
       'defect.filter.error.dateOrder',
       'defect.filter.error.dateFormat',
+      'defect.filter.error.assignee',
+      'defect.filter.summary.assignee',
       'defect.filter.add',
       'defect.filter.sheetTitle',
       'defect.filter.close',

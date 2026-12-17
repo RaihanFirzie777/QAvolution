@@ -25,8 +25,10 @@ const validJiraCore = fc
     fc.nat({ max: 99999 }),
   )
   .map(([host, a, b, n]) => `${host}${a}${b}-${n}`);
+// Kunci polos bentuk lama (SQABRIMO26-7385) tetap diterima agar TC lama bisa disimpan saat Ubah.
+const isLegacyJiraKey = (s: string) => /^[A-Z][A-Z0-9_]+-\d+$/.test(s);
 const invalidJiraCore = chars('abchtps:/ABC019-_x', 1, 14).filter(
-  (s) => s.trim().length > 0 && !isJiraLink(s.trim()),
+  (s) => s.trim().length > 0 && !isJiraLink(s.trim()) && !isLegacyJiraKey(s.trim()),
 );
 
 const stepArb = fc.oneof(padded(word), blank);

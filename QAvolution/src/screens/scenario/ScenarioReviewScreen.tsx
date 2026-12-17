@@ -17,6 +17,7 @@ import { scenarioTestCasesForProject, validateReadyForApproval } from '../../sto
 import type { ApprovalBlockReason } from '../../store/scenarioApproval';
 import { jiraTestLabel } from '../../store/scenarioJira';
 import type { Session } from '../../types/session';
+import { toggleOpenId } from '../../utils/accordion';
 import { reviewBreadcrumbSteps } from '../../utils/breadcrumbSteps';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
@@ -68,9 +69,9 @@ export default function ScenarioReviewScreen({
   const [error, setError] = useState<string | null>(null);
   // Penolakan karena judul SC di Confluence (Requirement 15.4). Sudah diterjemahkan.
   const [scError, setScError] = useState<string | null>(null);
-  const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) =>
-    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // Paling banyak satu TC terbuka (Requirement 53).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggleOpen = (id: string) => setOpenId((prev) => toggleOpenId(prev, id));
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
@@ -243,7 +244,7 @@ export default function ScenarioReviewScreen({
             key={tc.id}
             order={tc.order}
             name={tc.name}
-            expanded={openIds.includes(tc.id)}
+            expanded={openId === tc.id}
             onToggle={() => toggleOpen(tc.id)}
           >
             {tc.jiraKey ? (

@@ -11,6 +11,7 @@ import {
   scenarioTestCasesForProject,
   setProjectStatus,
   setRunConfluence,
+  updateScenarioTestCase,
   validateReadyForApproval,
 } from '../scenario';
 import { createSeedData } from '../seed';
@@ -162,16 +163,42 @@ describe('addScenarioTestCase validation', () => {
     expect(out.result.ok && out.result.value.jiraKey).toBe(link);
   });
 
-  // Alasan: validasi link hanya memeriksa awalan https:// dan bagian /browse/; kunci saja tidak lagi diterima untuk input baru.
+  // Alasan: validasi link memeriksa awalan https:// dan bagian /browse/. Satu pengecualian: kunci polos
+  // bentuk lama (lihat tes berikutnya) tetap diterima karena Ubah meneruskan jiraKey TC lama.
   it.each([
-    'SQABRIMO26-8934',
     'http://jira.bri.co.id/browse/SQABRIMO26-8934',
     'https://jira.bri.co.id/projects/SQABRIMO26',
     'jira.bri.co.id/browse/SQABRIMO26-8934',
-  ])('rejects a Jira value that is not an https link with /browse/: %s', (jiraKey) => {
+    'sqabrimo26-8934',
+    'SQABRIMO26-',
+    'SQABRIMO26 8934',
+  ])('rejects a Jira value that is neither an https link with /browse/ nor a legacy key: %s', (jiraKey) => {
     const { state, project } = withProject();
     const out = addScenarioTestCase(state, project.id, tcInput({ jiraKey }), SEED);
     expect(errorsOf(out.result).jiraKey).toBe(SCENARIO_MESSAGES.jiraInvalid);
+  });
+
+  // Form TC manual tidak punya field Jira, tetapi Ubah meneruskan jiraKey TC lama (Requirement 51.1, 51.4, 51.5).
+  it('saves a test case that still carries a legacy plain Jira key on edit', () => {
+    const { state, project } = withProject();
+    const added = addScenarioTestCase(state, project.id, tcInput({ jiraKey: ' SQABRIMO26-7385 ' }), SEED);
+    expect(added.result.ok && added.result.value.jiraKey).toBe('SQABRIMO26-7385');
+    if (!added.result.ok) return;
+    const edited = updateScenarioTestCase(added.state, added.result.value.id, tcInput({ name: 'Diubah', jiraKey: 'SQABRIMO26-7385' }));
+    expect(edited.result.ok).toBe(true);
+    if (edited.result.ok) {
+      expect(edited.result.value.name).toBe('Diubah');
+      expect(edited.result.value.jiraKey).toBe('SQABRIMO26-7385');
+    }
+  });
+
+  it('still rejects an invalid new Jira link on edit and keeps the state', () => {
+    const { state, project } = withProject();
+    const added = addScenarioTestCase(state, project.id, tcInput({ jiraKey: 'SQABRIMO26-7385' }), SEED);
+    if (!added.result.ok) throw new Error('setup failed');
+    const edited = updateScenarioTestCase(added.state, added.result.value.id, tcInput({ jiraKey: 'http://jira.bri.co.id/browse/X-1' }));
+    expect(errorsOf(edited.result).jiraKey).toBe(SCENARIO_MESSAGES.jiraInvalid);
+    expect(edited.state).toBe(added.state);
   });
 
   it('omits a blank Jira key (no property at all)', () => {

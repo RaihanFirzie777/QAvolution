@@ -63,4 +63,15 @@ describe('defectTableActions i18n', () => {
     expect(DICT.id['defect.table.rowsPerPage']).toBe('Baris per halaman');
     expect(DICT.en['defect.table.rowsPerPage']).toBe('Rows per page');
   });
+
+  it('has the pagination footer texts (task 47.1)', () => {
+    expect(DICT.id['defect.table.footer.showing']).toBe('Menampilkan {from}–{to} dari {total} data');
+    expect(DICT.en['defect.table.footer.showing']).toBe('Showing {from}–{to} of {total} data');
+    expect(DICT.id['defect.table.footer.perPage']).toBe('{n} / halaman');
+    expect(DICT.en['defect.table.footer.perPage']).toBe('{n} / page');
+    expect(DICT.id['defect.table.footer.prev']).toBe('Sebelumnya');
+    expect(DICT.id['defect.table.footer.next']).toBe('Berikutnya');
+    expect(DICT.en['defect.table.footer.prev']).toBe('Previous');
+    expect(DICT.en['defect.table.footer.next']).toBe('Next');
+  });
 });

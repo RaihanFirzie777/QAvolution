@@ -1,6 +1,7 @@
-// Phase 10 (task 35.2, Requirement 36.5): dialog konfirmasi Hapus draft. Dipanggil oleh halaman draft (35.3);
-// DraftTicketTable tidak memanggil Alert sendiri. Draft hanya hilang dari aplikasi, tanpa menyentuh Jira.
-import { Alert } from 'react-native';
+// Phase 10 (task 35.2, Requirement 36.5; task 57.1, Requirement 54.3): spec dialog konfirmasi Hapus draft.
+// Dipakai halaman draft (35.3) lewat useConfirmDialog; DraftTicketTable tidak membuat dialog sendiri.
+// Draft hanya hilang dari aplikasi, tanpa menyentuh Jira.
+import { confirmSpec, type ConfirmSpec } from './confirmDialog';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -17,24 +18,11 @@ export function draftDeleteSpec(draftTitle: string, t: Translate): DraftDeleteSp
   };
 }
 
-/** Menampilkan dialog; `onConfirm` hanya dipanggil bila user menekan Hapus. */
-export function confirmDeleteDraft(
-  draftTitle: string,
-  t: Translate,
-  onConfirm: () => void,
-  alert: typeof Alert.alert = Alert.alert.bind(Alert),
-): void {
-  const spec = draftDeleteSpec(draftTitle, t);
-  alert(
-    spec.title,
-    spec.message,
-    [
-      { text: spec.cancel, style: 'cancel' },
-      { text: spec.confirm, style: 'destructive', onPress: onConfirm },
-    ],
-    { cancelable: true },
-  );
+/** Spec untuk `confirm()` dari useConfirmDialog; `onConfirm` hanya dipanggil bila user menekan Hapus (nada danger). */
+export function draftDeleteConfirmSpec(draftTitle: string, t: Translate, onConfirm: () => void): ConfirmSpec {
+  const text = draftDeleteSpec(draftTitle, t);
+  return {
+    ...confirmSpec(text.title, text.message, { confirmLabel: text.confirm, cancelLabel: text.cancel, tone: 'danger' }),
+    onConfirm,
+  };
 }
-
-/** Nama yang dipakai 35.3. */
-export const draftDeleteAlert = confirmDeleteDraft;

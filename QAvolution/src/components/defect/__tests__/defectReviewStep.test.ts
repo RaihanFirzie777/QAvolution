@@ -29,7 +29,11 @@ describe('DefectReviewStep', () => {
     expect(src).toMatch(/renameDefectId\(group, current\.defectId, idText\)/);
     expect(src).toMatch(/addBlankDefect\(group, today/);
     expect(src).toMatch(/removeDefectFromGroup\(group, target\.defectId\)/);
-    expect(src).toMatch(/Alert\.alert\(/);
+    expect(src).toMatch(/useConfirmDialog\(\)/);
+    expect(src).toMatch(/confirm\(\{/);
+    expect(src).toMatch(/tone: 'danger'/);
+    expect(src).toMatch(/\{dialog\}/);
+    expect(src).not.toMatch(/Alert\.alert|import \{[^}]*\bAlert\b/);
     expect(src).toMatch(/indexAfterRemove\(/);
     expect(src).toMatch(/canProceedToSend\(group, today\)/);
     expect(src).toMatch(/canEditGroupHeader\(group\)/);

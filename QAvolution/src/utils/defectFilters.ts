@@ -2,13 +2,9 @@
 // Fungsi murni: tanpa React, tanpa import native, tanpa request jaringan.
 
 import { DEMAND_FILTER_OPTIONS } from './defectChoices';
-
-/** Nilai filter Jira Task "Semua". */
-export const ALL = 'all' as const;
+import { isValidPn } from './defectGroup';
 
 export type DefectFilters = {
-  /** `'all'` atau id Defect_Group. Tidak ikut di JQL buildFilterJql (dipakai buildGroupScopeJql). */
-  taskId: string;
   /** YYYY-MM-DD atau null. */
   dateFrom: string | null;
   dateTo: string | null;
@@ -18,23 +14,32 @@ export type DefectFilters = {
   status: string | null;
   /** Salah satu DEMAND_FILTER_OPTIONS atau null (Semua). */
   demand: string | null;
+  /** PN assignee (angka saja, 5 sampai 12 digit) atau null (semua assignee). */
+  assignee: string | null;
 };
 
-export type FilterValidation = { ok: true } | { ok: false; reason: 'dateOrder' | 'dateFormat' | 'demand' };
+export type FilterValidation =
+  | { ok: true }
+  | { ok: false; reason: 'dateOrder' | 'dateFormat' | 'demand' | 'assignee' };
 
 export function defaultFilters(): DefectFilters {
-  return { taskId: ALL, dateFrom: null, dateTo: null, priority: null, status: null, demand: null };
+  return { dateFrom: null, dateTo: null, priority: null, status: null, demand: null, assignee: null };
 }
 
 export function isDefaultFilters(f: DefectFilters): boolean {
   return (
-    f.taskId === ALL &&
     f.dateFrom === null &&
     f.dateTo === null &&
     f.priority === null &&
     f.status === null &&
-    f.demand === null
+    f.demand === null &&
+    f.assignee === null
   );
+}
+
+/** True bila Assignee kosong (null, semua assignee) atau PN valid (angka saja, 5 sampai 12 digit, spasi tepi diabaikan). */
+export function isAssigneeValid(assignee: string | null): boolean {
+  return assignee === null || (typeof assignee === 'string' && isValidPn(assignee));
 }
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -59,6 +64,7 @@ export function validateFilters(f: DefectFilters): FilterValidation {
   if (f.demand !== null && !(DEMAND_FILTER_OPTIONS as readonly string[]).includes(f.demand)) {
     return { ok: false, reason: 'demand' };
   }
+  if (!isAssigneeValid(f.assignee)) return { ok: false, reason: 'assignee' };
   return { ok: true };
 }
 
@@ -79,6 +85,11 @@ function nonBlank(v: string | null): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
 }
 
+/** PN assignee yang sudah di-trim bila valid (angka 5 sampai 12 digit), selain itu null. */
+function validAssignee(v: string | null): string | null {
+  return typeof v === 'string' && isValidPn(v) ? v.trim() : null;
+}
+
 /** Klausa JQL Demand untuk field `customfield_N`; null bila ID bukan custom field. */
 function demandClause(demand: string, fieldId: string): string | null {
   const m = /^customfield_(\d+)$/i.exec(fieldId.trim());
@@ -89,8 +100,9 @@ function demandClause(demand: string, fieldId: string): string | null {
 
 /**
  * Klausa JQL dari filter, digabung ' AND ' dengan urutan tetap: created >=, created <=, priority, status,
- * demand. Kosong ('') bila tidak ada filter. Tanggal tidak valid dilewati. taskId tidak ikut. Demand hanya
- * ikut bila terpilih dan `opts.demandFieldId` (mis. 'customfield_12345') tersedia.
+ * demand, assignee. Kosong ('') bila tidak ada filter. Tanggal dan Assignee tidak valid dilewati. Demand hanya
+ * ikut bila terpilih dan `opts.demandFieldId` (mis. 'customfield_12345') tersedia. Assignee valid menjadi
+ * `assignee = "<PN>"`.
  */
 export function buildFilterJql(f: DefectFilters, opts?: { demandFieldId?: string | null }): string {
   const clauses: string[] = [];
@@ -106,6 +118,8 @@ export function buildFilterJql(f: DefectFilters, opts?: { demandFieldId?: string
     const clause = demandClause(demand, fieldId);
     if (clause !== null) clauses.push(clause);
   }
+  const assignee = validAssignee(f.assignee);
+  if (assignee !== null) clauses.push(`assignee = "${assignee}"`);
   return clauses.join(' AND ');
 }
 
@@ -124,16 +138,16 @@ export function combineExtraJql(listJql: string, filterJql: string): string {
   return order === '' ? where : `${where} ${order}`;
 }
 
-export type FilterSummaryLabels = { all: string; taskLabel?: string; from: string; to: string };
+export type FilterSummaryLabels = { all: string; from: string; to: string; assignee: string };
 
 function displayDate(iso: string): string {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 }
 
-/** Ringkasan filter, bagian null dilewati, dipisah ' · '. Semua default: labels.all. */
+/** Ringkasan filter (tanpa Jira Task), bagian null dilewati, dipisah ' · '. Semua default: labels.all. */
 export function filterSummary(f: DefectFilters, labels: FilterSummaryLabels): string {
   if (isDefaultFilters(f)) return labels.all;
-  const parts: string[] = [f.taskId === ALL ? labels.all : (labels.taskLabel ?? f.taskId)];
+  const parts: string[] = [];
   const from = f.dateFrom !== null && isRealDate(f.dateFrom) ? displayDate(f.dateFrom) : null;
   const to = f.dateTo !== null && isRealDate(f.dateTo) ? displayDate(f.dateTo) : null;
   if (from !== null && to !== null) parts.push(`${from} – ${to}`);
@@ -145,5 +159,7 @@ export function filterSummary(f: DefectFilters, labels: FilterSummaryLabels): st
   if (status !== null) parts.push(status);
   const demand = nonBlank(f.demand);
   if (demand !== null) parts.push(demand);
-  return parts.join(' · ');
+  const assignee = validAssignee(f.assignee);
+  if (assignee !== null) parts.push(`${labels.assignee} ${assignee}`);
+  return parts.length > 0 ? parts.join(' · ') : labels.all;
 }

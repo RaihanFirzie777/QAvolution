@@ -21,10 +21,14 @@ describe('DefectDraftList', () => {
     expect(src).toContain("'defect.wiz.list.status.draft'");
   });
 
-  it('offers delete only when canDeleteGroup, behind an Alert confirmation', () => {
+  it('offers delete only when canDeleteGroup, behind a confirm dialog', () => {
     expect(src).toMatch(/canDeleteGroup\(g\) \?/);
-    expect(src).toMatch(/Alert\.alert\(/);
-    expect(src).toMatch(/style: 'destructive', onPress: \(\) => onDelete\(group\.id\)/);
+    expect(src).toMatch(/useConfirmDialog\(\)/);
+    expect(src).toMatch(/confirm\(\{/);
+    expect(src).toMatch(/tone: 'danger'/);
+    expect(src).toMatch(/onConfirm: \(\) => onDelete\(group\.id\)/);
+    expect(src).toMatch(/\{dialog\}/);
+    expect(src).not.toMatch(/Alert/);
     // Penghapusan dari store dijalankan pemanggil, bukan komponen ini.
     expect(src).not.toMatch(/deleteDefectGroup\(/);
     expect(src).not.toMatch(/useStore/);

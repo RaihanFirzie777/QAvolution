@@ -37,8 +37,25 @@ describe('TicketActionHost', () => {
     expect(DICT.id['defect.table.update.success']).toBe('Tiket diperbarui');
   });
 
-  it('Hapus: Alert konfirmasi, deleteIssue, removeDefectByKey, onChanged, notify (Requirement 19.7, 19.8)', () => {
-    expect(src).toContain('Alert.alert(');
+  it('Hapus: dialog konfirmasi (bukan Alert), deleteIssue, removeDefectByKey, onChanged, notify (Requirement 19.7, 19.8, 54.3)', () => {
+    expect(src).not.toContain('Alert.alert');
+    expect(src).not.toMatch(/from 'react-native'/);
+    expect(src).toContain("import { useConfirmDialog } from '../useConfirmDialog';");
+    expect(src).toContain('const { confirm, dialog } = useConfirmDialog();');
+    const onAction = src.slice(src.indexOf('const onAction'), src.indexOf('const api: TicketActionApi'));
+    expect(onAction).toContain('confirm({');
+    expect(onAction).toContain("tone: 'danger'");
+    expect(onAction).toContain("confirmLabel: t('defect.table.delete.confirm')");
+    expect(onAction).toContain("cancelLabel: t('defect.table.delete.cancel')");
+    expect(onAction).toContain('onConfirm: () => void runDelete(issue)');
+    // Batal tidak memanggil apa pun (tanpa onCancel); hapus hanya lewat onConfirm.
+    expect(onAction).not.toContain('onCancel');
+    expect(src.match(/runDelete\(/g)).toHaveLength(1);
+    // Dialog dirender sekali di dalam host, di samping children dan modal Lihat/Update.
+    expect(src.match(/\{dialog\}/g)).toHaveLength(1);
+    expect(src.indexOf('{dialog}')).toBeGreaterThan(src.indexOf('<DefectTicketEditModal'));
+    expect(src).toContain("t('defect.table.delete.title')");
+    expect(src).toContain("t('defect.table.delete.message', deleteConfirmParams(issue))");
     expect(src).toContain("t('defect.table.delete.message', deleteConfirmParams(issue))");
     expect(src).toContain('client.deleteIssue(issue.key)');
     const okBranch = src.slice(src.indexOf('if (r.ok) {'));
@@ -68,6 +85,34 @@ describe('TicketActionHost', () => {
     expect(src).toContain("setOperationBusy('defect', false)");
     expect(src).toContain('if (deletingRef.current || client === null) return;');
     expect(src).toContain('if (mountedRef.current) setDeleting(false);');
+  });
+
+  // Phase 10 task 45.2 (Requirement 44.2, 44.3): aktivitas Update dan Delete hanya di jalur sukses.
+  it('Update berhasil mencatat "Update defect ticket" dengan <KEY> · <judul>; batal atau gagal tidak mencatat', () => {
+    expect(src).toContain('const { removeDefectByKey, recordDefectActivity } = useStore();');
+    expect(src).toContain('editTargetRef.current = { key: issue.key, summary: issue.summary };');
+    const close = src.slice(src.indexOf('const closeEdit'), src.indexOf('const runDelete'));
+    expect(close).toContain('editTargetRef.current = null;');
+    expect(close).toContain('ticketActivityDescription(target.key, target.summary)');
+    // Pemanggilan hanya di dalam if (saved).
+    const savedBranch = close.slice(close.indexOf('if (saved) {'));
+    expect(savedBranch).toContain("recordActivityRef.current('Update defect ticket'");
+    expect(close.slice(0, close.indexOf('if (saved) {'))).not.toContain('recordActivityRef.current(');
+  });
+
+  it('Hapus berhasil mencatat "Delete defect ticket"; gagal tidak mencatat', () => {
+    const del = src.slice(src.indexOf('const runDelete'), src.indexOf('const onAction'));
+    const okBranch = del.slice(del.indexOf('if (r.ok) {'), del.indexOf('} else if (mountedRef.current) {'));
+    expect(okBranch).toContain(
+      "recordActivityRef.current('Delete defect ticket', ticketActivityDescription(issue.key, issue.summary))",
+    );
+    expect(del.slice(del.indexOf('} else if (mountedRef.current) {'))).not.toContain('recordActivityRef.current(');
+    expect(src.match(/recordActivityRef\.current\(/g)).toHaveLength(2);
+  });
+
+  it('aksi store dipegang lewat ref, bukan dependensi efek', () => {
+    expect(src).toContain('recordActivityRef.current = recordDefectActivity;');
+    expect(src).not.toMatch(/useEffect\([^]*recordDefectActivity[^]*\[[^\]]*recordDefectActivity/);
   });
 
   it('kunci i18n penghapusan dan pembaruan ada di id dan en', () => {

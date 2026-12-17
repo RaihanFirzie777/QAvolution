@@ -34,6 +34,57 @@ describe('DefectTicketDetailModal', () => {
     expect(src).toContain('statusBarTranslucent');
   });
 
+  it('puts every value in a labelled ReadOnlyField in the requested order', () => {
+    const order = [
+      'titleField',
+      'status',
+      'priority',
+      'squad',
+      'demand',
+      'workingMonths',
+      'assignee',
+      'reporter',
+      'created',
+      'updated',
+      'description',
+      'attachments',
+    ];
+    const positions = order.map((k) => src.indexOf(`<ReadOnlyField label={t('defect.detail.${k}')`));
+    positions.forEach((p) => expect(p).toBeGreaterThan(-1));
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(src).not.toMatch(/<Row\b/);
+    expect(src).toMatch(/<ReadOnlyField label=\{t\('defect\.detail\.description'\)\} value=\{v\.description\} multiline/);
+  });
+
+  it('keeps Status and Priority as colored Tags inside their fields', () => {
+    expect(src).toMatch(/<Tag label=\{fieldOrDash\(v\.status\)\} tone=\{statusTone\(v\.status\)\}/);
+    expect(src).toMatch(/<Tag label=\{fieldOrDash\(v\.priority\)\} tone=\{priorityTone\(v\.priority\)\}/);
+  });
+
+  it('wraps side-by-side pairs into one column on narrow screens', () => {
+    expect(src).toMatch(/pairRow = \{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 \}/);
+    expect(src).toMatch(/pairCell = \{ flex: 1, minWidth: 140 \}/);
+    // Status+Priority, Assignee+Reporter, Created+Updated.
+    expect(src.match(/<View style=\{pairRow\}>/g)).toHaveLength(3);
+    expect(src.match(/<View style=\{pairCell\}>/g)).toHaveLength(6);
+  });
+
+  it('shows the key first, then the Jira button, then the body', () => {
+    const key = src.search(/\{displayKey\}\s*<\/Txt>/);
+    const button = src.indexOf("label={t('defect.detail.viewJira')}");
+    const body = src.indexOf('{body}');
+    expect(key).toBeGreaterThan(-1);
+    expect(button).toBeGreaterThan(key);
+    expect(body).toBeGreaterThan(button);
+  });
+
+  it('has the new field labels in id and en', () => {
+    expect(locale.id['defect.detail.titleField']).toBe('Judul');
+    expect(locale.en['defect.detail.titleField']).toBe('Title');
+    expect(locale.id['defect.detail.status']).toBe('Status');
+    expect(locale.en['defect.detail.status']).toBe('Status');
+  });
+
   it('opens Jira only from the View Jira Ticket button and offers retry', () => {
     expect(src.match(/Linking\.openURL/g)).toHaveLength(1);
     expect(src).toMatch(/Linking\.openURL\(jiraBrowseUrl\(key\)\)/);

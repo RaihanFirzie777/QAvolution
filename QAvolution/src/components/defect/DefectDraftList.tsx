@@ -2,12 +2,13 @@
 // (Requirement 12.1 sampai 12.4). Kartu memuat judul, key SIT_Task, jumlah defect, jumlah sudah dibuat,
 // dan tanggal dibuat. Ketuk kartu untuk lanjut di Defect_Wizard; hapus hanya bila belum ada tiket.
 import React, { useMemo } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { radius } from '../../theme/palette';
 import { canDeleteGroup, draftGroups, groupStatus, hasJiraKey, type DefectGroup } from '../../utils/defectGroup';
 import { SectionLabel, Tag, TextButton, Txt } from '../ui';
+import { useConfirmDialog } from '../useConfirmDialog';
 
 type Props = {
   groups: readonly DefectGroup[];
@@ -40,23 +41,24 @@ export default function DefectDraftList({ groups, onOpen, onDelete, disabled }: 
   const { c } = useTheme();
   const s = useStyles();
   const drafts = useMemo(() => draftGroups(groups), [groups]);
+  const { confirm, dialog } = useConfirmDialog();
 
   if (drafts.length === 0) return null;
 
   const confirmDelete = (group: DefectGroup) => {
-    Alert.alert(
-      t('defect.wiz.list.delete.title'),
-      t('defect.wiz.list.delete.message', { title: group.title }),
-      [
-        { text: t('defect.wiz.list.delete.cancel'), style: 'cancel' },
-        { text: t('defect.wiz.list.delete.confirm'), style: 'destructive', onPress: () => onDelete(group.id) },
-      ],
-      { cancelable: true },
-    );
+    confirm({
+      title: t('defect.wiz.list.delete.title'),
+      message: t('defect.wiz.list.delete.message', { title: group.title }),
+      confirmLabel: t('defect.wiz.list.delete.confirm'),
+      cancelLabel: t('defect.wiz.list.delete.cancel'),
+      tone: 'danger',
+      onConfirm: () => onDelete(group.id),
+    });
   };
 
   return (
     <View style={{ gap: 8 }}>
+      {dialog}
       <SectionLabel text={t('defect.wiz.list.title')} count={drafts.length} />
       {drafts.map((g) => {
         const status = groupStatus(g);

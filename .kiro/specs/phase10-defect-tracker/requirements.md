@@ -591,7 +591,169 @@ Revisi ini menggantikan alur Defect_Wizard (Requirement 3 sampai 6, 11, dan 12) 
 43.4. THE tur Dashboard SHALL memakai dua sasaran terpisah: tombol "Create Project Manual" (`dash.createManual`) dengan pesan bahwa test case dibuat secara manual, bukan hasil generate dari file CSV atau spreadsheet, dan tombol "Generate Project" (`dash.generate`) dengan pesan bahwa project dibuat dari impor file CSV atau link Google Spreadsheet. Pesan SHALL tersedia dalam bahasa Indonesia dan Inggris.
 43.5. THE tur Dashboard SHALL tetap berisi 3 sampai 4 langkah, `STATE_VERSION` tetap 2, dan berkas terkunci tidak diubah.
 
+### Requirement 44: Aktivitas Defect Tracker di Recent History
+
+**User Story:** Sebagai pengguna, saya ingin aktivitas saya di Defect Tracker tercatat di Recent History Dashboard, seperti aktivitas project.
+
+#### Acceptance Criteria
+
+44.1. WHEN satu aksi pembuatan tiket (Create Defect Ticket atau Generate Defect Ticket) berhasil membuat minimal satu tiket Jira, THE QAvolution_App SHALL menambah satu entri Recent History berjenis "Create defect ticket" (satu aksi user, satu entri). Deskripsi berisi `<KEY> · <judul>` bila satu tiket dibuat, atau `<n> tiket · <KEY Jira Task>` bila lebih dari satu.
+44.2. WHEN Update tiket berhasil disimpan (field atau lampiran berubah), THE QAvolution_App SHALL menambah satu entri berjenis "Update defect ticket" dengan deskripsi `<KEY> · <judul>`.
+44.3. WHEN tiket berhasil dihapus dari Jira, THE QAvolution_App SHALL menambah satu entri berjenis "Delete defect ticket" dengan deskripsi `<KEY> · <judul>`.
+44.4. IF pembuatan, pembaruan, atau penghapusan gagal atau tidak ada tiket yang berhasil dibuat, THEN THE QAvolution_App SHALL tidak menambah entri.
+44.5. THE entri SHALL tersimpan pada produk aktif dan tampil di daftar Recent History Dashboard (urut terbaru, maksimum 10) dengan label berbahasa pengguna (Indonesia dan Inggris). IF tidak ada produk aktif, THEN THE QAvolution_App SHALL melewati pencatatan tanpa galat.
+44.6. THE jenis aktivitas baru SHALL diterima saat state dimuat (`workspaceStorage`), `STATE_VERSION` tetap 2, dan entri lama tidak berubah.
+
+### Requirement 45: Filter Defect Tracker tanpa Jira Task, dengan Assignee
+
+**User Story:** Sebagai pengguna, saya ingin filter Defect Tracker hanya berisi hal yang saya pakai, termasuk mencari berdasarkan PN assignee.
+
+#### Acceptance Criteria
+
+45.1. THE sheet "Add Filter" SHALL tidak lagi memuat dropdown pemilih Jira Task (dropdown paling atas). Isinya SHALL: Created date From dan To, Priority, Status, Development Methodology Demand, dan Assignee (PN), dengan tombol Apply dan Reset. Persyaratan 13.1, 26.1, dan 26.4 mengenai pilihan Jira Task SHALL tidak berlaku lagi.
+45.2. THE cakupan tabel dan grafik SHALL selalu semua Defect_Group bertiket (`parent in (...)`), sehingga tiket dari semua Jira Task tampil. Ringkasan filter SHALL tidak menyebut Jira Task.
+45.3. THE field Assignee SHALL berupa input teks PN. Kosong berarti semua assignee. Nilai terisi SHALL berupa PN valid (angka saja, 5 sampai 12 digit) dan menambah klausa JQL `assignee = "<PN>"` ke filter.
+45.4. IF nilai Assignee tidak valid, THEN THE sheet SHALL menampilkan pesan galat dan menonaktifkan Apply.
+45.5. THE Reset SHALL mengosongkan Assignee bersama filter lain. THE tombol "Add Filter" SHALL menghitung Assignee sebagai filter aktif.
+45.6. THE pesan hasil kosong dan ringkasan filter SHALL disesuaikan dengan filter baru (id dan en).
+
+### Requirement 46: Bar paginasi tabel tiket
+
+**User Story:** Sebagai pengguna, saya ingin memilih jumlah baris dan halaman lewat satu bar di bawah tabel, seperti pada contoh capture.
+
+#### Acceptance Criteria
+
+46.1. THE tabel tiket SHALL menampilkan bar paginasi di bawah tabel berisi: teks "Menampilkan {from}–{to} dari {total} data" (en: "Showing {from}–{to} of {total} data"), pemilih ukuran halaman berlabel "{n} / halaman" (en: "{n} / page") dengan pilihan 10, 20, 50, dan 100, tombol "Sebelumnya" (en: "Previous"), nomor halaman dengan halaman aktif disorot, dan tombol "Berikutnya" (en: "Next").
+46.2. THE pemilih "Baris per halaman" di atas tabel SHALL dihapus karena fungsinya pindah ke bar paginasi. Ukuran bawaan SHALL tetap 10.
+46.3. WHEN ukuran halaman diubah, THE tabel SHALL kembali ke halaman 1. THE tombol Sebelumnya SHALL nonaktif di halaman pertama dan tombol Berikutnya SHALL nonaktif di halaman terakhir.
+46.4. THE bar SHALL tetap tampil walau hanya ada satu halaman selama ada data, dan SHALL membungkus ke baris berikutnya pada layar sempit tanpa memotong isi.
+46.5. THE bar SHALL berlaku di semua tempat yang memakai tabel tiket (Defect Tracker dan halaman hasil), mengikuti tema terang dan gelap, dan memiliki label aksesibilitas.
+
+### Requirement 47: Pencarian di atas tabel tiket
+
+**User Story:** Sebagai pengguna, saya ingin mencari tiket di tabel berdasarkan judul defect, nomor tiket, atau assignee.
+
+#### Acceptance Criteria
+
+47.1. THE tabel tiket di halaman Defect Tracker SHALL menampilkan satu field pencarian di atas tabel (di bawah judul tabel) dengan ikon cari, tombol hapus teks, dan petunjuk "Cari judul, nomor tiket (BRIMO25-XXXX), atau assignee" (en: "Search title, ticket number (BRIMO25-XXXX), or assignee").
+47.2. WHEN pengguna menekan tombol cari di keyboard atau berhenti mengetik selama 600 ms, THE QAvolution_App SHALL menjalankan pencarian di Jira dengan menambahkan klausa pencarian (digabung `AND` dengan cakupan dan filter) dan kembali ke halaman 1. Pencarian SHALL memengaruhi tabel saja, bukan grafik.
+47.3. THE klausa pencarian SHALL dibuat oleh fungsi murni: teks berpola nomor tiket (huruf dan angka, tanda hubung, angka, mis. BRIMO25-1234) menjadi `key = "<KEY huruf besar>"`; teks lain menjadi `summary ~ "<teks>"`; teks angka saja (PN) juga ditambah `assignee = "<PN>"`; dan nama assignee yang dikenali lewat pencarian pengguna Jira (`searchUsers`) ditambah `assignee in (...)`, semua digabung `OR` dalam satu kurung. Teks SHALL di-escape (kutip dan backslash) dan dipotong maksimum 100 karakter.
+47.4. IF pencarian pengguna Jira gagal atau kosong, THEN THE pencarian SHALL tetap berjalan memakai klausa lain tanpa galat.
+47.5. IF teks pencarian kosong atau hanya spasi, THEN THE tabel SHALL menampilkan data tanpa pencarian. IF hasil kosong, THEN THE tabel SHALL menampilkan "Tidak ada tiket yang cocok." (en: "No tickets match.").
+47.6. THE field pencarian SHALL tidak tampil di halaman hasil pembuatan tiket, dan tanpa PAT Jira tidak ada panggilan Jira.
+
+### Requirement 48: Coachmark PAT di halaman Profile
+
+**User Story:** Sebagai pengguna baru, saya ingin sorotan PAT Confluence dan PAT Jira rapi dan tepat per kartu.
+
+#### Acceptance Criteria
+
+48.1. THE tur Profile SHALL memiliki empat langkah: pengaturan bahasa dan tema, biometrik, kartu "Confluence Personal Access Token" (`prof.patConfluence`), dan kartu "Jira Personal Access Token" (`prof.patJira`). Target gabungan `prof.pat` SHALL dihapus. Teks id dan en SHALL menjelaskan fungsi masing-masing PAT dan bahwa PAT diuji koneksinya sebelum disimpan.
+48.2. WHEN sasaran lebih tinggi dari area terlihat, THE sorotan SHALL dibatasi pada area aman layar (di bawah AppBar dan di atas tab bar) dan SHALL tidak menutupi atau melewati tab bar. THE fungsi pembatas SHALL murni dan teruji.
+48.3. WHEN langkah menyorot kartu PAT, THE layar SHALL digulir sehingga bagian atas kartu terlihat di bawah AppBar, dan kartu penjelasan SHALL ditempatkan di area yang tidak menutupi bagian utama sorotan (di atas atau di bawah sesuai ruang).
+48.4. THE tur Profile SHALL tetap berisi 3 sampai 4 langkah (Persyaratan 42.3 dipertahankan) dan pembatasan sorotan SHALL berlaku untuk semua tur.
+
+### Requirement 49: Project Workspace dalam satu tabel dengan pencarian
+
+**User Story:** Sebagai pengguna, saya ingin melihat semua project dalam satu tabel dengan status, lalu mencari berdasarkan nama, status, dan tanggal buat.
+
+#### Acceptance Criteria
+
+49.1. THE Workspace SHALL menampilkan project produk aktif dalam satu tabel (menggantikan tiga grup terpisah). Kolom: Nama Project, Status (Done untuk Completed, In Progress untuk Approved, Draft untuk Draft, berupa label berwarna), jumlah Test Case, dan Tanggal Dibuat (dd/mm/yyyy). Baris diurutkan terbaru dahulu, dan mengetuk baris SHALL membuka detail project seperti sebelumnya.
+49.2. THE Workspace SHALL menyediakan field pencarian nama project (tanpa membedakan huruf besar kecil, spasi tepi diabaikan).
+49.3. THE Workspace SHALL menyediakan filter status dengan pilihan Semua, Done, In Progress, dan Draft.
+49.4. THE Workspace SHALL menyediakan filter tanggal buat dengan From dan To (pemilih tanggal), inklusif pada tanggal lokal perangkat. IF From lebih besar dari To, THEN THE filter SHALL menampilkan pesan galat dan tidak diterapkan.
+49.5. THE pencarian dan semua filter SHALL digabung dengan `AND`, menampilkan teks "Menampilkan {n} dari {total} project" (en: "Showing {n} of {total} projects"), dan hasil kosong SHALL menampilkan "Tidak ada project yang cocok" dengan tombol "Reset filter".
+49.6. THE logika penyaringan SHALL berupa fungsi murni yang tidak mengubah state. THE ringkasan Total Project dan produk aktif SHALL tetap. Tanpa produk aktif, pesan "pilih produk dulu" SHALL tetap tampil.
+49.7. THE tampilan SHALL mengikuti tema terang dan gelap, bahasa pengguna, dan gulir horizontal hanya di dalam tabel bila sempit. Tur Workspace (ws.summary, ws.projects, tab.dashboard) SHALL tetap berfungsi.
+
+### Requirement 50: Tes koneksi sebelum PAT disimpan
+
+**User Story:** Sebagai pengguna, saya ingin PAT Confluence dan PAT Jira diuji dulu, sehingga PAT yang salah tidak tersimpan.
+
+#### Acceptance Criteria
+
+50.1. WHEN "Save & Lock" ditekan pada kartu PAT Jira, THE QAvolution_App SHALL menguji koneksi (`testJiraConnection`) dengan PAT yang diketik. Hanya bila berhasil, PAT SHALL disimpan dan dikunci.
+50.2. IF tes koneksi Jira gagal (unauthorized, network, atau unknown), THEN THE QAvolution_App SHALL tidak menyimpan atau mengubah apa pun, mempertahankan isi input, dan menampilkan snackbar alasan gagal.
+50.3. WHEN "Save & Lock" ditekan pada kartu PAT Confluence, THE QAvolution_App SHALL tetap menguji koneksi dulu (`validateAndStorePat`) dan hanya menyimpan bila berhasil; gagal tidak menulis apa pun dan PAT lama tetap dipakai. Perilaku ini SHALL dipastikan oleh tes.
+50.4. WHEN Replace PAT dilakukan pada Jira atau Confluence, THE PAT lama SHALL tetap dipakai sampai PAT baru lulus tes koneksi.
+50.5. WHILE tes koneksi dan penyimpanan berjalan, THE tombol Save SHALL menampilkan loading dan input SHALL nonaktif sehingga tidak ada penyimpanan ganda.
+50.6. THE kartu SHALL menampilkan keterangan bahwa PAT diuji dulu sebelum disimpan (id dan en). THE tombol "Test connection" SHALL tetap ada.
+50.7. THE perubahan SHALL tidak mengubah `LoginScreen.tsx`, berkas terkunci, atau menambah paket baru.
+
+### Requirement 51: Label dan tombol form project, serta form test case manual
+
+**User Story:** Sebagai pengguna, saya ingin form project memakai istilah yang benar, tombol tidak terpotong, dan form test case tidak meminta tautan Jira yang sudah dibuat otomatis.
+
+#### Acceptance Criteria
+
+51.1. THE form pembuatan project (form manual dan layar impor) SHALL memberi label field epic "Jira Xray Epic" pada bahasa Indonesia dan Inggris (sebelumnya "Link epic Jira" dan "Jira epic link"). Pesan galat wajib diisi dan teks informasi Jira pada alur project yang menyebut label lama SHALL mengikuti istilah baru. Teks tes koneksi read-only di Profile tidak berubah.
+51.2. THE tombol "Simpan ke Draft" (en: "Save to Draft") pada form pembuatan project SHALL menampilkan labelnya penuh tanpa terpotong pada lebar layar kecil dan skala font besar, dengan menempatkan tombol pada lebar penuh atau baris sendiri tanpa memotong teks.
+51.3. THE form tambah dan ubah test case manual SHALL tidak lagi menampilkan label dan field "Jira link (optional)" ("Link Jira (opsional)") beserta placeholder dan pesan galatnya. Test case baru dari form SHALL dibuat tanpa tautan Jira dari form.
+51.4. WHEN test case yang sudah punya tautan atau key Jira diubah lewat form, THE QAvolution_App SHALL mempertahankan nilai itu. THE detail test case SHALL tetap menampilkan key Jira Test yang ada.
+51.5. THE perubahan SHALL tidak mengubah model data, `STATE_VERSION` tetap 2, dan validasi tautan Jira lama di store tetap diterima untuk data tersimpan.
+
+### Requirement 52: Satu test case terbuka dalam satu waktu
+
+**User Story:** Sebagai pengguna, saya ingin hanya test case yang sedang saya lihat yang terbuka, sehingga daftar tetap ringkas.
+
+#### Acceptance Criteria
+
+52.1. THE setiap daftar test case SHALL menampilkan paling banyak satu test case terbuka. WHEN pengguna membuka test case lain, THE test case yang sedang terbuka SHALL otomatis tertutup. WHEN pengguna mengetuk test case yang terbuka, THE test case itu SHALL tertutup.
+52.2. THE aturan 52.1 SHALL berlaku di semua halaman yang menampilkan daftar test case: editor project (form buat project), review project, halaman jalankan testing (run), dan detail project di Workspace (riwayat run). Aturan sebelumnya yang mengizinkan beberapa dropdown terbuka bersamaan SHALL tidak berlaku lagi.
+52.3. WHEN pengguna memilih Ubah pada test case di editor, THE test case itu SHALL menjadi satu-satunya yang terbuka.
+52.4. WHEN test case ditutup karena test case lain dibuka, THE data yang sudah diisi di halaman (hasil Pass, Fail, Blocked, catatan, dan evidence) SHALL tetap tersimpan dan tampil kembali saat test case dibuka lagi.
+52.5. THE keputusan buka-tutup SHALL berupa fungsi murni yang diuji dan dipakai bersama oleh semua halaman.
+
+### Requirement 53: Tampilan detail tiket defect yang rapi
+
+**User Story:** Sebagai pengguna, saya ingin detail tiket defect tersusun rapi, dengan setiap nilai berada dalam field berlabel.
+
+#### Acceptance Criteria
+
+53.1. THE layar detail tiket di Defect Tracker SHALL menampilkan setiap nilai dalam field berbingkai (hanya-baca) dengan label di atasnya, untuk: Judul, Status, Priority, Squad BRImo, Demand Metodologi Pengembangan, Working Months, Assignee, Reporter, Created, Updated, Description, dan Lampiran.
+53.2. THE field SHALL memakai satu komponen bersama: label kecil di atas, kotak dengan border, sudut membulat, dan latar yang mengikuti tema terang dan gelap. Teks SHALL dapat dipilih (select), nilai kosong tampil "-", dan kotak Description SHALL menyesuaikan tinggi dengan isi multi-baris.
+53.3. THE susunan SHALL berurutan: key tiket dan tombol "Lihat Tiket di Jira", lalu Judul (lebar penuh), Status dan Priority berdampingan, Squad BRImo, Demand, Working Months, Assignee dan Reporter berdampingan, Created dan Updated berdampingan, Description, dan Lampiran. Field berdampingan SHALL turun menjadi satu kolom pada layar sempit tanpa memotong isi.
+53.4. THE Status dan Priority SHALL tetap tampil sebagai label berwarna di dalam kotak field, dan Assignee SHALL menampilkan nama serta PN bila berbeda.
+53.5. THE keadaan memuat, galat, "Coba lagi", PAT belum tersimpan, penampil lampiran, dan pembersihan cache lampiran SHALL tidak berubah. Teks id dan en SHALL memakai kunci yang identik, termasuk label baru untuk Judul dan Status, dan setiap field SHALL memiliki label aksesibilitas.
+
+### Requirement 54: Dialog konfirmasi bergaya aplikasi di Defect Tracker
+
+**User Story:** Sebagai pengguna, saya ingin pop up konfirmasi di Defect Tracker memakai desain aplikasi, bukan dialog bawaan Android.
+
+#### Acceptance Criteria
+
+54.1. THE QAvolution_App SHALL menyediakan komponen dialog konfirmasi bersama dengan desain yang sama seperti dialog konfirmasi project (`SendAllConfirmDialog`, `HapusDialog`): kartu di tengah layar di atas latar redup (`c.overlay`), permukaan `c.surface` dengan border dan sudut `radius.xl`, judul, pesan, dan dua tombol berdampingan (Batal di kiri bergaya secondary, konfirmasi di kanan bergaya primary, atau danger untuk aksi merusak). Dialog SHALL mengikuti tema terang dan gelap serta bahasa pengguna.
+54.2. THE dialog SHALL tidak tertutup lewat sentuhan di luar kartu, back sistem SHALL sama dengan Batal, tombol SHALL nonaktif saat `busy`, dan dialog SHALL memiliki label aksesibilitas (`accessibilityViewIsModal`, judul sebagai header).
+54.3. THE semua konfirmasi di area Defect Tracker yang sebelumnya memakai `Alert.alert` SHALL memakai dialog ini: Cancel pembuatan tiket, selesai dan keluar dari halaman hasil, keluar dari form draft tiket, keluar dari Generate Defect Ticket, hapus tiket di Jira, hapus draft, keluar dari form Update tiket, serta konfirmasi pada alur wizard defect lama (hapus draft, hapus defect, buang perubahan). Teks judul, pesan, dan label tombol SHALL tetap sama dengan sebelumnya (kunci i18n yang ada).
+54.4. THE dialog SHALL dapat dipakai di dalam modal layar penuh Defect Tracker (tampil di atas modal itu) lewat hook bersama yang mengembalikan fungsi `confirm(spec)` dan elemen dialog untuk dirender oleh pemanggil, tanpa paket baru.
+54.5. THE perilaku tiap konfirmasi (apa yang terjadi saat Batal dan konfirmasi) SHALL tidak berubah. Konfirmasi di luar Defect Tracker (mis. detail project dan halaman testing) SHALL tidak berubah dalam spec ini.
+
+### Requirement 55: Tombol Add Filter nonaktif bila tidak ada data
+
+**User Story:** Sebagai pengguna, saya ingin tombol "Add Filter" nonaktif saat belum ada data tiket untuk difilter.
+
+#### Acceptance Criteria
+
+55.1. WHILE halaman Defect Tracker belum punya data yang dapat dicari (tanpa PAT Jira, PAT masih diperiksa, atau belum ada Defect_Group bertiket), THE tombol "Add Filter" SHALL nonaktif, sama seperti tombol "Refresh".
+55.2. WHILE pencarian Jira berhasil memuat dan jumlah total tiket 0 tanpa filter dan tanpa pencarian aktif, THE tombol "Add Filter" SHALL tetap nonaktif. IF filter atau pencarian sedang aktif dan hasilnya kosong, THEN THE tombol SHALL tetap aktif agar pengguna dapat mengubah atau mereset filter.
+55.3. THE tombol SHALL aktif kembali segera setelah ada data. Keputusannya SHALL berupa fungsi murni yang diuji, dan tombol "Create Defect Ticket" dan "Generate Defect Ticket" SHALL tidak berubah.
+
 ## Asumsi dan Pertanyaan Terbuka
+
+- **A47.** Gaya dialog "konfirmasi saat membuat project" diambil dari dialog konfirmasi project yang sudah ada (`SendAllConfirmDialog` dan `HapusDialog`). Aksi merusak (hapus, buang) memakai tombol danger, aksi lain primary.
+- **A48.** Dialog bawaan di halaman Workspace dan testing (mis. "Tandai selesai", keluar dari testing) belum diubah, karena permintaan hanya mencakup Defect Tracker. Bila ingin seragam, itu perubahan terpisah.
+- **A49.** "Belum ada datanya sama sekali" dibaca sebagai: belum ada tiket Defect_Group bertiket atau Jira mengembalikan 0 tiket tanpa filter.
+
+- **A44.** Dari dua pilihan "Jira Xray Epic" atau "Jira Epic Xray", dipakai "Jira Xray Epic". Mengubahnya menjadi "Jira Epic Xray" cukup mengganti dua teks locale.
+- **A45.** Field Jira link pada test case hanya dihapus dari form. Data lama dan tampilan key Jira Test di detail test case tetap, karena Jira Test Set dan Test dibuat otomatis (Phase 9).
+- **A46.** Aturan satu test case terbuka juga berlaku pada halaman jalankan testing, menggantikan perilaku lama yang mengizinkan beberapa dropdown terbuka.
+
+- **A39.** Entri Recent History Defect Tracker disimpan pada produk aktif (Recent History bersifat per produk), dan dilewati bila tidak ada produk aktif. Satu aksi pembuatan satu entri, agar daftar 10 entri tidak penuh oleh pembuatan massal.
+- **A40.** "Pilih row dan tab" pada capture dibaca sebagai pemilih ukuran halaman ("100 / halaman") dan tombol halaman (Sebelumnya, nomor, Berikutnya).
+- **A41.** "Search by Judul, Nomor Ticket, Assignee" dibaca sebagai satu field pencarian. Pencarian berjalan di Jira lewat JQL (bukan menyaring halaman yang sudah dimuat), dan nama assignee dicocokkan lewat pencarian pengguna Jira.
+- **A42.** Filter Assignee memakai PN sebagai nama pengguna Jira (sama dengan A15).
+- **A43.** Filter tanggal Workspace memakai tanggal lokal perangkat dari `createdAt` project.
 
 - **A36.** Penanda coachmark berlaku per perangkat, sehingga akun lain di perangkat yang sama tidak melihat tur lagi kecuali clear data.
 - **A37.** Isi langkah coachmark adalah usulan berdasarkan elemen layar saat ini dan dapat disesuaikan teksnya di locale.

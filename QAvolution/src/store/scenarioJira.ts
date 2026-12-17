@@ -114,7 +114,7 @@ async function runJiraSync(
     const epic = await client.getIssue(epicKey);
     if (!epic.ok) return stepFailure(`Membaca epic ${epicKey}`, epic.message);
     if (epic.value.issueTypeName !== 'Epic') {
-      return { status: 'failed', message: 'Link epic Jira bukan issue bertipe Epic' };
+      return { status: 'failed', message: 'Jira Xray Epic bukan issue bertipe Epic' };
     }
 
     const created = await client.createTestSet({

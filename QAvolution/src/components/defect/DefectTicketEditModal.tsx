@@ -4,12 +4,13 @@
 // lalu detail lewat getIssueDetail, mengisi form lewat detailToEditable, dan menyimpan hanya field yang berubah
 // lewat buildUpdateFields + updateIssue. Tanpa PAT, Jira tidak dipanggil.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppBar, Button, Card, Content, Field, LoadingSkeleton, Notice, Txt } from '../ui';
 import AttachmentGallery from './AttachmentGallery';
 import AttachmentViewer from './AttachmentViewer';
 import ModalFrame from './ModalFrame';
+import { useConfirmDialog } from '../useConfirmDialog';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useBackClosable } from '../../navigation/OverlayStack';
 import {
@@ -143,6 +144,7 @@ export default function DefectTicketEditModal({
   cleanup = expoAttachmentCleanup,
 }: DefectTicketEditModalProps) {
   const { t, tm } = useI18n();
+  const { confirm, dialog } = useConfirmDialog();
   const [load, setLoad] = useState<LoadState>({ phase: 'idle' });
   const [edited, setEdited] = useState<EditState | null>(null);
   const [stage, setStage] = useState<Stage>('idle');
@@ -336,15 +338,14 @@ export default function DefectTicketEditModal({
       closeSaved();
       return;
     }
-    Alert.alert(
-      t('defect.edit.leave.title'),
-      t('defect.edit.leave.body'),
-      [
-        { text: t('defect.edit.leave.keep'), style: 'cancel' },
-        { text: t('defect.edit.leave.discard'), style: 'destructive', onPress: closeSaved },
-      ],
-      { cancelable: true },
-    );
+    confirm({
+      title: t('defect.edit.leave.title'),
+      message: t('defect.edit.leave.body'),
+      confirmLabel: t('defect.edit.leave.discard'),
+      cancelLabel: t('defect.edit.leave.keep'),
+      tone: 'danger',
+      onConfirm: closeSaved,
+    });
     // Entri overlay didaftarkan lagi karena form tetap terbuka sampai dikonfirmasi.
     setGuardKey((k) => k + 1);
   };
@@ -638,6 +639,7 @@ export default function DefectTicketEditModal({
         name={viewer?.name ?? ''}
         onClose={() => setViewer(null)}
       />
+      {dialog}
     </Modal>
   );
 }

@@ -28,6 +28,27 @@ export function pageRange(page: number, size: number, total: number): { from: nu
   return { from: (p - 1) * size + 1, to: Math.min(total, p * size) };
 }
 
+/** Tombol "Sebelumnya" aktif hanya bila bukan halaman pertama. */
+export function hasPrevPage(page: number): boolean {
+  return page > 1;
+}
+
+/** Tombol "Berikutnya" aktif hanya bila masih ada halaman setelah halaman ini. */
+export function hasNextPage(page: number, count: number): boolean {
+  return page < count;
+}
+
+/** Bar paginasi tampil selama ada data, walau hanya satu halaman. */
+export function shouldShowPager(total: number): boolean {
+  return total > 0;
+}
+
+/** Ukuran halaman dari nilai pilihan (teks). Nilai di luar PAGE_SIZES kembali ke bawaan. */
+export function parsePageSize(value: string | number): PageSize {
+  const n = Number(value);
+  return (PAGE_SIZES as readonly number[]).includes(n) ? (n as PageSize) : DEFAULT_PAGE_SIZE;
+}
+
 /**
  * Nomor halaman yang ditampilkan dengan elipsis, paling banyak 5 entri. Halaman pertama, terakhir,
  * dan aktif selalu ada. Contoh: [1,2,3,'…',9], [1,'…',5,'…',9], [1,'…',7,8,9].

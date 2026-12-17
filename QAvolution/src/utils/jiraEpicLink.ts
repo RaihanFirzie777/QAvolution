@@ -11,7 +11,7 @@ export type JiraEpicLinkResult =
   | { ok: false; message: string };
 
 export const JIRA_EPIC_LINK_MESSAGES = {
-  blank: 'Link epic Jira wajib diisi',
+  blank: 'Jira Xray Epic wajib diisi',
   notHttps: 'Link Jira harus diawali https://',
   credentialsInUrl: 'Link Jira tidak boleh berisi username atau password',
   hostNotAllowed: 'Link Jira harus di host jira.bri.co.id tanpa port',

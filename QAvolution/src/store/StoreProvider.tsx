@@ -38,6 +38,10 @@ import {
   clearSprintRange as clearSprintRangeMutation,
   setSprintRange as setSprintRangeMutation,
 } from './sprintRange';
+import {
+  recordDefectActivity as recordDefectActivityMutation,
+  type DefectActivityType,
+} from './defectActivity';
 import { deleteScenarioProject as deleteScenarioProjectCommand } from './deletion';
 import { removeSeedRecords } from './seedCleanup';
 import { createImportedProject, type ImportProjectInput } from './scenarioImport';
@@ -185,6 +189,11 @@ export type StoreContextValue = {
   applyJiraStatusesToGroups: (issues: readonly IssueRow[]) => void;
   /** Membuang catatan lokal defect ber-key itu dari semua kelompok (kelompok kosong ikut dibuang). */
   removeDefectByKey: (jiraKey: string) => void;
+  /**
+   * Requirement 44: satu entri Recent History pada produk aktif, satu commit.
+   * Dilewati tanpa galat bila tidak ada produk aktif atau data masih dimuat.
+   */
+  recordDefectActivity: (type: DefectActivityType, description: string) => void;
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
@@ -396,6 +405,16 @@ export function StoreProvider({
   const removeDefectByKey = useCallback(
     (jiraKey: string) => dispatch((s) => removeDefectByKeyMutation(s, jiraKey)),
     [dispatch],
+  );
+  const recordDefectActivity = useCallback(
+    (type: DefectActivityType, description: string) => {
+      if (loadingRef.current) return;
+      const productId = stateRef.current.activeProductId;
+      if (productId === null) return;
+      counterRef.current += 1; // one Activity id
+      commit(recordDefectActivityMutation(stateRef.current, productId, type, description, new Date(), takeSeed()));
+    },
+    [commit, takeSeed],
   );
   const createTestCase = useCallback(
     (productId: string, input: TestCaseInput): Validated<TestCase> => {
@@ -836,6 +855,7 @@ export function StoreProvider({
       markDefectAttachment,
       applyJiraStatusesToGroups,
       removeDefectByKey,
+      recordDefectActivity,
       createTestCase,
       recordEvidence,
       archive,
@@ -871,6 +891,7 @@ export function StoreProvider({
       markDefectAttachment,
       applyJiraStatusesToGroups,
       removeDefectByKey,
+      recordDefectActivity,
       createTestCase,
       recordEvidence,
       archive,

@@ -231,7 +231,7 @@ describe('syncJiraTestsForProject (Requirement 93.1, 93.5, 93.7)', () => {
       hooks,
     );
 
-    expect(out.status).toBe('failed');
+    expect(out).toEqual({ status: 'failed', message: 'Jira Xray Epic bukan issue bertipe Epic' });
     expect(calls.createTestSet).toBe(0);
   });
 

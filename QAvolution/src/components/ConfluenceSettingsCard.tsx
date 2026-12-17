@@ -215,6 +215,7 @@ export default function ConfluenceSettingsCard({ session }: ConfluenceSettingsCa
             editable={!tokenBusy}
             accessibilityLabel={t('conf.token')}
           />
+          <Txt variant="small">{t('conf.testedFirst')}</Txt>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button
               style={{ flex: 1 }}

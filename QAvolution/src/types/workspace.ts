@@ -18,6 +18,10 @@ export type ActivityType =
   | 'Project disetujui'
   | 'Evidence dikirim'
   | 'Project ditandai selesai'
+  // Phase 10 Requirement 44: aksi tiket Defect Tracker, satu aksi satu entri.
+  | 'Create defect ticket'
+  | 'Update defect ticket'
+  | 'Delete defect ticket'
   // Jenis lama. Tidak lagi ditulis, tetapi tetap diterima saat state dimuat (tanpa migrasi).
   | 'Project dibuat'
   | 'Project disimpan ke Draft'

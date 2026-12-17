@@ -265,25 +265,27 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
 
             {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {onCancel ? <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} /> : null}
+            {/* Tombol disusun satu kolom lebar penuh supaya label tidak terpotong pada layar kecil
+                dan skala font besar (Requirement 51.2). */}
+            <View style={{ gap: 10 }}>
               <Button
+                block
                 label={t('sc.draft.save')}
                 variant="secondary"
                 loading={saving === 'draft'}
                 loadingLabel={t('common.saving')}
                 disabled={saving !== null}
                 onPress={() => submit('draft')}
-                style={{ flex: 1, minWidth: 120 }}
               />
               <Button
+                block
                 label={AI_GENERATION_ENABLED && mode === 'ai' ? t('sc.new.saveDraft') : t('common.save')}
                 loading={saving === 'continue'}
                 loadingLabel={t('common.saving')}
                 disabled={saving !== null}
                 onPress={() => submit('continue')}
-                style={{ flex: 1, minWidth: 120 }}
               />
+              {onCancel ? <Button block label={t('common.cancel')} variant="secondary" onPress={onCancel} /> : null}
             </View>
           </Card>
         </Content>

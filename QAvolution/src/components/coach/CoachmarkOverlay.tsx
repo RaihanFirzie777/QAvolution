@@ -10,9 +10,11 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { radius } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
 import {
+  clampRectToArea,
   highlightRect,
   isLastStep,
   placeCard,
+  safeAreaRect,
   stepLabelVars,
   toLocalRect,
   type CoachCardSize,
@@ -22,9 +24,16 @@ import {
 import { Button, TextButton, Txt } from '../ui';
 
 export const COACH_BACKDROP = 'rgba(0,0,0,0.65)';
-const SCROLL_SETTLE_MS = 150;
+// Gulir beranimasi butuh sekitar 250-300 ms sebelum posisi sasaran stabil untuk diukur.
+const SCROLL_SETTLE_MS = 320;
 const CARD_MAX_WIDTH = 360;
 const HIGHLIGHT_PAD = 6;
+// Cadangan bila batas AppBar atau tab bar tidak terukur (dp): tinggi AppBar tanpa inset, tinggi tab bar.
+const APPBAR_FALLBACK = 60;
+const TABBAR_FALLBACK = 60;
+
+/** Sasaran item tab bar: tab bar bukan bagian area gulir, jadi sorotannya tidak dijepit. */
+const isTabTarget = (id: string | null) => id !== null && id.startsWith('tab.');
 
 export type CoachmarkOverlayProps = {
   menu: string;
@@ -32,6 +41,7 @@ export type CoachmarkOverlayProps = {
   index: number;
   measureTarget: (id: string) => Promise<Rect | null>;
   scrollIntoView: (menu: string, targetId: string) => Promise<void>;
+  measureBounds: (menu: string) => Promise<{ top: number | null; bottom: number | null }>;
   onNext: () => void;
   onSkip: () => void;
 };
@@ -52,7 +62,16 @@ export default function CoachmarkOverlay(props: CoachmarkOverlayProps) {
   return <OverlayBody {...props} />;
 }
 
-function OverlayBody({ menu, steps, index, measureTarget, scrollIntoView, onNext, onSkip }: CoachmarkOverlayProps) {
+function OverlayBody({
+  menu,
+  steps,
+  index,
+  measureTarget,
+  scrollIntoView,
+  measureBounds,
+  onNext,
+  onSkip,
+}: CoachmarkOverlayProps) {
   const { c } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -65,8 +84,10 @@ function OverlayBody({ menu, steps, index, measureTarget, scrollIntoView, onNext
   const count = steps.length;
   const last = isLastStep(index, count);
 
-  // undefined = sedang mengukur, null = tanpa sorotan (kartu di tengah).
-  const [target, setTarget] = useState<Rect | null | undefined>(undefined);
+  // undefined = sedang mengukur. rect null = tanpa sorotan (kartu di tengah). area = area aman
+  // (di bawah AppBar, di atas tab bar) dalam koordinat lapisan.
+  const [measured, setMeasured] = useState<{ rect: Rect | null; area: Rect | null } | undefined>(undefined);
+  const target = measured === undefined ? undefined : measured.rect;
   const [cardSize, setCardSize] = useState<CoachCardSize | null>(null);
 
   const title = step ? t(step.titleKey) : '';
@@ -91,10 +112,10 @@ function OverlayBody({ menu, steps, index, measureTarget, scrollIntoView, onNext
   useEffect(() => {
     if (!step) return undefined;
     let cancelled = false;
-    setTarget(undefined);
+    setMeasured(undefined);
     const run = async () => {
       if (step.targetId === null) {
-        if (!cancelled) setTarget(null);
+        if (!cancelled) setMeasured({ rect: null, area: null });
         return;
       }
       if (step.scroll) {
@@ -103,15 +124,24 @@ function OverlayBody({ menu, steps, index, measureTarget, scrollIntoView, onNext
       }
       const rect = await measureTarget(step.targetId);
       const origin = await measureOrigin();
-      if (!cancelled) setTarget(rect ? toLocalRect(rect, origin) : null);
+      const bounds = await measureBounds(menu);
+      if (cancelled) return;
+      const area = toLocalRect(
+        safeAreaRect(width, bounds, {
+          top: insets.top + APPBAR_FALLBACK,
+          bottom: height - Math.max(insets.bottom, 10) - TABBAR_FALLBACK,
+        }),
+        origin,
+      );
+      setMeasured({ rect: rect ? toLocalRect(rect, origin) : null, area });
     };
     run().catch(() => {
-      if (!cancelled) setTarget(null);
+      if (!cancelled) setMeasured({ rect: null, area: null });
     });
     return () => {
       cancelled = true;
     };
-  }, [step, menu, measureTarget, measureOrigin, scrollIntoView]);
+  }, [step, menu, measureTarget, measureOrigin, scrollIntoView, measureBounds, width, height, insets.top, insets.bottom]);
 
   useEffect(() => {
     if (title) AccessibilityInfo.announceForAccessibility(title);
@@ -121,10 +151,21 @@ function OverlayBody({ menu, steps, index, measureTarget, scrollIntoView, onNext
     () => ({ width, height, top: insets.top, bottom: height - insets.bottom }),
     [width, height, insets.top, insets.bottom],
   );
+  const area = measured?.area ?? null;
+  // Sorotan dan kartu tidak melewati AppBar atau tab bar, sehingga tab bar tidak tertutup sorotan atau kartu.
+  const cardWin = useMemo(
+    () => (area ? { ...win, top: Math.max(win.top, area.y), bottom: Math.min(win.bottom, area.y + area.height) } : win),
+    [win, area],
+  );
   const cardWidth = Math.min(CARD_MAX_WIDTH, Math.max(0, width - 32));
   const size: CoachCardSize = cardSize ?? { width: cardWidth, height: 180 };
-  const place = placeCard(target ?? null, win, { width: cardWidth, height: size.height });
-  const hole = target ? highlightRect(target, win, HIGHLIGHT_PAD) : null;
+  let hole: Rect | null = target ? highlightRect(target, win, HIGHLIGHT_PAD) : null;
+  if (hole && area && !isTabTarget(step?.targetId ?? null)) {
+    const clamped = clampRectToArea(hole, area);
+    // Sasaran sepenuhnya di luar area aman: tanpa sorotan, kartu di tengah.
+    hole = clamped.width > 0 && clamped.height > 0 ? clamped : null;
+  }
+  const place = placeCard(hole, cardWin, { width: cardWidth, height: size.height });
 
   const onCardLayout = useCallback((e: { nativeEvent: { layout: { width: number; height: number } } }) => {
     const { width: w, height: h } = e.nativeEvent.layout;

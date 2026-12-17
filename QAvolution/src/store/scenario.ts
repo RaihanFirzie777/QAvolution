@@ -6,7 +6,7 @@
 // project, unknown id) the returned state is the input state itself.
 
 import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
-import { isJiraLink } from '../utils/jiraLink';
+import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
 import { JIRA_EPIC_KEY_PATTERN } from '../utils/jiraEpicLink';
 import type { ConfluenceState } from '../types/confluence';
 import type { TcSendOutcome } from '../services/confluencePublish';
@@ -264,7 +264,11 @@ function normalizeTestCase(
   const errors: Record<string, string> = {};
 
   const jiraKey = typeof input.jiraKey === 'string' ? input.jiraKey.trim() : '';
-  if (jiraKey.length > 0 && !isJiraLink(jiraKey)) errors.jiraKey = SCENARIO_MESSAGES.jiraInvalid;
+  // Form TC tidak lagi punya field Jira, tetapi Ubah meneruskan jiraKey TC lama. Kunci polos
+  // bentuk lama (SQABRIMO26-7385) tetap diterima agar TC lama bisa disimpan; nilai lain harus link Jira.
+  if (jiraKey.length > 0 && !isJiraLink(jiraKey) && !isLegacyJiraKey(jiraKey)) {
+    errors.jiraKey = SCENARIO_MESSAGES.jiraInvalid;
+  }
 
   if (isBlank(input.functionName)) errors.functionName = SCENARIO_MESSAGES.functionBlank;
   if (isBlank(input.name)) errors.name = SCENARIO_MESSAGES.nameBlank;

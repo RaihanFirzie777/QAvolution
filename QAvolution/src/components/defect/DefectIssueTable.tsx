@@ -17,17 +17,22 @@ import {
   ROW_HEIGHT,
   type TicketAction,
 } from '../../utils/defectTableActions';
+import { normalizeSearchTerm, SEARCH_MAX_LENGTH } from '../../utils/defectSearch';
 import { jiraProjectCode } from '../../utils/jiraIssueLink';
 import {
   DEFAULT_PAGE_SIZE,
   ELLIPSIS,
   PAGE_SIZES,
+  hasNextPage,
+  hasPrevPage,
   pageCount,
   pageRange,
+  parsePageSize,
+  shouldShowPager,
   visiblePages,
   type PageSize,
 } from '../../utils/pagination';
-import { Button, Card, EmptyState, Notice, Skeleton, StatusDot, Tag, Txt } from '../ui';
+import { Button, Card, EmptyState, Input, Notice, Skeleton, StatusDot, Tag, Txt } from '../ui';
 import SelectField from './SelectField';
 import TicketRowMenuButton from './TicketRowMenu';
 import { priorityTone, statusTone } from './defectTone';
@@ -41,15 +46,24 @@ type Props = {
   refreshKey: number;
   /** Tampilkan kolom Project (saat filter "Semua project"). */
   showProject: boolean;
-  /** Pilihan dari menu ⋮ pada baris tiket. */
+  /** Pilihan dari menu â‹® pada baris tiket. */
   onAction?: (issue: IssueRow, action: TicketAction) => void;
-  /** Menonaktifkan tombol ⋮ (mis. saat hapus berjalan). */
+  /** Menonaktifkan tombol â‹® (mis. saat hapus berjalan). */
   actionsDisabled?: boolean;
   /** Teks saat hasil kosong. Kosong: teks bawaan tabel. */
   emptyText?: string;
   /** Judul kotak tabel. Kosong: judul bawaan ("Jira Defect Tickets"). */
   title?: string;
+  /** Tampilkan field pencarian di bawah judul (hanya Defect Tracker; halaman hasil tidak mengaktifkan). */
+  searchable?: boolean;
+  /** Teks pencarian yang sedang berlaku (dimiliki pemanggil). Kosong: tanpa pencarian. */
+  searchTerm?: string;
+  /** Dipanggil dengan teks ternormalisasi saat tombol cari ditekan, setelah jeda mengetik, atau saat dihapus. */
+  onSearch?: (term: string) => void;
 };
+
+/** Jeda berhenti mengetik sebelum pencarian dikirim (Requirement 47.2). */
+export const SEARCH_DEBOUNCE_MS = 600;
 
 type Column = { id: string; labelKey: string; width: number };
 
@@ -92,7 +106,13 @@ const useStyles = makeStyles((c) => ({
   row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, height: ROW_HEIGHT, alignItems: 'center' },
   actionCell: { height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: c.line },
   cell: { paddingHorizontal: 8, paddingVertical: 8, justifyContent: 'center' },
-  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+  searchBox: { justifyContent: 'center' },
+  searchIcon: { position: 'absolute', left: 12 },
+  searchClear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  barText: { flexShrink: 1 },
+  sizeBox: { width: 168 },
+  pager: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
   pageBtn: {
     minWidth: 36,
     height: 36,
@@ -101,12 +121,63 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  navBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.surface,
+  },
 }));
 
-export default function DefectIssueTable({ load, refreshKey, showProject, onAction, actionsDisabled, emptyText, title }: Props) {
+export default function DefectIssueTable({
+  load,
+  refreshKey,
+  showProject,
+  onAction,
+  actionsDisabled,
+  emptyText,
+  title,
+  searchable,
+  searchTerm,
+  onSearch,
+}: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
+  // Pencarian: teks di kolom input; dikirim lewat tombol cari keyboard atau setelah jeda 600 ms.
+  const applied = searchTerm ?? '';
+  const [input, setInput] = useState(applied);
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearDebounce = () => {
+    if (debounce.current !== null) {
+      clearTimeout(debounce.current);
+      debounce.current = null;
+    }
+  };
+  const submitSearch = (text: string) => {
+    clearDebounce();
+    const term = normalizeSearchTerm(text);
+    if (term !== applied) onSearch?.(term);
+  };
+  const onChangeSearch = (text: string) => {
+    setInput(text);
+    clearDebounce();
+    debounce.current = setTimeout(() => {
+      debounce.current = null;
+      submitSearch(text);
+    }, SEARCH_DEBOUNCE_MS);
+  };
+  const clearSearch = () => {
+    setInput('');
+    submitSearch('');
+  };
+  useEffect(() => clearDebounce, []);
+  const searching = !!searchable && applied !== '';
   const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(1);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -145,7 +216,7 @@ export default function DefectIssueTable({ load, refreshKey, showProject, onActi
   }, [load, page, pageSize, refreshKey, retry, t]);
 
   const onPageSize = useCallback((v: string) => {
-    const n = Number(v) as PageSize;
+    const n = parsePageSize(v);
     setPageSize(n);
     setPage(1);
   }, []);
@@ -203,7 +274,7 @@ export default function DefectIssueTable({ load, refreshKey, showProject, onActi
       </View>
     );
   } else if (state.issues.length === 0) {
-    body = <EmptyState body={emptyText ?? t('defect.table.empty')} />;
+    body = <EmptyState body={searching ? t('defect.table.search.empty') : (emptyText ?? t('defect.table.empty'))} />;
   } else {
     body = (
       <View style={{ flexDirection: 'row' }}>
@@ -251,31 +322,62 @@ export default function DefectIssueTable({ load, refreshKey, showProject, onActi
     <Card>
       <View style={{ gap: 12 }}>
         <Txt variant="title">{title ?? t('defect.table.title')}</Txt>
-        <View style={{ gap: 4 }}>
-          <Txt variant="label">{t('defect.table.rowsPerPage')}</Txt>
-          <SelectField
-            label={t('defect.table.rowsPerPage')}
-            value={String(pageSize)}
-            options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
-            onChange={onPageSize}
-          />
-        </View>
+        {searchable ? (
+          <View style={s.searchBox}>
+            <Input
+              value={input}
+              onChangeText={onChangeSearch}
+              onSubmitEditing={() => submitSearch(input)}
+              placeholder={t('defect.table.search.placeholder')}
+              accessibilityLabel={t('defect.table.search.placeholder')}
+              returnKeyType="search"
+              maxLength={SEARCH_MAX_LENGTH}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={{ paddingLeft: 40, paddingRight: 44 }}
+            />
+            <View style={s.searchIcon} pointerEvents="none">
+              <Ionicons name="search-outline" size={18} color={c.ink3} />
+            </View>
+            {input !== '' ? (
+              <Pressable
+                onPress={clearSearch}
+                accessibilityRole="button"
+                accessibilityLabel={t('defect.table.search.clear')}
+                style={s.searchClear}
+              >
+                <Ionicons name="close-circle" size={18} color={c.ink3} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         {body}
-        {state.kind === 'ready' && total > 0 ? (
-          <View style={{ gap: 8 }}>
-            <Txt variant="meta" style={{ textAlign: 'center' }}>
-              {t('defect.table.showing', { from, to, total })}
+        {state.kind === 'ready' && shouldShowPager(total) ? (
+          <View style={s.bar}>
+            <Txt variant="meta" style={s.barText}>
+              {t('defect.table.footer.showing', { from, to, total })}
             </Txt>
+            <View style={s.sizeBox}>
+              <SelectField
+                label={t('defect.table.rowsPerPage')}
+                value={String(pageSize)}
+                options={PAGE_SIZES.map((n) => ({ value: String(n), label: t('defect.table.footer.perPage', { n }) }))}
+                onChange={onPageSize}
+              />
+            </View>
             <View style={s.pager}>
               <Pressable
                 onPress={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                disabled={!hasPrevPage(page)}
                 accessibilityRole="button"
-                accessibilityLabel={t('defect.table.prev')}
-                accessibilityState={{ disabled: page <= 1 }}
-                style={[s.pageBtn, page <= 1 && { opacity: 0.4 }]}
+                accessibilityLabel={t('defect.table.footer.prev')}
+                accessibilityState={{ disabled: !hasPrevPage(page) }}
+                style={[s.navBtn, !hasPrevPage(page) && { opacity: 0.4 }]}
               >
-                <Ionicons name="chevron-back" size={18} color={c.ink2} />
+                <Ionicons name="chevron-back" size={16} color={c.ink2} />
+                <Txt variant="sub" color={c.ink}>
+                  {t('defect.table.footer.prev')}
+                </Txt>
               </Pressable>
               {visiblePages(page, count).map((p, i) =>
                 p === ELLIPSIS ? (
@@ -299,13 +401,16 @@ export default function DefectIssueTable({ load, refreshKey, showProject, onActi
               )}
               <Pressable
                 onPress={() => setPage((p) => Math.min(count, p + 1))}
-                disabled={page >= count}
+                disabled={!hasNextPage(page, count)}
                 accessibilityRole="button"
-                accessibilityLabel={t('defect.table.next')}
-                accessibilityState={{ disabled: page >= count }}
-                style={[s.pageBtn, page >= count && { opacity: 0.4 }]}
+                accessibilityLabel={t('defect.table.footer.next')}
+                accessibilityState={{ disabled: !hasNextPage(page, count) }}
+                style={[s.navBtn, !hasNextPage(page, count) && { opacity: 0.4 }]}
               >
-                <Ionicons name="chevron-forward" size={18} color={c.ink2} />
+                <Txt variant="sub" color={c.ink}>
+                  {t('defect.table.footer.next')}
+                </Txt>
+                <Ionicons name="chevron-forward" size={16} color={c.ink2} />
               </Pressable>
             </View>
           </View>

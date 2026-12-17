@@ -7,8 +7,10 @@ import { AppBar, Button, Card, Content, LoadingSkeleton, Notice, Tag, Txt } from
 import AttachmentGallery from './AttachmentGallery';
 import AttachmentViewer from './AttachmentViewer';
 import ModalFrame from './ModalFrame';
+import ReadOnlyField from './ReadOnlyField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useBackClosable } from '../../navigation/OverlayStack';
+import { useTheme } from '../../theme/ThemeProvider';
 import {
   createAttachmentDownloader,
   type AttachmentCleanup,
@@ -93,14 +95,15 @@ function BackGuard({ onBack }: { onBack: () => void }) {
   return null;
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 2 }}>
-      <Txt variant="label">{label}</Txt>
-      {children}
-    </View>
-  );
+/** Teks assignee untuk label aksesibilitas: nama, dan PN bila berbeda. */
+function assigneeText(v: TicketDetailView): string {
+  const name = fieldOrDash(v.assigneeName);
+  return v.assigneePn !== null && v.assigneePn !== v.assigneeName ? `${name} (${v.assigneePn})` : name;
 }
+
+/** Baris berdampingan yang turun jadi satu kolom pada layar sempit (tiap sel minWidth 140). */
+const pairRow = { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } as const;
+const pairCell = { flex: 1, minWidth: 140 } as const;
 
 export default function DefectTicketDetailModal({
   visible,
@@ -114,6 +117,7 @@ export default function DefectTicketDetailModal({
   cleanup = expoAttachmentCleanup,
 }: DefectTicketDetailModalProps) {
   const { t } = useI18n();
+  const { c } = useTheme();
   const [state, setState] = useState<DetailState>({ phase: 'idle' });
   const [retry, setRetry] = useState(0);
   const [linkError, setLinkError] = useState(false);
@@ -225,51 +229,63 @@ export default function DefectTicketDetailModal({
     }
     const v = state.view;
     return (
-      <View style={{ gap: 14 }}>
-        <Txt variant="title">{fieldOrDash(v.title)}</Txt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Tag label={fieldOrDash(v.status)} tone={statusTone(v.status)} />
-        </View>
-        <Row label={t('defect.detail.priority')}>
-          <View style={{ flexDirection: 'row' }}>
-            <Tag label={fieldOrDash(v.priority)} tone={priorityTone(v.priority)} />
+      <View style={{ gap: 12 }}>
+        <ReadOnlyField label={t('defect.detail.titleField')} value={v.title} />
+        <View style={pairRow}>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.status')} value={v.status}>
+              <Tag label={fieldOrDash(v.status)} tone={statusTone(v.status)} />
+            </ReadOnlyField>
           </View>
-        </Row>
-        <Row label={t('defect.detail.squad')}>
-          <Txt>{fieldOrDash(v.squad)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.demand')}>
-          <Txt>{fieldOrDash(v.demand)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.workingMonths')}>
-          <Txt>{fieldOrDash(v.workingMonths)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.assignee')}>
-          <Txt>{fieldOrDash(v.assigneeName)}</Txt>
-          {v.assigneePn !== null && v.assigneePn !== v.assigneeName ? <Txt variant="small">{v.assigneePn}</Txt> : null}
-        </Row>
-        <Row label={t('defect.detail.reporter')}>
-          <Txt>{fieldOrDash(v.reporter)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.created')}>
-          <Txt>{formatDetailDate(v.created)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.updated')}>
-          <Txt>{formatDetailDate(v.updated)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.description')}>
-          <Txt selectable>{fieldOrDash(v.description)}</Txt>
-        </Row>
-        <Row label={t('defect.detail.attachments')}>
-          <AttachmentGallery
-            attachments={v.attachmentItems}
-            downloader={downloader}
-            onOpen={(uri, name) => setViewer({ uri, name })}
-          />
-        </Row>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.priority')} value={v.priority}>
+              <Tag label={fieldOrDash(v.priority)} tone={priorityTone(v.priority)} />
+            </ReadOnlyField>
+          </View>
+        </View>
+        <ReadOnlyField label={t('defect.detail.squad')} value={v.squad} />
+        <ReadOnlyField label={t('defect.detail.demand')} value={v.demand} />
+        <ReadOnlyField label={t('defect.detail.workingMonths')} value={v.workingMonths} />
+        <View style={pairRow}>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.assignee')} value={assigneeText(v)}>
+              <View style={{ gap: 2, flexShrink: 1 }}>
+                <Txt selectable color={c.ink}>
+                  {fieldOrDash(v.assigneeName)}
+                </Txt>
+                {v.assigneePn !== null && v.assigneePn !== v.assigneeName ? (
+                  <Txt variant="small" selectable>
+                    {v.assigneePn}
+                  </Txt>
+                ) : null}
+              </View>
+            </ReadOnlyField>
+          </View>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.reporter')} value={v.reporter} />
+          </View>
+        </View>
+        <View style={pairRow}>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.created')} value={formatDetailDate(v.created)} />
+          </View>
+          <View style={pairCell}>
+            <ReadOnlyField label={t('defect.detail.updated')} value={formatDetailDate(v.updated)} />
+          </View>
+        </View>
+        <ReadOnlyField label={t('defect.detail.description')} value={v.description} multiline />
+        <ReadOnlyField label={t('defect.detail.attachments')} value={String(v.attachmentItems.length)} interactive>
+          <View style={{ flex: 1 }}>
+            <AttachmentGallery
+              attachments={v.attachmentItems}
+              downloader={downloader}
+              onOpen={(uri, name) => setViewer({ uri, name })}
+            />
+          </View>
+        </ReadOnlyField>
       </View>
     );
-  }, [state, t, downloader]);
+  }, [state, t, downloader, c.ink]);
 
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
@@ -284,8 +300,6 @@ export default function DefectTicketDetailModal({
                   {displayKey}
                 </Txt>
               ) : null}
-              {linkError ? <Notice tone="danger" text={t('defect.detail.openFailed')} /> : null}
-              {body}
               {displayKey !== '' ? (
                 <Button
                   label={t('defect.detail.viewJira')}
@@ -294,6 +308,8 @@ export default function DefectTicketDetailModal({
                   onPress={() => openJira(displayKey)}
                 />
               ) : null}
+              {linkError ? <Notice tone="danger" text={t('defect.detail.openFailed')} /> : null}
+              {body}
             </Card>
           </Content>
         ) : null}

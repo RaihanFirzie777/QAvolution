@@ -1,26 +1,37 @@
 // Phase 10 Part 3 (task 26.2): logika murni panel filter Defect Tracker (Requirement 26, 18).
 // Tanpa React, tanpa import native, tanpa request jaringan.
-import { ALL, validateFilters, type DefectFilters } from './defectFilters';
+import { validateFilters, type DefectFilters } from './defectFilters';
+
+export type FilterErrorKey =
+  | 'defect.filter.error.dateOrder'
+  | 'defect.filter.error.dateFormat'
+  | 'defect.filter.error.assignee';
 
 /** Kunci i18n pesan validasi, atau null bila draft valid. */
-export function validationMessageKey(draft: DefectFilters): 'defect.filter.error.dateOrder' | 'defect.filter.error.dateFormat' | null {
+export function validationMessageKey(draft: DefectFilters): FilterErrorKey | null {
   const v = validateFilters(draft);
   if (v.ok) return null;
   // Demand tak valid tidak bisa dihasilkan UI (pilihan dari daftar tetap): tanpa pesan, tombol Terapkan tetap nonaktif.
   if (v.reason === 'demand') return null;
+  if (v.reason === 'assignee') return 'defect.filter.error.assignee';
   return v.reason === 'dateOrder' ? 'defect.filter.error.dateOrder' : 'defect.filter.error.dateFormat';
 }
 
 /** True bila draft berbeda dari filter yang sedang diterapkan. */
 export function isDraftDirty(draft: DefectFilters, applied: DefectFilters): boolean {
   return (
-    draft.taskId !== applied.taskId ||
     draft.dateFrom !== applied.dateFrom ||
     draft.dateTo !== applied.dateTo ||
     draft.priority !== applied.priority ||
     draft.status !== applied.status ||
-    draft.demand !== applied.demand
+    draft.demand !== applied.demand ||
+    draft.assignee !== applied.assignee
   );
+}
+
+/** Teks input Assignee ke nilai filter: kosong atau spasi saja berarti null (semua assignee). */
+export function assigneeFromInput(text: string): string | null {
+  return text.trim() === '' ? null : text;
 }
 
 /** Tombol Terapkan hanya boleh aktif bila panel tidak nonaktif dan draft lolos validateFilters. */
@@ -51,15 +62,15 @@ export function nameOptions(names: readonly string[], selected: string | null, a
   return [{ value: ANY_OPTION, label: allLabel }, ...list.map((n) => ({ value: n, label: n }))];
 }
 
-/** Jumlah filter aktif: Jira Task, Dari, Sampai, Priority, Status, dan Demand yang bukan nilai bawaan (0 sampai 6). */
+/** Jumlah filter aktif: Dari, Sampai, Priority, Status, Demand, dan Assignee yang bukan nilai bawaan (0 sampai 6). */
 export function activeFilterCount(applied: DefectFilters): number {
   return (
-    (applied.taskId !== ALL ? 1 : 0) +
     (applied.dateFrom !== null ? 1 : 0) +
     (applied.dateTo !== null ? 1 : 0) +
     (applied.priority !== null ? 1 : 0) +
     (applied.status !== null ? 1 : 0) +
-    (applied.demand !== null ? 1 : 0)
+    (applied.demand !== null ? 1 : 0) +
+    (applied.assignee !== null ? 1 : 0)
   );
 }
 
