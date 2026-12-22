@@ -10,11 +10,19 @@ const textArb = fc.string({
   maxLength: 15,
 });
 const labelArb = fc.string({ unit: fc.constantFrom(...'abcXYZ019 '.split('')), minLength: 1, maxLength: 8 });
-const JIRA_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+// Link Jira yang dihasilkan generator. Grup 1 adalah kunci yang harus muncul di macro.
+const JIRA_LINK = /^https:\/\/[^\s/]+\/browse\/([A-Z][A-Z0-9_]+-\d+)$/;
 
 const casesArb = fc.array(
   fc.record({
-    jiraKey: fc.option(fc.constantFrom('SQA-1', 'ABC_D-77', 'X1-9999'), { nil: undefined }),
+    jiraKey: fc.option(
+      fc.constantFrom(
+        'https://jira.bri.co.id/browse/SQA-1',
+        'https://jira.bri.co.id/browse/ABC_D-77',
+        'https://jira.bri.co.id/browse/X1-9999',
+      ),
+      { nil: undefined },
+    ),
     functionName: textArb,
     name: textArb,
     testData: textArb,
@@ -83,7 +91,6 @@ describe('Property 21: Template invariants', () => {
           const testCases: ScenarioTestCase[] = cases.map((c, i) => ({
             id: `t${i}`,
             projectId: 'p',
-            ...(c.jiraKey ? { jiraKey: c.jiraKey } : {}),
             functionName: c.functionName,
             name: c.name,
             testData: c.testData,
@@ -92,7 +99,11 @@ describe('Property 21: Template invariants', () => {
             order: i + 1,
           }));
           const run = makeRun(cases, testCases, [...used].reverse());
-          const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels });
+          // Key Test per TC datang dari jiraTestKeys (Requirement 94.1), bukan dari TC.
+          const jiraTestKeys = Object.fromEntries(
+            cases.flatMap((c, i) => (c.jiraKey ? [[`t${i}`, c.jiraKey] as const] : [])),
+          );
+          const body = buildConfluenceStorageBody({ run, testCases, deviceLabels: labels, jiraTestKeys });
 
           // Setiap TC adalah blok utuh: "--copy begin--", tabel, "--copy end--". Heading muncul sekali di depan.
           // Body harus sama persis dengan heading (bila ada TC) diikuti gabungan blok itu, tanpa bagian lain.
@@ -128,12 +139,18 @@ describe('Property 21: Template invariants', () => {
             expect(/^[ :-]/.test(noCell.slice(prefix.length))).toBe(true);
 
             const c = cases[i];
+            // Test case yang tidak ditemukan tidak punya kunci, sehingga selnya hanya "TCxx : ".
             if (c.missing) {
-              expect(noCell).not.toContain('ac:name="jira"');
+              expect(noCell).toBe(`${prefix} : `);
               return;
             }
-            expect(noCell.includes('<ac:structured-macro ac:name="jira">')).toBe(c.jiraKey !== undefined);
-            if (c.jiraKey) expect(c.jiraKey).toMatch(JIRA_KEY);
+            // Requirement 94.1 dan 94.2: sel berisi "TCxx : " lalu macro Jira dengan key Test. Tanpa key hanya "TCxx : ".
+            const key = c.jiraKey ? JIRA_LINK.exec(c.jiraKey)?.[1] : undefined;
+            if (c.jiraKey) expect(key).toBeDefined();
+            const expectedNo = key
+              ? `${prefix} : <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">${key}</ac:parameter></ac:structured-macro>`
+              : `${prefix} : `;
+            expect(noCell).toBe(expectedNo);
 
             const lines = c.testData.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
             const input = cell(rows[3]);

@@ -1,0 +1,290 @@
+// Phase 10 task 42.2: definisi langkah tur coachmark (Requirement 42.3).
+// Phase 11 Part 2 task 25.1: tur "Fitur baru" per menu dan tur mini per layar (Requirement 17.1 sampai 17.4).
+import * as fc from 'fast-check';
+
+import { DICT } from '../../i18n/locales';
+import {
+  COACH_MENUS,
+  SCREEN_TOUR_IDS,
+  WHATS_NEW_MENUS,
+  resolveSteps,
+  type CoachStep,
+} from '../../utils/coachmark';
+import {
+  COACH_SCREEN_STEPS,
+  COACH_STEPS_BY_MENU,
+  COACH_WHATS_NEW_BY_MENU,
+  DASHBOARD_MENU_SCOPE,
+  DASHBOARD_MENU_TOUR,
+  tourStepsFor,
+} from '../coachSteps';
+
+type Tour = { name: string; steps: CoachStep[]; keyPrefix: (n: number, step: CoachStep) => string[] };
+
+const menuTours: Tour[] = COACH_MENUS.map((menu) => ({
+  name: `menu ${menu}`,
+  steps: COACH_STEPS_BY_MENU[menu],
+  // Kunci teks mengikuti id langkah: coach.<id>. (langkah fitur baru yang dipakai bersama: coach.<menu>.new.<n>.).
+  keyPrefix: (_n, step) => [`coach.${step.id}.`],
+}));
+const whatsNewTours: Tour[] = WHATS_NEW_MENUS.map((menu) => ({
+  name: `fitur baru ${menu}`,
+  steps: COACH_WHATS_NEW_BY_MENU[menu] ?? [],
+  keyPrefix: (n) => [`coach.${menu}.new.${n}.`],
+}));
+const screenTours: Tour[] = SCREEN_TOUR_IDS.map((id) => ({
+  name: `layar ${id}`,
+  steps: COACH_SCREEN_STEPS[id],
+  keyPrefix: (n) => [`coach.screen.${id}.${n}.`],
+}));
+// Tur mini item menu "+ New Project" (Phase 11 Part 3 findings): kunci teks coach.dashboard.menu.<n>.
+const menuMiniTour: Tour = {
+  name: 'menu baru Dashboard',
+  steps: DASHBOARD_MENU_TOUR,
+  keyPrefix: (n) => [`coach.dashboard.menu.${n}.`],
+};
+const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniTour];
+
+describe('jumlah langkah dan sasaran per tur (Requirement 17.3)', () => {
+  // Requirement 24.2: 3 sampai 4 langkah untuk tur lain, maksimum 6 untuk tur lengkap Dashboard.
+  it.each(tours.map((t) => [t.name, t] as const))('%s: jumlah langkah dalam batas', (name, tour) => {
+    const max = name === 'menu dashboard' ? 6 : 4;
+    expect(tour.steps.length).toBeGreaterThanOrEqual(3);
+    expect(tour.steps.length).toBeLessThanOrEqual(max);
+  });
+
+  it.each(tours.map((t) => [t.name, t] as const))('%s: id langkah dan targetId unik dalam tur', (_name, tour) => {
+    const ids = tour.steps.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const targets = tour.steps.map((s) => s.targetId).filter((t): t is string => t !== null);
+    expect(new Set(targets).size).toBe(targets.length);
+  });
+
+  it('setiap langkah di semua tur menyorot elemen (tanpa kartu tengah)', () => {
+    for (const tour of tours) {
+      tour.steps.forEach((s) => expect(s.targetId).toBeTruthy());
+    }
+  });
+
+  it('id langkah unik secara global untuk langkah yang berbeda (langkah bersama hanya berupa objek yang sama)', () => {
+    const distinct = new Map<string, CoachStep>();
+    for (const tour of tours) {
+      for (const s of tour.steps) {
+        const prev = distinct.get(s.id);
+        if (prev) expect(prev).toBe(s);
+        else distinct.set(s.id, s);
+      }
+    }
+  });
+
+  it('sasaran tur lengkap menu tidak bentrok antarmenu', () => {
+    const owner = new Map<string, string>();
+    for (const menu of COACH_MENUS) {
+      for (const s of COACH_STEPS_BY_MENU[menu]) {
+        if (s.targetId === null) continue;
+        expect(owner.get(s.targetId) ?? menu).toBe(menu);
+        owner.set(s.targetId, menu);
+      }
+    }
+  });
+});
+
+describe('isi tur', () => {
+  it('Dashboard: tur lengkap berhenti di tombol New Project dan TIDAK membuka menu (Requirement 24.2)', () => {
+    const steps = COACH_STEPS_BY_MENU.dashboard;
+    expect(steps.map((s) => s.targetId)).toEqual([
+      'dash.product',
+      'dash.newProject',
+      'dash.recent',
+      'dash.viewAll',
+      'dash.sprint',
+    ]);
+    expect(steps.length).toBeLessThanOrEqual(6);
+    // Tanpa aksi buka/tutup menu dan tanpa langkah item menu di tur utama.
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+      expect(s.targetId).not.toMatch(/^dash\.menu/);
+    }
+    expect(DICT.id['coach.dashboard.new.1.body']).toMatch(/Setelah tur ini, ketuk tombol ini/);
+    expect(DICT.en['coach.dashboard.new.1.body']).toMatch(/After this tour, tap this button/);
+  });
+
+  it('Dashboard "Fitur baru": tombol New Project, tabel project terbaru, tautan Workspace, tanpa membuka menu (Requirement 24.3)', () => {
+    const steps = COACH_WHATS_NEW_BY_MENU.dashboard ?? [];
+    expect(steps.map((s) => s.targetId)).toEqual(['dash.newProject', 'dash.recent', 'dash.viewAll']);
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+    }
+    expect(DICT.id['coach.dashboard.new.2.title']).toBe('Project terbaru');
+    expect(DICT.en['coach.dashboard.new.2.title']).toBe('Recent projects');
+    expect(DICT.id['coach.dashboard.new.3.body']).toMatch(/Workspace/);
+    expect(DICT.en['coach.dashboard.new.3.body']).toMatch(/Workspace/);
+  });
+
+  it('tur mini menu: empat item (Manual, Generate, Collab, Restore), menu dibuka saat langkah item dan ditutup di akhir (Requirement 24.1)', () => {
+    expect(DASHBOARD_MENU_SCOPE).toBe('dashboard.menu');
+    expect(DASHBOARD_MENU_TOUR.map((s) => s.targetId)).toEqual([
+      'dash.menuManual',
+      'dash.menuGenerate',
+      'dash.menuCollab',
+      'dash.menuRestore',
+    ]);
+    expect(DASHBOARD_MENU_TOUR.map((s) => s.before)).toEqual(['openMenu', 'openMenu', 'openMenu', 'openMenu']);
+    expect(DASHBOARD_MENU_TOUR.map((s) => s.after)).toEqual([undefined, undefined, undefined, 'closeMenu']);
+    expect(DICT.id['coach.dashboard.menu.1.title']).toBe('Manual');
+    expect(DICT.id['coach.dashboard.menu.2.title']).toBe('Generate');
+    expect(DICT.id['coach.dashboard.menu.3.title']).toBe('Collab - Join Project');
+    expect(DICT.id['coach.dashboard.menu.4.title']).toBe('Restore From SC Page (Creator)');
+    expect(DICT.en['coach.dashboard.menu.1.body']).toMatch(/manual/i);
+    expect(DICT.en['coach.dashboard.menu.2.body']).toMatch(/CSV/);
+    expect(DICT.en['coach.dashboard.menu.2.body']).toMatch(/Google Spreadsheet/);
+    // Join memakai link berkode 6 digit; restore tanpa kode.
+    expect(DICT.id['coach.dashboard.menu.3.body']).toMatch(/6 digit/);
+    expect(DICT.en['coach.dashboard.menu.3.body']).toMatch(/6-digit/);
+    expect(DICT.id['coach.dashboard.menu.4.body']).toMatch(/tanpa kode/);
+    expect(DICT.en['coach.dashboard.menu.4.body']).toMatch(/no code/);
+  });
+
+  it('tur mini tidak termasuk tur menu atau "Fitur baru" (penanda v1/v3 Dashboard tidak ikut tersimpan)', () => {
+    const inMenuTours = JSON.stringify([COACH_STEPS_BY_MENU, COACH_WHATS_NEW_BY_MENU]);
+    for (const s of DASHBOARD_MENU_TOUR) expect(inMenuTours).not.toContain(s.id);
+  });
+
+  it('tidak ada rujukan ke target Dashboard lama (Requirement 24.4)', () => {
+    const all = JSON.stringify([COACH_STEPS_BY_MENU, COACH_WHATS_NEW_BY_MENU, COACH_SCREEN_STEPS]);
+    for (const old of ['dash.createManual', 'dash.generate', 'dash.collabImport']) expect(all).not.toContain(old);
+  });
+
+  it('teks coach.* tidak menyebut tombol Dashboard lama (Requirement 24.4)', () => {
+    for (const lang of ['id', 'en'] as const) {
+      for (const [k, v] of Object.entries(DICT[lang])) {
+        if (!k.startsWith('coach.')) continue;
+        expect(v).not.toMatch(/Create Project Manual|Generate Project|Collab - Import From SC Page/);
+      }
+    }
+  });
+
+  it('Profile: tur lengkap memuat kedua PAT lalu Pusat Bantuan dan Doc Trasher; prof.pat tetap tidak dipakai (Requirement 48.1)', () => {
+    expect(COACH_STEPS_BY_MENU.profil.map((s) => s.targetId)).toEqual([
+      'prof.patConfluence',
+      'prof.patJira',
+      'prof.help',
+      'prof.trasher',
+    ]);
+    expect(tours.flatMap((t) => t.steps.map((s) => s.targetId))).not.toContain('prof.pat');
+    expect(DICT.id['coach.profil.1.body']).toMatch(/Confluence/);
+    expect(DICT.id['coach.profil.1.body']).toMatch(/diuji/);
+    expect(DICT.id['coach.profil.2.body']).toMatch(/Jira/);
+    expect(DICT.id['coach.profil.2.body']).toMatch(/diuji/);
+    expect(DICT.en['coach.profil.1.body']).toMatch(/Confluence/);
+    expect(DICT.en['coach.profil.1.body']).toMatch(/tested/);
+    expect(DICT.en['coach.profil.2.body']).toMatch(/Jira/);
+    expect(DICT.en['coach.profil.2.body']).toMatch(/tested/);
+  });
+
+  it('Profile "Fitur baru": Pusat Bantuan, Doc Trasher, dan PAT diuji dulu', () => {
+    expect((COACH_WHATS_NEW_BY_MENU.profil ?? []).map((s) => s.targetId)).toEqual([
+      'prof.help',
+      'prof.trasher',
+      'prof.patConfluence',
+    ]);
+    expect(DICT.id['coach.profil.new.1.title']).toBe('Pusat Bantuan');
+    expect(DICT.id['coach.profil.new.2.title']).toBe('Doc Trasher');
+    expect(DICT.id['coach.profil.new.3.body']).toMatch(/diuji/);
+    expect(DICT.en['coach.profil.new.3.body']).toMatch(/tested/);
+  });
+
+  it('tur layar menyorot elemen yang dipasang di layarnya', () => {
+    const targets = (id: (typeof SCREEN_TOUR_IDS)[number]) => COACH_SCREEN_STEPS[id].map((s) => s.targetId);
+    expect(targets('help')).toEqual(['help.sections', 'help.template', 'help.faq']);
+    expect(targets('trasher')).toEqual(['trasher.intro', 'trasher.epic', 'trasher.search']);
+    expect(targets('shareImport')).toEqual(['si.link', 'si.paste', 'si.read']);
+    expect(targets('restoreImport')).toEqual(['si.link', 'si.paste', 'si.read']);
+    expect(targets('projectDetail')).toEqual(['pd.share', 'pd.collab', 'pd.delete']);
+    expect(targets('newProject')).toEqual(['np.folder', 'np.epic', 'np.actions']);
+    expect(targets('projectImport')).toEqual(['imp.form', 'imp.file', 'imp.link']);
+    expect(targets('editor')).toEqual(['ed.list', 'ed.add', 'ed.review']);
+    expect(targets('review')).toEqual(['rv.name', 'rv.approve', 'rv.back']);
+    expect(targets('run')).toEqual(['run.progress', 'run.link', 'run.tc', 'run.sendAll']);
+  });
+
+  it('tur lengkap dan "Fitur baru" berbagi objek langkah yang sama, bukan salinan teks', () => {
+    const dash = COACH_STEPS_BY_MENU.dashboard;
+    const dashNew = COACH_WHATS_NEW_BY_MENU.dashboard ?? [];
+    expect([dash[1], dash[2], dash[3]]).toEqual(dashNew);
+    expect(dash[1]).toBe(dashNew[0]);
+    expect(dash[2]).toBe(dashNew[1]);
+    expect(dash[3]).toBe(dashNew[2]);
+    expect(COACH_STEPS_BY_MENU.profil[2]).toBe((COACH_WHATS_NEW_BY_MENU.profil ?? [])[0]);
+    expect(COACH_STEPS_BY_MENU.profil[3]).toBe((COACH_WHATS_NEW_BY_MENU.profil ?? [])[1]);
+  });
+
+  it('tourStepsFor mengikuti keputusan planTour', () => {
+    expect(tourStepsFor('dashboard', 'full')).toBe(COACH_STEPS_BY_MENU.dashboard);
+    expect(tourStepsFor('dashboard', 'whatsNew')).toBe(COACH_WHATS_NEW_BY_MENU.dashboard);
+    expect(tourStepsFor('profil', 'whatsNew')).toBe(COACH_WHATS_NEW_BY_MENU.profil);
+    expect(tourStepsFor('dashboard', 'none')).toEqual([]);
+    // Menu tanpa fitur baru tidak punya tur "Fitur baru".
+    expect(tourStepsFor('workspace', 'whatsNew')).toEqual([]);
+    expect(tourStepsFor('history', 'whatsNew')).toEqual([]);
+    expect(tourStepsFor('workspace', 'full')).toBe(COACH_STEPS_BY_MENU.workspace);
+  });
+});
+
+describe('teks langkah (Requirement 17.4)', () => {
+  it.each(tours.map((t) => [t.name, t] as const))('%s: kunci mengikuti pola dan ada di id dan en', (_name, tour) => {
+    tour.steps.forEach((s, i) => {
+      const prefixes = tour.keyPrefix(i + 1, s);
+      for (const [key, suffix] of [
+        [s.titleKey, 'title'],
+        [s.bodyKey, 'body'],
+      ] as const) {
+        expect(prefixes.some((p) => key.startsWith(p) && key.endsWith(`.${suffix}`))).toBe(true);
+        expect(DICT.id[key]).toBeTruthy();
+        expect(DICT.en[key]).toBeTruthy();
+      }
+    });
+  });
+
+  it('locale id dan en punya kunci coach.* identik dan tanpa kata SIT', () => {
+    const keys = (d: Record<string, string>) => Object.keys(d).filter((k) => k.startsWith('coach.')).sort();
+    expect(keys(DICT.id)).toEqual(keys(DICT.en));
+    keys(DICT.id).forEach((k) => {
+      expect(DICT.id[k]).not.toMatch(/\bSIT\b/);
+      expect(DICT.en[k]).not.toMatch(/\bSIT\b/);
+    });
+  });
+
+  it('setiap kunci langkah coach.* dipakai sebuah langkah (tanpa kunci yatim)', () => {
+    const used = new Set<string>(['coach.next', 'coach.done', 'coach.skip', 'coach.stepOf']);
+    for (const t of tours) {
+      for (const s of t.steps) {
+        used.add(s.titleKey);
+        used.add(s.bodyKey);
+      }
+    }
+    const unused = Object.keys(DICT.id).filter((k) => k.startsWith('coach.') && !used.has(k));
+    expect(unused).toEqual([]);
+  });
+});
+
+describe('resolveSteps dengan subset sasaran', () => {
+  it('menjaga urutan langkah dan hanya memuat sasaran yang terdaftar', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...tours),
+        // Panjang 6 = jumlah langkah terbanyak (tur lengkap Dashboard).
+        fc.array(fc.boolean(), { minLength: 6, maxLength: 6 }),
+        (tour, mask) => {
+          const steps = tour.steps;
+          const present = new Set(steps.filter((_, i) => mask[i]).map((s) => s.targetId));
+          const resolved = resolveSteps(steps, (id) => present.has(id));
+          const expected = steps.filter((s) => s.targetId === null || present.has(s.targetId));
+          expect(resolved.map((s) => s.id)).toEqual(expected.map((s) => s.id));
+        },
+      ),
+    );
+  });
+});

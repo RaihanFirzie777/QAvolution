@@ -1,5 +1,6 @@
 // src/types/workspace.ts
 // Shared data model for the Phase 3 workspace store.
+import type { DefectGroup } from '../utils/defectGroup';
 import type { Project, ProjectRun, ScenarioTestCase } from './scenario';
 
 export type RequirementStatus = 'Draft' | 'Aktif' | 'Selesai';
@@ -17,6 +18,10 @@ export type ActivityType =
   | 'Project disetujui'
   | 'Evidence dikirim'
   | 'Project ditandai selesai'
+  // Phase 10 Requirement 44: aksi tiket Defect Tracker, satu aksi satu entri.
+  | 'Create defect ticket'
+  | 'Update defect ticket'
+  | 'Delete defect ticket'
   // Jenis lama. Tidak lagi ditulis, tetapi tetap diterima saat state dimuat (tanpa migrasi).
   | 'Project dibuat'
   | 'Project disimpan ke Draft'
@@ -72,6 +77,10 @@ export type AppState = {
   scenarioTestCases: ScenarioTestCase[];
   projectRuns: ProjectRun[];
   lastFolderUrlByProduct: Record<string, string>; // productId -> last Confluence folder link
+  // Phase 10 Part 3: Defect_Group. Opsional seperti sprintRanges (STATE_VERSION tetap 2).
+  // deserialize membersihkan lewat normalizeDefectGroups dan membuang kunci lama `defects`;
+  // baca lewat defectGroupsOf().
+  defectGroups?: DefectGroup[];
   // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD). Opsional, tanpa migrasi.
   sprintRanges?: Record<string, { start: string; end: string }>;
 };

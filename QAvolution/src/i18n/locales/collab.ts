@@ -1,0 +1,41 @@
+// Teks untuk components/CollaboratorList.tsx (dropdown Collaborator di Detail project dan halaman testing).
+// Prefix key: "collab."
+// Isi id dan en dengan key yang sama persis.
+export default {
+  id: {
+    'collab.title': 'Collaborator',
+    'collab.header': 'Collaborator ({n})',
+    'collab.toggleA11y': 'Daftar collaborator, {n} orang',
+    'collab.role.creator': 'Pembuat',
+    'collab.role.collaborator': 'Collaborator',
+    'collab.pn': 'PN {pn}',
+    'collab.joined': 'Bergabung {time}',
+    'collab.lastEdit': 'Terakhir mengubah SC Page: {time}',
+    'collab.edits.one': '{n} perubahan',
+    'collab.edits.many': '{n} perubahan',
+    'collab.noEdits': 'Belum ada perubahan',
+    'collab.others': 'Lainnya',
+    'collab.othersHint': 'Pengubah yang tidak cocok dengan collaborator mana pun',
+    'collab.empty': 'Belum ada collaborator',
+    'collab.lastEditor': 'Pengubah terakhir halaman: {name}',
+    'collab.lastEditorAt': 'Pengubah terakhir halaman: {name} · {time}',
+  },
+  en: {
+    'collab.title': 'Collaborators',
+    'collab.header': 'Collaborators ({n})',
+    'collab.toggleA11y': 'Collaborator list, {n} people',
+    'collab.role.creator': 'Creator',
+    'collab.role.collaborator': 'Collaborator',
+    'collab.pn': 'PN {pn}',
+    'collab.joined': 'Joined {time}',
+    'collab.lastEdit': 'Last edited the SC Page: {time}',
+    'collab.edits.one': '{n} change',
+    'collab.edits.many': '{n} changes',
+    'collab.noEdits': 'No changes yet',
+    'collab.others': 'Others',
+    'collab.othersHint': 'Editors that match no collaborator',
+    'collab.empty': 'No collaborators yet',
+    'collab.lastEditor': 'Last editor of the page: {name}',
+    'collab.lastEditorAt': 'Last editor of the page: {name} · {time}',
+  },
+};

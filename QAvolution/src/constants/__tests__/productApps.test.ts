@@ -15,6 +15,29 @@ describe('PRODUCT_APPS configuration', () => {
     expect(app.androidPackage).toMatch(PACKAGE_NAME);
   });
 
+  it('lists BRImo, Qita by BRI and BRILink Mobile in order', () => {
+    expect(PRODUCT_APPS.map((p) => p.id)).toEqual(['brimo', 'qita', 'brilink']);
+  });
+  it('BRILink Mobile has the configured fields (Req 20.5)', () => {
+    expect(PRODUCT_APPS.find((p) => p.id === 'brilink')).toEqual({
+      id: 'brilink',
+      name: 'BRILink Mobile',
+      androidPackage: 'id.co.bri.brilinkmobile',
+      iosScheme: null,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=id.co.bri.brilinkmobile',
+      appStoreUrl: null,
+    });
+  });
+  it('every androidPackage is in app.json manifestQueries, existing entries kept', () => {
+    const fs = require('fs') as typeof import('fs');
+    const path = require('path') as typeof import('path');
+    const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'app.json'), 'utf8'));
+    const plugin = appJson.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-build-properties');
+    const packages: string[] = plugin[1].android.manifestQueries.package;
+    expect(packages).toEqual(['id.co.bri.brimo', 'id.co.bri.brimons', 'id.co.bri.brilinkmobile']);
+    for (const app of PRODUCT_APPS) expect(packages).toContain(app.androidPackage);
+    expect(appJson.expo.android.versionCode).toBe(2);
+  });
   it('Qita by BRI uses the production package id.co.bri.brimons', () => {
     const qita = PRODUCT_APPS.find((p) => p.id === 'qita');
     expect(qita?.androidPackage).toBe('id.co.bri.brimons');

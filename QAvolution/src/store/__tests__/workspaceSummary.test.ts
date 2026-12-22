@@ -1,6 +1,17 @@
 // Phase 9 task 2.2: tes workspaceSummary (Requirement 2, Property 1 sampai 3).
 import fc from 'fast-check';
-import { workspaceSummary, workspaceGroups, statusGroup } from '../workspaceSummary';
+import {
+  workspaceSummary,
+  workspaceGroups,
+  statusGroup,
+  filterWorkspaceRows,
+  formatCreatedDate,
+  isDateRangeInvalid,
+  localDateKey,
+  EMPTY_WORKSPACE_FILTER,
+  type WorkspaceRow,
+  type WorkspaceFilter,
+} from '../workspaceSummary';
 import { projectsNewestFirst } from '../deletion';
 import { createSeedData } from '../seed';
 import type { AppState } from '../../types/workspace';
@@ -77,9 +88,9 @@ describe('workspaceSummary: contoh', () => {
     const out = workspaceSummary(state, 'brimo');
     expect(out.total).toBe(3);
     expect(out.rows).toEqual([
-      { id: 'p2', title: 'Project p2', tcCount: 0 },
-      { id: 'p3', title: 'Project p3', tcCount: 1 },
-      { id: 'p0', title: 'Project p0', tcCount: 3 },
+      { id: 'p2', title: 'Project p2', tcCount: 0, status: 'draft', createdAt: new Date(1_700_000_200_000).toISOString() },
+      { id: 'p3', title: 'Project p3', tcCount: 1, status: 'draft', createdAt: new Date(1_700_000_100_000).toISOString() },
+      { id: 'p0', title: 'Project p0', tcCount: 3, status: 'draft', createdAt: new Date(1_700_000_000_000).toISOString() },
     ]);
   });
 
@@ -210,6 +221,160 @@ describe('workspaceGroups: contoh', () => {
     const draft = workspaceGroups(state, 'brimo')[2];
     expect(draft.rows.map((r) => r.id)).toEqual(['p1', 'p3', 'p0']);
     expect(draft.count).toBe(3);
+  });
+});
+
+// Phase 10 task 49.1: filterWorkspaceRows (Requirement 49, A43). Tanggal dibangun dari komponen lokal
+// agar tes sama di zona waktu mana pun.
+function localIso(y: number, m: number, d: number, h = 12, min = 0): string {
+  return new Date(y, m - 1, d, h, min).toISOString();
+}
+
+function mkRow(id: string, title: string, status: WorkspaceRow['status'], createdAt: string, tcCount = 1): WorkspaceRow {
+  return { id, title, tcCount, status, createdAt };
+}
+
+const ROWS: WorkspaceRow[] = [
+  mkRow('a', 'Transfer Payment', 'done', localIso(2025, 3, 12, 23, 30)),
+  mkRow('b', 'Login OTP', 'inProgress', localIso(2025, 3, 10, 0, 0)),
+  mkRow('c', 'payment QRIS', 'draft', localIso(2025, 3, 10, 23, 59)),
+  mkRow('d', 'Top Up', 'draft', localIso(2025, 2, 1, 8, 0)),
+];
+const ids = (rows: WorkspaceRow[]) => rows.map((r) => r.id);
+const withFilter = (patch: Partial<WorkspaceFilter>): WorkspaceFilter => ({ ...EMPTY_WORKSPACE_FILTER, ...patch });
+
+describe('filterWorkspaceRows: contoh', () => {
+  it('empty filter returns every row in the same order', () => {
+    expect(ids(filterWorkspaceRows(ROWS, EMPTY_WORKSPACE_FILTER))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('name search ignores case and edge spaces', () => {
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ query: '  PAYMENT ' })))).toEqual(['a', 'c']);
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ query: '   ' })))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('status filter keeps only the chosen status', () => {
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ status: 'draft' })))).toEqual(['c', 'd']);
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ status: 'done' })))).toEqual(['a']);
+  });
+
+  it('date range is inclusive on local dates (00:00 and 23:59 of the edge days)', () => {
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ dateFrom: '2025-03-10', dateTo: '2025-03-10' })))).toEqual(['b', 'c']);
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ dateFrom: '2025-03-11' })))).toEqual(['a']);
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ dateTo: '2025-02-28' })))).toEqual(['d']);
+  });
+
+  it('From later than To: the date filter is skipped but other filters still apply', () => {
+    expect(isDateRangeInvalid('2025-03-12', '2025-03-10')).toBe(true);
+    expect(isDateRangeInvalid('2025-03-10', '2025-03-10')).toBe(false);
+    expect(ids(filterWorkspaceRows(ROWS, withFilter({ status: 'draft', dateFrom: '2025-03-12', dateTo: '2025-03-10' })))).toEqual(['c', 'd']);
+  });
+
+  it('combines query, status and dates with AND', () => {
+    const f = withFilter({ query: 'payment', status: 'draft', dateFrom: '2025-03-01', dateTo: '2025-03-31' });
+    expect(ids(filterWorkspaceRows(ROWS, f))).toEqual(['c']);
+    expect(filterWorkspaceRows(ROWS, withFilter({ query: 'zzz' }))).toEqual([]);
+  });
+
+  it('formats the local created date as dd/mm/yyyy', () => {
+    expect(localDateKey(localIso(2025, 1, 5, 23, 59))).toBe('2025-01-05');
+    expect(formatCreatedDate(localIso(2025, 1, 5, 0, 0))).toBe('05/01/2025');
+    expect(formatCreatedDate('bukan-tanggal')).toBe('-');
+  });
+
+  it('does not mutate rows or the filter', () => {
+    const rows = ROWS.map((r) => ({ ...r }));
+    const f = withFilter({ query: 'a', status: 'draft' });
+    const before = JSON.stringify([rows, f]);
+    filterWorkspaceRows(rows, f);
+    expect(JSON.stringify([rows, f])).toBe(before);
+  });
+});
+
+describe('filterWorkspaceRows: properti', () => {
+  const dayArb = fc
+    .integer({ min: 1_600_000_000_000, max: 1_800_000_000_000 })
+    .map((ms) => localDateKey(new Date(ms).toISOString()) as string);
+  const rowsArb = fc
+    .array(
+      fc.record({
+        title: fc.string({ maxLength: 8 }),
+        status: fc.constantFrom<WorkspaceRow['status']>('done', 'inProgress', 'draft'),
+        time: fc.integer({ min: 1_600_000_000_000, max: 1_800_000_000_000 }),
+        tcCount: fc.integer({ min: 0, max: 5 }),
+      }),
+      { maxLength: 15 },
+    )
+    .map((specs) =>
+      specs.map((s, i): WorkspaceRow => ({ id: `r${i}`, title: s.title, tcCount: s.tcCount, status: s.status, createdAt: new Date(s.time).toISOString() })),
+    );
+  const filterArb: fc.Arbitrary<WorkspaceFilter> = fc.record({
+    query: fc.string({ maxLength: 3 }),
+    status: fc.constantFrom<WorkspaceFilter['status']>('all', 'done', 'inProgress', 'draft'),
+    dateFrom: fc.option(dayArb, { nil: null }),
+    dateTo: fc.option(dayArb, { nil: null }),
+  });
+
+  // Feature: phase10-defect-tracker, Property 49a: hasil adalah subset berurutan dari masukan
+  // **Validates: Requirements 49.5, 49.6**
+  it('result is an in-order subset of the input rows', () => {
+    fc.assert(
+      fc.property(rowsArb, filterArb, (rows, filter) => {
+        const out = filterWorkspaceRows(rows, filter);
+        const idx = out.map((r) => rows.indexOf(r));
+        expect(idx.every((i) => i >= 0)).toBe(true);
+        expect(idx).toEqual([...idx].sort((a, b) => a - b));
+        expect(new Set(idx).size).toBe(idx.length);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: phase10-defect-tracker, Property 49b: filter kosong sama dengan semua baris
+  // **Validates: Requirements 49.5**
+  it('empty filter keeps all rows in order', () => {
+    fc.assert(
+      fc.property(rowsArb, (rows) => {
+        const out = filterWorkspaceRows(rows, EMPTY_WORKSPACE_FILTER);
+        expect(out).toEqual(rows);
+        expect(out).not.toBe(rows);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: phase10-defect-tracker, Property 49c: tidak mengubah masukan
+  // **Validates: Requirements 49.6**
+  it('does not mutate the input rows or the filter', () => {
+    fc.assert(
+      fc.property(rowsArb, filterArb, (rows, filter) => {
+        const before = JSON.stringify([rows, filter]);
+        filterWorkspaceRows(rows, filter);
+        expect(JSON.stringify([rows, filter])).toBe(before);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: phase10-defect-tracker, Property 49d: semua kriteria digabung AND
+  // **Validates: Requirements 49.2, 49.3, 49.4, 49.5**
+  it('equals the intersection of the single-criterion filters (invalid range skips dates)', () => {
+    fc.assert(
+      fc.property(rowsArb, filterArb, (rows, filter) => {
+        const out = new Set(filterWorkspaceRows(rows, filter));
+        const byQuery = new Set(filterWorkspaceRows(rows, withFilter({ query: filter.query })));
+        const byStatus = new Set(filterWorkspaceRows(rows, withFilter({ status: filter.status })));
+        const byDate = new Set(
+          filterWorkspaceRows(rows, withFilter({ dateFrom: filter.dateFrom, dateTo: filter.dateTo })),
+        );
+        for (const r of rows) {
+          expect(out.has(r)).toBe(byQuery.has(r) && byStatus.has(r) && byDate.has(r));
+        }
+        // Rentang tidak valid: filter tanggal tidak diterapkan.
+        if (isDateRangeInvalid(filter.dateFrom, filter.dateTo)) expect(byDate.size).toBe(rows.length);
+      }),
+      { numRuns: 100 },
+    );
   });
 });
 

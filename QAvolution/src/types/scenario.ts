@@ -15,6 +15,56 @@ export type ScPageRef = {
   pageUrl: string;
 };
 
+/**
+ * Phase 11: keadaan sinkronisasi project tertaut ke halaman SC yang sudah ada. Seluruh isinya
+ * opsional kecuali baseResults, dan data lama tidak memilikinya.
+ */
+export type ScSyncState = {
+  /**
+   * Base_Hasil: hasil TC terakhir yang diketahui sama antara aplikasi dan Confluence, per tcId
+   * (ScenarioTestCase.id). null berarti NOT RUN.
+   */
+  baseResults: Record<string, RunResult | null>;
+  /** ISO 8601, waktu sinkronisasi terakhir yang berhasil. */
+  lastSyncedAt?: string;
+  /** TC lokal yang nomornya cocok tetapi nama Scenario berbeda dari halaman. */
+  mismatchedTcIds?: string[];
+  /** TC yang hasilnya bentrok (lokal dan Confluence sama-sama berubah dari Base_Hasil). */
+  conflictTcIds?: string[];
+  /** TC lokal yang tidak ada di halaman ("Tidak ada di halaman"); tidak dikirim ke Confluence. */
+  missingTcIds?: string[];
+  /**
+   * TC yang bentroknya diselesaikan dengan "Kirim punya saya": hasil lokal dipertahankan sampai terkirim
+   * (markSent membersihkannya). Selama TC ada di sini dan hasil halaman masih sama dengan
+   * `sendLocalRemote[tcId]`, sinkronisasi tidak menandai bentrok yang sama lagi.
+   */
+  sendLocalTcIds?: string[];
+  /** Hasil halaman (null = NOT RUN) saat user memilih "Kirim punya saya", per tcId di sendLocalTcIds. */
+  sendLocalRemote?: Record<string, RunResult | null>;
+};
+
+/**
+ * Phase 11 Part 2 task 21.1 (Requirement 13): satu collaborator di cache `Project.collaborators`. Salinan dari
+ * properti halaman `qav.collab` ditambah hasil penelusuran riwayat versi halaman SC.
+ */
+export type ProjectCollaborator = {
+  pn: string;
+  name: string;
+  role: 'creator' | 'collaborator';
+  /** ISO 8601; kosong bila tidak diketahui. */
+  joinedAt: string;
+  /** Waktu (string dari Confluence) orang ini terakhir mengubah SC Page. Hanya ada bila editCount > 0. */
+  lastEditAt?: string;
+  /** Jumlah versi halaman yang dibuat orang ini. Tidak ada bila riwayat versi belum pernah terbaca. */
+  editCount?: number;
+};
+
+/** Pengubah terakhir halaman SC (cadangan bila riwayat versi tidak terbaca). */
+export type ScLastEditor = { name: string; at: string };
+
+/** Perubahan halaman SC oleh pengubah yang tidak cocok dengan satu pun collaborator ("Lainnya"). */
+export type ScOtherEdits = { editCount: number; lastEditAt?: string };
+
 export type Project = {
   id: string;
   title: string;
@@ -25,6 +75,12 @@ export type Project = {
   confluenceFolderUrl: string | null; // folder (parent page) link, parsed and allowlisted when stored
   status: ProjectStatus;
   createdAt: string; // ISO 8601
+  /**
+   * Opsional. Waktu interaksi terakhir user dengan project (dibuka atau diubah), ISO 8601. Dipakai urutan tabel
+   * project terbaru di Dashboard. Data lama tidak memilikinya dan dibaca sebagai `createdAt`. Nilai rusak dibuang
+   * saat dimuat tanpa menolak state, sehingga STATE_VERSION tetap 2.
+   */
+  lastActivityAt?: string;
   /**
    * Opsional. 'import' untuk project dari impor file (label "Generate File"). Project manual tidak
    * menulis field ini, sehingga data lama dan project manual sama-sama dibaca sebagai manual.
@@ -43,12 +99,69 @@ export type Project = {
    * dihapus dari layar run, agar catatan di Confluence tetap sesuai. Data lama tidak memilikinya.
    */
   sentEvidenceIds?: string[];
+  /**
+   * Opsional (Phase 11 task 17.1). Nama berkas lampiran yang benar-benar terunggah ke halaman SC, per id
+   * evidence (evidenceId -> nama). Nama evidence terkirim tidak berubah walau evidence lain dihapus, sehingga
+   * penghapusan di halaman selalu mengenai lampiran yang benar. Evidence terkirim data lama tidak punya entri
+   * dan memakai nama turunan dari rencana lampiran. Project tanpa field ini memakai penamaan lama.
+   */
+  sentFilenames?: Record<string, string>;
+  /**
+   * Opsional. Key epic Jira (contoh SQABRIMO26-8976) dari link epic yang ditempel tester. Dipakai
+   * untuk membuat Test Set saat SC Page dibuat (Phase 9 Requirement 92, 93). Data lama tidak memilikinya.
+   */
+  jiraEpicKey?: string;
+  /** Opsional. Key Test Set Jira yang sudah dibuat untuk project ini (Requirement 93.7, 95.1). */
+  jiraTestSetKey?: string;
+  /**
+   * Opsional. true bila Test Set sudah ditautkan ke epic (Requirement 98.4). Data lama tanpa penanda
+   * dianggap belum tertaut dan dicoba tautkan sekali.
+   */
+  jiraTestSetLinked?: boolean;
+  /** Opsional. Key issue Test Jira per TC: tcId (ScenarioTestCase.id) -> key Test (Requirement 95.1). */
+  jiraTestKeys?: Record<string, string>;
+  /**
+   * Opsional. true bila SC Page sudah memuat macro Test (Requirement 100). Data lama tanpa penanda
+   * dianggap belum ter-update.
+   */
+  jiraScPagePatched?: boolean;
+  /**
+   * Opsional (Phase 11). true bila project ditautkan ke halaman SC yang sudah ada (bukan pembuat
+   * halamannya). Data lama tidak memilikinya dan dibaca sebagai false.
+   */
+  scShared?: boolean;
+  /** Opsional (Phase 11). Base_Hasil dan penanda sinkronisasi untuk project tertaut. */
+  scSync?: ScSyncState;
+  /**
+   * Opsional (Phase 11 task 15.1). Status TC terakhir yang berhasil ditulis ke halaman SC, per tcId
+   * (ScenarioTestCase.id). Dipakai project yang bukan `scShared` (project tertaut memakai
+   * scSync.baseResults) untuk menentukan apakah status TC berbeda dari yang terkirim. TC yang tidak
+   * ada di sini dianggap belum pernah terkirim (null). Data lama tidak memilikinya.
+   */
+  sentResults?: Record<string, RunResult | null>;
+  /**
+   * Opsional (Phase 11 Part 2 task 20.1). Kode bagikan 6 digit milik Pembuat, hanya disimpan di HP Pembuat.
+   * Di Confluence hanya hash berbumbu yang tersimpan, jadi kode asli tidak bisa dipulihkan dari halaman.
+   * Project tertaut tidak memilikinya. Data lama tidak memilikinya dan nilai yang bukan 6 digit dibuang saat dimuat.
+   */
+  shareCode?: string;
+  /**
+   * Opsional (Phase 11 Part 2 task 21.1, Requirement 13.4). Cache daftar collaborator dan pengubah SC Page dari
+   * halaman Confluence. Ditulis hanya bila isinya berubah. Data lama tidak memilikinya; isi yang rusak dibuang saat dimuat.
+   */
+  collaborators?: ProjectCollaborator[];
+  /** Opsional. ISO 8601, kapan cache collaborator terakhir berubah. */
+  scCollabSyncedAt?: string;
+  /** Opsional. Pengubah terakhir halaman SC. */
+  scLastEditor?: ScLastEditor;
+  /** Opsional. Perubahan oleh pengubah yang tidak dikenal ("Lainnya"). */
+  scOtherEdits?: ScOtherEdits;
 };
 
 export type ScenarioTestCase = {
   id: string;
   projectId: string;
-  jiraKey?: string; // optional; uppercased, /^[A-Z][A-Z0-9_]+-\d+$/; omitted (never undefined) when blank
+  jiraKey?: string; // optional; link Jira (https://...?/browse/KEY), trimmed; kunci lama Phase 4 masih dibaca; omitted (never undefined) when blank
   functionName: string; // "Function", non-blank
   name: string; // "Nama test case" (Scenario)
   testData: string; // may be empty
@@ -114,6 +227,8 @@ export type ProjectInput = {
   frdText: string;
   trdText: string;
   confluenceFolderUrl: string;
+  /** Opsional. Key epic Jira (contoh SQABRIMO26-8976), sudah diambil dari link. Data lama tidak memakainya. */
+  jiraEpicKey?: string;
 };
 
 export type ScenarioTestCaseInput = {

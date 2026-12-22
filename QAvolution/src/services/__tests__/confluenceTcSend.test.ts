@@ -303,6 +303,99 @@ describe('Phase 9 task 32.2: Screen Capture dan kegagalan tulis', () => {
   });
 });
 
+describe('Phase 11 task 9.1: nama lampiran unik per PN', () => {
+  it('dua user mengirim TC01 Android: keduanya terunggah dan tampil di halaman tanpa saling melewati', async () => {
+    const a = setup(skeletonBody());
+    const outA = await sendTcEvidence(
+      inputOf({ results: [res(1, 'Pass', 'Android')], testCaseNos: [1], testerPn: '9018-7245' }),
+      a.deps,
+    );
+    expect(outA.ok).toBe(true);
+    expect(a.uploads.map((u) => u.filename)).toEqual(['TC01_Android_1_90187245.jpg']);
+    const afterA = putJson(a.sent).value;
+
+    // User kedua membaca halaman yang sudah memuat evidence user pertama.
+    const b = setup(afterA);
+    const outB = await sendTcEvidence(
+      inputOf({ results: [res(1, 'Pass', 'Android')], testCaseNos: [1], testerPn: '22223333' }),
+      b.deps,
+    );
+    expect(outB.ok).toBe(true);
+    if (!outB.ok) return;
+    expect(outB.items).toEqual([{ testCaseNo: 1, status: 'sent', failures: [] }]);
+    expect(b.uploads.map((u) => u.filename)).toEqual(['TC01_Android_1_22223333.jpg']);
+    const first = tables(putJson(b.sent).value)[0];
+    expect(first).toContain('ri:filename="TC01_Android_1_90187245.jpg"');
+    expect(first).toContain('ri:filename="TC01_Android_1_22223333.jpg"');
+  });
+});
+
+describe('Phase 11 task 15.1: kirim hanya status tanpa unggah ulang', () => {
+  /** Dua evidence Android milik TC 1: E1 sudah terkirim, E1b baru. */
+  function twoEvidence(result: RunTestCaseResult['result']): RunTestCaseResult {
+    const base = res(1, result, 'Android');
+    return {
+      ...base,
+      evidence: [
+        base.evidence[0],
+        { ...base.evidence[0], id: 'E1b', uri: 'file:///evidence/t1b.jpg' },
+      ],
+    };
+  }
+
+  it('TC yang semua evidence-nya sudah terkirim: Result ditulis (Pass ke Fail) tanpa satu pun unggahan', async () => {
+    const passed = buildConfluenceStorageBody({
+      run: { results: [{ scenarioTestCaseId: 'tc1', result: 'Pass', evidence: [] }] },
+      testCases: [tc(1)],
+      deviceLabels: LABELS,
+    });
+    const f = setup(passed);
+    const out = await sendTcEvidence(
+      inputOf({ testCases: [tc(1)], results: [res(1, 'Fail', 'Android')], testCaseNos: [1], sentEvidenceIds: ['E1'] }),
+      f.deps,
+    );
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.pageError).toBeUndefined();
+    expect(out.items).toEqual([{ testCaseNo: 1, status: 'no_evidence', failures: [] }]);
+    expect(f.uploads).toHaveLength(0);
+    const first = tables(putJson(f.sent).value)[0];
+    expect(first).toContain(resultCell('Fail'));
+    expect(first).not.toContain(resultCell('Pass'));
+  });
+
+  it('evidence baru di TC yang sudah punya evidence terkirim: hanya yang baru diunggah, nama mengikuti nomor urut semula', async () => {
+    const f = setup(skeletonBody([tc(1)]));
+    const out = await sendTcEvidence(
+      inputOf({ testCases: [tc(1)], results: [twoEvidence('Pass')], testCaseNos: [1], sentEvidenceIds: ['E1'] }),
+      f.deps,
+    );
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.items).toEqual([{ testCaseNo: 1, status: 'sent', failures: [] }]);
+    expect(f.uploads.map((u) => u.filename)).toEqual(['TC01_Android_2.jpg']);
+  });
+
+  it('tanpa sentEvidenceIds semua evidence diunggah seperti sebelumnya', async () => {
+    const f = setup(skeletonBody([tc(1)]));
+    await sendTcEvidence(inputOf({ testCases: [tc(1)], results: [twoEvidence('Pass')], testCaseNos: [1] }), f.deps);
+    expect(f.uploads.map((u) => u.filename)).toEqual(['TC01_Android_1.jpg', 'TC01_Android_2.jpg']);
+  });
+
+  it('status NOT RUN dengan semua evidence terkirim: tidak ada unggahan dan halaman tidak ditulis', async () => {
+    const f = setup(skeletonBody([tc(1)]));
+    const out = await sendTcEvidence(
+      inputOf({ testCases: [tc(1)], results: [res(1, null, 'Android')], testCaseNos: [1], sentEvidenceIds: ['E1'] }),
+      f.deps,
+    );
+    expect(out.ok).toBe(true);
+    expect(f.uploads).toHaveLength(0);
+    expect(f.sent.filter((s) => s.method === 'PUT')).toHaveLength(0);
+  });
+});
+
 describe('applyTcUpdates (pembaruan section TC, murni)', () => {
   it('menambah berkas ke baris device yang sudah ada dan menghapus placeholder "-"', () => {
     // TC 1 punya evidence Android. TC 2 tidak, sehingga baris Android TC 2 berisi placeholder.

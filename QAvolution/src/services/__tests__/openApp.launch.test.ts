@@ -96,6 +96,26 @@ describe('buildTargets Android candidate order', () => {
     ]);
   });
 
+  it('BRILink Mobile launches id.co.bri.brilinkmobile, then its store links', async () => {
+    const brilink = PRODUCT_APPS.find((p) => p.id === 'brilink');
+    expect(brilink).toBeDefined();
+    expect(buildTargets(brilink!, 'android')).toEqual([
+      { kind: 'launch', pkg: 'id.co.bri.brilinkmobile' },
+      { kind: 'url', url: 'market://details?id=id.co.bri.brilinkmobile' },
+      { kind: 'url', url: 'https://play.google.com/store/apps/details?id=id.co.bri.brilinkmobile' },
+    ]);
+    const m = setup(() => undefined);
+    expect(await openProductApp(brilink!, 'android', { openURL: m.openURL }, m.getLauncher)).toEqual({ ok: true });
+    expect(m.openApplication).toHaveBeenCalledWith('id.co.bri.brilinkmobile');
+    expect(m.openURL).not.toHaveBeenCalled();
+  });
+  it('BRILink Mobile on iOS (iosScheme and appStoreUrl null) returns a clear message', async () => {
+    const brilink = PRODUCT_APPS.find((p) => p.id === 'brilink')!;
+    const openURL = jest.fn(() => Promise.resolve(true));
+    const res = await openProductApp(brilink, 'ios', { openURL }, () => null);
+    expect(res).toEqual({ ok: false, message: 'Tautan toko untuk BRILink Mobile belum tersedia.' });
+    expect(openURL).not.toHaveBeenCalled();
+  });
   it('BRImo dev uses the same production package id.co.bri.brimo', () => {
     const brimo = PRODUCT_APPS.find((p) => p.id === 'brimo');
     expect(brimo?.androidPackage).toBe('id.co.bri.brimo');

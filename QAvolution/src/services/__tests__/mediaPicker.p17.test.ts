@@ -32,7 +32,6 @@ const assetArb = fc.record({
     fc.constant<string | null | undefined>('image'),
     fc.constant<string | null | undefined>(null),
     fc.constant<string | null | undefined>(undefined),
-    fc.string(),
   ),
 });
 const launchArb: fc.Arbitrary<LaunchResult> = fc.record(
@@ -62,13 +61,15 @@ describe('Property 17: media picker with a fake port', () => {
         const { port, calls } = makePort(true, launchResult);
         const result = await pickMedia(port, source);
         expect(calls).toEqual([`permission:${source}`, `launch:${source}`]);
-        const asset = launchResult.assets?.[0];
-        if (launchResult.canceled || !asset) {
+        const asset = launchResult.assets?.find((a) => a.type !== 'video');
+        if (launchResult.canceled || !launchResult.assets?.length) {
           expect(result).toEqual({ status: 'cancelled' });
+        } else if (!asset) {
+          expect(result).toEqual({ status: 'rejected' });
         } else {
           expect(result).toEqual({
             status: 'picked',
-            type: asset.type === 'video' ? 'video' : 'image',
+            type: 'image',
             uri: asset.uri,
           });
         }
@@ -77,3 +78,4 @@ describe('Property 17: media picker with a fake port', () => {
     );
   });
 });
+

@@ -4,6 +4,7 @@ import type { ImageSourcePropType } from 'react-native';
 const LOGOS: Record<string, ImageSourcePropType> = {
   brimo: require('../../assets/logo-brimo.png'),
   qita: require('../../assets/logo-qita.png'),
+  brilink: require('../../assets/logo-brilink.png'),
 };
 
 export function getProductLogo(productId: string): ImageSourcePropType | null {

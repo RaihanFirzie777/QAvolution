@@ -4,13 +4,16 @@
 // - Mode AI: blok "Dokumen sumber" (FRD/TRD, read-only) dan aksi "Generate via AI"
 //   yang dinonaktifkan (belum ada endpoint AI).
 // - Daftar "Test case N" dengan ubah/hapus selama status Draft.
-// - Form urutan: Jira key (opsional), Function, Nama test case (Scenario),
-//   Data test, daftar Test step dinamis, Expected result.
+// - Form urutan: Function, Nama test case (Scenario), Data test, daftar Test step dinamis,
+//   Expected result. Tidak ada field link Jira; nilai `jiraKey` lama dibawa dari TC saat Ubah
+//   dan diteruskan saat simpan supaya tidak hilang (Requirement 51.3, 51.4).
 // - "Tinjau" menuju layar review.
 
 import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
+import CoachTarget from '../../components/coach/CoachTarget';
+import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import HapusDialog from '../../components/HapusDialog';
 import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
@@ -29,12 +32,17 @@ import {
   Tag,
   Txt,
 } from '../../components/ui';
+import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { AI_GENERATION_ENABLED } from '../../constants/config';
+import { useScreenTour } from '../../hooks/useScreenTour';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
-import { canDeleteTestCase } from '../../store/deletion';
+import { canDeleteTestCase, runsOfProject } from '../../store/deletion';
 import { scenarioTestCasesForProject } from '../../store/scenario';
+import { jiraTestLabel } from '../../store/scenarioJira';
 import type { ScenarioTestCase } from '../../types/scenario';
+import { toggleOpenId } from '../../utils/accordion';
+import { screenScope } from '../../utils/coachmark';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
@@ -50,10 +58,11 @@ export type ScenarioEditorScreenProps = {
 
 type StepField = { key: string; text: string };
 
-type FieldKey = 'jiraKey' | 'functionName' | 'name' | 'steps' | 'expectedResult' | 'form';
+type FieldKey = 'functionName' | 'name' | 'steps' | 'expectedResult' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
-const FIELD_KEYS: FieldKey[] = ['jiraKey', 'functionName', 'name', 'steps', 'expectedResult', 'form'];
+// jiraKey tidak lagi punya field di form (Requirement 51.3), jadi errornya jatuh ke pesan form.
+const FIELD_KEYS: FieldKey[] = ['functionName', 'name', 'steps', 'expectedResult', 'form'];
 
 /** Memetakan errors dari store; kunci tak dikenal dijadikan pesan form. */
 function toFieldErrors(errors: Record<string, string>): FieldErrors {
@@ -71,7 +80,8 @@ export function ScenarioEditorScreen({
   onBack,
   deleteLocked,
 }: ScenarioEditorScreenProps) {
-  const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase } = useStore();
+  const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase, deleteScenarioProject } =
+    useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
 
@@ -80,6 +90,9 @@ export function ScenarioEditorScreen({
     () => scenarioTestCasesForProject(state, projectId),
     [state, projectId],
   );
+  // Tur mini saat editor pertama kali dibuka (Phase 11 Part 3 findings). Hook dipanggil sebelum return awal.
+  const coachScroll = useCoachScroller(screenScope('editor'));
+  useScreenTour('editor', COACH_SCREEN_STEPS.editor, project !== null);
 
   const stepKeyRef = useRef(0);
   const newStep = (text = ''): StepField => {
@@ -89,6 +102,7 @@ export function ScenarioEditorScreen({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Tanpa field di form. Diisi dari tc.jiraKey saat Ubah dan dikosongkan untuk TC baru.
   const [jiraKey, setJiraKey] = useState('');
   const [functionName, setFunctionName] = useState('');
   const [name, setName] = useState('');
@@ -98,9 +112,30 @@ export function ScenarioEditorScreen({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sourceOpen, setSourceOpen] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) =>
-    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // Paling banyak satu TC terbuka (Requirement 53).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggleOpen = (id: string) => setOpenId((prev) => toggleOpenId(prev, id));
+
+  // Hapus project (hanya Draft), perilaku sama dengan Detail project (Req 110.4).
+  const [projectDeleteOpen, setProjectDeleteOpen] = useState(false);
+  const [projectDeleting, setProjectDeleting] = useState(false);
+  const confirmProjectDelete = () => {
+    if (projectDeleting || deleteLocked) return;
+    setProjectDeleting(true);
+    try {
+      const res = deleteScenarioProject(projectId);
+      setProjectDeleteOpen(false);
+      if (res.ok) {
+        haptic.success();
+        snackbar.show(t('sc.snack.projectDeleted'));
+        onBack?.();
+      } else {
+        haptic.error();
+      }
+    } finally {
+      setProjectDeleting(false);
+    }
+  };
 
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
 
@@ -146,7 +181,7 @@ export function ScenarioEditorScreen({
     setSteps(tc.steps.length > 0 ? tc.steps.map((s) => newStep(s)) : [newStep()]);
     setExpectedResult(tc.expectedResult);
     setErrors({});
-    setOpenIds((prev) => (prev.includes(tc.id) ? prev : [...prev, tc.id]));
+    setOpenId(tc.id);
     setFormOpen(true);
   };
 
@@ -222,21 +257,6 @@ export function ScenarioEditorScreen({
   const renderForm = () => (
     <View style={{ gap: 16 }}>
       <Txt variant="title">{editingId ? t('sc.editor.editTitle') : t('sc.tcN', { n: testCases.length + 1 })}</Txt>
-
-      <Field label={t('sc.editor.jira')} error={err('jiraKey')}>
-        <Input
-          mono
-          value={jiraKey}
-          onChangeText={(v) => {
-            setJiraKey(v.toUpperCase());
-            clearError('jiraKey');
-          }}
-          placeholder={t('sc.editor.jiraPh')}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          invalid={!!errors.jiraKey}
-        />
-      </Field>
 
       <Field label={t('sc.lbl.function')} error={err('functionName')}>
         <Input
@@ -347,7 +367,7 @@ export function ScenarioEditorScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <Content style={{ flex: 1 }}>
+        <Content style={{ flex: 1 }} {...coachScroll}>
           {AI_GENERATION_ENABLED && project.mode === 'ai' ? (
             <Card>
               <Pressable
@@ -382,6 +402,7 @@ export function ScenarioEditorScreen({
             <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" />
           ) : null}
 
+          <CoachTarget id="ed.list" style={{ gap: 12 }}>
           {testCases.length === 0 ? (
             <EmptyState body={t('sc.editor.empty')} />
           ) : (
@@ -390,7 +411,7 @@ export function ScenarioEditorScreen({
                 key={tc.id}
                 order={tc.order}
                 name={tc.name}
-                expanded={openIds.includes(tc.id)}
+                expanded={openId === tc.id}
                 onToggle={() => toggleOpen(tc.id)}
               >
                 {tc.jiraKey ? (
@@ -398,7 +419,7 @@ export function ScenarioEditorScreen({
                     <Tag label={tc.jiraKey} mono />
                   </View>
                 ) : null}
-                <ScenarioTcFields tc={tc} />
+                <ScenarioTcFields tc={tc} jiraTestKey={jiraTestLabel(project, tc.id)} />
                 {isDraft && formOpen && editingId === tc.id ? renderForm() : null}
                 {isDraft && !(formOpen && editingId === tc.id) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -425,13 +446,31 @@ export function ScenarioEditorScreen({
               </ScenarioTcDropdown>
             ))
           )}
+          </CoachTarget>
 
-          {isDraft && !formOpen ? <Button label={t('sc.editor.add')} onPress={openNew} /> : null}
+          {isDraft && !formOpen ? (
+            <CoachTarget id="ed.add">
+              <Button label={t('sc.editor.add')} onPress={openNew} />
+            </CoachTarget>
+          ) : null}
 
           {isDraft && formOpen && !editingId ? <Card>{renderForm()}</Card> : null}
 
-          <Button label={t('sc.editor.review')} onPress={onReview} />
-          {onBack ? <Button label={t('common.back')} variant="ghost" onPress={onBack} /> : null}
+          <CoachTarget id="ed.review">
+            <Button label={t('sc.editor.review')} onPress={onReview} />
+          </CoachTarget>
+          {isDraft ? (
+            <>
+              {deleteLocked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}
+              <Button
+                variant="danger"
+                label={t('hist.project.delete')}
+                accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
+                disabled={deleteLocked}
+                onPress={() => setProjectDeleteOpen(true)}
+              />
+            </>
+          ) : null}
         </Content>
       </KeyboardAvoidingView>
 
@@ -444,6 +483,16 @@ export function ScenarioEditorScreen({
           if (deleteTarget) remove(deleteTarget.id);
         }}
         onCancel={() => setConfirmDeleteId(null)}
+      />
+      <HapusDialog
+        visible={projectDeleteOpen}
+        title={t('ws.delete.title')}
+        message={t('ws.delete.message', { title: project.title, n: runsOfProject(state, projectId).length })}
+        busy={projectDeleting}
+        onConfirm={confirmProjectDelete}
+        onCancel={() => {
+          if (!projectDeleting) setProjectDeleteOpen(false);
+        }}
       />
     </Screen>
   );

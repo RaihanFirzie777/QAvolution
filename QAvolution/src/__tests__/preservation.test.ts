@@ -39,7 +39,24 @@ const PHASE1_FILE_HASHES: Record<string, string> = {
   // dan dibuat ulang dari PN dan password yang masih di state. Hash dihitung dari byte LF.
   // Requirement 81: PN tersimpan tampil utuh. Padding kanan 110 pada field PN terkunci dihapus agar
   // seluruh digit PN terlihat. Warna abu-abu dan editable={!pnLocked} tetap. Hash dihitung dari byte LF.
-  'screens/LoginScreen.tsx': 'ee77f857fad9086f43e4ce0e2a41e390db3545b1784fff6ec76af3f714781c12',
+  // Requirement 83-85: login PN dan password tanpa OTP. Langkah OTP dan BRIAM dihapus, verifikasi lewat
+  // loginVerify, placeholder dan validasi PN 8 digit, PN tersimpan tersamarkan. Hash dihitung dari byte LF.
+  // Requirement 86: tombol login biometrik. Tombol tampil bila ada sesi tersimpan, biometrik aktif, dan perangkat
+  // mendukung; verifikasi biometrik lalu membuka sesi tersimpan. Password tidak disimpan. Hash dihitung dari byte LF.
+  // Requirement 83: login BRIAM dengan OTP. Alur submitCredentials lalu submitOtp (OtpInput) dipulihkan dan
+  // selesai dengan tokenId BRIAM nyata; verifikasi Jira (loginVerify) tidak lagi dipanggil. Validasi PN 8 digit,
+  // placeholder "Personal Number", masking PN tersimpan, dan tombol biometrik tetap ada. Hash dihitung dari byte LF.
+  // Requirement 86 (task 109.1): keputusan tombol biometrik dan hasil verifikasi dipindah ke fungsi murni
+  // shouldShowBiometricLogin dan sessionAfterBiometric di utils/biometric.ts agar bisa diuji. Alur BRIAM+OTP tidak berubah.
+  // Hash dihitung dari byte LF.
+  // Intentional change requested by the user (Requirement 86.1, 86.2, task 113.1): tombol biometrik tampil bila
+  // perangkat mendukung, tanpa cek sesi atau flag Profile. Tekan tanpa sesi atau tanpa flag menampilkan pesan
+  // validasi (canStartBiometricLogin) dan tidak memanggil authenticateBiometric. Alur BRIAM+OTP tidak berubah.
+  // Hash dihitung dari byte LF.
+  // Intentional change requested by the user (Requirement 86.5, task 113.2): tombol biometrik dipindah ke baris yang
+  // sama dengan tombol Continue sebagai ikon saja (sidik jari atau wajah dari Ionicons, accessibilityLabel dari
+  // auth.bio.login, ukuran 48x48). Alur biometrik, handleBiometric, dan pesan bioMsg tidak berubah. Hash dihitung dari byte LF.
+  'screens/LoginScreen.tsx': 'c5c017acf01bfcb786082c3258bb6be9d7779289cd6598d53f6de8fbe7432173',
   // Intentional change requested by the user: BRIAM logout fix (end SSO session, reject stale session).
   // Folder restructure: import path updated (../constants/config).
   'services/briam.ts': '511fcf21b43c88037d5f234f11eb2593f622df6f6733cb17bc93efcdda9ac595',

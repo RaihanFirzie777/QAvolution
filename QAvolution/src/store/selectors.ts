@@ -18,7 +18,7 @@ import type {
   TestCase,
 } from '../types/workspace';
 
-const QUICK_HISTORY_LIMIT = 5;
+const QUICK_HISTORY_LIMIT = 10;
 
 type Timestamped = { id: string; createdAt: string };
 
@@ -46,7 +46,7 @@ export function globalHistory(state: AppState, filter: 'aktif' | 'arsip'): Activ
   return newestFirst(state.activities.filter((a) => a.archived === archived));
 }
 
-/** At most 5 non-archived Activities of the product, newest first (Req 3.1, 3.3). */
+/** At most 10 non-archived Activities of the product, newest first (Req 3.3, Requirement 112.1). */
 export function quickHistory(state: AppState, productId: string): Activity[] {
   return globalHistory(state, 'aktif')
     .filter((a) => a.productId === productId)

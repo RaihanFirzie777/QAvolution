@@ -212,9 +212,16 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
 }
 
 /** ScrollView dengan padding konten standar. */
-export function Content({ children, gap = 12, contentContainerStyle, ...rest }: ScrollViewProps & { gap?: number }) {
+export function Content({
+  children,
+  gap = 12,
+  contentContainerStyle,
+  scrollRef,
+  ...rest
+}: ScrollViewProps & { gap?: number; /** Opsional: ref ScrollView (dipakai coachmark untuk menggulir). */ scrollRef?: React.ComponentProps<typeof ScrollView>['ref'] }) {
   return (
     <ScrollView
+      ref={scrollRef}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       {...rest}

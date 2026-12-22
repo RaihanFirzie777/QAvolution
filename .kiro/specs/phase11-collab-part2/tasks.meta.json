@@ -1,0 +1,258 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "19.1 Buat `utils/shareCode.ts` (fungsi murni): `generateShareCode()` (6 digit; `crypto.getRandomValues` bila ada, selain itu cadangan), `generateSalt()`, `sha256Hex(text)` (SHA-256 murni tanpa paket baru), `hashShareCode(code, salt)`, `verifyShareCode(code, salt, hash)`, `buildShareLink(scUrl, code, pn)` (`<link>#QAV<kode>.<PN>`), dan `parseShareLink(text)` (toleran huruf besar kecil, spasi, dan karakter lebar nol; mengembalikan link tanpa fragmen, kode, dan PN pembuat). Tes: vektor uji SHA-256 (string kosong, \"abc\", pesan panjang), properti fast-check (kode selalu 6 digit, round-trip build dan parse, verify benar hanya untuk kode yang sama, fragmen tidak mengubah hasil `parseConfluenceFolderUrl` setelah dibuang), dan tidak ada kode asli pada keluaran hash.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543379516
+      },
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543402536
+      },
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567339954
+      }
+    ],
+    "19.2 Tambah di `services/confluence.ts` (`ConfluenceClient`): `getContentProperty`, `putContentProperty` (buat bila belum ada, perbarui dengan nomor versi berikutnya), `deleteContentProperty`, `deletePage` (DELETE `/rest/api/content/{id}`), dan `getPageVersions` (riwayat versi: nomor, pengubah, waktu; cadangan `expand=version,history.lastUpdated`). Buat `services/scCollab.ts` dengan properti `qav.share` ({salt, hash, creatorPn, creatorName, createdAt}), `qav.collab` ({members: [{pn, name, role, joinedAt}]}), `qav.meta` ({testSetKey, testKeys}) dan fungsi `ensureShareMeta`, `verifyShareCode`, `registerCollaborator`, `readCollaborators`, `rotateShareCode`, `writeMeta`, semuanya dengan percobaan ulang konflik versi maksimum 3 kali (baca ulang, gabungkan, tulis lagi). Tes dengan klien Confluence palsu: properti belum ada, konflik versi, kode salah, rotasi kode, collaborator ganda tidak diduplikasi.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543379642
+      },
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567384264
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571776724
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571968624
+      }
+    ],
+    "20.1 Ubah \"Bagikan project\" dan salin link: hanya untuk pembuat (project dengan `scPage` dan bukan `scShared`); pertama kali membuat kode (`Project.shareCode` opsional di HP, sanitasi di `workspaceStorage`, `STATE_VERSION` tetap 2), menulis hash dan info pembuat serta key Test dan Test Set ke properti halaman, dan menyusun link `<link SC>#QAV<kode>.<PN>` dengan tombol \"Buat kode baru\". Project tertaut menampilkan petunjuk \"Hanya pembuat project yang dapat membagikan\". Ubah layar import: baca kode dan PN dari link, minta kode bila tidak ada, verifikasi terhadap hash halaman, tolak dengan pesan \"Kode tidak sesuai\" atau \"Link ini belum dibagikan lewat QAvolution\", dan tampilkan pembuat pada pratinjau. Ganti judul tombol Dashboard dan layar menjadi \"Collab - Import From SC Page\" (id dan en) beserta teks terkait. Teks id dan en identik. Tes murni dan tes sumber.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543379824
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571989670
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797573888013
+      }
+    ],
+    "21.1 Catat collaborator saat import berhasil dan saat pembuat pertama membagikan (`registerCollaborator`), simpan cache `Project.collaborators` (opsional, sanitasi, `STATE_VERSION` tetap 2) dan perbarui lewat pembacaan berkala yang ada (`syncSharedProject`), termasuk riwayat versi halaman untuk menghitung terakhir mengubah dan jumlah perubahan per orang. Tambahkan dropdown \"Collaborator\" di `ProjectDetailScreen.tsx` (dan di halaman testing bila muat) berisi nama, PN, peran, waktu bergabung, dan terakhir mengubah SC Page. Fungsi murni pencocokan pengubah versi ke collaborator dengan tes. Teks id dan en identik.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543379923
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797573907353
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797576187109
+      }
+    ],
+    "22.1 Tambah di `services/jiraClient.ts`: `searchTestSetsByEpic(epicKey)` (JQL `\"Epic Link\" = KEY AND issuetype = \"Test Set\"`), `listTestsInTestSet(testSetKey, startAt, maxResults)` (JQL `issue in testSetTests(\"KEY\")`, paging) dan pakai `deleteIssue` yang ada. Buat `utils/testSetCleanup.ts`: perencanaan (opsi Test saja atau Test + Test Set), penjalan penghapusan bertahap dengan konkurensi kecil (maks. 3), progres, pembatalan, hasil per Test (deleted, notFound, failed), penghentian saat galat PAT atau izin, dan aturan Test Set hanya dihapus bila semua Test terhapus. Tes dengan klien Jira palsu dan properti fast-check (Test Set tidak pernah dihapus sebelum semua Test-nya terhapus).": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543379999
+      },
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543416789
+      },
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567341359
+      }
+    ],
+    "22.2 Tambah submenu \"Doc Trasher\" di Profile dan layar `DocTrasherScreen`: field \"Link Jira Xray Epic\" (validasi `jiraEpicLink`), cek PAT Jira, tombol cari, daftar Test Set dengan jumlah Test dan pilihan, opsi \"Hapus Test saja\" atau \"Hapus Test + Test Set\", ringkasan, konfirmasi mengetik \"HAPUS\", progres dengan tombol Hentikan, ringkasan hasil dan tombol ulang untuk yang gagal. Teks id dan en identik, gaya dialog aplikasi (`ConfirmDialog`). Tes sumber dan murni.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543380066
+      },
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567399367
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571762785
+      }
+    ],
+    "23.1 Buat `utils/deleteApproval.ts` (fungsi murni): `createDeleteRequest(members, requester, now)`, `decide(request, pn, decision, now)`, `requestStatus(request, now)` (pending, approved, rejected, expired), `pendingFor(request, pn)`. Buat `services/scDelete.ts`: `requestProjectDelete`, `readDeleteRequest`, `submitDecision` (properti `qav.delete` dengan percobaan ulang konflik versi) dan `executeProjectDeletion(project, deps)` yang menghapus berurutan semua Test (key dari `jiraTestKeys` dan `qav.meta`), Test Set, SC Page (`deletePage`), melewati yang sudah tidak ada, berhenti pada kegagalan pertama dan melaporkan apa yang sudah terhapus. Tes: aturan persetujuan (properti fast-check), kedaluwarsa, penolakan, urutan penghapusan, Test Set dan halaman tidak disentuh bila Test gagal, ulang aman.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543380995
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797576206979
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797576656580
+      }
+    ],
+    "23.2 Ubah penghapusan project di `ProjectDetailScreen.tsx` untuk status In Progress: dialog pilihan \"Hapus di workspace saya saja\", \"Hapus semua (Test, Test Set, SC Page)\", dan Batal; \"Hapus semua\" tanpa collaborator lain berjalan setelah konfirmasi, dengan collaborator membuat permintaan dan menampilkan status \"Menunggu persetujuan (n dari m)\". Buat hook dan komponen `useCollabInbox` serta `DeleteRequestBanner` yang membaca permintaan hapus untuk semua project tertaut milik user saat aplikasi aktif (awal buka, ganti tab ke Dashboard atau Workspace, dan tiap 30 detik), menampilkan notifikasi Setujui atau Tolak, pesan ditolak atau kedaluwarsa untuk pengaju, dialog \"Semua setuju, hapus sekarang?\" untuk pengaju dengan progres, dan \"Project dihapus oleh <nama>\" untuk collaborator lain dengan pilihan menghapus salinan lokal. Pasang di `MainTabNavigator.tsx`. Teks id dan en identik. Tes sumber dan murni.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543381191
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797576678849
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797578975009
+      }
+    ],
+    "24.1 Buat `constants/help.ts` (`HELP_TEMPLATE_URL`) dan layar `HelpCenterScreen` dengan bagian berformat satu terbuka sekaligus (`toggleOpenId`): Memulai, Membuat project, Template spreadsheet (tombol \"Buka template\" lewat `Linking`, \"Salin link\" lewat `expo-clipboard`, daftar kolom wajib dari `TEMPLATE_FIELDS`, petunjuk akses \"Siapa saja yang memiliki link\"), Kolaborasi, Defect Tracker, Evidence dan pengiriman, Doc Trasher, Hapus project dan persetujuan, Tanya jawab. Tambahkan submenu \"Pusat Bantuan\" di `ProfileScreen.tsx` dan hubungkan navigasinya mengikuti pola layar overlay yang ada. Teks id dan en identik. Tes sumber dan murni.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543381701
+      },
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543432991
+      },
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567343178
+      }
+    ],
+    "25.1 Perluas infrastruktur coachmark: tur \"Fitur baru\" per menu dengan penanda `qavolution.coach.<menu>.v2` (pengguna yang sudah `v1` hanya melihat langkah baru sekali; pengguna baru melihat tur lengkap dan `v2` ikut disimpan), dan tur mini per layar baru (Pusat Bantuan, Doc Trasher, Collab - Import From SC Page, Detail project untuk pembuat atau Project_Tertaut) dengan penanda per layar. Definisikan langkah (3 sampai 4 per tur) di `constants/coachSteps.ts`, locale `coachmark.ts` (id dan en identik), dan pasang `CoachTarget` pada tombol \"Collab - Import From SC Page\" di Dashboard, baris \"Pusat Bantuan\" dan \"Doc Trasher\" di Profile, serta dropdown Collaborator, tombol Bagikan project, dan Hapus project di Detail project, tanpa merusak tur yang ada atau tata letak. Tur tidak tampil saat dialog, overlay, atau notifikasi persetujuan terbuka. Tes murni dan sumber.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543381935
+      },
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797579000091
+      },
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797586939761
+      },
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797587718230
+      }
+    ],
+    "26.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, `STATE_VERSION` tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah (tanpa paket baru), tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "3c2e706f-5396-478e-879e-c948bab49606",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797543382069
+      },
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797587724275
+      },
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797588282993
+      }
+    ],
+    "24. Pusat Bantuan di Profile": [
+      {
+        "executionId": "70c7b503-680a-4660-916a-4757700e9641",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797567343528
+      }
+    ],
+    "22. Doc Trasher: hapus Test massal dalam Test Set": [
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571763091
+      }
+    ],
+    "19. Kode pengaman link: logika murni dan layanan properti halaman": [
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797571969041
+      }
+    ],
+    "20. Bagikan dengan kode, import dengan kode, dan nama tombol": [
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797573888123
+      }
+    ],
+    "21. Collaborator dan pengubah SC Page": [
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797576187241
+      }
+    ],
+    "23. Hapus project In Progress dengan persetujuan": [
+      {
+        "executionId": "122cc1d3-ed54-4f38-a22f-4b1e9dd0c935",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797578975197
+      }
+    ],
+    "25. Coachmark fitur baru": [
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797587718334
+      }
+    ],
+    "26. Verifikasi akhir Part 2": [
+      {
+        "executionId": "e29247ac-eb91-4089-b4c5-06222c492216",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797588283076
+      }
+    ]
+  }
+}

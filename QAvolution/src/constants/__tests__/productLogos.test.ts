@@ -5,9 +5,17 @@ import { getProductLogo } from '../productLogos';
 const WITHOUT_LOGO: string[] = [];
 
 describe('getProductLogo', () => {
-  it('returns a source for brimo and qita', () => {
+  it('returns a source for brimo, qita and brilink', () => {
     expect(getProductLogo('brimo')).not.toBeNull();
     expect(getProductLogo('qita')).not.toBeNull();
+    expect(getProductLogo('brilink')).not.toBeNull();
+  });
+  it('brilink uses assets/logo-brilink.png, which exists', () => {
+    const fs = require('fs') as typeof import('fs');
+    const path = require('path') as typeof import('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'productLogos.ts'), 'utf8');
+    expect(src).toContain("brilink: require('../../assets/logo-brilink.png')");
+    expect(fs.existsSync(path.join(__dirname, '..', '..', '..', 'assets', 'logo-brilink.png'))).toBe(true);
   });
 
   it('returns null for unknown and empty ids', () => {

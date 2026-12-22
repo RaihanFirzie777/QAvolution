@@ -6,11 +6,12 @@ import { DEVICE_LABELS } from '../constants/config';
 import type { ConfluenceAuth, ConfluenceCredential, ConfluenceState } from '../types/confluence';
 import type { ProjectRun, RunTestCaseResult, ScenarioTestCase, ScPageRef } from '../types/scenario';
 import { attachmentPlan, buildConfluenceStorageBody } from '../utils/confluenceBody';
-import type { AttachmentPlanItem } from '../utils/confluenceBody';
+import type { AttachmentPlanItem, ExistingFilenames } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import type { FolderLink } from '../utils/confluenceFolderUrl';
-import { applyTcUpdates } from '../utils/confluenceTcUpdate';
+import { applyTcUpdates, removeAttachmentRefs } from '../utils/confluenceTcUpdate';
 import type { TcPageUpdate } from '../utils/confluenceTcUpdate';
+import { patchJiraMacrosInScBody } from '../utils/scPageJiraPatch';
 import { buildScPageTitle } from '../utils/scTitle';
 import { CONFLUENCE_MESSAGES } from './confluence';
 import type { ConfluenceClient, ConfluenceError } from './confluence';
@@ -43,6 +44,12 @@ export type PublishInput = {
   folderUrl: string | null;
   /** Halaman SC project (project.scPage). Dipakai bila run belum punya halaman sendiri. */
   scPage?: ScPageRef | null;
+  /** Opsional. project.jiraTestKeys (tcId -> key Test) untuk kolom No. Test Case di halaman baru. */
+  jiraTestKeys?: Record<string, string>;
+  /** Opsional. PN tester untuk sufiks nama lampiran (TCxx_Device_n_PN). Tanpa PN, nama bentuk lama. */
+  testerPn?: string | null;
+  /** Opsional (task 17.1). Nama berkas evidence terkirim (project.sentFilenames). Tanpa ini, penamaan lama. */
+  existingFilenames?: ExistingFilenames;
 };
 
 /** Rincian satu lampiran yang gagal, untuk kartu hasil. Tidak disimpan di App_State. */
@@ -71,7 +78,13 @@ export type ScBlockReason = 'duplicate' | 'searchFailed';
 
 export type AuthResult =
   | { ok: true; auth: ConfluenceAuth; displayName: string | null }
-  | { ok: false; reason: 'sso_rejected' | 'pat_missing' | 'pat_rejected' | 'error'; message: string };
+  | {
+      ok: false;
+      reason: 'sso_rejected' | 'pat_missing' | 'pat_rejected' | 'error';
+      message: string;
+      /** Galat klien di balik reason 'error' (mis. jaringan), untuk pemanggil yang perlu membedakannya. */
+      error?: ConfluenceError;
+    };
 
 export const PUBLISH_MESSAGES = {
   ssoRejectedHint: 'SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.',
@@ -200,10 +213,18 @@ export async function resolveAuth(
       }
       return { ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected };
     }
-    return { ok: false, reason: 'error', message: r.message };
+    return { ok: false, reason: 'error', message: r.message, error: r.error };
   } catch {
-    return { ok: false, reason: 'error', message: CONFLUENCE_MESSAGES.network };
+    return { ok: false, reason: 'error', message: CONFLUENCE_MESSAGES.network, error: { kind: 'network' } };
   }
+}
+
+/** Sebab kegagalan persiapan link: PAT belum ada atau ditolak, atau galat klien (jaringan, HTTP). */
+export type PrepFailure = { kind: 'pat' } | { kind: 'client'; error: ConfluenceError };
+
+function authFailureOf(r: Extract<AuthResult, { ok: false }>): PrepFailure | undefined {
+  if (r.reason === 'pat_missing' || r.reason === 'pat_rejected' || r.reason === 'sso_rejected') return { kind: 'pat' };
+  return r.error ? { kind: 'client', error: r.error } : undefined;
 }
 
 function failedState(message: string): PublishOutcome {
@@ -369,19 +390,21 @@ async function resolveShort(
   link: FolderLink,
   auth: ConfluenceAuth,
   deps: PublishDeps,
-): Promise<{ ok: true; link: FolderLink; auth: ConfluenceAuth } | { ok: false; message: string }> {
+): Promise<
+  { ok: true; link: FolderLink; auth: ConfluenceAuth } | { ok: false; message: string; failure?: PrepFailure }
+> {
   const r = await deps.client.resolveShortLink(link.baseUrl, link.token ?? '', auth);
-  if (!r.ok) return { ok: false, message: r.message };
+  if (!r.ok) return { ok: false, message: r.message, failure: { kind: 'client', error: r.error } };
   if (r.value.baseUrl === link.baseUrl) return { ok: true, link: r.value, auth };
   const again = await resolveAuth(deps.client, r.value.baseUrl, deps.session, deps.loadToken, deps.onPatRejected);
-  if (!again.ok) return { ok: false, message: again.message };
+  if (!again.ok) return { ok: false, message: again.message, failure: authFailureOf(again) };
   return { ok: true, link: r.value, auth: again.auth };
 }
 
 type Ctx = { pageId?: string; pageUrl?: string; planNames?: string[] };
 
 async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Promise<PublishOutcome> {
-  const { run, testCases, projectTitle } = input;
+  const { run, testCases, projectTitle, jiraTestKeys } = input;
   const { client } = deps;
 
   // 2. Link folder.
@@ -445,6 +468,9 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
     run,
     testCases,
     deviceLabels: deps.deviceLabels ?? DEVICE_LABELS,
+    jiraTestKeys,
+    testerPn: input.testerPn,
+    existingFilenames: input.existingFilenames,
   });
   const title = scTitle;
   const created = await client.createPage(base, auth, { spaceKey, parentPageId, title, storageBody });
@@ -458,7 +484,7 @@ async function fullPublish(input: PublishInput, deps: PublishDeps, ctx: Ctx): Pr
   ctx.pageUrl = pageUrl;
 
   // 7. Simpan id halaman sebelum unggahan pertama.
-  const plan = attachmentPlan(run);
+  const plan = attachmentPlan(run, input.testerPn, input.existingFilenames);
   ctx.planNames = plan.map((p) => p.filename);
   if (plan.length === 0) return finishUploads(pageId, pageUrl, { failed: [], errors: [], details: [] }, deps);
   deps.save({ status: 'partial', pageId, pageUrl, failedAttachments: ctx.planNames.slice() });
@@ -549,9 +575,15 @@ export async function retryPublish(input: PublishInput, deps: PublishDeps): Prom
       auth = res.auth;
     }
 
-    const plan = attachmentPlan(input.run);
+    const plan = attachmentPlan(input.run, input.testerPn, input.existingFilenames);
     const wanted = current.failedAttachments ? new Set(current.failedAttachments) : null;
-    const items = wanted ? plan.filter((p) => wanted.has(p.filename)) : plan;
+    let items = plan;
+    if (wanted) {
+      // Lampiran gagal yang dicatat sebelum sufiks PN ada memakai nama lama. Rencana tanpa PN (urutan sama)
+      // dipakai untuk mencocokkannya, sehingga unggahan ulang tetap sesuai nama di body halaman lama.
+      const legacy = attachmentPlan(input.run);
+      items = plan.map((p, i) => (wanted.has(p.filename) ? p : legacy[i])).filter((p) => wanted.has(p.filename));
+    }
     const result = await uploadItems(items, deps, base, auth, pageId);
     return finishUploads(pageId, pageUrl, result, deps);
   } catch {
@@ -570,12 +602,12 @@ export async function retryPublish(input: PublishInput, deps: PublishDeps): Prom
 
 // ---------- Cek judul SC dan kirim evidence per TC (Phase 9 Requirement 15) ----------
 
-type PreparedLink =
+export type PreparedLink =
   | { ok: true; base: string; auth: ConfluenceAuth; link: FolderLink }
-  | { ok: false; reason: 'config' | 'searchFailed'; message: string };
+  | { ok: false; reason: 'config' | 'searchFailed'; message: string; failure?: PrepFailure };
 
 /** Parse link, autentikasi, dan resolusi link Share. Sama dengan langkah 2 dan 3 publikasi. */
-async function prepareFolderLink(folderUrl: string | null, deps: PublishDeps): Promise<PreparedLink> {
+export async function prepareFolderLink(folderUrl: string | null, deps: PublishDeps): Promise<PreparedLink> {
   if (folderUrl === null || folderUrl.trim() === '') {
     return { ok: false, reason: 'config', message: PUBLISH_MESSAGES.folderMissing };
   }
@@ -583,22 +615,29 @@ async function prepareFolderLink(folderUrl: string | null, deps: PublishDeps): P
   if (!parsed.ok) return { ok: false, reason: 'config', message: parsed.message };
   const authRes = await resolveAuth(deps.client, parsed.link.baseUrl, deps.session, deps.loadToken, deps.onPatRejected);
   if (!authRes.ok) {
-    return { ok: false, reason: authRes.reason === 'error' ? 'searchFailed' : 'config', message: authRes.message };
+    return {
+      ok: false,
+      reason: authRes.reason === 'error' ? 'searchFailed' : 'config',
+      message: authRes.message,
+      failure: authFailureOf(authRes),
+    };
   }
   let link = parsed.link;
   let auth = authRes.auth;
   if (link.kind === 'short') {
     const res = await resolveShort(link, auth, deps);
-    if (!res.ok) return { ok: false, reason: 'searchFailed', message: res.message };
+    if (!res.ok) return { ok: false, reason: 'searchFailed', message: res.message, failure: res.failure };
     link = res.link;
     auth = res.auth;
   }
   return { ok: true, base: link.baseUrl, auth, link };
 }
 
-type ScLookup = { kind: 'found'; pageId: string } | { kind: 'missing' } | { kind: 'failed'; message: string };
+export type ScLookup =
+  | { kind: 'found'; pageId: string; pageUrl: string }
+  | { kind: 'missing' }
+  | { kind: 'failed'; message: string; error?: ConfluenceError };
 
-/** Mencari halaman SC dengan judul `scTitle` di folder yang ditunjuk link. Folder dari pageId, atau dari space + judul. */
 /** Id folder induk dari link: pageId langsung, atau dicari lewat space dan judul. */
 async function resolveFolderId(
   link: FolderLink,
@@ -614,7 +653,8 @@ async function resolveFolderId(
   return { ok: true, id: folder.value.id };
 }
 
-async function findScInLink(
+/** Mencari halaman SC dengan judul `scTitle` di folder yang ditunjuk link. Folder dari pageId, atau dari space + judul. */
+export async function findScInLink(
   link: FolderLink,
   base: string,
   auth: ConfluenceAuth,
@@ -624,17 +664,28 @@ async function findScInLink(
   const folder = await resolveFolderId(link, base, auth, deps);
   if (!folder.ok) return { kind: 'failed', message: folder.message };
   const search = await findScPageInFolder(deps.client, base, auth, folder.id, scTitle);
-  if (!search.ok) return { kind: 'failed', message: search.message };
+  if (!search.ok) return { kind: 'failed', message: search.message, error: search.error };
   if (!search.value.found) return { kind: 'missing' };
-  return { kind: 'found', pageId: search.value.pageId };
+  return { kind: 'found', pageId: search.value.pageId, pageUrl: search.value.url };
 }
 
-export type ScTitleCheck = { ok: true } | { ok: false; reason: ScBlockReason; message: string };
+/**
+ * Halaman SC dengan judul yang sama sudah ada: bentuk `existing`. Pemanggil memakainya untuk menautkan
+ * project ke halaman itu, bukan membuat halaman baru.
+ */
+export type ExistingScPage = { ok: true; existing: true; pageId: string; pageUrl: string };
+
+/** `{ ok: true }` berarti judul bebas. `existing: true` berarti halaman sudah ada (tidak ada halaman dibuat). */
+export type ScTitleCheck =
+  | { ok: true; existing?: false }
+  | ExistingScPage
+  | { ok: false; reason: 'searchFailed'; message: string };
 
 /**
  * Pemeriksaan judul SC untuk pemanggil di luar publikasi, yaitu persetujuan project (Requirement 15.4).
  * Memakai alur pencarian yang sama dengan publikasi. Tanpa link folder tidak ada tujuan SC,
- * sehingga pemeriksaan dilewati. Pencarian yang gagal menolak persetujuan.
+ * sehingga pemeriksaan dilewati. Pencarian yang gagal menolak persetujuan. Judul yang sudah ada
+ * dikembalikan sebagai `existing` (bukan `duplicate`).
  */
 export async function checkScTitleFree(
   input: { projectTitle: string; folderUrl: string | null },
@@ -646,9 +697,7 @@ export async function checkScTitleFree(
     if (!prep.ok) return { ok: false, reason: 'searchFailed', message: prep.message };
     const scTitle = buildScPageTitle(input.projectTitle);
     const found = await findScInLink(prep.link, prep.base, prep.auth, deps, scTitle);
-    if (found.kind === 'found') {
-      return { ok: false, reason: 'duplicate', message: PUBLISH_MESSAGES.scDuplicate(scTitle) };
-    }
+    if (found.kind === 'found') return { ok: true, existing: true, pageId: found.pageId, pageUrl: found.pageUrl };
     if (found.kind === 'failed') return { ok: false, reason: 'searchFailed', message: found.message };
     return { ok: true };
   } catch {
@@ -663,6 +712,8 @@ export type ScSkeletonInput = {
   folderUrl: string | null;
   /** Test case project. Setiap TC dibuat dengan hasil NOT RUN. */
   testCases: ScenarioTestCase[];
+  /** Opsional. project.jiraTestKeys (tcId -> key Test) untuk kolom No. Test Case. */
+  jiraTestKeys?: Record<string, string>;
 };
 
 /**
@@ -672,8 +723,12 @@ export type ScSkeletonInput = {
  */
 export type ScSkeletonBlockReason = 'folderMissing' | 'config' | 'duplicate' | 'searchFailed' | 'createFailed';
 
+/**
+ * Halaman baru dibuat: `{ ok: true, pageId, pageUrl }`. Judul yang sama sudah ada (juga setelah balapan
+ * create): `{ ok: true, existing: true, pageId, pageUrl }` dan tidak ada halaman yang dibuat.
+ */
 export type ScSkeletonOutcome =
-  | { ok: true; pageId: string; pageUrl: string }
+  | { ok: true; pageId: string; pageUrl: string; existing?: boolean }
   | { ok: false; reason: ScSkeletonBlockReason; message: string };
 
 /**
@@ -699,7 +754,7 @@ export async function createScSkeleton(input: ScSkeletonInput, deps: PublishDeps
     const search = await findScPageInFolder(deps.client, prep.base, prep.auth, folderId.id, scTitle);
     if (!search.ok) return { ok: false, reason: 'searchFailed', message: PUBLISH_MESSAGES.scSearchFailed };
     if (search.value.found) {
-      return { ok: false, reason: 'duplicate', message: PUBLISH_MESSAGES.scDuplicate(scTitle) };
+      return { ok: true, existing: true, pageId: search.value.pageId, pageUrl: search.value.url };
     }
 
     // Skeleton tanpa evidence: setiap TC punya hasil null, sehingga kolom Result tertulis NOT RUN.
@@ -708,6 +763,7 @@ export async function createScSkeleton(input: ScSkeletonInput, deps: PublishDeps
       run: { results: ordered.map((tc) => ({ scenarioTestCaseId: tc.id, result: null, evidence: [] })) },
       testCases: ordered,
       deviceLabels: deps.deviceLabels ?? DEVICE_LABELS,
+      jiraTestKeys: input.jiraTestKeys,
     });
     const created = await deps.client.createPage(prep.base, prep.auth, {
       spaceKey: folder.value.spaceKey,
@@ -717,6 +773,11 @@ export async function createScSkeleton(input: ScSkeletonInput, deps: PublishDeps
     });
     if (!created.ok) {
       if (created.error.kind === 'http' && created.error.duplicateTitle) {
+        // Balapan: judul baru dipakai orang lain. Cari ulang sekali; ketemu berarti halaman itu yang dipakai.
+        const again = await findScPageInFolder(deps.client, prep.base, prep.auth, folderId.id, scTitle);
+        if (again.ok && again.value.found) {
+          return { ok: true, existing: true, pageId: again.value.pageId, pageUrl: again.value.url };
+        }
         return { ok: false, reason: 'duplicate', message: PUBLISH_MESSAGES.scDuplicate(scTitle) };
       }
       return { ok: false, reason: 'createFailed', message: created.message };
@@ -726,6 +787,9 @@ export async function createScSkeleton(input: ScSkeletonInput, deps: PublishDeps
     return { ok: false, reason: 'createFailed', message: PUBLISH_MESSAGES.unexpected };
   }
 }
+
+/** Batas percobaan tulis halaman saat versi bentrok (termasuk percobaan pertama). */
+export const MAX_PAGE_WRITE_ATTEMPTS = 3;
 
 export type TcEvidenceInput = {
   /** Draft hasil run, urut sama dengan testCases (lihat buildRunResults). */
@@ -742,6 +806,18 @@ export type TcEvidenceInput = {
   pageId?: string | null;
   /** Nomor TC (mulai 1, sama dengan TCxx di halaman) yang akan dikirim. */
   testCaseNos: number[];
+  /** Opsional. PN tester untuk sufiks nama lampiran. Tanpa PN, nama bentuk lama. */
+  testerPn?: string | null;
+  /**
+   * Opsional. Id evidence yang sudah terkirim (project.sentEvidenceIds). Evidence ini tidak diunggah ulang;
+   * TC yang hanya berubah status tetap menulis kolom Result (Phase 11 Requirement 9.3).
+   */
+  sentEvidenceIds?: readonly string[];
+  /**
+   * Opsional (task 17.1). Nama berkas evidence terkirim (lihat existingNamesOf). Evidence baru tidak memakai
+   * nama yang sudah ada di halaman. Tanpa ini, penamaan lama (indeks = posisi evidence di TC).
+   */
+  existingFilenames?: ExistingFilenames;
 };
 
 /**
@@ -794,7 +870,11 @@ export async function sendTcEvidence(input: TcEvidenceInput, deps: PublishDeps):
     const expectations = wanted.map((n) => ({ testCaseNo: n, title: input.testCases[n - 1]?.name ?? '' }));
     const match = findTcSectionsOnPage(body.value, expectations);
 
-    const plan = attachmentPlan({ results: input.results });
+    // Rencana disusun dari semua evidence (nama berkas ikut urutan nomor), lalu yang sudah terkirim dibuang.
+    const alreadySent = new Set(input.sentEvidenceIds ?? []);
+    const plan = attachmentPlan({ results: input.results }, input.testerPn, input.existingFilenames).filter(
+      (p) => !alreadySent.has(p.evidenceId),
+    );
     const items: TcSendItem[] = [];
     const updates: TcPageUpdate[] = [];
     for (const n of wanted) {
@@ -825,13 +905,218 @@ export async function sendTcEvidence(input: TcEvidenceInput, deps: PublishDeps):
       }
     }
 
+    // Tulis satu kali. Bila versi halaman bentrok (HTTP 409, orang lain menyimpan lebih dulu), baca ulang body
+    // terbaru, terapkan ulang update TC, dan tulis lagi. Lampiran yang sudah terunggah tidak diunggah ulang.
     let pageError: string | undefined;
-    const next = applyTcUpdates(body.value, updates);
-    if (next !== body.value) {
+    let current = body.value;
+    let next = applyTcUpdates(current, updates);
+    for (let attempt = 1; next !== current; attempt++) {
       const written = await deps.client.updatePageBody(prep.base, prep.auth, pageId, next);
-      if (!written.ok) pageError = written.message;
+      if (written.ok) break;
+      const conflict = written.error.kind === 'http' && written.error.status === 409;
+      if (!conflict || attempt >= MAX_PAGE_WRITE_ATTEMPTS) {
+        pageError = written.message;
+        break;
+      }
+      const fresh = await deps.client.getPageBody(prep.base, prep.auth, pageId);
+      if (!fresh.ok) {
+        pageError = fresh.message;
+        break;
+      }
+      current = fresh.value;
+      next = applyTcUpdates(current, updates);
     }
     return pageError === undefined ? { ok: true, pageId, items } : { ok: true, pageId, items, pageError };
+  } catch {
+    return { ok: false, reason: 'searchFailed', message: PUBLISH_MESSAGES.unexpected };
+  }
+}
+
+// ---------- Hapus evidence terkirim dari halaman SC (Phase 11 Requirement 10.3, 10.4, 10.6) ----------
+
+export type ScEvidenceDeleteInput = {
+  /** Halaman SC tujuan, yaitu project.scPage.pageId. */
+  pageId: string | null;
+  folderUrl: string | null;
+  /** Nomor TC (mulai 1, sama dengan TCxx di halaman). */
+  testCaseNo: number;
+  /** Test case project, urut order. Dipakai mencocokkan section TC lewat findTcSectionsOnPage. */
+  testCases: ScenarioTestCase[];
+  /** Nama berkas lampiran milik user ini (memuat PN). Hanya nama yang persis sama yang disentuh. */
+  filenames: string[];
+};
+
+export type ScEvidenceDeleteItem = { filename: string; status: 'deleted' | 'notFound' };
+
+export type ScEvidenceDeleteOutcome =
+  | {
+      ok: true;
+      items: ScEvidenceDeleteItem[];
+      /** true bila section TC tidak ada di halaman: lampiran dihapus, tetapi tidak ada baris yang diubah. */
+      sectionNotFound?: boolean;
+      /**
+       * Terisi bila halaman tidak bisa ditulis ulang. Lampiran yang sudah terhapus tidak dikembalikan.
+       * Pemanggil harus menganggapnya gagal dan mempertahankan evidence lokal. Mengulang aman:
+       * lampiran yang sudah hilang dilaporkan notFound.
+       */
+      pageError?: string;
+    }
+  | {
+      ok: false;
+      reason: 'config' | 'pageMissing' | 'searchFailed' | 'failed';
+      message: string;
+      /** Berkas yang sudah selesai diproses sebelum kegagalan. Evidence lokal tetap tidak boleh dihapus. */
+      items?: ScEvidenceDeleteItem[];
+      /** Galat tulis halaman untuk berkas yang sudah terhapus, bila ada. */
+      pageError?: string;
+    };
+
+/**
+ * Menghapus lampiran evidence di halaman SC lalu membuang referensinya dari baris Screen Capture section TC.
+ *
+ * Urutan: baca body (gagal berarti tidak ada yang dihapus), cocokkan section TC, lalu per berkas
+ * findAttachment dan deleteAttachment. Lampiran yang sudah tidak ada dianggap berhasil (notFound).
+ * Kegagalan pertama menghentikan proses dan hasilnya ok:false, sehingga evidence lokal tetap ada. Referensi di
+ * halaman hanya dibuang untuk berkas yang lampirannya sudah terhapus. Penulisan halaman diulang bila versi
+ * bentrok (HTTP 409), maksimum MAX_PAGE_WRITE_ATTEMPTS. Tidak pernah throw.
+ */
+export async function deleteScEvidence(
+  input: ScEvidenceDeleteInput,
+  deps: PublishDeps,
+): Promise<ScEvidenceDeleteOutcome> {
+  const pageId = typeof input.pageId === 'string' ? input.pageId.trim() : '';
+  if (pageId === '') {
+    return { ok: false, reason: 'pageMissing', message: PUBLISH_MESSAGES.scPageMissing };
+  }
+  try {
+    const filenames = Array.from(new Set(input.filenames.filter((f) => typeof f === 'string' && f !== '')));
+    if (filenames.length === 0) return { ok: true, items: [] };
+
+    const prep = await prepareFolderLink(input.folderUrl, deps);
+    if (!prep.ok) {
+      return { ok: false, reason: prep.reason === 'config' ? 'config' : 'searchFailed', message: prep.message };
+    }
+    const { client } = deps;
+
+    const body = await client.getPageBody(prep.base, prep.auth, pageId);
+    if (!body.ok) return { ok: false, reason: 'searchFailed', message: body.message };
+
+    const expectation = { testCaseNo: input.testCaseNo, title: input.testCases[input.testCaseNo - 1]?.name ?? '' };
+    const section = findTcSectionsOnPage(body.value, [expectation]).sections.get(input.testCaseNo);
+
+    const items: ScEvidenceDeleteItem[] = [];
+    let failure: string | null = null;
+    for (const filename of filenames) {
+      const found = await client.findAttachment(prep.base, prep.auth, pageId, filename);
+      if (!found.ok) {
+        failure = found.message;
+        break;
+      }
+      if (found.value === null) {
+        items.push({ filename, status: 'notFound' });
+        continue;
+      }
+      const deleted = await client.deleteAttachment(prep.base, prep.auth, found.value.id);
+      if (!deleted.ok) {
+        failure = deleted.message;
+        break;
+      }
+      items.push({ filename, status: 'deleted' });
+    }
+
+    // Referensi dibuang hanya untuk lampiran yang sudah hilang. Berkas yang gagal tetap utuh di halaman.
+    let pageError: string | undefined;
+    const gone = items.map((i) => i.filename);
+    if (section && gone.length > 0) {
+      let current = body.value;
+      let position = section.position;
+      let next = removeAttachmentRefs(current, [{ position, filenames: gone }]);
+      for (let attempt = 1; next !== current; attempt++) {
+        const written = await client.updatePageBody(prep.base, prep.auth, pageId, next);
+        if (written.ok) break;
+        const conflict = written.error.kind === 'http' && written.error.status === 409;
+        if (!conflict || attempt >= MAX_PAGE_WRITE_ATTEMPTS) {
+          pageError = written.message;
+          break;
+        }
+        const fresh = await client.getPageBody(prep.base, prep.auth, pageId);
+        if (!fresh.ok) {
+          pageError = fresh.message;
+          break;
+        }
+        current = fresh.value;
+        const again = findTcSectionsOnPage(current, [expectation]).sections.get(input.testCaseNo);
+        if (!again) break; // section hilang di versi terbaru: tidak ada baris yang perlu diubah
+        position = again.position;
+        next = removeAttachmentRefs(current, [{ position, filenames: gone }]);
+      }
+    }
+
+    if (failure !== null) {
+      return pageError === undefined
+        ? { ok: false, reason: 'failed', message: failure, items }
+        : { ok: false, reason: 'failed', message: failure, items, pageError };
+    }
+    const out: Extract<ScEvidenceDeleteOutcome, { ok: true }> = { ok: true, items };
+    if (!section) out.sectionNotFound = true;
+    if (pageError !== undefined) out.pageError = pageError;
+    return out;
+  } catch {
+    return { ok: false, reason: 'failed', message: PUBLISH_MESSAGES.unexpected };
+  }
+}
+
+// ---------- Perbarui SC Page yang sudah ada dengan macro Test (Phase 9 Requirement 100) ----------
+
+export type ScJiraPatchInput = {
+  folderUrl: string | null;
+  /** Halaman SC tujuan, yaitu project.scPage.pageId. */
+  pageId?: string | null;
+  /** Id test case berurutan sesuai nomor TC (indeks 0 adalah TC01). */
+  testCaseIds: readonly string[];
+  /** project.jiraTestKeys: tcId -> key Test. */
+  jiraTestKeys?: Record<string, string>;
+};
+
+/** Bentuk hasil sama dengan TcSendOutcome: gagal menulis halaman dilaporkan lewat pageError. */
+export type ScJiraPatchOutcome =
+  | {
+      ok: true;
+      pageId: string;
+      /** true bila halaman ditulis ulang. */
+      changed: boolean;
+      /** Nomor TC yang punya key tetapi selnya tidak ditemukan di halaman. */
+      missing: number[];
+      /** Terisi bila halaman tidak bisa ditulis ulang (versi bentrok, 401, 403, 404, jaringan). */
+      pageError?: string;
+    }
+  | { ok: false; reason: 'config' | 'pageMissing' | 'searchFailed'; message: string };
+
+/**
+ * Membaca body halaman SC, menyisipkan macro Jira ke sel No. Test Case, dan menulis ulang halaman
+ * hanya bila body berubah. Versi halaman dinaikkan oleh klien (updatePageBody). Tidak pernah throw.
+ */
+export async function updateScPageJiraMacros(input: ScJiraPatchInput, deps: PublishDeps): Promise<ScJiraPatchOutcome> {
+  const pageId = typeof input.pageId === 'string' ? input.pageId.trim() : '';
+  if (pageId === '') {
+    return { ok: false, reason: 'pageMissing', message: PUBLISH_MESSAGES.scPageMissing };
+  }
+  try {
+    const prep = await prepareFolderLink(input.folderUrl, deps);
+    if (!prep.ok) {
+      return { ok: false, reason: prep.reason === 'config' ? 'config' : 'searchFailed', message: prep.message };
+    }
+    const body = await deps.client.getPageBody(prep.base, prep.auth, pageId);
+    if (!body.ok) return { ok: false, reason: 'searchFailed', message: body.message };
+
+    const patched = patchJiraMacrosInScBody(body.value, input.jiraTestKeys, input.testCaseIds);
+    if (!patched.changed) return { ok: true, pageId, changed: false, missing: patched.missing };
+
+    const written = await deps.client.updatePageBody(prep.base, prep.auth, pageId, patched.body);
+    if (!written.ok) {
+      return { ok: true, pageId, changed: false, missing: patched.missing, pageError: written.message };
+    }
+    return { ok: true, pageId, changed: true, missing: patched.missing };
   } catch {
     return { ok: false, reason: 'searchFailed', message: PUBLISH_MESSAGES.unexpected };
   }

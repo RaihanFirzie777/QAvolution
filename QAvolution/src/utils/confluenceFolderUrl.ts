@@ -124,7 +124,7 @@ export function parseConfluenceFolderUrl(
     };
   }
 
-  const short = /^(.*)\/x\/([A-Za-z0-9]{4,16})\/?$/.exec(path);
+  const short = /^(.*)\/x\/([A-Za-z0-9_-]{4,32})\/?$/.exec(path);
   if (short) return { ok: true, link: { kind: 'short', baseUrl: origin + short[1], token: short[2] } };
   return fail(FOLDER_URL_MESSAGES.unrecognized);
 }

@@ -2,13 +2,16 @@
 // Dashboard tab of the Main Menu: Product_Picker, Quick_History and Sprint_Summary
 // (Req 2, 3, 4). MainTabNavigator owns only the tab bar; this screen renders its own AppBar.
 
-import React, { useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import AppCard from '../components/AppCard';
 import CalendarPicker from '../components/CalendarPicker';
 import { BrandIcon } from '../components/brand/Brand';
+import RecentProjectsTable from '../components/RecentProjectsTable';
+import { useCoachmark } from '../components/coach/CoachmarkProvider';
+import CoachTarget from '../components/coach/CoachTarget';
+import { useCoachScroller } from '../components/coach/useCoachScroller';
 import {
   AppBar,
   Button,
@@ -25,13 +28,12 @@ import {
   Tag,
   Txt,
 } from '../components/ui';
-import { getProductLogo } from '../constants/productLogos';
 import { PRODUCT_APPS, SPRINT_WORKING_DAYS, type ProductApp } from '../constants/config';
 import { openProductApp } from '../services/openApp';
 import { setActiveProduct } from '../store/mutations';
 import { quickHistory } from '../store/selectors';
 import { sprintScenarioSummary } from '../store/sprintScenarioSummary';
-import { projectsForResume } from '../store/scenario';
+import { recentProjects } from '../store/projectActivity';
 import { sprintRangeFor } from '../store/sprintRange';
 import { useSnackbar } from '../components/SnackbarProvider';
 import {
@@ -44,15 +46,36 @@ import {
   type SprintRangeError,
 } from '../utils/sprint';
 import { useStore } from '../store/StoreProvider';
+import {
+  NEW_PROJECT_MENU_ITEMS,
+  runNewProjectMenuItem,
+  toggleMenu,
+  type NewProjectMenuKey,
+} from '../utils/newProjectMenu';
+import { useBackClosable, useOverlayStackRef } from '../navigation/OverlayStack';
+import { DASHBOARD_MENU_SCOPE, DASHBOARD_MENU_TOUR } from '../constants/coachSteps';
+import { CoachGateContext } from '../hooks/useScreenTour';
+import { loadCoachSeen, shouldStartTour } from '../utils/coachmark';
+import SelectProductScreen, { ProductLogo } from './SelectProductScreen';
 import { useI18n } from '../i18n/I18nProvider';
 import { font, radius } from '../theme/palette';
 import { useTheme } from '../theme/ThemeProvider';
+import type { Project } from '../types/scenario';
 import type { Activity } from '../types/workspace';
+import { recentOpenTarget } from '../utils/recentProjectOpen';
 import type { Session } from '../utils/tokenStorage';
 import type { ScenarioStep } from './scenario/ScenarioFlow';
 
-/** Tinggi maksimum daftar Recent History (Req 43.2): kira-kira lima entri, sisanya di-scroll. */
-const HISTORY_MAX_HEIGHT = 520;
+/**
+ * Tinggi maksimum daftar Recent History (Requirement 112.2): kira-kira lima entri terlihat, sisanya
+ * (hingga 10 entri, Requirement 112.1) di-scroll. Satu entri satu baris deskripsi = padding 14x2 +
+ * Tag ~20 + gap 6 + sub 19 + gap 6 + meta 17 = ~96, plus garis pemisah 1. Lima entri + border
+ * kartu 2 = ~486, dibulatkan ke 490 agar entri keenam tidak ikut terlihat.
+ */
+const HISTORY_MAX_HEIGHT = 490;
+
+/** Jeda (ms) setelah menu terbuka sebelum tur mini item dimulai, agar item sudah terpasang dan terukur. */
+const MENU_TOUR_DELAY_MS = 400;
 
 type Props = {
   /** Opens the new-project form for the given product (the active product). */
@@ -61,6 +84,12 @@ type Props = {
   onResumeScenario?: (projectId: string, step: ScenarioStep) => void;
   /** Phase 8: opens the import screen (Tombol_Generate). Only called when a Draft project exists. */
   onStartImport?: () => void;
+  /** Phase 11 Part 3b: opens Collab - Join Project ('collab') or Restore From SC Page (Creator) ('restore'). */
+  onStartShareImport?: (mode: 'collab' | 'restore') => void;
+  /** Phase 11 Part 3 findings: membuka Detail project (tab Workspace) untuk project Completed dari tabel terbaru. */
+  onOpenProjectDetail?: (projectId: string) => void;
+  /** Phase 11 Part 3 findings: tautan "Lihat semua di Workspace". */
+  onOpenWorkspace?: () => void;
   /** Logged-in session; its personal number is shown in the app bar. */
   session?: Session;
 };
@@ -95,6 +124,9 @@ export default function DashboardScreen({
   onStartScenario,
   onResumeScenario,
   onStartImport,
+  onStartShareImport,
+  onOpenProjectDetail,
+  onOpenWorkspace,
   session,
 }: Props = {}) {
   const { state, dispatch } = useStore();
@@ -104,15 +136,26 @@ export default function DashboardScreen({
   // True after "Buat Scenario Baru" was pressed with no active product. The next
   // product picked in the picker then opens the new-project form.
   const [pendingStart, setPendingStart] = useState(false);
+  const [selectOpen, setSelectOpen] = useState(false);
+  // Hook dipanggil sebelum return bersyarat (pola ProfileScreen).
+  useBackClosable(selectOpen, () => setSelectOpen(false));
   const busy = useRef(false);
+  const coachScroll = useCoachScroller('dashboard');
 
   const activeProduct: ProductApp | undefined = PRODUCT_APPS.find(
     (p) => p.id === state.activeProductId,
   );
-  const resumable = activeProduct ? projectsForResume(state, activeProduct.id) : [];
+  // Tabel "Scenario Projects": 3 project terakhir yang dibuka atau diubah user (semua status) di produk aktif.
+  const recent = activeProduct ? recentProjects(state, activeProduct.id) : [];
+  const openRecent = (project: Project) => {
+    const target = recentOpenTarget(project.status);
+    if (target === 'detail') onOpenProjectDetail?.(project.id);
+    else onResumeScenario?.(project.id, target);
+  };
 
   const handleSelect = (id: string) => {
     dispatch((s) => setActiveProduct(s, id));
+    setSelectOpen(false);
     if (pendingStart) {
       setPendingStart(false);
       onStartScenario?.(id);
@@ -125,6 +168,7 @@ export default function DashboardScreen({
       return;
     }
     setPendingStart(true);
+    setSelectOpen(true);
   };
 
   // Generate membuka form project dan impor. Project Draft dibuat di layar itu (Revisi R1).
@@ -146,94 +190,248 @@ export default function DashboardScreen({
     }
   };
 
+  const { c } = useTheme();
+  // Menu "+ New Project" (dropdown inline, bukan Modal). Posisi diukur terhadap View root agar tidak terpotong ScrollView.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number }>({ top: 0, right: 16 });
+  const rootRef = useRef<React.ElementRef<typeof View>>(null);
+  const menuBtnRef = useRef<React.ElementRef<typeof View>>(null);
+  useBackClosable(menuOpen, () => setMenuOpen(false));
+  const openNewProjectMenu = () => {
+    const root = rootRef.current;
+    const btn = menuBtnRef.current;
+    if (!root || !btn) {
+      setMenuOpen(true);
+      return;
+    }
+    root.measureInWindow((rx, ry, rw) => {
+      btn.measureInWindow((bx, by, bw, bh) => {
+        setMenuPos({ top: by - ry + bh + 4, right: Math.max(8, rw - (bx - rx + bw)) });
+        setMenuOpen(true);
+      });
+    });
+  };
+  // Tur coachmark: tur Dashboard dan "Fitur baru" berhenti di tombol dan TIDAK membuka menu. Tur mini item menu
+  // (DASHBOARD_MENU_TOUR) berjalan saat user mengetuk tombol untuk pertama kali; ia membuka dan menutup menu lewat aksi
+  // yang didaftarkan di lingkup DASHBOARD_MENU_SCOPE (dilepas saat unmount).
+  const { registerCoachActions, startTour, active: coachActive } = useCoachmark();
+  const coachBusy = coachActive !== null;
+  const coachBusyRef = useRef(coachBusy);
+  coachBusyRef.current = coachBusy;
+  // Selama tur berjalan, tombol dan item menu tidak merespons ketukan: ketukan di lubang sorotan tidak boleh membuka
+  // menu, menjalankan item, atau menutup menu di tengah tur.
+  const toggleNewProjectMenu = () => {
+    if (coachBusy) return;
+    if (menuOpen) setMenuOpen(toggleMenu(menuOpen));
+    else openNewProjectMenu();
+  };
+  const openMenuRef = useRef(openNewProjectMenu);
+  openMenuRef.current = openNewProjectMenu;
+  useEffect(
+    () =>
+      registerCoachActions(DASHBOARD_MENU_SCOPE, {
+        openMenu: () => openMenuRef.current(),
+        closeMenu: () => setMenuOpen(false),
+      }),
+    [registerCoachActions],
+  );
+  // Pemicu tur mini: sekali per kemunculan layar, saat menu terbuka karena ketukan user dan penanda
+  // qavolution.coach.dashboard.menu.v1 belum ada. Menunggu sampai item terpasang. Menu terdaftar di OverlayStack
+  // (useBackClosable di atas), jadi satu entri itu tidak dihitung sebagai penghalang.
+  const { bannerShown } = useContext(CoachGateContext);
+  const overlayStack = useOverlayStackRef();
+  const menuTourStartedRef = useRef(false);
+  useEffect(() => {
+    if (!menuOpen || menuTourStartedRef.current || coachBusy) return undefined;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void loadCoachSeen(DASHBOARD_MENU_SCOPE).then((seen) => {
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        if (cancelled || menuTourStartedRef.current) return;
+        const blocked = bannerShown || overlayStack.count() > 1 || coachBusyRef.current;
+        if (!shouldStartTour({ seen, ready: true, blocked })) return;
+        menuTourStartedRef.current = true;
+        startTour(DASHBOARD_MENU_SCOPE, DASHBOARD_MENU_TOUR, 'screen');
+      }, MENU_TOUR_DELAY_MS);
+    });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [menuOpen, coachBusy, bannerShown, overlayStack, startTour]);
+  const pickMenuItem = (key: NewProjectMenuKey) => {
+    if (coachBusyRef.current) return;
+    setMenuOpen(false);
+    runNewProjectMenuItem(key, {
+      onManual: handleStartScenario,
+      onGenerate: handleGenerate,
+      onShareImport: (mode) => onStartShareImport?.(mode),
+    });
+  };
+
+  if (selectOpen) {
+    return (
+      <SelectProductScreen
+        activeProductId={activeProduct?.id ?? null}
+        onSelect={handleSelect}
+        onBack={() => setSelectOpen(false)}
+      />
+    );
+  }
   return (
+    <View ref={rootRef} collapsable={false} style={{ flex: 1 }}>
     <Screen>
       <AppBar
         title={t('dash.title')}
         left={<BrandIcon size={28} />}
         right={session ? <Tag label={t('dash.pn', { pn: session.personalNumber })} mono /> : undefined}
       />
-      <Content gap={20}>
-        {/* Product_Picker */}
+      <Content gap={20} {...coachScroll}>
+        {/* Product_Picker: satu baris. Tanpa produk aktif = baris pilih; dengan produk aktif = baris produk + Open. */}
         <View>
-          <SectionLabel text={t('dash.pickTitle')} />
-          <Txt variant="sub" style={{ marginBottom: 10 }}>
-            {t('dash.pickHint')}
-          </Txt>
-          <ListGroup>
-            {PRODUCT_APPS.map((app) => {
-              const selected = app.id === activeProduct?.id;
-              return (
-                <View key={app.id}>
-                  <AppCard
-                    name={app.name}
-                    subtitle={selected ? t('dash.activeProduct') : t('dash.tapToSelect')}
-                    selected={selected}
-                    logo={getProductLogo(app.id)}
-                    loading={openingId === app.id}
-                    onPress={() => handleSelect(app.id)}
-                    trailing={
-                      <Button
-                        label={t('dash.open')}
-                        accessibilityLabel={t('dash.openA11y', { name: app.name })}
-                        variant="secondary"
-                        size="sm"
-                        icon="open-outline"
-                        disabled={openingId !== null}
-                        onPress={() => handleOpen(app)}
-                      />
-                    }
-                  />
-                  {message?.productId === app.id && (
-                    <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
-                      <Notice text={tm(message.text)} tone="danger" icon="alert-circle-outline" />
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </ListGroup>
-        </View>
-
-        {/* Scenario_Testing */}
-        <View style={{ gap: 10 }}>
-          <SectionLabel text={t('dash.scenarioTitle')} />
-          <Button label={t('dash.newScenario')} icon="add" onPress={handleStartScenario} />
-          {pendingStart && <Notice text={t('dash.noProduct')} tone="danger" icon="alert-circle-outline" />}
-          <Button
-            label={t('dash.generate')}
-            icon="document-text-outline"
-            variant="secondary"
-            onPress={handleGenerate}
-          />
-        </View>
-
-        {resumable.length > 0 && (
-          <View>
-            <SectionLabel text={t('dash.myScenarios')} count={resumable.length} />
+          {/* Sasaran coachmark: judul + baris (selalu terdaftar agar tur tidak melewati langkah ini). */}
+          <CoachTarget id="dash.product">
+            <SectionLabel text={t('dash.pickTitle')} />
             <ListGroup>
-              {resumable.map((project) => (
+              {activeProduct ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Row
+                      onPress={() => setSelectOpen(true)}
+                      accessibilityLabel={t('dash.changeA11y', { name: activeProduct.name })}
+                      leading={<ProductLogo id={activeProduct.id} name={activeProduct.name} size={40} selected />}
+                      title={activeProduct.name}
+                      subtitle={t('dash.activeProduct')}
+                      chevron
+                    />
+                  </View>
+                  <View style={{ paddingRight: 14 }}>
+                    <Button
+                      label={t('dash.open')}
+                      accessibilityLabel={t('dash.openA11y', { name: activeProduct.name })}
+                      variant="secondary"
+                      size="sm"
+                      icon="open-outline"
+                      disabled={openingId !== null}
+                      onPress={() => handleOpen(activeProduct)}
+                    />
+                  </View>
+                </View>
+              ) : (
                 <Row
-                  key={project.id}
-                  title={project.title}
-                  subtitle={project.status === 'Approved' ? t('dash.resumeApproved') : t('dash.resumeDraft')}
+                  onPress={() => setSelectOpen(true)}
+                  accessibilityLabel={t('dash.selectProduct')}
+                  title={t('dash.selectProduct')}
                   chevron
-                  onPress={() =>
-                    onResumeScenario?.(project.id, project.status === 'Approved' ? 'run' : 'editor')
-                  }
                 />
-              ))}
+              )}
             </ListGroup>
+          </CoachTarget>
+          {activeProduct && message?.productId === activeProduct.id && (
+            <View style={{ marginTop: 8 }}>
+              <Notice text={tm(message.text)} tone="danger" icon="alert-circle-outline" />
+            </View>
+          )}
+        </View>
+        {/* Scenario projects: judul di kiri, tombol "+ New Project" (dropdown inline) di kanan. */}
+        <View style={{ gap: 10 }}>
+          <SectionLabel
+            text={t('dash.scenarioTitle')}
+            right={
+              <CoachTarget id="dash.newProject">
+                <View ref={menuBtnRef} collapsable={false}>
+                  <Button
+                    label={`${t('dash.newProject')} \u25BE`}
+                    size="sm"
+                    accessibilityLabel={t('dash.newProject')}
+                    onPress={toggleNewProjectMenu}
+                  />
+                </View>
+              </CoachTarget>
+            }
+          />
+          {pendingStart && <Notice text={t('dash.noProduct')} tone="danger" icon="alert-circle-outline" />}
+          {/* Tabel 3 project terbaru. Area selalu tampil dengan tinggi tetap, walau kosong. */}
+          <CoachTarget id="dash.recent">
+            <RecentProjectsTable
+              rows={recent}
+              emptyText={activeProduct ? t('dash.recent.empty') : t('dash.recent.noProduct')}
+              onOpen={openRecent}
+              hintFor={(project) =>
+                project.status === 'Draft'
+                  ? t('dash.resumeDraft')
+                  : project.status === 'Approved'
+                    ? t('dash.resumeApproved')
+                    : undefined
+              }
+            />
+          </CoachTarget>
+          <View style={{ alignItems: 'flex-end' }}>
+            <CoachTarget id="dash.viewAll">
+              <Pressable
+                onPress={() => onOpenWorkspace?.()}
+                accessibilityRole="link"
+                accessibilityLabel={t('dash.viewAll')}
+                style={{ paddingVertical: 6 }}
+              >
+                <Text
+                  style={{ fontFamily: font.medium, fontSize: 14, color: c.brand }}
+                >
+                  {t('dash.viewAll')}
+                </Text>
+              </Pressable>
+            </CoachTarget>
           </View>
-        )}
+        </View>
 
         {activeProduct ? (
           <ActiveProductSections productId={activeProduct.id} productName={activeProduct.name} />
         ) : (
-          <EmptyState title={t('dash.noActiveTitle')} body={t('dash.noActiveBody')} />
+          <CoachTarget id="dash.sprint">
+            <EmptyState title={t('dash.noActiveTitle')} body={t('dash.noActiveBody')} />
+          </CoachTarget>
         )}
       </Content>
     </Screen>
+    {menuOpen && (
+      <>
+        <Pressable
+          accessibilityLabel={t('dash.newProject')}
+          onPress={() => setMenuOpen(false)}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, elevation: 6 }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: menuPos.top,
+            right: menuPos.right,
+            minWidth: 220,
+            zIndex: 50,
+            elevation: 8,
+            backgroundColor: c.surface,
+            borderWidth: 1,
+            borderColor: c.lineStrong,
+            borderRadius: radius.md,
+            overflow: 'hidden',
+          }}
+        >
+          {NEW_PROJECT_MENU_ITEMS.map((item) => (
+            <CoachTarget key={item.key} id={item.targetId}>
+              <Pressable
+                accessibilityRole="menuitem"
+                accessibilityLabel={t(item.labelKey)}
+                onPress={() => pickMenuItem(item.key)}
+                style={{ minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' }}
+              >
+                <Text style={{ fontFamily: font.regular, fontSize: 15, color: c.ink }}>{t(item.labelKey)}</Text>
+              </Pressable>
+            </CoachTarget>
+          ))}
+        </View>
+      </>
+    )}
+    </View>
   );
 }
 
@@ -359,7 +557,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
   return (
     <>
       {/* Sprint_Summary */}
-      <View>
+      <CoachTarget id="dash.sprint">
         <SectionLabel text={t('dash.sprintTitle')} />
         <Card>
           <Txt variant="title">{productName}</Txt>
@@ -443,7 +641,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
             />
           </Card>
         </View>
-      </View>
+      </CoachTarget>
 
       {/* Quick_History */}
       <View>
@@ -451,7 +649,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
         {history.length === 0 ? (
           <EmptyState body={t('dash.historyEmpty')} />
         ) : (
-          // Req 43.2: tinggi tetap sehingga kira-kira lima entri terlihat; sisanya di-scroll dalam kartu.
+          // Requirement 112.2: tinggi maksimum sehingga kira-kira lima entri terlihat; sisanya di-scroll dalam kartu.
           <ScrollView
             style={{ maxHeight: HISTORY_MAX_HEIGHT }}
             nestedScrollEnabled

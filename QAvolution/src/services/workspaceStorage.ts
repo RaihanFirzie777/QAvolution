@@ -10,6 +10,10 @@
 import { PRODUCT_APPS } from '../constants/config';
 import { createSeedData, STATE_VERSION } from '../store/seed';
 import { sanitizeSprintRanges } from '../store/sprintRange';
+import { dropLegacyDefects, normalizeDefectGroups } from '../store/defectGroups';
+import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
+import { sanitizeCollaborators, sanitizeLastEditor, sanitizeOtherEdits } from '../utils/collaborators';
+import { isValidShareCode } from '../utils/shareCode';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
 import type {
   EvidenceItem,
@@ -23,6 +27,7 @@ import type {
   ScenarioTestCase,
   ScenarioType,
   ScPageRef,
+  ScSyncState,
 } from '../types/scenario';
 import type {
   Activity,
@@ -60,6 +65,9 @@ const ACTIVITY_TYPES: readonly ActivityType[] = [
   'Project disetujui',
   'Evidence dikirim',
   'Project ditandai selesai',
+  'Create defect ticket',
+  'Update defect ticket',
+  'Delete defect ticket',
   // Jenis lama tetap diterima agar entri tersimpan tidak ditolak saat dimuat (tanpa migrasi).
   'Project dibuat',
   'Project disimpan ke Draft',
@@ -134,7 +142,6 @@ const PROJECT_SOURCES: readonly ProjectSource[] = ['import', 'manual'];
 const RUN_RESULTS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
 const EVIDENCE_TYPES: readonly EvidenceItem['type'][] = ['image', 'video'];
 const CONFLUENCE_STATUSES: readonly ConfluenceStatus[] = ['not_sent', 'sent', 'partial', 'failed'];
-const JIRA_KEY_PATTERN = /^[A-Z][A-Z0-9_]+-\d+$/;
 const SCENARIO_TYPES: readonly ScenarioType[] = ['Normal', 'Variasi', 'Abnormal'];
 
 function isNonBlankString(value: unknown): value is string {
@@ -151,6 +158,143 @@ function isNonNegativeInt(value: unknown): value is number {
 
 function isScPageRef(value: unknown): value is ScPageRef {
   return isRecord(value) && hasStrings(value, ['pageId', 'pageUrl']);
+}
+
+// ---- Phase 11: field project bersama (scShared, scSync) ----
+//
+// Field baru ini TIDAK ditolak oleh isProject: state lama tanpa field itu dan state dengan field yang
+// rusak sama-sama diterima. Field yang rusak dibuang oleh sanitizeProjectSharing saat deserialize,
+// mengikuti pola sanitizeSprintRanges (seluruh state tidak pernah ditolak karenanya).
+
+const SC_SYNC_ID_LISTS = ['mismatchedTcIds', 'conflictTcIds', 'missingTcIds', 'sendLocalTcIds'] as const;
+
+// Cache collaborator (Phase 11 Part 2 task 21.1). Semuanya opsional.
+const COLLAB_CACHE_KEYS = ['collaborators', 'scCollabSyncedAt', 'scLastEditor', 'scOtherEdits'] as const;
+const COLLAB_CACHE_SANITIZERS: Record<(typeof COLLAB_CACHE_KEYS)[number], (raw: unknown) => unknown> = {
+  collaborators: sanitizeCollaborators,
+  scCollabSyncedAt: (raw) => (isString(raw) ? raw : undefined),
+  scLastEditor: sanitizeLastEditor,
+  scOtherEdits: sanitizeOtherEdits,
+};
+
+function isBaseResults(value: unknown): value is Record<string, RunResult | null> {
+  return isRecord(value) && Object.values(value).every((v) => v === null || isOneOf(v, RUN_RESULTS));
+}
+
+/**
+ * scSync yang valid: baseResults wajib record tcId -> Pass/Fail/Blocked/null. Sub-field opsional yang
+ * rusak dibuang satu per satu. undefined bila scSync sendiri tidak bisa dipakai. Objek masukan yang
+ * sudah valid dikembalikan apa adanya.
+ */
+function sanitizeScSync(raw: unknown): ScSyncState | undefined {
+  if (!isRecord(raw) || !isBaseResults(raw.baseResults)) return undefined;
+  const out: ScSyncState = { baseResults: raw.baseResults };
+  if (isString(raw.lastSyncedAt)) out.lastSyncedAt = raw.lastSyncedAt;
+  for (const key of SC_SYNC_ID_LISTS) {
+    const list = raw[key];
+    if (isArrayOf(list, isString)) out[key] = list;
+  }
+  if (isBaseResults(raw.sendLocalRemote)) out.sendLocalRemote = raw.sendLocalRemote;
+  const dropped = Object.keys(raw).some((k) => !(k in out));
+  return dropped ? out : (raw as ScSyncState);
+}
+
+/**
+ * Membuang scShared bukan boolean, scSync yang rusak, dan shareCode yang bukan string 6 digit dari tiap
+ * project, tanpa menolak state.
+ * Mengembalikan objek yang sama bila tidak ada yang perlu dibuang.
+ */
+export function sanitizeProjectSharing(state: AppState): AppState {
+  let changed = false;
+  const projects = state.projects.map((project) => {
+    const rec = project as unknown as Rec;
+    if (
+      !('scShared' in rec) &&
+      !('scSync' in rec) &&
+      !('sentResults' in rec) &&
+      !('sentFilenames' in rec) &&
+      !('shareCode' in rec) &&
+      !COLLAB_CACHE_KEYS.some((k) => k in rec)
+    ) {
+      return project;
+    }
+    const next: Rec = { ...rec };
+    let dirty = false;
+    // Cache collaborator (Phase 11 Part 2 task 21.1): entri rusak dibuang, field yang tidak bisa dipakai dibuang
+    // seluruhnya, dan state tidak pernah ditolak. Hasil yang sama persis dengan isi tersimpan tidak menandai perubahan.
+    for (const key of COLLAB_CACHE_KEYS) {
+      if (!(key in rec)) continue;
+      const clean = COLLAB_CACHE_SANITIZERS[key](rec[key]);
+      if (clean === undefined) {
+        delete next[key];
+        dirty = true;
+      } else if (JSON.stringify(clean) !== JSON.stringify(rec[key])) {
+        next[key] = clean;
+        dirty = true;
+      }
+    }
+    // shareCode (Phase 11 Part 2 task 20.1): hanya string 6 digit yang dipertahankan; selain itu dibuang
+    // tanpa menolak state.
+    if ('shareCode' in rec && !(isString(rec.shareCode) && isValidShareCode(rec.shareCode))) {
+      delete next.shareCode;
+      dirty = true;
+    }
+    // sentFilenames (task 17.1): record evidenceId -> nama berkas. Bukan record: field dibuang. Entri bukan string
+    // atau kosong dibuang satu per satu. State tidak pernah ditolak.
+    if ('sentFilenames' in rec) {
+      const raw = rec.sentFilenames;
+      if (!isRecord(raw)) {
+        delete next.sentFilenames;
+        dirty = true;
+      } else if (!Object.values(raw).every((v) => isString(v) && v !== '')) {
+        next.sentFilenames = Object.fromEntries(Object.entries(raw).filter(([, v]) => isString(v) && v !== ''));
+        dirty = true;
+      }
+    }
+    // sentResults (task 15.1): record tcId -> Pass/Fail/Blocked/null; yang rusak dibuang, state tidak ditolak.
+    if ('sentResults' in rec && !isBaseResults(rec.sentResults)) {
+      delete next.sentResults;
+      dirty = true;
+    }
+    if ('scShared' in rec && typeof rec.scShared !== 'boolean') {
+      delete next.scShared;
+      dirty = true;
+    }
+    if ('scSync' in rec) {
+      const clean = sanitizeScSync(rec.scSync);
+      if (clean === undefined) {
+        delete next.scSync;
+        dirty = true;
+      } else if (clean !== rec.scSync) {
+        next.scSync = clean;
+        dirty = true;
+      }
+    }
+    if (!dirty) return project;
+    changed = true;
+    return next as unknown as Project;
+  });
+  return changed ? { ...state, projects } : state;
+}
+
+/**
+ * Phase 11 Part 3 findings: `lastActivityAt` opsional. Nilai yang bukan string tanggal valid dibuang dari project
+ * yang bersangkutan (urutan jatuh ke `createdAt`), dan state tidak pernah ditolak. Mengembalikan objek yang sama
+ * bila semua nilai valid atau tidak ada.
+ */
+export function sanitizeProjectActivity(state: AppState): AppState {
+  let changed = false;
+  const projects = state.projects.map((project) => {
+    const rec = project as unknown as Rec;
+    if (!('lastActivityAt' in rec)) return project;
+    const stamp = rec.lastActivityAt;
+    if (isString(stamp) && Number.isFinite(Date.parse(stamp))) return project;
+    const next: Rec = { ...rec };
+    delete next.lastActivityAt;
+    changed = true;
+    return next as unknown as Project;
+  });
+  return changed ? { ...state, projects } : state;
 }
 
 function isProject(value: unknown): value is Project {
@@ -171,6 +315,12 @@ function isProject(value: unknown): value is Project {
   if ('draftResults' in value && !isArrayOf(value.draftResults, isRunTestCaseResult)) return false;
   // sentEvidenceIds opsional: daftar id evidence yang sudah terkirim (data lama tidak memilikinya).
   if ('sentEvidenceIds' in value && !isArrayOf(value.sentEvidenceIds, isString)) return false;
+  // Field Jira opsional (Phase 9 Requirement 95.1). Tanpa menaikkan STATE_VERSION (95.2).
+  if ('jiraEpicKey' in value && !isString(value.jiraEpicKey)) return false;
+  if ('jiraTestSetKey' in value && !isString(value.jiraTestSetKey)) return false;
+  if ('jiraTestSetLinked' in value && typeof value.jiraTestSetLinked !== 'boolean') return false;
+  if ('jiraTestKeys' in value && !isStringRecord(value.jiraTestKeys)) return false;
+  if ('jiraScPagePatched' in value && typeof value.jiraScPagePatched !== 'boolean') return false;
   if (value.mode === 'manual') return value.frdText === null && value.trdText === null;
   return isNonBlankString(value.frdText) && isStringOrNull(value.trdText);
 }
@@ -190,7 +340,8 @@ function isScenarioTestCase(value: unknown): value is ScenarioTestCase {
   if ('sourceId' in value && !isString(value.sourceId)) return false;
   if ('scenarioType' in value && !isOneOf(value.scenarioType, SCENARIO_TYPES)) return false;
   if ('jiraKey' in value) {
-    return isString(value.jiraKey) && JIRA_KEY_PATTERN.test(value.jiraKey);
+    // Requirement 88.1: link Jira. Kunci bentuk lama tetap diterima agar data tersimpan tidak hilang.
+    return isString(value.jiraKey) && (isJiraLink(value.jiraKey) || isLegacyJiraKey(value.jiraKey));
   }
   return true;
 }
@@ -314,10 +465,16 @@ export function deserialize(raw: string | null): AppState | null {
     return null;
   }
   // sprintRanges is optional: a valid entry is kept, an invalid one is dropped,
-  // and the state is never rejected because of it.
-  if (validateState(parsed)) return sanitizeSprintRanges(parsed);
+  // and the state is never rejected because of it. The legacy `defects` key from
+  // earlier builds is dropped without error (Phase 10 Part 3 Req 10.5).
+  // scShared dan scSync (Phase 11) yang rusak dibuang dari project yang bersangkutan, bukan state-nya.
+  const clean = (s: AppState) =>
+    normalizeDefectGroups(
+      dropLegacyDefects(sanitizeSprintRanges(sanitizeProjectActivity(sanitizeProjectSharing(s)))),
+    );
+  if (validateState(parsed)) return clean(parsed);
   const migrated = migrateState(parsed);
-  return migrated !== null && validateState(migrated) ? sanitizeSprintRanges(migrated) : null;
+  return migrated !== null && validateState(migrated) ? clean(migrated) : null;
 }
 
 // ---------------------------------------------------------------------------

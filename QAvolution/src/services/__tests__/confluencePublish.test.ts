@@ -46,6 +46,25 @@ function makeClient(opts: FakeOpts = {}) {
   const events: string[] = [];
   let createN = 0;
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -73,6 +92,12 @@ function makeClient(opts: FakeOpts = {}) {
       events.push('create');
       calls.push({ method: 'createPage', auth, args: [page] });
       return opts.create ? opts.create(createN) : okR({ id: 'P1', url: 'https://confluence.bri.co.id/x/P1' });
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       return { ok: true, value: null };
@@ -474,7 +499,7 @@ describe('resolveAuth (PAT first, Phase 5)', () => {
     const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => ({ token: 'T' }), async () => {
       marks += 1;
     });
-    expect(r).toEqual({ ok: false, reason: 'error', message: 'jaringan' });
+    expect(r).toEqual({ ok: false, reason: 'error', message: 'jaringan', error: { kind: 'network' } });
     expect(marks).toBe(0);
   });
 });

@@ -17,12 +17,12 @@ export type BackInput = {
   projectDetailOpen?: boolean;
 };
 
-// Urutan keputusan:
+// Urutan keputusan (phase 10, Requirement 16):
 // 1. Scenario_Flow terbuka: 'none' (listener Main_Menu tidak menangani).
 // 2. Ada overlay terbuka: tutup yang teratas, tetap di tab.
 // 3. Detail project terbuka: tutup detail, kembali ke daftar Workspace.
-// 4. Tab bukan Dashboard: pindah ke Dashboard.
-// 5. Selain itu: buka dialog logout. Tidak ada nilai yang berarti keluar aplikasi.
+// 4. Tab bukan Dashboard: pindah ke Dashboard (tanpa riwayat tab).
+// 5. Dashboard: buka dialog logout. Tidak ada nilai yang berarti keluar aplikasi.
 export function resolveBackAction(input: BackInput): BackAction {
   if (input.flowOpen) return 'none';
   if (input.openOverlays > 0) return 'closeTopOverlay';

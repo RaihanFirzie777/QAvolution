@@ -1,30 +1,55 @@
 // src/screens/ProjectDetailScreen.tsx
 // Phase 9 task 3.1: detail satu project. Header (judul, tag produk, status), satu RunCard per
-// run (terbaru dulu), atau daftar test case sebagai dropdown bila belum ada run. Evidence dibuka
+// run (terbaru dulu), atau satu RunCard pratinjau di memori bila belum ada run. Evidence dibuka
 // di EvidenceViewer. Tombol Hapus memakai HapusDialog.
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import Breadcrumb from '../components/Breadcrumb';
+import ChoiceDialog from '../components/ChoiceDialog';
+import CoachTarget from '../components/coach/CoachTarget';
+import { useCoachScroller } from '../components/coach/useCoachScroller';
+import CollaboratorList from '../components/CollaboratorList';
+import DeleteFlowDialogs from '../components/DeleteFlowDialogs';
+import DeleteRequestCard, { showDeleteRequestCard } from '../components/DeleteRequestCard';
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
-import ProjectTestCaseDropdown from '../components/ProjectTestCaseDropdown';
 import RunCard from '../components/RunCard';
+import ShareProjectButton from '../components/ShareProjectButton';
+import SharedSyncBar from '../components/SharedSyncBar';
 import { useSnackbar } from '../components/SnackbarProvider';
-import { AppBar, Button, Card, Content, EmptyState, Screen, Stats, Tag, Txt, resultTone } from '../components/ui';
+import { useConfirmDialog } from '../components/useConfirmDialog';
+import { AppBar, Button, Content, EmptyState, Screen, Tag, Txt } from '../components/ui';
+import { COACH_SCREEN_STEPS } from '../constants/coachSteps';
 import { PRODUCT_APPS } from '../constants/config';
+import { useScreenTour } from '../hooks/useScreenTour';
+import { useCollaboratorRefresh } from '../hooks/useCollaboratorRefresh';
+import { useCollabInboxApi } from '../hooks/useCollabInbox';
+import { useSharedDeletion } from '../hooks/useSharedDeletion';
+import { useSharedSync } from '../hooks/useSharedSync';
 import { useI18n } from '../i18n/I18nProvider';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
-import { allRecordedPassOrFail, projectProgress, savedEvidenceOf, savedResultOf } from '../store/projectProgress';
-import { scenarioTestCasesForProject } from '../store/scenario';
+import {
+  allRecordedPassOrFail,
+  projectProgress,
+  savedEvidenceOf,
+  savedResultOf,
+  savedResultsOf,
+} from '../store/projectProgress';
+import { previewRunFor, scenarioTestCasesForProject } from '../store/scenario';
+import { jiraTestLabel } from '../store/scenarioJira';
 import { useStore } from '../store/StoreProvider';
-import type { EvidenceItem, ProjectRun, ProjectStatus } from '../types/scenario';
+import type { EvidenceItem, ProjectRun, ProjectStatus, RunTester } from '../types/scenario';
 import type { Session } from '../types/session';
 import { projectBreadcrumbSteps, projectStatusKey } from '../utils/breadcrumbSteps';
+import { screenScope } from '../utils/coachmark';
+import { showCollaborators } from '../utils/collaborators';
+import { requestStatus } from '../utils/deleteApproval';
 import { haptic } from '../utils/haptics';
+import { showSyncBar, tcSyncMarkers } from '../utils/sharedSyncView';
 
 export type ProjectDetailScreenProps = {
   projectId: string;
@@ -70,8 +95,21 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // Phase 11 Part 2 task 23.2 (Requirement 15.1): pilihan hapus untuk project Approved yang punya SC Page.
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const { confirm: confirmExecute, dialog: executeDialog } = useConfirmDialog();
+  const inbox = useCollabInboxApi();
+  const runner = useSharedDeletion({
+    session,
+    onRequested: (id, request, existing) => {
+      inbox.setRequest(id, request);
+      snackbar.show(t(existing ? 'cdel.snack.existing' : 'cdel.snack.requested'));
+      void inbox.refresh();
+    },
+    onDeleted: () => onBack(),
+  });
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
-  const [openCases, setOpenCases] = useState<Set<string>>(() => new Set());
 
   // Back Android menutup EvidenceViewer lebih dulu.
   useBackClosable(viewing !== null, () => setViewing(null));
@@ -79,20 +117,57 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   useBackClosable(pendingDelete !== null, () => {
     if (!deleting) setPendingDelete(null);
   });
+  useBackClosable(choiceOpen, () => setChoiceOpen(false));
+  // Status permintaan hapus diperbarui saat layar dibuka (selanjutnya oleh pengecekan berkala di MainTabNavigator).
+  useEffect(() => {
+    void inbox.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
 
   const project = state.projects.find((p) => p.id === projectId);
   const runs = useMemo(() => newestFirst(runsOfProject(state, projectId)), [state, projectId]);
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
   const testCaseById = useMemo(() => new Map(testCases.map((tc) => [tc.id, tc])), [testCases]);
 
-  const toggleCase = (id: string) =>
-    setOpenCases((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  // Run pratinjau di memori untuk project tanpa run. Tidak disimpan ke store.
+  const personalNumber = session?.personalNumber ?? '';
+  const previewRun = useMemo(() => {
+    if (!project || runs.length > 0 || testCases.length === 0) return null;
+    const tester: RunTester = { personalNumber, displayName: null };
+    return previewRunFor(project, testCases, savedResultsOf(state, projectId), tester, new Date());
+  }, [state, project, projectId, runs.length, testCases, personalNumber]);
 
   const locked = isLocked?.(projectId) ?? false;
+
+  // Phase 11 task 8.1: sinkronisasi hanya aktif untuk Project_Tertaut (hook tidak membaca halaman untuk project lain).
+  const sync = useSharedSync(projectId, session);
+  const syncMarkersOf = (tcId: string) => tcSyncMarkers(tcId, sync);
+  // Phase 11 Part 2 task 21.1: Pembuat menyegarkan daftar collaborator satu kali saat layar dibuka (project tertaut
+  // sudah dijangkau pembacaan berkala di atas).
+  useCollaboratorRefresh(projectId, session);
+  // Tur mini hanya untuk project yang punya SC Page (Pembuat atau project tertaut), Requirement 17.2.
+  const coachScroll = useCoachScroller(screenScope('projectDetail'));
+  useScreenTour('projectDetail', COACH_SCREEN_STEPS.projectDetail, showCollaborators(project));
+
+  const deleteRequest = inbox.requests[projectId] ?? null;
+  const deleteRequestActive = deleteRequest !== null && ['pending', 'approved'].includes(requestStatus(deleteRequest, Date.now()));
+
+  const cancelDeleteRequestNow = async () => {
+    if (cancelBusy) return;
+    setCancelBusy(true);
+    try {
+      const res = await inbox.cancelRequest(projectId);
+      if (res.ok) {
+        haptic.success();
+        snackbar.show(t('cdel.snack.cancelled'));
+      } else {
+        haptic.error();
+        snackbar.show(t('cdel.err.cancel', { message: res.message }));
+      }
+    } finally {
+      setCancelBusy(false);
+    }
+  };
 
   const confirmDelete = () => {
     if (!pendingDelete || deleting) return;
@@ -127,14 +202,19 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     );
   }
 
+  // Hanya project Approved (In Progress) yang punya SC Page mendapat pilihan hapus; Draft dan Completed tetap memakai HapusDialog.
+  const sharedDeletable = project.status === 'Approved' && (project.scPage?.pageId ?? '').trim() !== '';
+
   const continueStep = draftContinueStep(project);
   const progress = projectProgress(state, projectId);
 
   // Tandai selesai hanya mengubah status saat ditekan. Bila belum semua TC Pass atau Fail, user diminta
   // konfirmasi dulu; keputusan tetap di tangan user.
   const completeProject = () => {
+    // Session BRIAM hanya menyediakan personalNumber. Nama tampilan tidak ada di session, jadi null.
+    const tester: RunTester = { personalNumber: session?.personalNumber ?? '', displayName: null };
     const finish = () => {
-      const out = markProjectCompleted(projectId);
+      const out = markProjectCompleted(projectId, tester);
       if (out.ok) {
         haptic.success();
         snackbar.show(t('ws.complete.done'));
@@ -159,7 +239,7 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   return (
     <Screen>
       <AppBar title={project.title.trim()} wrapTitle onBack={onBack} />
-      <Content>
+      <Content {...coachScroll}>
         <Breadcrumb
           steps={projectBreadcrumbSteps({
             workspaceLabel: t('ws.title'),
@@ -173,18 +253,13 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
 
-        {project.status !== 'Draft' ? (
-          <Card>
-            <Stats
-              items={[
-                { label: t('ws.detail.statTotal'), value: progress.total, wrap: true },
-                { label: t('result.Pass'), value: progress.pass, tone: resultTone('Pass'), wrap: true },
-                { label: t('result.Fail'), value: progress.fail, tone: resultTone('Fail'), wrap: true },
-                { label: t('result.Blocked'), value: progress.blocked, tone: resultTone('Blocked'), wrap: true },
-                { label: t('dash.statNotYet'), value: progress.notRecorded, wrap: true },
-              ]}
-            />
-          </Card>
+        {showSyncBar(project) ? (
+          <SharedSyncBar
+            projectId={projectId}
+            sync={sync}
+            testCases={testCases}
+            localResultOf={(tcId) => savedResultOf(state, tcId, projectId)}
+          />
         ) : null}
 
         {continueStep !== null && onContinue ? (
@@ -199,6 +274,42 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           <Button variant="secondary" label={t('ws.complete.button')} onPress={completeProject} />
         ) : null}
 
+        <CoachTarget id="pd.share">
+          <ShareProjectButton
+            projectId={projectId}
+            title={project.title}
+            scPageUrl={project.scPage?.pageUrl}
+            session={session}
+            showCopy
+          />
+        </CoachTarget>
+
+        {/* CollaboratorList tidak menampilkan apa pun tanpa SC Page; pembungkus ikut dilewati agar tidak ada target kosong. */}
+        {showCollaborators(project) ? (
+          <CoachTarget id="pd.collab">
+            <CollaboratorList projectId={projectId} />
+          </CoachTarget>
+        ) : null}
+
+        {deleteRequest !== null && showDeleteRequestCard(deleteRequest, personalNumber, Date.now()) ? (
+          <DeleteRequestCard
+            request={deleteRequest}
+            selfPn={personalNumber}
+            busy={cancelBusy || runner.flow.kind !== 'idle'}
+            onCancel={() => void cancelDeleteRequestNow()}
+            onExecute={() =>
+              confirmExecute({
+                title: t('cdel.ready.title'),
+                message: t('cdel.ready.message', { title: project.title.trim() }),
+                confirmLabel: t('cdel.ready.action'),
+                cancelLabel: t('common.cancel'),
+                tone: 'danger',
+                onConfirm: () => runner.execute(projectId),
+              })
+            }
+          />
+        ) : null}
+
         {runs.length > 0 ? (
           runs.map((run) => (
             <RunCard
@@ -209,39 +320,55 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
               onOpenEvidence={setViewing}
               hideNotSentBadge={project.status === 'Approved'}
               scPageUrl={project.scPage?.pageUrl?.trim() || null}
+              showNotYet
+              showConfluenceStatus={false}
+              showHeader={false}
               progress={progress}
               resultOf={(id) => savedResultOf(state, id, projectId)}
               evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
+              jiraTestKeyOf={(id) => jiraTestLabel(project, id)}
+              syncMarkersOf={syncMarkersOf}
             />
           ))
-        ) : testCases.length === 0 ? (
-          <Txt variant="small">{t('ws.tc.none')}</Txt>
+        ) : previewRun ? (
+          <RunCard
+            key={previewRun.id}
+            run={previewRun}
+            session={session}
+            testCaseById={testCaseById}
+            onOpenEvidence={setViewing}
+            hideNotSentBadge={project.status === 'Approved'}
+            scPageUrl={project.scPage?.pageUrl?.trim() || null}
+            showNotYet
+            showConfluenceStatus={false}
+            showHeader={false}
+            progress={progress}
+            resultOf={(id) => savedResultOf(state, id, projectId)}
+            evidenceOf={(id) => savedEvidenceOf(state, id, projectId)}
+            jiraTestKeyOf={(id) => jiraTestLabel(project, id)}
+            syncMarkersOf={syncMarkersOf}
+            isPreview
+          />
         ) : (
-          <View>
-            {testCases.map((tc) => (
-              <ProjectTestCaseDropdown
-                key={tc.id}
-                testCase={tc}
-                status={savedResultOf(state, tc.id, projectId)}
-                evidence={savedEvidenceOf(state, tc.id, projectId)}
-                onOpenEvidence={setViewing}
-                expanded={openCases.has(tc.id)}
-                onToggle={() => toggleCase(tc.id)}
-              />
-            ))}
-          </View>
+          <Txt variant="small">{t('ws.tc.none')}</Txt>
         )}
 
         {locked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <Button
-            variant="danger"
-            label={t('hist.project.delete')}
-            accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
-            style={{ minHeight: 56, paddingHorizontal: 28 }}
-            disabled={locked}
-            onPress={() => setPendingDelete({ projectId, title: project.title, runCount: runs.length })}
-          />
+          <CoachTarget id="pd.delete">
+            <Button
+              variant="danger"
+              label={t('hist.project.delete')}
+              accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
+              style={{ minHeight: 56, paddingHorizontal: 28 }}
+              disabled={locked}
+              onPress={() =>
+                sharedDeletable
+                  ? setChoiceOpen(true)
+                  : setPendingDelete({ projectId, title: project.title, runCount: runs.length })
+              }
+            />
+          </CoachTarget>
         </View>
       </Content>
 
@@ -255,6 +382,40 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           if (!deleting) setPendingDelete(null);
         }}
       />
+
+      <ChoiceDialog
+        visible={choiceOpen}
+        title={t('cdel.choice.title')}
+        message={t('cdel.choice.message', { title: project.title.trim() })}
+        options={[
+          {
+            label: t('cdel.choice.local'),
+            variant: 'secondary',
+            // Jalur hapus lokal yang ada: HapusDialog lalu deleteScenarioProject (Jira dan Confluence tidak disentuh).
+            onPress: () => {
+              setChoiceOpen(false);
+              setPendingDelete({ projectId, title: project.title, runCount: runs.length });
+            },
+          },
+          {
+            label: t('cdel.choice.all'),
+            variant: 'danger',
+            onPress: () => {
+              setChoiceOpen(false);
+              if (deleteRequestActive) {
+                snackbar.show(t('cdel.snack.existing'));
+                return;
+              }
+              runner.start(projectId);
+            },
+          },
+        ]}
+        cancelLabel={t('common.cancel')}
+        onCancel={() => setChoiceOpen(false)}
+      />
+
+      <DeleteFlowDialogs runner={runner} />
+      {executeDialog}
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>

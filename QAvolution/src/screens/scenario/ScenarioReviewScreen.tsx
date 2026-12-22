@@ -4,19 +4,27 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import Breadcrumb from '../../components/Breadcrumb';
+import ChoiceDialog from '../../components/ChoiceDialog';
+import CoachTarget from '../../components/coach/CoachTarget';
+import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Content, EmptyState, Field, Input, Notice, Screen, Tag, Txt } from '../../components/ui';
+import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { PRODUCT_APPS } from '../../constants/config';
+import { useScreenTour } from '../../hooks/useScreenTour';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useI18n } from '../../i18n/I18nProvider';
 import { PUBLISH_MESSAGES } from '../../services/confluencePublish';
 import { openProductApp } from '../../services/openApp';
 import { useStore } from '../../store/StoreProvider';
 import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
-import type { ApprovalBlockReason } from '../../store/scenarioApproval';
+import type { ApprovalBlockReason, ApprovalDecision, ApprovalReview } from '../../store/scenarioApproval';
+import { jiraTestLabel } from '../../store/scenarioJira';
 import type { Session } from '../../types/session';
+import { toggleOpenId } from '../../utils/accordion';
 import { reviewBreadcrumbSteps } from '../../utils/breadcrumbSteps';
+import { screenScope } from '../../utils/coachmark';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
@@ -29,9 +37,10 @@ export type ScenarioReviewScreenProps = {
   /**
    * Dipanggil setelah persetujuan. scCreated true bila halaman SC baru dibuat pada aksi ini
    * (pilihan "Tetap" / "Buka produk" ditampilkan oleh pemanggil, Requirement 24).
+   * scLinked true bila project memakai halaman SC yang sudah ada (tidak ada halaman dibuat, Phase 11).
    * openMessage berisi pesan jika aplikasi gagal dibuka (hanya jalur tanpa pembuatan SC).
    */
-  onApproved: (openMessage: string | null, scCreated: boolean) => void;
+  onApproved: (openMessage: string | null, scCreated: boolean, scLinked?: boolean) => void;
   /** Opsional. Menutup alur; dipakai tombol back AppBar untuk project non-Draft dan notFound. */
   onClose?: () => void;
 };
@@ -67,13 +76,18 @@ export default function ScenarioReviewScreen({
   const [error, setError] = useState<string | null>(null);
   // Penolakan karena judul SC di Confluence (Requirement 15.4). Sudah diterjemahkan.
   const [scError, setScError] = useState<string | null>(null);
-  const [openIds, setOpenIds] = useState<string[]>([]);
-  const toggleOpen = (id: string) =>
-    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // Selisih TC lokal dengan halaman SC yang sudah ada. Terisi membuka dialog pilihan (Phase 11 Requirement 2.2).
+  const [review, setReview] = useState<ApprovalReview | null>(null);
+  // Paling banyak satu TC terbuka (Requirement 53).
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggleOpen = (id: string) => setOpenId((prev) => toggleOpenId(prev, id));
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);
   const ready = useMemo(() => validateReadyForApproval(state, projectId), [state, projectId]);
+  // Tur mini saat review pertama kali dibuka (Phase 11 Part 3 findings). Hook dipanggil sebelum return awal.
+  const coachScroll = useCoachScroller(screenScope('review'));
+  useScreenTour('review', COACH_SCREEN_STEPS.review, project !== null);
 
   if (!project) {
     return (
@@ -146,7 +160,11 @@ export default function ScenarioReviewScreen({
     }
   };
 
-  const handleApprove = async () => {
+  /**
+   * decision hanya diisi saat approve dipanggil ulang setelah user memilih di dialog selisih
+   * (Phase 11 Requirement 2.2). Tanpa decision, selisih dengan halaman SC membuka dialog dan tidak ada yang berubah.
+   */
+  const runApprove = async (decision?: ApprovalDecision) => {
     if (busy || !canContinue) return;
     // Nama yang belum disimpan ikut disimpan dulu, supaya SC dibuat dengan nama yang terlihat di layar.
     if (isDraft && project && nameDraft.trim() !== project.title && !saveName()) return;
@@ -155,32 +173,70 @@ export default function ScenarioReviewScreen({
     setScError(null);
     try {
       let scCreated = false;
+      let scLinked = false;
+      let jiraWarning: string | null = null;
       if (isDraft) {
-        // Halaman SC dibuat dulu. Project disetujui hanya bila halaman berhasil dibuat (Requirement 15).
-        const res = await approveProjectWithSc(project.id, session);
+        // Halaman SC dibuat dulu. Project disetujui hanya bila halaman berhasil dibuat atau ditautkan (Requirement 15).
+        const res = await approveProjectWithSc(project.id, session, decision);
         if (!res.ok) {
+          if (res.reason === 'needsReview') {
+            haptic.warning();
+            setReview(res.review);
+            return;
+          }
           haptic.error();
           if (res.reason === 'config' || res.reason === 'invalid') setError(tm(res.message));
           else setScError(scApprovalText(res.reason, res.message));
           return;
         }
         haptic.success();
-        scCreated = true;
+        // Project tertaut memakai halaman yang sudah ada: tidak ada halaman baru dibuat.
+        scLinked = res.linked === true;
+        scCreated = !scLinked;
+        jiraWarning = res.jiraWarning ?? null;
       }
       // Setelah SC dibuat, pilihan "Tetap" / "Buka produk" menggantikan pembukaan otomatis (Requirement 24).
       let message: string | null = null;
-      if (app && !scCreated) {
+      if (app && !scCreated && !scLinked) {
         const opened = await openProductApp(app);
         if (!opened.ok) message = opened.message;
       }
-      onApproved(message, scCreated);
+      onApproved(message, scCreated, scLinked);
+      // Dipanggil setelah onApproved agar snackbar "SC Page berhasil dibuat" dari alur tidak menimpanya (Requirement 99.1).
+      if (jiraWarning !== null) {
+        haptic.error();
+        snackbar.show(t('sc.jira.syncFailedKeepPage', { msg: jiraWarning }));
+      }
     } finally {
       setBusy(false);
     }
   };
 
+  const handleApprove = () => runApprove();
+
+  /** Pilihan di dialog selisih: tutup dialog lalu approve ulang dengan keputusan itu. */
+  const handleDecision = (decision: ApprovalDecision) => {
+    setReview(null);
+    void runApprove(decision);
+  };
+
   return (
     <Screen>
+      <ChoiceDialog
+        visible={review !== null}
+        title={t('sc.review.diff.title')}
+        message={t('sc.review.diff.message', {
+          nameDiffers: review?.nameDiffers.length ?? 0,
+          localOnly: review?.localOnly.length ?? 0,
+          remoteOnly: review?.remoteOnly.length ?? 0,
+        })}
+        options={[
+          { label: t('sc.review.diff.followRemote'), onPress: () => handleDecision('followRemote') },
+          { label: t('sc.review.diff.keepLocal'), onPress: () => handleDecision('keepLocal'), variant: 'secondary' },
+        ]}
+        cancelLabel={t('sc.review.diff.cancel')}
+        onCancel={() => setReview(null)}
+      />
       <AppBar
         title={headerTitle}
         subtitle={headerSubtitle}
@@ -188,7 +244,7 @@ export default function ScenarioReviewScreen({
         onBack={isDraft ? onBackToEdit : onClose}
         backLabel={isDraft ? t('sc.review.backToEdit') : t('common.back')}
       />
-      <Content>
+      <Content {...coachScroll}>
         <Breadcrumb
           steps={reviewBreadcrumbSteps({
             reviewLabel: t('ws.crumb.reviewPage'),
@@ -199,7 +255,7 @@ export default function ScenarioReviewScreen({
         />
         <Card style={{ gap: 12 }}>
           {isDraft ? (
-            <>
+            <CoachTarget id="rv.name" style={{ gap: 12 }}>
               <Field label={t('sc.review.nameLabel')} error={nameError ?? undefined}>
                 <Input
                   value={nameDraft}
@@ -217,7 +273,7 @@ export default function ScenarioReviewScreen({
                 onPress={handleSaveName}
                 disabled={busy}
               />
-            </>
+            </CoachTarget>
           ) : (
             <KV label={t('sc.review.titleLabel')} value={project.title} />
           )}
@@ -235,7 +291,7 @@ export default function ScenarioReviewScreen({
             key={tc.id}
             order={tc.order}
             name={tc.name}
-            expanded={openIds.includes(tc.id)}
+            expanded={openId === tc.id}
             onToggle={() => toggleOpen(tc.id)}
           >
             {tc.jiraKey ? (
@@ -243,7 +299,7 @@ export default function ScenarioReviewScreen({
                 <Tag label={tc.jiraKey} mono />
               </View>
             ) : null}
-            <ScenarioTcFields tc={tc} />
+            <ScenarioTcFields tc={tc} jiraTestKey={jiraTestLabel(project, tc.id)} />
           </ScenarioTcDropdown>
         ))}
 
@@ -252,15 +308,19 @@ export default function ScenarioReviewScreen({
         {error ? <Notice text={tm(error)} tone="danger" icon="alert-circle-outline" /> : null}
         {scError ? <Notice text={scError} tone="danger" icon="alert-circle-outline" /> : null}
 
-        <Button
-          label={t('sc.review.approve')}
-          onPress={handleApprove}
-          disabled={!canContinue || busy}
-          loading={busy}
-        />
+        <CoachTarget id="rv.approve">
+          <Button
+            label={t('sc.review.approve')}
+            onPress={handleApprove}
+            disabled={!canContinue || busy}
+            loading={busy}
+          />
+        </CoachTarget>
 
         {isDraft ? (
-          <Button label={t('sc.review.backToEdit')} variant="secondary" onPress={onBackToEdit} disabled={busy} />
+          <CoachTarget id="rv.back">
+            <Button label={t('sc.review.backToEdit')} variant="secondary" onPress={onBackToEdit} disabled={busy} />
+          </CoachTarget>
         ) : null}
       </Content>
     </Screen>

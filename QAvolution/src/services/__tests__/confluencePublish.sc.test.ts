@@ -1,7 +1,7 @@
 // Phase 9 Requirement 15: judul SC di Confluence, penolakan duplikat, pengecekan saat persetujuan,
 // dan pengiriman evidence per TC. Memakai ConfluenceClient palsu (port), tanpa jaringan.
 import type { ClientResult, ConfluenceClient, PageRef } from '../confluence';
-import { checkScTitleFree, publishRun, sendTcEvidence } from '../confluencePublish';
+import { checkScTitleFree, createScSkeleton, publishRun, sendTcEvidence } from '../confluencePublish';
 import type { PublishDeps, PublishInput, TcEvidenceInput } from '../confluencePublish';
 import { buildConfluenceStorageBody, SCREEN_CAPTURE_HEADING } from '../../utils/confluenceBody';
 import type { ProjectRun, RunTestCaseResult, ScenarioTestCase } from '../../types/scenario';
@@ -30,12 +30,47 @@ type FakeOpts = {
   search?: ClientResult<PageRef | null>;
   create?: ClientResult<{ id: string; url: string }>;
   body?: ClientResult<string>;
+  /** Hasil findPageByTitle per panggilan (terakhir diulang). Menimpa `search`. */
+  searchSeq?: ClientResult<PageRef | null>[];
+  /** Hasil getPageBody per panggilan (terakhir diulang). Menimpa `body`. */
+  bodySeq?: ClientResult<string>[];
+  /** Hasil updatePageBody per panggilan (terakhir diulang). Bawaan: berhasil. */
+  updateSeq?: ClientResult<null>[];
 };
+
+const CONFLICT: ClientResult<null> = {
+  ok: false,
+  error: { kind: 'http', status: 409, duplicateTitle: false },
+  message: 'Versi halaman bentrok',
+};
+
+function nth<T>(seq: T[], n: number): T {
+  return seq[Math.min(n, seq.length - 1)];
+}
 
 /** ConfluenceClient palsu. Setiap panggilan dicatat agar tes bisa menghitung endpoint tulis. */
 function fakeClient(opts: FakeOpts = {}) {
   const calls: Call[] = [];
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -47,20 +82,31 @@ function fakeClient(opts: FakeOpts = {}) {
       return okR({ id, spaceKey: 'MOA' });
     },
     async getPageBody(_b, _a, id) {
+      const n = calls.filter((c) => c.method === 'getPageBody').length;
       calls.push({ method: 'getPageBody', args: [id] });
+      if (opts.bodySeq) return nth(opts.bodySeq, n);
       return opts.body ?? okR('');
     },
     async findPageByTitle(_b, _a, spaceKey, title) {
+      const n = calls.filter((c) => c.method === 'findPageByTitle').length;
       calls.push({ method: 'findPageByTitle', args: [spaceKey, title] });
+      if (opts.searchSeq) return nth(opts.searchSeq, n);
       return opts.search ?? okR(null);
     },
     async createPage(_b, _a, page) {
       calls.push({ method: 'createPage', args: [page] });
       return opts.create ?? okR({ id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' });
     },
-    async updatePageBody(_b, _a, pageId, storageBody) {
-      calls.push({ method: 'updatePageBody', args: [pageId, storageBody] });
+    async findAttachment() {
       return okR(null);
+    },
+    async deleteAttachment() {
+      return okR(null);
+    },
+    async updatePageBody(_b, _a, pageId, storageBody) {
+      const n = calls.filter((c) => c.method === 'updatePageBody').length;
+      calls.push({ method: 'updatePageBody', args: [pageId, storageBody] });
+      return opts.updateSeq ? nth(opts.updateSeq, n) : okR(null);
     },
     async uploadAttachment(_b, _a, pageId, file) {
       calls.push({ method: 'uploadAttachment', args: [pageId, file.filename] });
@@ -212,11 +258,43 @@ describe('Phase 9 Requirement 15: judul SC dan publikasi', () => {
 });
 
 describe('Phase 9 Requirement 15.4: cek judul sebelum persetujuan', () => {
-  it('judul sudah ada: ok false dengan alasan duplicate', async () => {
+  it('judul sudah ada: existing dengan pageId dan pageUrl, tanpa membuat halaman', async () => {
     const f = fakeClient({ search: okR({ id: 'OLD9', spaceKey: 'MOA' }) });
     const r = await checkScTitleFree({ projectTitle: TITLE, folderUrl: FOLDER }, depsFor(f.client));
-    expect(r).toMatchObject({ ok: false, reason: 'duplicate' });
+    expect(r).toEqual({
+      ok: true,
+      existing: true,
+      pageId: 'OLD9',
+      pageUrl: 'https://confluence.bri.co.id/pages/viewpage.action?pageId=OLD9',
+    });
     expect(f.count('createPage')).toBe(0);
+  });
+
+  it('createScSkeleton: judul ada menghasilkan existing, bentrok create lalu ketemu menghasilkan existing, tidak ketemu duplicate', async () => {
+    const taken = { ok: false, error: { kind: 'http', status: 400, duplicateTitle: true }, message: 'duplikat' } as const;
+    const input = { projectTitle: TITLE, folderUrl: FOLDER, testCases: [tc(1)] };
+
+    const present = fakeClient({ search: okR({ id: 'OLD9', spaceKey: 'MOA' }) });
+    expect(await createScSkeleton(input, depsFor(present.client))).toMatchObject({
+      ok: true,
+      existing: true,
+      pageId: 'OLD9',
+    });
+    expect(present.count('createPage')).toBe(0);
+
+    const race = fakeClient({ searchSeq: [okR(null), okR({ id: 'RACE7', spaceKey: 'MOA' })], create: taken });
+    expect(await createScSkeleton(input, depsFor(race.client))).toMatchObject({
+      ok: true,
+      existing: true,
+      pageId: 'RACE7',
+    });
+    expect(race.count('createPage')).toBe(1);
+    expect(race.count('findPageByTitle')).toBe(2);
+
+    const gone = fakeClient({ search: okR(null), create: taken });
+    expect(await createScSkeleton(input, depsFor(gone.client))).toMatchObject({ ok: false, reason: 'duplicate' });
+    expect(gone.count('createPage')).toBe(1);
+    expect(gone.count('findPageByTitle')).toBe(2);
   });
 
   it('judul belum ada: ok true', async () => {
@@ -327,6 +405,54 @@ describe('Phase 9 Requirement 15.7 dan 15.10: kirim evidence per TC', () => {
     expect(out).toMatchObject({ ok: false, reason: 'searchFailed' });
     expect(f.count('uploadAttachment')).toBe(0);
     expect(f.count('updatePageBody')).toBe(0);
+  });
+
+  it('tanpa konflik versi: satu kali tulis dan body tidak dibaca ulang', async () => {
+    const f = fakeClient({ body: okR(pageWithTc1And2()) });
+    const out = await sendTcEvidence(sendInput({ testCaseNos: [1] }), depsFor(f.client));
+    expect(out).toMatchObject({ ok: true });
+    expect(out.ok && out.pageError).toBeUndefined();
+    expect(f.count('updatePageBody')).toBe(1);
+    expect(f.count('getPageBody')).toBe(1);
+  });
+
+  it('konflik versi sekali: body dibaca ulang, update diterapkan pada body terbaru, lampiran tidak diunggah ulang', async () => {
+    const fresh = pageWithTc1And2() + '<p>EDIT-ORANG-LAIN</p>';
+    const f = fakeClient({
+      bodySeq: [okR(pageWithTc1And2()), okR(fresh)],
+      updateSeq: [CONFLICT, okR(null)],
+    });
+    const out = await sendTcEvidence(sendInput({ testCaseNos: [1] }), depsFor(f.client));
+
+    expect(out).toMatchObject({ ok: true });
+    expect(out.ok && out.pageError).toBeUndefined();
+    expect(f.count('getPageBody')).toBe(2);
+    expect(f.count('updatePageBody')).toBe(2);
+    const writes = f.calls.filter((c) => c.method === 'updatePageBody').map((c) => c.args[1] as string);
+    expect(writes[0]).not.toContain('EDIT-ORANG-LAIN');
+    expect(writes[1]).toContain('EDIT-ORANG-LAIN');
+    expect(f.uploads()).toEqual([['PAGE9', 'TC01_Huawei_1.jpg']]);
+  });
+
+  it('konflik versi tiga kali: pageError setelah 3 kali tulis, evidence tetap terunggah satu kali', async () => {
+    const f = fakeClient({ body: okR(pageWithTc1And2()), updateSeq: [CONFLICT] });
+    const out = await sendTcEvidence(sendInput({ testCaseNos: [1] }), depsFor(f.client));
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.pageError).toBe(CONFLICT.ok ? '' : CONFLICT.message);
+    expect(out.items).toEqual([{ testCaseNo: 1, status: 'sent', failures: [] }]);
+    expect(f.count('updatePageBody')).toBe(3);
+    expect(f.count('getPageBody')).toBe(3);
+    expect(f.count('uploadAttachment')).toBe(1);
+  });
+
+  it('galat selain konflik versi tidak diulang', async () => {
+    const f = fakeClient({ body: okR(pageWithTc1And2()), updateSeq: [netErr()] });
+    const out = await sendTcEvidence(sendInput({ testCaseNos: [1] }), depsFor(f.client));
+    expect(out.ok && out.pageError).toBeTruthy();
+    expect(f.count('updatePageBody')).toBe(1);
+    expect(f.count('getPageBody')).toBe(1);
   });
 
   it('TC tanpa evidence dilaporkan no_evidence dan tidak memicu unggahan', async () => {

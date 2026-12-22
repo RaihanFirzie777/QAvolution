@@ -1,6 +1,6 @@
 # Build APK release QAvolution secara lokal. Pemakaian: build-apk.ps1 [-Install] [-Clean]
 # Hasil: dist\QAvolution.apk. Log: build-apk.log
-param([switch]$Install, [switch]$Clean)
+param([switch]$Install, [switch]$Clean, [switch]$NoBump)
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 $log = Join-Path $root 'build-apk.log'
@@ -19,6 +19,9 @@ $app = Join-Path $root 'QAvolution'
 Set-Location $app
 $code = 0
 try {
+  # Naikkan versionCode (angka di kurung pada Firebase) kecuali -NoBump.
+  if (-not $NoBump) { & (Join-Path $PSScriptRoot 'bump-version-code.ps1') }
+
   Write-Host '1) expo prebuild...' -ForegroundColor Cyan
   $pre = @('expo', 'prebuild', '--platform', 'android', '--no-install')
   if ($Clean) { $pre += '--clean' }

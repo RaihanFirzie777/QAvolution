@@ -94,7 +94,7 @@ export function deleteScenarioProject(
 }
 
 /** Step alur scenario. Sama dengan ScenarioStep di screens/scenario/ScenarioFlow.tsx. */
-export type DeleteLockStep = 'new' | 'import' | 'editor' | 'review' | 'run';
+export type DeleteLockStep = 'new' | 'import' | 'shareImport' | 'restoreImport' | 'editor' | 'review' | 'run';
 
 /**
  * Bentuk minimal ScenarioFlowState di screens/scenario/ScenarioFlow.tsx. Didefinisikan

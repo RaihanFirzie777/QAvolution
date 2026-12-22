@@ -7,22 +7,32 @@
 // - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case
 //   disimpan bersamaan, lalu review dibuka. Impor gagal tidak memanggil store.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
+import CoachTarget from '../../components/coach/CoachTarget';
+import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import FileReadyCard from '../../components/FileReadyCard';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Chip, Content, Field, Input, Notice, Screen, SectionLabel, Stats, Txt } from '../../components/ui';
+import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { PRODUCT_APPS } from '../../constants/config';
+import { useScreenTour } from '../../hooks/useScreenTour';
 import { useI18n } from '../../i18n/I18nProvider';
 import { pickCsvText } from '../../services/csvFilePicker';
 import { expoCsvPickerPort } from '../../services/expoAdapters';
 import { fetchSpreadsheetCsv } from '../../services/spreadsheetFetch';
 import { useStore } from '../../store/StoreProvider';
+import type { Session } from '../../types/session';
+import { screenScope } from '../../utils/coachmark';
 import { haptic } from '../../utils/haptics';
+import { jiraCredentials } from '../../utils/jiraCredentials';
+import { browserJiraFetch, checkJiraEpicLink } from '../../utils/jiraEpicCheck';
+import { parseJiraEpicLink } from '../../utils/jiraEpicLink';
 import type { FileReadySource } from '../../utils/fileReadyModel';
 import {
   importCsvText,
+  initialImportProductId,
   type HeaderFound,
   validateImportForm,
   type ImportedCaseDraft,
@@ -34,6 +44,8 @@ import { runOnce } from '../../utils/singleFlight';
 import { parseSpreadsheetLink } from '../../utils/spreadsheetLink';
 
 export type ScenarioImportScreenProps = {
+  /** Sesi aktif. Dipakai untuk membaca PAT Jira saat memeriksa link epic dan PAT Confluence saat menautkan SC. */
+  session?: Session | null;
   /** Dipanggil setelah project dan test case tersimpan. Flow membuka review. */
   onImported: (projectId: string) => void;
   /** Dipanggil setelah Simpan ke Draft berhasil; flow menutup ke Dashboard tanpa membuka review. */
@@ -56,14 +68,24 @@ type ImportError = { message: string; missing?: string[]; found?: HeaderFound; s
 
 const SAVE_FAILED_MESSAGE = 'Data gagal disimpan.';
 
-export default function ScenarioImportScreen({ onImported, onSavedDraft, onCancel }: ScenarioImportScreenProps) {
-  const { createProjectFromImport } = useStore();
+export default function ScenarioImportScreen({ session, onImported, onSavedDraft, onCancel }: ScenarioImportScreenProps) {
+  const { state, createProjectFromImport, linkExistingScForProject } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
+  // Tur mini saat layar Generate pertama kali dibuka (Phase 11 Part 3 findings).
+  const coachScroll = useCoachScroller(screenScope('projectImport'));
+  useScreenTour('projectImport', COACH_SCREEN_STEPS.projectImport, true);
+  const pn = session ? session.personalNumber : '';
 
   const [title, setTitle] = useState('');
-  const [productId, setProductId] = useState<string | null>(null);
+  // Produk awal dari produk aktif (bila dikenal). Pilihan manual hanya mengisi state lokal ini.
+  const [activeAtOpen] = useState(() => initialImportProductId(state.activeProductId, PRODUCT_APPS));
+  const [productId, setProductId] = useState<string | null>(activeAtOpen);
+  const lockedProduct = useMemo(() => PRODUCT_APPS.find((p) => p.id === activeAtOpen) ?? null, [activeAtOpen]);
   const [folderUrl, setFolderUrl] = useState('');
+  const [epicLink, setEpicLink] = useState('');
+  // Error link epic tampil di field (Requirement 92.2, 92.3). Hanya diisi saat menyimpan.
+  const [epicError, setEpicError] = useState<string | null>(null);
   const [linkMode, setLinkMode] = useState(false);
   const [link, setLink] = useState('');
   const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
@@ -169,11 +191,30 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
     void runOnce(busyRef, async () => {
       setBusyAction(kind);
       try {
+        // Link epic wajib sebelum project dibuat (Requirement 92.4). Format dan tipe dicek sebelum store dipanggil.
+        const epicFormat = parseJiraEpicLink(epicLink);
+        if (!epicFormat.ok) {
+          haptic.error();
+          setEpicError(epicFormat.message);
+          return;
+        }
+        const check = await checkJiraEpicLink(epicLink, {
+          loadPat: () => jiraCredentials.load(pn),
+          fetchFn: browserJiraFetch,
+        });
+        if (check.status === 'invalid') {
+          haptic.error();
+          setEpicError(check.message);
+          return;
+        }
+        setEpicError(null);
+
         const saved = createProjectFromImport(
           {
             title: form.value.title,
             productId: form.value.productId,
             confluenceFolderUrl: form.value.confluenceFolderUrl,
+            jiraEpicKey: check.key,
           },
           pending.drafts,
           kind === 'draft' ? 'draft' : 'create',
@@ -183,13 +224,23 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
           return;
         }
         haptic.success();
-        if (kind === 'draft') {
-          snackbar.show(t('sc.snack.draftSaved'));
-          onSavedDraft?.();
-          return;
+        // Peringatan PAT atau Jira menggantikan notifikasi sukses, karena layar langsung berpindah.
+        if (check.status === 'warning') {
+          snackbar.show(check.message);
+        } else {
+          snackbar.show(t(kind === 'draft' ? 'sc.snack.draftSaved' : 'sc.snack.projectSaved'));
         }
-        snackbar.show(t('sc.snack.projectSaved'));
-        onImported(saved.value.projectId);
+        if (kind === 'draft') onSavedDraft?.();
+        else onImported(saved.value.projectId);
+        // Phase 11 (Requirement 1.1 sampai 1.4): tautkan ke halaman SC yang sudah ada. Berjalan di latar
+        // setelah project tersimpan dan layar berpindah; kegagalan apa pun dilewati tanpa galat.
+        if (session) {
+          void linkExistingScForProject(saved.value.projectId, session)
+            .then((out) => {
+              if (out.status === 'linked') snackbar.show(t('sc.snack.scLinkedExisting'));
+            })
+            .catch(() => undefined);
+        }
       } finally {
         setBusyAction(null);
       }
@@ -204,7 +255,8 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <Content style={{ flex: 1 }}>
+        <Content style={{ flex: 1 }} {...coachScroll}>
+          <CoachTarget id="imp.form">
           <Card style={{ gap: 16 }}>
             <Field label={t('sc.new.titleLabel')} error={formErrors.title ? tm(formErrors.title) : undefined}>
               <Input
@@ -222,13 +274,15 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
             </Field>
 
             <Field label={t('sc.lbl.product')} error={formErrors.productId ? tm(formErrors.productId) : undefined}>
-              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+              {lockedProduct ? (
+                <Input editable={false} value={lockedProduct.name} />
+              ) : (
+              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {PRODUCT_APPS.map((app) => (
                   <Chip
                     key={app.id}
                     label={app.name}
                     selected={productId === app.id}
-                    flex
                     onPress={() => {
                       if (busyRef.current) return;
                       setProductId(app.id);
@@ -239,6 +293,7 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
                   />
                 ))}
               </View>
+              )}
             </Field>
 
             <Field label={t('sc.new.folder')} error={formErrors.confluenceFolderUrl ? tm(formErrors.confluenceFolderUrl) : undefined}>
@@ -258,25 +313,46 @@ export default function ScenarioImportScreen({ onImported, onSavedDraft, onCance
                 invalid={!!formErrors.confluenceFolderUrl}
               />
             </Field>
+
+            <Field label={t('sc.new.epic')} error={epicError ? tm(epicError) : undefined}>
+              <Input
+                value={epicLink}
+                onChangeText={(v) => {
+                  setEpicLink(v);
+                  setEpicError(null);
+                }}
+                placeholder={t('sc.new.epicPh')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                editable={!busy}
+                invalid={epicError !== null}
+              />
+            </Field>
           </Card>
+          </CoachTarget>
 
           <Card style={{ gap: 12 }}>
             <SectionLabel text={t('sc.import.source')} />
-            <Button
-              label={t('sc.import.file')}
-              icon="document-text-outline"
-              loading={busyAction === 'file'}
-              loadingLabel={t('sc.import.reading')}
-              disabled={busy || !formValid}
-              onPress={handlePickFile}
-            />
-            <Button
-              label={t('sc.import.link')}
-              icon="link-outline"
-              variant="secondary"
-              disabled={busy || !formValid}
-              onPress={() => setLinkMode((v) => !v)}
-            />
+            <CoachTarget id="imp.file">
+              <Button
+                label={t('sc.import.file')}
+                icon="document-text-outline"
+                loading={busyAction === 'file'}
+                loadingLabel={t('sc.import.reading')}
+                disabled={busy || !formValid}
+                onPress={handlePickFile}
+              />
+            </CoachTarget>
+            <CoachTarget id="imp.link">
+              <Button
+                label={t('sc.import.link')}
+                icon="link-outline"
+                variant="secondary"
+                disabled={busy || !formValid}
+                onPress={() => setLinkMode((v) => !v)}
+              />
+            </CoachTarget>
             {linkMode && formValid && (
               <View style={{ gap: 10 }}>
                 <Field label={t('sc.import.linkLabel')} hint={t('sc.import.linkHint')}>

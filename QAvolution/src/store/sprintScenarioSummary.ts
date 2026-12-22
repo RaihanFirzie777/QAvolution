@@ -24,8 +24,8 @@ export type SprintScenarioCounts = {
 /**
  * Hasil TC satu project untuk Sprint_Summary. Bila project punya draftResults (termasuk daftar
  * kosong), draft itu yang dipakai, sama seperti savedResultsOf. Bila tidak, pakai run terbaru
- * project. Run terbaru hanya dipakai bila productId-nya Produk_Aktif dan finishedAt-nya di window.
- * Selain itu hasil dianggap kosong.
+ * project dengan productId Produk_Aktif.
+ * Run terbaru hanya dipakai bila finishedAt-nya di dalam window. Selain itu hasil dianggap kosong.
  */
 function sprintResultsOf(
   state: AppState,
@@ -38,12 +38,16 @@ function sprintResultsOf(
   for (const run of state.projectRuns) {
     if (run.projectId === project.id && run.productId === productId) latest = run;
   }
-  if (latest === undefined || !isInSprintWindow(latest.finishedAt, window)) return [];
+  if (latest === undefined) return [];
+  if (!isInSprintWindow(latest.finishedAt, window)) return [];
   return latest.results;
 }
 
 /**
- * projects: project produk ini dengan createdAt di window, termasuk yang Dalam proses.
+ * Aturan rentang tanggal (Requirement 113 yang direvisi, Req 7.15-7.21 dan 25): project terhitung
+ * hanya bila milik produk ini dan createdAt-nya di dalam rentang sprint yang diatur, untuk semua
+ * status (Draft, Approved, Completed). Satu project dihitung sekali.
+ * projects: jumlah project terhitung.
  * testCases: ScenarioTestCase milik project tersebut (TC tidak punya createdAt sendiri).
  * pass dan fail: TC project terhitung yang hasilnya Pass atau Fail (lihat sprintResultsOf).
  * blocked: TC project terhitung dengan hasil Blocked.

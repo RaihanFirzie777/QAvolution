@@ -11,6 +11,7 @@ import {
   resultCell,
   row,
   textToStorage,
+  unescapeXml,
 } from './confluenceBody';
 import type { AttachmentPlanItem } from './confluenceBody';
 
@@ -86,6 +87,104 @@ function updateTable(table: string, update: TcPageUpdate): string {
     next = addToScreenCapture(next, device, fresh.map(evidenceInline));
   }
   return next;
+}
+
+export type AttachmentRemoval = {
+  /** Posisi section TC di halaman, mulai dari 1 (sama dengan TcPageUpdate.position). */
+  position: number;
+  /** Nama berkas lampiran (belum di-escape) yang referensinya dibuang dari baris Screen Capture. */
+  filenames: readonly string[];
+};
+
+const ROW = /<tr\b[^>]*>[\s\S]*?<\/tr>/g;
+const ROW_CELLS =
+  /^(<tr\b[^>]*>\s*<t[dh]\b[^>]*>)([\s\S]*?)(<\/t[dh]>\s*<t[dh]\b[^>]*>)([\s\S]*?)(<\/t[dh]>\s*<\/tr>)$/;
+const SCREEN_CAPTURE_LABEL = /^screen capture\b/i;
+// Gambar, tautan lampiran (video), dan makro multimedia. Makro lain (mis. expand) sengaja tidak
+// dicocokkan agar pembungkus expand tidak ikut terhapus.
+const CAPTURE_ELEMENT = new RegExp(
+  [
+    '<ac:image\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/ac:image>)',
+    '<ac:link\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/ac:link>)',
+    '<ac:structured-macro\\b[^>]*\\bac:name=["\']multimedia["\'][^>]*>[\\s\\S]*?<\\/ac:structured-macro>',
+  ].join('|'),
+  'g',
+);
+const FILENAME_ATTR = /ri:filename\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const EMPTY_PARAGRAPH = /<p\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/g;
+const EMPTY_RICH_TEXT_BODY = /<ac:rich-text-body>\s*<\/ac:rich-text-body>/;
+
+function plainLabel(html: string): string {
+  return unescapeXml(html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+function refersTo(element: string, names: ReadonlySet<string>): boolean {
+  for (const m of element.matchAll(FILENAME_ATTR)) {
+    if (names.has(unescapeXml(m[1] ?? m[2] ?? ''))) return true;
+  }
+  return false;
+}
+
+/** Ada isi yang terlihat: teks, gambar, tautan lampiran, atau makro selain pembungkus expand. */
+function hasVisibleContent(cell: string): boolean {
+  if (/<ac:image\b|<ac:link\b|<ri:attachment\b/.test(cell)) return true;
+  if (/<ac:structured-macro\b(?![^>]*\bac:name=["']expand["'])/.test(cell)) return true;
+  // Judul expand ("Click here to expand...") berada di <ac:parameter> dan bukan isi.
+  const text = cell.replace(/<ac:parameter\b[\s\S]*?<\/ac:parameter>/g, '').replace(/<[^>]+>/g, '');
+  return text.replace(/&nbsp;/g, ' ').trim() !== '';
+}
+
+/** Membuang referensi lampiran dari satu sel Screen Capture. Sel yang tidak berubah dikembalikan apa adanya. */
+function removeFromCell(cell: string, names: ReadonlySet<string>): string {
+  let removed = false;
+  let next = cell.replace(CAPTURE_ELEMENT, (element) => {
+    if (!refersTo(element, names)) return element;
+    removed = true;
+    return '\u0000';
+  });
+  if (!removed) return cell;
+  // Pemisah di belakang referensi ikut dibuang, lalu sisa spasi di tepi paragraf dirapikan.
+  next = next
+    .replace(/\u0000[ \t]*/g, '')
+    .replace(/(<p\b[^>]*>)[ \t]+/g, '$1')
+    .replace(/[ \t]+<\/p>/g, '</p>')
+    .replace(EMPTY_PARAGRAPH, '');
+  if (hasVisibleContent(next)) return next;
+  return EMPTY_RICH_TEXT_BODY.test(next)
+    ? next.replace(EMPTY_RICH_TEXT_BODY, `<ac:rich-text-body>${PLACEHOLDER}</ac:rich-text-body>`)
+    : next + PLACEHOLDER;
+}
+
+function removeFromTable(table: string, names: ReadonlySet<string>): string {
+  return table.replace(ROW, (rowHtml) => {
+    const m = ROW_CELLS.exec(rowHtml);
+    if (!m || !SCREEN_CAPTURE_LABEL.test(plainLabel(m[2]))) return rowHtml;
+    const value = removeFromCell(m[4], names);
+    return value === m[4] ? rowHtml : m[1] + m[2] + m[3] + value + m[5];
+  });
+}
+
+/**
+ * Membuang referensi lampiran (gambar, tautan video, makro multimedia dengan `ri:filename` yang cocok
+ * persis) dari baris "Screen Capture (...)" pada section TC di `position`. Baris yang menjadi kosong
+ * diberi placeholder "-". Bagian lain body tidak berubah. Tanpa perubahan, string yang sama dikembalikan.
+ */
+export function removeAttachmentRefs(body: string, removals: readonly AttachmentRemoval[]): string {
+  const byPosition = new Map<number, Set<string>>();
+  for (const r of removals) {
+    if (r.filenames.length === 0) continue;
+    const set = byPosition.get(r.position) ?? new Set<string>();
+    for (const f of r.filenames) set.add(f);
+    byPosition.set(r.position, set);
+  }
+  if (byPosition.size === 0) return body;
+  let position = 0;
+  return body.replace(TABLE, (table) => {
+    if (!NO_TC_LABEL.test(table)) return table;
+    position += 1;
+    const names = byPosition.get(position);
+    return names ? removeFromTable(table, names) : table;
+  });
 }
 
 /**

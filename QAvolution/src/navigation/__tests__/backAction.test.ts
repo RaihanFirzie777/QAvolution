@@ -165,3 +165,37 @@ describe('resolveBackAction: properti projectDetailOpen (Phase 9)', () => {
     );
   });
 });
+
+// Phase 10, Requirement 16: back tab menu utama selalu ke Dashboard (tanpa riwayat tab)
+// Validates: Requirements 16.1, 16.2, 16.3
+describe('resolveBackAction: back ke Dashboard (Requirement 16)', () => {
+  const base = { flowOpen: false, openOverlays: 0, projectDetailOpen: false };
+
+  it('tab Workspace, History, Profil -> goDashboard', () => {
+    for (const tab of ['workspace', 'history', 'profil'] as const) {
+      expect(resolveBackAction({ ...base, tab })).toBe('goDashboard');
+    }
+  });
+
+  it('dashboard -> openLogout', () => {
+    expect(resolveBackAction({ ...base, tab: 'dashboard' })).toBe('openLogout');
+  });
+
+  it('prioritas flow, overlay, detail tetap di atas goDashboard', () => {
+    expect(resolveBackAction({ ...base, flowOpen: true, openOverlays: 1, tab: 'history' })).toBe('none');
+    expect(resolveBackAction({ ...base, openOverlays: 1, tab: 'history' })).toBe('closeTopOverlay');
+    expect(resolveBackAction({ ...base, projectDetailOpen: true, tab: 'workspace' })).toBe('closeProjectDetail');
+  });
+
+  it('Property: tanpa flow/overlay/detail, hasil hanya ditentukan oleh tab', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const fc = require('fast-check');
+    fc.assert(
+      fc.property(fc.constantFrom(...TABS), (tab: Tab) => {
+        const r = resolveBackAction({ ...base, tab });
+        return r === (tab === 'dashboard' ? 'openLogout' : 'goDashboard');
+      }),
+      { numRuns: 100 },
+    );
+  });
+});

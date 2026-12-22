@@ -12,6 +12,7 @@
 // same tick each build on the latest state instead of a stale render snapshot.
 // Saves run through a promise chain so writes reach storage in dispatch order.
 
+import type { IssueRow } from '../utils/defectIssueRow';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -25,13 +26,32 @@ import {
   type Validated,
 } from './mutations';
 import {
+  applyJiraStatusesToGroups as applyJiraStatusesToGroupsMutation,
+  deleteDefectGroup as deleteDefectGroupMutation,
+  markDefectAttachment as markDefectAttachmentMutation,
+  markDefectCreated as markDefectCreatedMutation,
+  removeDefectByKey as removeDefectByKeyMutation,
+  saveDefectGroup as saveDefectGroupMutation,
+} from './defectGroups';
+import type { DefectGroup } from '../utils/defectGroup';
+import {
   clearSprintRange as clearSprintRangeMutation,
   setSprintRange as setSprintRangeMutation,
 } from './sprintRange';
+import { touchProject } from './projectActivity';
+import {
+  recordDefectActivity as recordDefectActivityMutation,
+  type DefectActivityType,
+} from './defectActivity';
 import { deleteScenarioProject as deleteScenarioProjectCommand } from './deletion';
 import { removeSeedRecords } from './seedCleanup';
 import { createImportedProject, type ImportProjectInput } from './scenarioImport';
 import type { ImportedCaseDraft } from '../utils/scenarioImport';
+import {
+  createProjectFromSharedPage as createProjectFromSharedPageCommand,
+  type SharedImportResult,
+  type SharedProjectInput,
+} from './scenarioSharedImport';
 import {
   addScenarioTestCase as addScenarioTestCaseCommand,
   confirmProjectRun,
@@ -41,11 +61,29 @@ import {
   recordProjectActivity,
   renameProject as renameProjectCommand,
   recordTcSendDraft,
+  applyRemoteContent as applyRemoteContentCommand,
+  applyRemoteResults as applyRemoteResultsCommand,
+  linkProjectToExistingSc as linkProjectToExistingScCommand,
+  markSent as markSentCommand,
+  recordSentResults as recordSentResultsCommand,
+  resolveConflict as resolveConflictCommand,
+  setSyncMarkers as setSyncMarkersCommand,
+  type CollaboratorCacheExtra,
+  type ConflictChoice,
+  type LinkExistingScInput,
   type ProjectAction,
+  type RemoteContentItem,
+  type RemoteResultItem,
+  type SyncMarkersInput,
   SCENARIO_MESSAGES,
   saveProjectDraft,
   scenarioTestCasesForProject,
-  setProjectScPage,
+  setProjectJiraScPagePatched,
+  setProjectJiraTestKey,
+  setProjectJiraTestSet,
+  setProjectJiraTestSetLinked,
+  setProjectCollaborators as setProjectCollaboratorsCommand,
+  setProjectShareCode as setProjectShareCodeCommand,
   setProjectStatus,
   setRunConfluence,
   updateScenarioTestCase as updateScenarioTestCaseCommand,
@@ -55,6 +93,7 @@ import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/co
 import { confluenceClient } from '../services/confluence';
 import {
   createScSkeleton,
+  updateScPageJiraMacros,
   PUBLISH_MESSAGES,
   publishRun as publishRunOrchestrator,
   retryPublish as retryPublishOrchestrator,
@@ -63,7 +102,35 @@ import {
   type PublishOutcome,
   type TcSendOutcome,
 } from '../services/confluencePublish';
-import { createScPageForApproval, type ApprovalPageOutcome } from './scenarioApproval';
+import { runProjectApproval, type ApprovalDecision, type ApprovalPageOutcome } from './scenarioApproval';
+import { SHARE_MESSAGES, shareProjectLink, type ShareOutcome } from './scenarioShare';
+import {
+  recordSelfAsCollaborator,
+  refreshProjectCollaborators,
+  type CollabRefreshOutcome,
+  type RecordSelfOutcome,
+} from './collabSync';
+import { fetchDisplayName } from '../services/profile';
+import { linkExistingScForProject as linkExistingScForProjectCore, type LinkExistingScOutcome } from './scenarioLink';
+import {
+  deleteScEvidenceForProject,
+  EVIDENCE_DELETE_MESSAGES,
+  removeSentEvidenceIds,
+  type DeleteScEvidenceOutcome,
+} from './evidenceDeletion';
+import { syncSharedProject as syncSharedProjectCore, writtenResultsOf, type SyncOutcome } from './sharedSyncEngine';
+import {
+  JIRA_SYNC_UNEXPECTED_MESSAGE,
+  runJiraSyncUnlessShared,
+  syncJiraTestsForProject,
+  testCasesWithoutJiraTest,
+  type JiraSyncOutcome,
+  type JiraSyncResult,
+} from './scenarioJira';
+import { createJiraClient } from '../services/jiraClient';
+import type { JiraFetchFn } from '../services/jira';
+import { existingNamesOf } from '../utils/confluenceBody';
+import { jiraCredentials } from '../utils/jiraCredentials';
 import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
 import { expoEvidenceFs } from '../services/expoAdapters';
@@ -73,8 +140,10 @@ import { loadState, saveState, STATE_VERSION, type StorageLike } from '../servic
 import type { AppState, Evidence, EvidenceInput, TestCase, TestCaseInput } from '../types/workspace';
 import type {
   Project,
+  ProjectCollaborator,
   ProjectInput,
   ProjectRun,
+  RunResult,
   RunTestCaseResult,
   RunTester,
   ScenarioTestCase,
@@ -138,25 +207,136 @@ export type StoreContextValue = {
   /** Menyimpan draft hasil TC project (Pass/Fail/Blocked dan evidence). Tidak mengubah status. */
   saveRunDraft: (projectId: string, results: RunTestCaseResult[]) => void;
   /** Tombol "Tandai selesai": Approved -> Completed. Satu-satunya jalan ke Completed. */
-  markProjectCompleted: (projectId: string) => Validated<Project>;
+  markProjectCompleted: (projectId: string, tester: RunTester) => Validated<Project>;
   /** Mengganti nama project Draft (Req 69). Tidak mengubah status dan tidak menambah Recent History. */
   renameProject: (projectId: string, title: string) => Validated<Project>;
+  /** Mencatat bahwa user membuka project (lastActivityAt), supaya naik di tabel project terbaru Dashboard. */
+  openProject: (projectId: string) => void;
   // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
   createProjectFromImport: (
     input: ImportProjectInput,
     drafts: ImportedCaseDraft[],
     action?: ProjectAction,
   ) => Validated<{ projectId: string; imported: number }>;
+  /**
+   * Phase 11 task 11.1: membuat project Approved dari halaman SC yang dibagikan (satu commit, satu entri Recent
+   * History). Project dengan scPage.pageId yang sama tidak digandakan: hasilnya `existing: true`.
+   */
+  createProjectFromSharedPage: (input: SharedProjectInput) => SharedImportResult;
   // Phase 9: Rentang_Kustom sprint per produk (ISO YYYY-MM-DD)
   setSprintRange: (productId: string, start: string, end: string) => void;
   clearSprintRange: (productId: string) => void;
+  // Phase 10 Part 3: Defect Tracker (Defect_Group)
+  /** Upsert per id dengan updatedAt = sekarang. */
+  saveDefectGroup: (group: DefectGroup) => void;
+  /** true bila terhapus; false bila tidak ada, sudah punya tiket, atau data masih dimuat. */
+  deleteDefectGroup: (groupId: string) => boolean;
+  markDefectCreated: (groupId: string, defectId: string, jiraKey: string) => void;
+  markDefectAttachment: (groupId: string, defectId: string, ok: boolean, note?: string) => void;
+  applyJiraStatusesToGroups: (issues: readonly IssueRow[]) => void;
+  /** Membuang catatan lokal defect ber-key itu dari semua kelompok (kelompok kosong ikut dibuang). */
+  removeDefectByKey: (jiraKey: string) => void;
+  /**
+   * Requirement 44: satu entri Recent History pada produk aktif, satu commit.
+   * Dilewati tanpa galat bila tidak ada produk aktif atau data masih dimuat.
+   */
+  recordDefectActivity: (type: DefectActivityType, description: string) => void;
   // Phase 4 Confluence actions (session comes from the caller)
   publishRun: (runId: string, session: Session) => Promise<PublishOutcome>;
   retryPublish: (runId: string, session: Session) => Promise<PublishOutcome>;
   // Phase 9 Requirement 15 (task 32.1): Setuju dan Lanjutkan membuat halaman SC lalu menyetujui project
-  approveProjectWithSc: (projectId: string, session: Session) => Promise<ApprovalPageOutcome>;
+  // Phase 11 task 6.1: project tertaut (atau yang halamannya ketemu saat Approve) tidak menjalankan Jira dan
+  // tidak membuat halaman. Selisih TC dengan halaman memberi { ok: false, reason: 'needsReview', review }; panggil
+  // ulang dengan decision ('followRemote' | 'keepLocal') setelah user memilih.
+  approveProjectWithSc: (
+    projectId: string,
+    session: Session,
+    decision?: ApprovalDecision,
+  ) => Promise<ApprovalPageOutcome>;
+  // Phase 9 Requirement 99.3: ulangi sinkronisasi Test Set dan Test Jira dari Continue testing
+  syncJiraTestsForProjectNow: (projectId: string, session: Session) => Promise<JiraSyncResult>;
   // Phase 9 Requirement 15: kirim evidence per TC
   sendTcEvidence: (args: SendTcArgs, session: Session) => Promise<TcSendOutcome>;
+  /**
+   * Phase 11 task 16.1: menghapus evidence terkirim dari halaman SC (lampiran dan referensinya). Hanya untuk
+   * evidence di sentEvidenceIds pada project ber-scPage yang belum Completed. ok:true (tanpa pageError) berarti
+   * id sudah keluar dari sentEvidenceIds dan layar boleh menghapus berkas lokal dan entri draft. Gagal apa pun:
+   * ok:false dan state tidak berubah. Tidak mengubah Result TC dan tidak menyentuh evidence user lain.
+   */
+  deleteScEvidence: (
+    projectId: string,
+    input: { tcId: string; evidenceIds: string[] },
+    session: Session,
+  ) => Promise<DeleteScEvidenceOutcome>;
+  // Phase 11: project bersama. Tiap aksi satu commit; tidak berlaku untuk project Completed (kecuali tautan).
+  /** Menautkan project ke halaman SC yang sudah ada (scPage, scShared, Base_Hasil, key Jira Test). */
+  linkProjectToExistingSc: (projectId: string, input: LinkExistingScInput) => void;
+  /**
+   * Task 5.1: setelah project dibuat, cari halaman SC berjudul project di folder-nya dan tautkan bila ketemu.
+   * Hanya membaca dari Confluence. Tidak pernah melempar; kegagalan, tanpa PAT, tanpa folder, atau halaman
+   * tidak ketemu menghasilkan { status: 'skipped' } tanpa mengubah project. Tanpa PAT tidak ada panggilan jaringan.
+   */
+  linkExistingScForProject: (projectId: string, session: Session) => Promise<LinkExistingScOutcome>;
+  /** Menerapkan hasil dari halaman ke draftResults dan Base_Hasil (hanya TC milik project). */
+  applyRemoteResults: (projectId: string, items: RemoteResultItem[], at: string) => void;
+  /** Menerapkan isi TC dari halaman (hanya functionName, name, testData, steps, expectedResult). */
+  applyRemoteContent: (projectId: string, patches: RemoteContentItem[]) => void;
+  /** Menyelesaikan satu bentrok hasil: 'remote' memakai nilai halaman, 'local' mempertahankan hasil lokal. */
+  resolveSyncConflict: (
+    projectId: string,
+    tcId: string,
+    choice: ConflictChoice,
+    remoteValue: RunResult | null,
+  ) => void;
+  /** Memperbarui Base_Hasil dengan hasil yang berhasil dikirim ke Confluence. */
+  markSentResults: (projectId: string, items: RemoteResultItem[]) => void;
+  /** Menyimpan penanda sinkronisasi (mismatch, bentrok, tidak ada di halaman, waktu sinkronisasi). */
+  setSyncMarkers: (projectId: string, markers: SyncMarkersInput) => void;
+  /**
+   * Task 7.1: membaca halaman SC project tertaut, menggabungkan hasil (tiga arah) dan isi, dan menerapkannya ke
+   * store (lihat sharedSyncEngine). Hanya membaca dari Confluence. Tidak pernah melempar. Satu pembacaan sekaligus
+   * per project: panggilan saat pembacaan berjalan mengembalikan promise yang sama.
+   */
+  syncSharedProject: (projectId: string, session: Session) => Promise<SyncOutcome>;
+  // Phase 11 Part 2 task 20.1 (Requirement 12): kode pengaman link bagikan. Hanya untuk Pembuat.
+  /** Menyimpan (atau membuang bila null) kode bagikan 6 digit di project. Hanya di HP Pembuat. */
+  setProjectShareCode: (projectId: string, code: string | null) => void;
+  /**
+   * Menyiapkan link bagikan berkode `<link SC>#QAV<kode>.<PN>`. Kode dibuat sekali lalu dipakai ulang; hash
+   * berbumbu dan info Pembuat ditulis ke properti `qav.share`, key Test Set dan Test ke `qav.meta`. `displayName`
+   * (opsional) adalah nama Pembuat; bila undefined dan project belum punya kode, nama diambil dari BRIAM, dan bila
+   * tidak tersedia dipakai PN. Project tertaut dan Draft ditolak tanpa jaringan. Tidak pernah melempar.
+   */
+  prepareShareLink: (projectId: string, session: Session, displayName?: string | null) => Promise<ShareOutcome>;
+  /** "Buat kode baru": kode lama langsung tidak berlaku untuk import berikutnya; collaborator yang sudah bergabung tidak terpengaruh. */
+  rotateShareLink: (projectId: string, session: Session, displayName?: string | null) => Promise<ShareOutcome>;
+  // Phase 11 Part 2 task 21.1 (Requirement 13): daftar collaborator dan pengubah SC Page.
+  /**
+   * Menyimpan cache collaborator di project (`Project.collaborators`, `scLastEditor`, `scOtherEdits`). Menyimpan hanya
+   * bila isinya berubah. `extra`: undefined = tidak diubah, null = dibuang.
+   */
+  setProjectCollaborators: (
+    projectId: string,
+    list: ProjectCollaborator[],
+    at: string,
+    extra?: CollaboratorCacheExtra,
+  ) => void;
+  /**
+   * Mencatat user sendiri sebagai collaborator di halaman SC project (dipanggil setelah import berhasil). `displayName`
+   * (opsional) adalah nama user; bila undefined nama diambil dari BRIAM, dan bila tidak tersedia dipakai PN. Tidak pernah
+   * melempar dan tidak menggagalkan import.
+   */
+  registerSelfCollaborator: (
+    projectId: string,
+    session: Session,
+    displayName?: string | null,
+    asCreator?: boolean,
+  ) => Promise<RecordSelfOutcome>;
+  /**
+   * Menyegarkan cache collaborator satu project dari halaman SC (satu pembacaan, tanpa polling penuh), untuk Detail
+   * project milik Pembuat. Satu pembacaan sekaligus per project. Tidak pernah melempar.
+   */
+  refreshCollaborators: (projectId: string, session: Session) => Promise<CollabRefreshOutcome>;
 };
 
 export type SendTcArgs = {
@@ -172,7 +352,7 @@ export type SendTcArgs = {
 };
 
 /** Dependensi publikasi dari store. Sesi dari pemanggil; kredensial dibaca dari penyimpanan aman. */
-function makePublishDeps(session: Session, save: PublishDeps['save']): PublishDeps {
+export function makePublishDeps(session: Session, save: PublishDeps['save']): PublishDeps {
   return {
     client: confluenceClient,
     allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
@@ -193,6 +373,14 @@ export const PUBLISH_RUN_NOT_FOUND_MESSAGE = 'Hasil testing tidak ditemukan';
 
 const LOADING_RESULT = { ok: false, errors: { form: 'Data masih dimuat' } } as const;
 
+/**
+ * Mencatat interaksi user pada project (lastActivityAt) di state yang akan disimpan. Hanya dipanggil dari aksi yang
+ * dimulai user; pembacaan berkala dan sinkronisasi latar tidak memakainya, supaya tidak menulis storage terus.
+ */
+function touched(next: AppState, projectId: string): AppState {
+  return touchProject(next, projectId, new Date());
+}
+
 const EMPTY_STATE: AppState = {
   version: STATE_VERSION,
   activeProductId: null,
@@ -207,6 +395,9 @@ const EMPTY_STATE: AppState = {
 };
 
 const StoreContext = createContext<StoreContextValue | null>(null);
+
+// Fetch global untuk klien Jira. Dibungkus agar sesuai dengan tipe JiraFetchFn (sama seperti komponen Jira).
+const globalJiraFetch: JiraFetchFn = (url, init) => fetch(url, init);
 
 type Props = {
   children?: React.ReactNode;
@@ -232,6 +423,10 @@ export function StoreProvider({
   const counterRef = useRef(0);
   const publishingRef = useRef<Set<string>>(new Set());
   const approvingRef = useRef<Set<string>>(new Set());
+  const syncingJiraRef = useRef<Set<string>>(new Set());
+  const syncingSharedRef = useRef<Map<string, Promise<SyncOutcome>>>(new Map());
+  const refreshingCollabRef = useRef<Map<string, Promise<CollabRefreshOutcome>>>(new Map());
+  const sharingRef = useRef<Set<string>>(new Set());
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
   const removeEvidenceRef = useRef(removeEvidence);
@@ -324,6 +519,48 @@ export function StoreProvider({
     [dispatch],
   );
 
+  const saveDefectGroup = useCallback(
+    (group: DefectGroup) => dispatch((s) => saveDefectGroupMutation(s, group, new Date().toISOString())),
+    [dispatch],
+  );
+  const deleteDefectGroup = useCallback(
+    (groupId: string): boolean => {
+      if (loadingRef.current) return false;
+      const next = deleteDefectGroupMutation(stateRef.current, groupId);
+      if (next === stateRef.current) return false;
+      commit(next);
+      return true;
+    },
+    [commit],
+  );
+  const markDefectCreated = useCallback(
+    (groupId: string, defectId: string, jiraKey: string) =>
+      dispatch((s) => markDefectCreatedMutation(s, groupId, defectId, jiraKey, new Date().toISOString())),
+    [dispatch],
+  );
+  const markDefectAttachment = useCallback(
+    (groupId: string, defectId: string, ok: boolean, note?: string) =>
+      dispatch((s) => markDefectAttachmentMutation(s, groupId, defectId, ok, note, new Date().toISOString())),
+    [dispatch],
+  );
+  const applyJiraStatusesToGroups = useCallback(
+    (issues: readonly IssueRow[]) => dispatch((s) => applyJiraStatusesToGroupsMutation(s, issues)),
+    [dispatch],
+  );
+  const removeDefectByKey = useCallback(
+    (jiraKey: string) => dispatch((s) => removeDefectByKeyMutation(s, jiraKey)),
+    [dispatch],
+  );
+  const recordDefectActivity = useCallback(
+    (type: DefectActivityType, description: string) => {
+      if (loadingRef.current) return;
+      const productId = stateRef.current.activeProductId;
+      if (productId === null) return;
+      counterRef.current += 1; // one Activity id
+      commit(recordDefectActivityMutation(stateRef.current, productId, type, description, new Date(), takeSeed()));
+    },
+    [commit, takeSeed],
+  );
   const createTestCase = useCallback(
     (productId: string, input: TestCaseInput): Validated<TestCase> => {
       if (loadingRef.current) return { ok: false, errors: { form: 'Data masih dimuat' } };
@@ -388,7 +625,7 @@ export function StoreProvider({
       const ready = validateReadyForApproval(stateRef.current, projectId);
       if (!ready.ok) return { ok: false, errors: { form: ready.message } };
       const out = setProjectStatus(stateRef.current, projectId, 'Approved');
-      if (out.result.ok) commitWithActivity(out.state, out.result.value, 'approve');
+      if (out.result.ok) commitWithActivity(touched(out.state, projectId), out.result.value, 'approve');
       return out.result;
     },
     [commitWithActivity],
@@ -400,7 +637,7 @@ export function StoreProvider({
       const out = addScenarioTestCaseCommand(stateRef.current, projectId, input, takeSeed());
       if (out.result.ok) {
         counterRef.current += 1; // one test case id
-        commit(out.state);
+        commit(touched(out.state, projectId));
       }
       return out.result;
     },
@@ -411,7 +648,7 @@ export function StoreProvider({
     (testCaseId: string, input: ScenarioTestCaseInput): Validated<ScenarioTestCase> => {
       if (loadingRef.current) return LOADING_RESULT;
       const out = updateScenarioTestCaseCommand(stateRef.current, testCaseId, input);
-      if (out.result.ok) commit(out.state);
+      if (out.result.ok) commit(touched(out.state, out.result.value.projectId));
       return out.result;
     },
     [commit],
@@ -420,8 +657,10 @@ export function StoreProvider({
   const deleteScenarioTestCase = useCallback(
     (testCaseId: string): Validated<null> => {
       if (loadingRef.current) return LOADING_RESULT;
+      // Project pemilik TC dibaca sebelum TC dihapus, karena hasil perintah tidak membawanya.
+      const owner = stateRef.current.scenarioTestCases.find((t) => t.id === testCaseId)?.projectId;
       const out = deleteScenarioTestCaseCommand(stateRef.current, testCaseId);
-      if (out.result.ok) commit(out.state);
+      if (out.result.ok) commit(owner === undefined ? out.state : touched(out.state, owner));
       return out.result;
     },
     [commit],
@@ -467,7 +706,7 @@ export function StoreProvider({
       );
       if (out.result.ok) {
         counterRef.current += 2; // one run id + one Activity id
-        commit(out.state);
+        commit(touched(out.state, projectId));
       }
       return out.result;
     },
@@ -478,19 +717,22 @@ export function StoreProvider({
     (projectId: string, results: RunTestCaseResult[]) => {
       // Draft disimpan setiap status atau evidence berubah. Tidak ada id baru yang dibuat di sini.
       if (loadingRef.current) return;
-      commit(saveProjectDraft(stateRef.current, projectId, results));
+      commit(touched(saveProjectDraft(stateRef.current, projectId, results), projectId));
     },
     [commit],
   );
 
   const markProjectCompleted = useCallback(
-    (projectId: string): Validated<Project> => {
+    (projectId: string, tester: RunTester): Validated<Project> => {
       if (loadingRef.current) return LOADING_RESULT;
-      const out = markProjectCompletedCommand(stateRef.current, projectId);
-      if (out.result.ok) commitWithActivity(out.state, out.result.value, 'complete');
+      const out = markProjectCompletedCommand(stateRef.current, projectId, tester, new Date(), takeSeed());
+      if (out.result.ok) {
+        counterRef.current += 1; // one ProjectRun id, when a run is created (Activity id is added below)
+        commitWithActivity(touched(out.state, projectId), out.result.value, 'complete');
+      }
       return out.result;
     },
-    [commitWithActivity],
+    [commitWithActivity, takeSeed],
   );
 
   // Mengganti nama project Draft. Hanya commit: tidak ada Activity baru, status tidak berubah.
@@ -498,10 +740,16 @@ export function StoreProvider({
     (projectId: string, title: string): Validated<Project> => {
       if (loadingRef.current) return LOADING_RESULT;
       const out = renameProjectCommand(stateRef.current, projectId, title);
-      if (out.result.ok) commit(out.state);
+      if (out.result.ok) commit(touched(out.state, projectId));
       return out.result;
     },
     [commit],
+  );
+
+  // User membuka project (editor, run, review, atau detail). Satu commit kecil; di bawah ambang waktu tidak menyimpan.
+  const openProject = useCallback(
+    (projectId: string) => dispatch((s) => touchProject(s, projectId, new Date())),
+    [dispatch],
   );
 
   const createProjectFromImport = useCallback(
@@ -522,6 +770,19 @@ export function StoreProvider({
       return out.result;
     },
     [commit, commitWithActivity, takeSeed],
+  );
+
+  const createProjectFromSharedPage = useCallback(
+    (input: SharedProjectInput): SharedImportResult => {
+      if (loadingRef.current) return { ok: false, reason: 'loading', message: LOADING_RESULT.errors.form };
+      const out = createProjectFromSharedPageCommand(stateRef.current, input, new Date(), takeSeed());
+      if (out.result.ok && !out.result.existing) {
+        counterRef.current += 2 + input.tcs.length; // one Project id + one id per test case + one Activity id
+        commit(out.state);
+      }
+      return out.result;
+    },
+    [commit, takeSeed],
   );
 
   /**
@@ -555,6 +816,14 @@ export function StoreProvider({
             projectTitle: project?.title ?? '',
             folderUrl: project?.confluenceFolderUrl ?? null,
             scPage: project?.scPage ?? null,
+            jiraTestKeys: project?.jiraTestKeys,
+            // PN run tersimpan lebih dulu agar nama publish dan retry konsisten; run tanpa PN memakai PN sesi.
+            testerPn: run.testerPersonalNumber || session.personalNumber,
+            existingFilenames: existingNamesOf(
+              project,
+              run.results,
+              run.testerPersonalNumber || session.personalNumber,
+            ),
           },
           deps,
         );
@@ -568,33 +837,133 @@ export function StoreProvider({
   );
 
   /**
-   * Setuju dan Lanjutkan (Requirement 15, task 32.1). Urutannya: buat halaman SC dengan semua TC
-   * NOT RUN (judul dicek di dalamnya), simpan pageId dan url di project, lalu setujui project.
-   * Bila halaman tidak dibuat, project tetap Draft. Project yang sedang disetujui tidak bisa diproses dua kali.
+   * Langkah Jira sebelum halaman SC dibuat (Phase 9 task 123.1, Requirement 93.6 sampai 93.8).
+   * Tidak melempar dan tidak menghentikan pembuatan SC Page. Key disimpan begitu tiap langkah berhasil,
+   * sehingga tekan ulang hanya mencoba TC yang belum punya key.
+   */
+  const syncJiraTests = useCallback(
+    async (projectId: string, personalNumber: string): Promise<JiraSyncOutcome> => {
+      const project = stateRef.current.projects.find((p) => p.id === projectId);
+      if (!project) return { status: 'failed', message: SCENARIO_MESSAGES.projectNotFound };
+      const client = createJiraClient(() => jiraCredentials.load(personalNumber), globalJiraFetch);
+      try {
+        // Tiap commit membaca stateRef.current yang sudah diperbarui commit sebelumnya (commit mengisi ref
+        // secara sinkron), sehingga key Test Set dan key Test tidak saling menimpa.
+        return await syncJiraTestsForProject(
+          { project, testCases: scenarioTestCasesForProject(stateRef.current, projectId), now: new Date() },
+          client,
+          {
+            onTestSetCreated: (key) => {
+              void commit(setProjectJiraTestSet(stateRef.current, projectId, key));
+            },
+            onTestSetLinked: () => {
+              void commit(setProjectJiraTestSetLinked(stateRef.current, projectId));
+            },
+            onTestCreated: (tcId, key) => {
+              void commit(setProjectJiraTestKey(stateRef.current, projectId, tcId, key));
+            },
+          },
+        );
+      } catch {
+        // Jalur Jira tidak boleh menggagalkan pembuatan SC Page (Requirement 93.8).
+        return { status: 'failed', message: JIRA_SYNC_UNEXPECTED_MESSAGE };
+      }
+    },
+    [commit],
+  );
+
+  /**
+   * Requirement 100: setelah sinkronisasi Jira, tulis macro Test ke SC Page yang sudah ada. Membaca
+   * stateRef.current setelah commit key terakhir. Tidak pernah melempar dan tidak mengubah hasil Jira;
+   * kegagalan hanya menjadi scPageWarning. Penanda jiraScPagePatched diset bila semua TC punya key
+   * dan halaman berhasil diperiksa atau diperbarui.
+   */
+  const patchScPageAfterSync = useCallback(
+    async (projectId: string, session: Session): Promise<{ scPageUpdated?: boolean; scPageWarning?: string }> => {
+      try {
+        const project = stateRef.current.projects.find((p) => p.id === projectId);
+        const pageId = project?.scPage?.pageId;
+        if (!project || !pageId) return {};
+        const testCases = scenarioTestCasesForProject(stateRef.current, projectId);
+        const keys = project.jiraTestKeys ?? {};
+        if (!testCases.some((tc) => (keys[tc.id] ?? '').trim() !== '')) return {};
+        const out = await updateScPageJiraMacros(
+          {
+            folderUrl: project.confluenceFolderUrl,
+            pageId,
+            testCaseIds: testCases.map((tc) => tc.id),
+            jiraTestKeys: keys,
+          },
+          makePublishDeps(session, () => undefined),
+        );
+        if (!out.ok) return { scPageWarning: out.message };
+        if (out.pageError !== undefined) return { scPageWarning: out.pageError };
+        if (testCasesWithoutJiraTest(testCases, keys).length === 0) {
+          commit(setProjectJiraScPagePatched(stateRef.current, projectId));
+        }
+        if (out.missing.length > 0) {
+          const list = out.missing.map((n) => `TC${String(n).padStart(2, '0')}`).join(', ');
+          return { scPageUpdated: out.changed, scPageWarning: `${list} tidak ditemukan di SC Page` };
+        }
+        return { scPageUpdated: out.changed };
+      } catch {
+        return { scPageWarning: PUBLISH_MESSAGES.unexpected };
+      }
+    },
+    [commit],
+  );
+
+  /** Sinkronisasi Jira yang sama dengan saat SC Page dibuat, dipakai tombol di Continue testing (Requirement 99.3). */
+  const syncJiraTestsForProjectNow = useCallback(
+    async (projectId: string, session: Session): Promise<JiraSyncResult> => {
+      return runJiraSyncUnlessShared(stateRef.current.projects.find((p) => p.id === projectId), async () => {
+        if (syncingJiraRef.current.has(projectId)) {
+          return { status: 'failed', message: 'Sinkronisasi Jira sedang berjalan' };
+        }
+        syncingJiraRef.current.add(projectId);
+        try {
+          const jira = await syncJiraTests(projectId, session.personalNumber);
+          const scPage = await patchScPageAfterSync(projectId, session);
+          return { ...jira, ...scPage };
+        } finally {
+          syncingJiraRef.current.delete(projectId);
+        }
+      });
+    },
+    [syncJiraTests, patchScPageAfterSync],
+  );
+
+  /**
+   * Setuju dan Lanjutkan (Requirement 15, task 32.1). Urutannya: sinkronisasi Test Set dan Test Jira
+   * (bila link epic ada), buat halaman SC dengan semua TC NOT RUN (judul dicek di dalamnya), simpan
+   * pageId dan url di project, lalu setujui project. Bila halaman tidak dibuat, project tetap Draft.
+   * Project tertaut, atau yang halamannya ketemu saat Approve, melewati Jira dan pembuatan halaman
+   * (Phase 11 task 6.1, lihat runProjectApproval). Project yang sedang disetujui tidak bisa diproses dua kali.
    */
   const approveProjectWithSc = useCallback(
-    async (projectId: string, session: Session): Promise<ApprovalPageOutcome> => {
+    async (projectId: string, session: Session, decision?: ApprovalDecision): Promise<ApprovalPageOutcome> => {
       if (approvingRef.current.has(projectId)) {
         return { ok: false, reason: 'busy', message: 'Persetujuan sedang berjalan' };
       }
       approvingRef.current.add(projectId);
       try {
-        const made = await createScPageForApproval(stateRef.current, projectId, (input) =>
-          createScSkeleton(input, makePublishDeps(session, () => undefined)),
-        );
-        if (!made.ok) return made;
-        commit(setProjectScPage(stateRef.current, projectId, made.page));
-        const approved = approveProject(projectId);
-        if (!approved.ok) {
-          const message = Object.values(approved.errors)[0] ?? SCENARIO_MESSAGES.badTransition;
-          return { ok: false, reason: 'config', message };
-        }
-        return made;
+        const publishDeps = makePublishDeps(session, () => undefined);
+        return await runProjectApproval(projectId, decision, {
+          getState: () => stateRef.current,
+          // commit mengisi stateRef.current secara sinkron, sehingga perubahan berurutan saling membangun.
+          update: (reduce) => {
+            void commit(reduce(stateRef.current));
+          },
+          publishDeps,
+          syncJira: (id) => syncJiraTests(id, session.personalNumber),
+          createSc: (input) => createScSkeleton(input, publishDeps),
+          approve: approveProject,
+        });
       } finally {
         approvingRef.current.delete(projectId);
       }
     },
-    [approveProject, commit],
+    [approveProject, commit, syncJiraTests],
   );
 
   /** Mengirim evidence TC yang dipilih ke halaman SC yang sudah ada. Tidak mengubah state run. */
@@ -607,29 +976,237 @@ export function StoreProvider({
     if (!project.scPage) {
       return Promise.resolve({ ok: false, reason: 'pageMissing', message: PUBLISH_MESSAGES.scPageMissing });
     }
+    const sentTestCases = scenarioTestCasesForProject(stateRef.current, args.projectId);
+    // Nama berkas evidence terkirim saat pengiriman dimulai: dipakai rencana unggah dan pencatatan, satu sumber nama.
+    const existingFilenames = existingNamesOf(project, args.results, session.personalNumber);
     return sendTcEvidenceOrchestrator(
       {
         results: args.results,
-        testCases: scenarioTestCasesForProject(stateRef.current, args.projectId),
+        // Evidence yang sudah terkirim tidak diunggah ulang (Requirement 9.3).
+        sentEvidenceIds: project.sentEvidenceIds ?? [],
+        existingFilenames,
+        testCases: sentTestCases,
         projectTitle: project.title,
         folderUrl: args.folderUrl,
         pageId: project.scPage.pageId,
         testCaseNos: args.testCaseNos,
+        testerPn: session.personalNumber,
       },
       makePublishDeps(session, () => undefined),
     ).then((out) => {
       // Dicatat setelah pengiriman berhasil. Pengiriman gagal atau section yang hilang tidak mencatat.
       // Entri Recent History hanya ditambah bila ada TC yang terkirim (draft ikut berubah).
       if (!loadingRef.current) {
-        const drafted = recordTcSendDraft(stateRef.current, args.projectId, args.results, out);
+        const drafted = recordTcSendDraft(
+          stateRef.current,
+          args.projectId,
+          args.results,
+          out,
+          session.personalNumber,
+          existingFilenames,
+        );
         if (drafted !== stateRef.current) {
-          if (args.logActivity === false) commit(drafted);
-          else commitWithActivity(drafted, project, 'send');
+          const stamped = touched(drafted, args.projectId);
+          if (args.logActivity === false) commit(stamped);
+          else commitWithActivity(stamped, project, 'send');
+        }
+        // Phase 11: hasil yang benar-benar ditulis ke halaman menjadi Base_Hasil project tertaut.
+        const written = writtenResultsOf(args.results, sentTestCases, out);
+        if (written.length > 0 && stateRef.current.projects.find((p) => p.id === args.projectId)?.scShared === true) {
+          commit(markSentCommand(stateRef.current, args.projectId, written));
+        } else if (written.length > 0) {
+          // Project non-tertaut tidak punya Base_Hasil: status terkirim terakhir dicatat di sentResults (Requirement 9.2).
+          commit(recordSentResultsCommand(stateRef.current, args.projectId, written));
         }
       }
       return out;
     });
   }, [commit, commitWithActivity]);
+
+  const deleteScEvidence = useCallback(
+    (
+      projectId: string,
+      input: { tcId: string; evidenceIds: string[] },
+      session: Session,
+    ): Promise<DeleteScEvidenceOutcome> => {
+      if (loadingRef.current) {
+        return Promise.resolve({ ok: false, reason: 'loading', message: EVIDENCE_DELETE_MESSAGES.loading });
+      }
+      return deleteScEvidenceForProject(projectId, input, session.personalNumber, {
+        getState: () => stateRef.current,
+        publishDeps: makePublishDeps(session, () => undefined),
+        onDeleted: (ids) => dispatch((s) => removeSentEvidenceIds(s, projectId, ids)),
+      });
+    },
+    [dispatch],
+  );
+
+  // Phase 11: aksi project bersama. dispatch membaca stateRef.current, mengabaikan panggilan saat data
+  // masih dimuat, dan commit satu kali (tanpa simpan bila state tidak berubah).
+  const linkProjectToExistingSc = useCallback(
+    (projectId: string, input: LinkExistingScInput) =>
+      dispatch((s) => linkProjectToExistingScCommand(s, projectId, input)),
+    [dispatch],
+  );
+  const linkExistingScForProject = useCallback(
+    (projectId: string, session: Session): Promise<LinkExistingScOutcome> =>
+      linkExistingScForProjectCore(projectId, {
+        getState: () => stateRef.current,
+        link: linkProjectToExistingSc,
+        publishDeps: makePublishDeps(session, () => undefined),
+      }),
+    [linkProjectToExistingSc],
+  );
+  const applyRemoteResults = useCallback(
+    (projectId: string, items: RemoteResultItem[], at: string) =>
+      dispatch((s) => applyRemoteResultsCommand(s, projectId, items, at)),
+    [dispatch],
+  );
+  const applyRemoteContent = useCallback(
+    (projectId: string, patches: RemoteContentItem[]) =>
+      dispatch((s) => applyRemoteContentCommand(s, projectId, patches)),
+    [dispatch],
+  );
+  const resolveSyncConflict = useCallback(
+    (projectId: string, tcId: string, choice: ConflictChoice, remoteValue: RunResult | null) =>
+      // Pilihan user menyelesaikan konflik: interaksi user, jadi stempel ikut dicatat (berbeda dari pembacaan berkala).
+      dispatch((s) => touched(resolveConflictCommand(s, projectId, tcId, choice, remoteValue), projectId)),
+    [dispatch],
+  );
+  const markSentResults = useCallback(
+    (projectId: string, items: RemoteResultItem[]) => dispatch((s) => markSentCommand(s, projectId, items)),
+    [dispatch],
+  );
+  const setSyncMarkers = useCallback(
+    (projectId: string, markers: SyncMarkersInput) =>
+      dispatch((s) => setSyncMarkersCommand(s, projectId, markers)),
+    [dispatch],
+  );
+
+  // Phase 11 Part 2 task 21.1: cache collaborator. setProjectCollaboratorsCommand mengembalikan state yang sama bila
+  // isinya tidak berubah, sehingga commit tidak menyimpan ulang (pembacaan berkala tidak menulis tiap 30 detik).
+  const setProjectCollaborators = useCallback(
+    (projectId: string, list: ProjectCollaborator[], at: string, extra?: CollaboratorCacheExtra) =>
+      dispatch((s) => setProjectCollaboratorsCommand(s, projectId, list, at, extra)),
+    [dispatch],
+  );
+
+  /** User saat ini untuk pencatatan collaborator; nama diambil dari BRIAM hanya saat dibutuhkan. */
+  const collabSelfOf = useCallback(
+    (session: Session) => ({
+      pn: session.personalNumber,
+      resolveName: () => fetchDisplayName(session.tokenId),
+    }),
+    [],
+  );
+
+  const syncSharedProject = useCallback(
+    (projectId: string, session: Session): Promise<SyncOutcome> => {
+      const running = syncingSharedRef.current.get(projectId);
+      if (running) return running;
+      const flight = syncSharedProjectCore(projectId, {
+        getState: () => stateRef.current,
+        publishDeps: makePublishDeps(session, () => undefined),
+        applyRemoteResults,
+        applyRemoteContent,
+        setSyncMarkers,
+        setCollaborators: setProjectCollaborators,
+        self: collabSelfOf(session),
+      }).finally(() => {
+        syncingSharedRef.current.delete(projectId);
+      });
+      syncingSharedRef.current.set(projectId, flight);
+      return flight;
+    },
+    [applyRemoteResults, applyRemoteContent, setSyncMarkers, setProjectCollaborators, collabSelfOf],
+  );
+
+  const refreshCollaborators = useCallback(
+    (projectId: string, session: Session): Promise<CollabRefreshOutcome> => {
+      const running = refreshingCollabRef.current.get(projectId);
+      if (running) return running;
+      const flight = refreshProjectCollaborators(projectId, {
+        getState: () => stateRef.current,
+        publishDeps: makePublishDeps(session, () => undefined),
+        setCollaborators: setProjectCollaborators,
+        self: collabSelfOf(session),
+      }).finally(() => {
+        refreshingCollabRef.current.delete(projectId);
+      });
+      refreshingCollabRef.current.set(projectId, flight);
+      return flight;
+    },
+    [setProjectCollaborators, collabSelfOf],
+  );
+
+  const registerSelfCollaborator = useCallback(
+    async (
+      projectId: string,
+      session: Session,
+      displayName?: string | null,
+      asCreator?: boolean,
+    ): Promise<RecordSelfOutcome> => {
+      let name = typeof displayName === 'string' ? displayName.trim() : '';
+      if (displayName === undefined) {
+        try {
+          name = ((await fetchDisplayName(session.tokenId)) ?? '').trim();
+        } catch {
+          name = '';
+        }
+      }
+      return recordSelfAsCollaborator(
+        projectId,
+        { pn: session.personalNumber, name, ...(asCreator === true && { asCreator: true }) },
+        {
+          getState: () => stateRef.current,
+          publishDeps: makePublishDeps(session, () => undefined),
+          setCollaborators: setProjectCollaborators,
+        },
+      );
+    },
+    [setProjectCollaborators],
+  );
+
+  const setProjectShareCode = useCallback(
+    (projectId: string, code: string | null) => dispatch((s) => setProjectShareCodeCommand(s, projectId, code)),
+    [dispatch],
+  );
+
+  // Satu penyiapan link per project sekaligus: tekan ganda tidak membuat dua kode.
+  const runShare = useCallback(
+    async (
+      mode: 'ensure' | 'rotate',
+      projectId: string,
+      session: Session,
+      displayName?: string | null,
+    ): Promise<ShareOutcome> => {
+      if (loadingRef.current) return { ok: false, reason: 'loading', message: SHARE_MESSAGES.loading };
+      if (sharingRef.current.has(projectId)) return { ok: false, reason: 'busy', message: SHARE_MESSAGES.busy };
+      sharingRef.current.add(projectId);
+      try {
+        return await shareProjectLink(mode, projectId, session.personalNumber, displayName, {
+          getState: () => stateRef.current,
+          setShareCode: setProjectShareCode,
+          publishDeps: makePublishDeps(session, () => undefined),
+          fetchDisplayName: () => fetchDisplayName(session.tokenId),
+          setCollaborators: setProjectCollaborators,
+        });
+      } finally {
+        sharingRef.current.delete(projectId);
+      }
+    },
+    [setProjectShareCode, setProjectCollaborators],
+  );
+  const prepareShareLink = useCallback(
+    (projectId: string, session: Session, displayName?: string | null) =>
+      runShare('ensure', projectId, session, displayName),
+    [runShare],
+  );
+  const rotateShareLink = useCallback(
+    (projectId: string, session: Session, displayName?: string | null) =>
+      runShare('rotate', projectId, session, displayName),
+    [runShare],
+  );
 
   const publishRun = useCallback(
     (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),
@@ -650,6 +1227,13 @@ export function StoreProvider({
       setActiveProduct,
       setSprintRange,
       clearSprintRange,
+      saveDefectGroup,
+      deleteDefectGroup,
+      markDefectCreated,
+      markDefectAttachment,
+      applyJiraStatusesToGroups,
+      removeDefectByKey,
+      recordDefectActivity,
       createTestCase,
       recordEvidence,
       archive,
@@ -661,14 +1245,32 @@ export function StoreProvider({
       deleteScenarioTestCase,
       deleteScenarioProject,
       createProjectFromImport,
+      createProjectFromSharedPage,
       confirmRun,
       saveRunDraft,
       markProjectCompleted,
       renameProject,
+      openProject,
       publishRun,
       retryPublish,
       approveProjectWithSc,
+      syncJiraTestsForProjectNow,
       sendTcEvidence,
+      deleteScEvidence,
+      linkProjectToExistingSc,
+      linkExistingScForProject,
+      applyRemoteResults,
+      applyRemoteContent,
+      resolveSyncConflict,
+      markSentResults,
+      setSyncMarkers,
+      syncSharedProject,
+      setProjectShareCode,
+      prepareShareLink,
+      rotateShareLink,
+      setProjectCollaborators,
+      registerSelfCollaborator,
+      refreshCollaborators,
     }),
     [
       state,
@@ -678,6 +1280,13 @@ export function StoreProvider({
       setActiveProduct,
       setSprintRange,
       clearSprintRange,
+      saveDefectGroup,
+      deleteDefectGroup,
+      markDefectCreated,
+      markDefectAttachment,
+      applyJiraStatusesToGroups,
+      removeDefectByKey,
+      recordDefectActivity,
       createTestCase,
       recordEvidence,
       archive,
@@ -689,14 +1298,32 @@ export function StoreProvider({
       deleteScenarioTestCase,
       deleteScenarioProject,
       createProjectFromImport,
+      createProjectFromSharedPage,
       confirmRun,
       saveRunDraft,
       markProjectCompleted,
       renameProject,
+      openProject,
       publishRun,
       retryPublish,
       approveProjectWithSc,
+      syncJiraTestsForProjectNow,
       sendTcEvidence,
+      deleteScEvidence,
+      linkProjectToExistingSc,
+      linkExistingScForProject,
+      applyRemoteResults,
+      applyRemoteContent,
+      resolveSyncConflict,
+      markSentResults,
+      setSyncMarkers,
+      syncSharedProject,
+      setProjectShareCode,
+      prepareShareLink,
+      rotateShareLink,
+      setProjectCollaborators,
+      registerSelfCollaborator,
+      refreshCollaborators,
     ],
   );
 

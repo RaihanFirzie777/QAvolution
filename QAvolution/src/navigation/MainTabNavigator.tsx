@@ -3,21 +3,29 @@
 // Each tab screen draws its own AppBar. The whole menu runs inside StoreProvider;
 // a failed save is shown as a banner (Req 11.6).
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
-import { tabBackTarget } from './tabBack';
-import { resumeOpensDetail } from './scenarioBack';
+import { workspaceOpenTarget } from './scenarioBack';
 import { Session } from '../utils/tokenStorage';
+import { createWorkspaceStorage } from '../services/workspaceSecureStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
 import { isDeleteLocked } from '../store/deletion';
 import { FadeIn, LoadingSkeleton, Notice, Screen } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
+import CoachmarkProvider, { useCoachmark } from '../components/coach/CoachmarkProvider';
+import { tourStepsFor } from '../constants/coachSteps';
+import { CoachGateContext } from '../hooks/useScreenTour';
+import { loadCoachSeen, loadCoachSeenV2, loadCoachSeenV3, planTour, shouldStartTour } from '../utils/coachmark';
 import LogoutDialog from '../components/LogoutDialog';
+import DeleteRequestBanner from '../components/DeleteRequestBanner';
+import { CollabInboxContext, useCollabInbox } from '../hooks/useCollabInbox';
 import DashboardScreen from '../screens/DashboardScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -28,10 +36,17 @@ import WorkspaceScreen from '../screens/WorkspaceScreen';
 type Props = { session: Session; onLogout: () => void | Promise<void> };
 
 export default function MainTabNavigator({ session, onLogout }: Props) {
+  // State workspace dipisah per Personal Number dan kode bagikan disimpan di SecureStore (lihat workspaceSecureStorage).
+  const workspaceStorage = useMemo(
+    () => createWorkspaceStorage(AsyncStorage, SecureStore, session.personalNumber),
+    [session.personalNumber],
+  );
   return (
     <OverlayStackProvider>
-      <StoreProvider>
-        <MainTabContent session={session} onLogout={onLogout} />
+      <StoreProvider storage={workspaceStorage}>
+        <CoachmarkProvider>
+          <MainTabContent session={session} onLogout={onLogout} />
+        </CoachmarkProvider>
       </StoreProvider>
     </OverlayStackProvider>
   );
@@ -40,10 +55,16 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
 function MainTabContent({ session, onLogout }: Props) {
   const insets = useSafeAreaInsets();
   const { t, tm } = useI18n();
-  const { loading, saveError } = useStore();
+  const { state, loading, saveError, openProject } = useStore();
   const [tab, setTab] = useState<MainTab>('dashboard');
   // Scenario flow overlay: null when closed, otherwise the step and project it shows.
   const [flow, setFlow] = useState<ScenarioFlowState | null>(null);
+
+  // Phase 11 Part 2 task 23.2 (Requirement 15.3): pengecekan berkala permintaan hapus project bersama. Dipicu saat
+  // dipasang, saat tab berganti ke Dashboard atau Workspace, saat aplikasi kembali aktif, dan tiap 30 detik.
+  const collabInbox = useCollabInbox(session, tab);
+  // Banner persetujuan sedang tampil: tur coachmark menunggu (Requirement 17.4).
+  const [bannerShown, setBannerShown] = useState(false);
 
   // Back_Handler (Req 8, 9, 10, 11). The listener reads the latest tab and overlay
   // count through refs, so it never works with stale values.
@@ -55,7 +76,30 @@ function MainTabContent({ session, onLogout }: Props) {
   viewingRef.current = viewingProjectId;
   const changeFlow = (next: ScenarioFlowState | null) => {
     setViewingProjectId(null);
-    setFlow(next);
+    // Membuka project di editor, review, atau run dihitung sebagai interaksi (tabel project terbaru di Dashboard).
+    if (next !== null && next.projectId && (next.step === 'editor' || next.step === 'review' || next.step === 'run')) {
+      openProject(next.projectId);
+    }
+    // Asal Workspace dibawa antara editor dan review project yang sama, tidak ke run atau project lain.
+    const keepFrom =
+      next !== null &&
+      next.from === undefined &&
+      flow?.from === 'workspace' &&
+      flow.projectId === next.projectId &&
+      (next.step === 'editor' || next.step === 'review');
+    setFlow(keepFrom ? { ...next, from: 'workspace' } : next);
+  };
+  // Pilih project di daftar Workspace: Draft langsung ke editor, lainnya ke Detail project (Req 110.1, 110.6).
+  const openWorkspaceProject = (projectId: string) => {
+    const project = state.projects.find((p) => p.id === projectId);
+    if (project && workspaceOpenTarget(project) === 'editor') {
+      setViewingProjectId(null);
+      setFlow({ step: 'editor', projectId, from: 'workspace' });
+      openProject(projectId);
+      return;
+    }
+    setViewingProjectId(projectId);
+    openProject(projectId);
   };
   const stackRef = useOverlayStackRef();
 
@@ -80,9 +124,43 @@ function MainTabContent({ session, onLogout }: Props) {
       });
   };
 
+  // Coachmark per menu (Req 42). Tur mulai 500 ms setelah tab aktif, hanya bila belum dilihat, layar siap,
+  // dan tidak ada flow, dialog, detail project, overlay lain, atau tur yang sedang berjalan.
+  const { startTour, active: coachActive } = useCoachmark();
+  const coachActiveRef = useRef(coachActive !== null);
+  coachActiveRef.current = coachActive !== null;
+  const blockedRef = useRef(false);
+  blockedRef.current = flow !== null || logoutOpen || viewingProjectId !== null || bannerShown;
+  const startedMenusRef = useRef<Set<string>>(new Set());
+  const screenReady = !loading && flow === null;
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const menu = tab;
+    // Phase 11 Part 2 (Requirement 17.1): planTour memilih tur lengkap (belum v1), hanya fitur baru (sudah v1, belum
+    // v2), atau tidak ada. Gagal membaca penanda dianggap sudah dilihat.
+    void Promise.all([loadCoachSeen(menu), loadCoachSeenV2(menu), loadCoachSeenV3(menu)]).then(([seenV1, seenV2, seenV3]) => {
+      if (cancelled) return;
+      const plan = planTour({ menu, seenV1, seenV2, seenV3 });
+      timer = setTimeout(() => {
+        if (cancelled || tabRef.current !== menu || startedMenusRef.current.has(menu)) return;
+        const blocked = blockedRef.current || stackRef.count() > 0 || coachActiveRef.current;
+        if (!shouldStartTour({ seen: plan === 'none', ready: screenReady, blocked })) return;
+        startedMenusRef.current.add(menu);
+        startTour(menu, tourStepsFor(menu, plan), plan === 'whatsNew' ? 'whatsNew' : 'full');
+      }, 500);
+    });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [tab, screenReady, logoutOpen, viewingProjectId, bannerShown, startTour, stackRef]);
+
   useEffect(() => {
     if (Platform.OS !== 'android' || flow !== null) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Saat tur aktif, back dipegang overlay coachmark (onRequestClose): jangan pindah tab atau keluar app.
+      if (coachActiveRef.current) return true;
       const action = resolveBackAction({
         flowOpen: false,
         openOverlays: stackRef.count(),
@@ -104,8 +182,19 @@ function MainTabContent({ session, onLogout }: Props) {
   }, [flow, stackRef]);
 
   const renderTab = () => {
-    // Back button only for tabs with a back target (Dashboard has none).
-    const onBack = tabBackTarget(tab) !== null ? () => setTab(tabBackTarget(tab) ?? 'dashboard') : undefined;
+    // Tombol back AppBar memakai resolveBackAction (selalu ke Dashboard); Dashboard tidak punya tombol back.
+    const onBack =
+      tab === 'dashboard'
+        ? undefined
+        : () => {
+            const action = resolveBackAction({
+              flowOpen: false,
+              openOverlays: 0,
+              tab,
+              projectDetailOpen: false,
+            });
+            if (action === 'goDashboard') setTab('dashboard');
+          };
     switch (tab) {
       case 'dashboard':
         return (
@@ -113,15 +202,24 @@ function MainTabContent({ session, onLogout }: Props) {
             session={session}
             onStartScenario={() => changeFlow({ step: 'new', projectId: null })}
             onStartImport={() => changeFlow({ step: 'import', projectId: null })}
-            onResumeScenario={(projectId, step) => {
-              // Task 87.1 (Req 70.1): Draft dibuka di Detail project di Workspace, seperti Workspace > Draft.
-              if (resumeOpensDetail(step)) {
-                setFlow(null);
-                setTab('workspace');
-                setViewingProjectId(projectId);
-                return;
-              }
-              changeFlow({ step, projectId });
+            onStartShareImport={(mode) =>
+          changeFlow({ step: mode === 'restore' ? 'restoreImport' : 'shareImport', projectId: null })
+        }
+            // Draft dari My scenarios langsung ke editor, Approved ke run (Req 110.7, 110.8).
+            // Tanpa asal workspace, jadi back kembali ke tab Dashboard (Req 110.9).
+            // Step run mencatat asal Dashboard agar back menutup alur, bukan ke Detail project (Req 116.1).
+            onResumeScenario={(projectId, step) =>
+              changeFlow(step === 'run' ? { step, projectId, from: 'dashboard' } : { step, projectId })}
+            // Project Completed dari tabel terbaru dibuka di Detail project (tab Workspace).
+            onOpenProjectDetail={(projectId) => {
+              setTab('workspace');
+              setViewingProjectId(projectId);
+              openProject(projectId);
+            }}
+            // Tautan "Lihat semua di Workspace": daftar penuh, bukan detail project yang mungkin masih terbuka.
+            onOpenWorkspace={() => {
+              setViewingProjectId(null);
+              setTab('workspace');
             }}
           />
         );
@@ -142,18 +240,23 @@ function MainTabContent({ session, onLogout }: Props) {
             session={session}
             isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
             onOpenDashboard={() => setTab('dashboard')}
-            onOpenProject={setViewingProjectId}
+            onOpenProject={openWorkspaceProject}
             onBack={onBack}
           />
         );
       case 'history':
-        return <HistoryScreen onBack={onBack} />;
+        return <HistoryScreen session={session} onBack={onBack} />;
       case 'profil':
         return <ProfileScreen session={session} onLogout={onLogout} onBack={onBack} />;
     }
   };
 
+  // Tur layar baru (useScreenTour) menunggu bila banner persetujuan hapus sedang tampil (Requirement 17.4).
+  const coachGate = useMemo(() => ({ bannerShown }), [bannerShown]);
+
   return (
+    <CollabInboxContext.Provider value={collabInbox}>
+    <CoachGateContext.Provider value={coachGate}>
     <Screen>
       {saveError && (
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
@@ -173,8 +276,11 @@ function MainTabContent({ session, onLogout }: Props) {
               session={session}
               onChange={changeFlow}
               onClose={() => {
+                // Kembali ke tab asal alur (tab tidak berubah selama alur terbuka); from workspace
+                // tetap ke Workspace (Req 110.5).
+                const backTab: MainTab = flow.from === 'workspace' ? 'workspace' : tab;
                 changeFlow(null);
-                setTab('dashboard');
+                setTab(backTab);
               }}
               onOpenProject={(projectId) => {
                 // Keluar dari run: buka Detail_Project project itu di tab Workspace (Req 44.4).
@@ -189,6 +295,14 @@ function MainTabContent({ session, onLogout }: Props) {
         )}
       </View>
 
+      {/* Banner non-modal di atas tab bar; tab bar tidak tertutup. Selalu terpasang agar penghapusan yang sedang
+          berjalan tidak terputus; tersembunyi saat alur scenario terbuka, data dimuat, atau tur berjalan. */}
+      <DeleteRequestBanner
+        session={session}
+        visible={!flow && !loading && coachActive === null}
+        onShownChange={setBannerShown}
+      />
+
       {!flow && !loading && <MainTabBar active={tab} onChange={(next) => {
           setViewingProjectId(null);
           setTab(next);
@@ -201,5 +315,7 @@ function MainTabContent({ session, onLogout }: Props) {
         onCancel={() => setLogoutOpen(false)}
       />
     </Screen>
+    </CoachGateContext.Provider>
+    </CollabInboxContext.Provider>
   );
 }

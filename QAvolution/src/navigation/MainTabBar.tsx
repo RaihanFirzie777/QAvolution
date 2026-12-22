@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CoachTarget from '../components/coach/CoachTarget';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/palette';
 import { useI18n } from '../i18n/I18nProvider';
@@ -33,8 +34,8 @@ export default function MainTabBar({ active, onChange }: Props) {
         const on = tab.key === active;
         const label = t(`tab.${tab.key}`);
         return (
+          <CoachTarget key={tab.key} id={`tab.${tab.key}`} style={styles.tabTarget}>
           <Pressable
-            key={tab.key}
             style={styles.tab}
             onPress={() => {
               if (!on) haptic.select();
@@ -50,6 +51,7 @@ export default function MainTabBar({ active, onChange }: Props) {
               {label}
             </Text>
           </Pressable>
+          </CoachTarget>
         );
       })}
     </View>
@@ -58,7 +60,10 @@ export default function MainTabBar({ active, onChange }: Props) {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: 1 },
-  tab: { flex: 1, alignItems: 'center', gap: 3, paddingBottom: 2 },
+  // Pembungkus CoachTarget berisi satu Pressable: stretch lebar, tinggi mengikuti isi (tanpa flex:1 di anak,
+  // karena flex:1 di kolom tanpa tinggi pasti meruntuhkan tab ke tinggi 0).
+  tabTarget: { flex: 1, alignItems: 'stretch', justifyContent: 'flex-start' },
+  tab: { alignItems: 'center', gap: 3, paddingBottom: 2 },
   indicator: { height: 2, width: 28, borderRadius: 1, marginBottom: 6 },
   label: { fontSize: 11 },
 });

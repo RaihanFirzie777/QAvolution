@@ -78,6 +78,28 @@
             }
         },
         {
+            "label": "QAvolution: Build APK (prebuild --clean + assembleRelease)",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\build-apk-clean.ps1",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": true
+            }
+        },
+        {
+            "label": "QAvolution: Build APK (prebuild --clean) + install ke HP",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\build-apk-clean.ps1 -Install",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": true
+            }
+        },
+        {
             "label": "QAvolution: EAS login (sekali)",
             "type": "shell",
             "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ${workspaceFolder}\\scripts\\eas-login.ps1",

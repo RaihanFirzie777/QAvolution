@@ -55,7 +55,7 @@ export type ImportFormErrors = Partial<Record<'title' | 'productId' | 'confluenc
 /**
  * Memeriksa form project sebelum sumber impor dipakai (Requirement 19.3, 43.3, Revisi R1).
  * - Judul kosong setelah trim: "Judul project wajib diisi".
- * - Produk kosong, atau bukan BRImo atau Qita: "Produk wajib dipilih".
+ * - Produk kosong, atau tidak ada di PRODUCT_APPS: "Produk wajib dipilih".
  * - Folder wajib diisi (Requirement 43.3). Kosong setelah trim: "Link folder Confluence wajib diisi".
  *   Bila diisi, wajib lolos parseConfluenceFolderUrl.
  * Fungsi ini murni dan tidak mengubah input.
@@ -79,6 +79,19 @@ export function validateImportForm(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { title, productId, confluenceFolderUrl: folder } };
+}
+
+/**
+ * Produk awal layar Generate Project (Requirement 109.1, 109.2).
+ * Memakai produk aktif bila dikenal di `apps`; selain itu null (pengguna wajib memilih).
+ * Murni dan tidak mengubah produk aktif.
+ */
+export function initialImportProductId(
+  activeProductId: string | null | undefined,
+  apps: ReadonlyArray<{ id: string }>,
+): string | null {
+  if (!activeProductId) return null;
+  return apps.some((a) => a.id === activeProductId) ? activeProductId : null;
 }
 
 export type FormatCheck = { kind: 'csv' } | { kind: 'xlsx' } | { kind: 'not_csv' };

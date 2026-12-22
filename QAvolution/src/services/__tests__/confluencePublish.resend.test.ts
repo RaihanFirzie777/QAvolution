@@ -35,6 +35,25 @@ function makeFake(opts: { titleExists?: boolean } = {}): Fake {
   const uploadPageIds: string[] = [];
   const failUploads = { value: false };
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -54,6 +73,12 @@ function makeFake(opts: { titleExists?: boolean } = {}): Fake {
     async createPage() {
       creates += 1;
       return ok({ id: NEW_PAGE_ID, url: `https://confluence.bri.co.id/x/${NEW_PAGE_ID}` });
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       return ok(null);

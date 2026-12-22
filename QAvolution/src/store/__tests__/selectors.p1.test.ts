@@ -62,12 +62,12 @@ function expectedQuickHistory(activities: Activity[], productId: string): Activi
       if (ta !== tb) return tb - ta;
       return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
     })
-    .slice(0, 5);
+    .slice(0, 10);
 }
 
 describe('quickHistory', () => {
-  // Feature: phase3-workspace-navigation, Property 1: For any set of Activities and any Active_Product, the Quick_History list equals the first 5 entries of the "Aktif" global history restricted to that product
-  // **Validates: Requirements 3.1, 3.3**
+  // Feature: phase3-workspace-navigation, Property 1: For any set of Activities and any Active_Product, the Quick_History list equals the first 10 entries of the "Aktif" global history restricted to that product
+  // **Validates: Requirements 3.3, 112.1, 112.4**
   it('Property 1: quick history matches global history for the active product', () => {
     fc.assert(
       fc.property(activitiesArb, fc.constantFrom(...PRODUCT_IDS), (activities, productId) => {
@@ -77,14 +77,14 @@ describe('quickHistory', () => {
         const quick = quickHistory(state, productId);
         const fromGlobal = globalHistory(state, 'aktif')
           .filter((a) => a.productId === productId)
-          .slice(0, 5);
+          .slice(0, 10);
 
-        // Req 3.3: equals the first 5 "Aktif" global history entries of the product.
+        // Req 3.3: equals the first 10 "Aktif" global history entries of the product.
         expect(quick).toEqual(fromGlobal);
 
-        // Req 3.1: at most 5 non-archived Activities of the product, newest first.
+        // Requirement 112.1: at most 10 non-archived Activities of the product, newest first.
         expect(quick).toEqual(expectedQuickHistory(activities, productId));
-        expect(quick.length).toBeLessThanOrEqual(5);
+        expect(quick.length).toBeLessThanOrEqual(10);
         for (const a of quick) {
           expect(a.archived).toBe(false);
           expect(a.productId).toBe(productId);
@@ -95,5 +95,39 @@ describe('quickHistory', () => {
       }),
       { numRuns: 200 },
     );
+  });
+
+  // Requirement 112.1, 112.4
+  const makeActs = (n: number, extra: Partial<Activity> = {}): Activity[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `ACT-${String(i).padStart(3, '0')}`,
+      productId: 'brimo',
+      type: 'Test case dibuat' as ActivityType,
+      description: `d${i}`,
+      createdAt: new Date(BASE_MS + i * 60_000).toISOString(),
+      archived: false,
+      ...extra,
+    }));
+
+  it('returns exactly the 10 newest entries, in order, for 12 activities of one product', () => {
+    const quick = quickHistory(stateWith(makeActs(12)), 'brimo');
+    expect(quick.map((a) => a.id)).toEqual(
+      ['011', '010', '009', '008', '007', '006', '005', '004', '003', '002'].map((n) => `ACT-${n}`),
+    );
+  });
+
+  it('returns all 7 entries when there are 7 activities', () => {
+    expect(quickHistory(stateWith(makeActs(7)), 'brimo')).toHaveLength(7);
+  });
+
+  it('still filters by product and excludes archived entries', () => {
+    const acts = [
+      ...makeActs(12),
+      ...makeActs(3, { productId: 'qita' }).map((a) => ({ ...a, id: `Q-${a.id}` })),
+      ...makeActs(2, { archived: true }).map((a) => ({ ...a, id: `A-${a.id}`, createdAt: new Date(BASE_MS + 99 * 60_000).toISOString() })),
+    ];
+    const quick = quickHistory(stateWith(acts), 'brimo');
+    expect(quick).toHaveLength(10);
+    expect(quick.every((a) => a.productId === 'brimo' && !a.archived)).toBe(true);
   });
 });

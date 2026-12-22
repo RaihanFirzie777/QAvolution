@@ -13,9 +13,12 @@ import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
 import { EVIDENCE_DEVICES, evidenceRowsOf } from '../utils/evidenceDevices';
+import type { TcSyncMarker } from '../utils/sharedSyncView';
 import DeviceChips from './DeviceChips';
 import EvidenceThumb from './EvidenceThumb';
+import JiraTestRow from './JiraTestRow';
 import ResultChip from './ResultChip';
+import TcSyncTags from './TcSyncTags';
 import { Button, Notice, Txt } from './ui';
 import { EMPTY_FIELD, detailFields, formatTcLabel } from './tcDropdownModel';
 
@@ -53,8 +56,20 @@ type Props = {
   sendMessage?: string | null;
   /** True bila kirim TC ini sukses. Pesan sukses memakai warna hijau (tone ok), selain itu merah. */
   sendOk?: boolean;
-  /** Id evidence yang sudah terkirim ke halaman SC. Evidence ini tidak menampilkan tombol Remove. */
+  /**
+   * Id evidence yang terkunci: tidak menampilkan tombol Remove. Berisi evidence terkirim yang tidak boleh dihapus
+   * dari halaman SC (project tanpa halaman SC atau sudah Completed). Evidence terkirim yang boleh dihapus tidak
+   * termasuk di sini (lihat lockedSentEvidenceIds).
+   */
   sentEvidenceIds?: ReadonlySet<string>;
+  /** Nonaktifkan semua tombol Remove selama penghapusan evidence dari Confluence berjalan (cegah ganda). */
+  removeDisabled?: boolean;
+  /** True bila TC ini sedang menghapus evidence terkirim dari Confluence (teks loading tampil). */
+  removing?: boolean;
+  /** Opsional. Key issue Test. Baris Jira Test (baris pertama detail) tidak tampil bila kosong. */
+  jiraTestKey?: string | null;
+  /** Opsional. Penanda sinkronisasi project bersama ("Bentrok", "Tidak ada di halaman", "Berbeda dari halaman"). */
+  syncMarkers?: readonly TcSyncMarker[];
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -107,6 +122,10 @@ export default function RunTestCaseDropdown({
   sendMessage = null,
   sendOk = false,
   sentEvidenceIds = EMPTY_IDS,
+  removeDisabled = false,
+  removing = false,
+  jiraTestKey,
+  syncMarkers,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -134,9 +153,10 @@ export default function RunTestCaseDropdown({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
-          {formatTcLabel(index + 1, testCase.name)}
-        </Txt>
+        <View style={{ flex: 1, flexShrink: 1 }}>
+          <Txt variant="rowTitle">{formatTcLabel(index + 1, testCase.name)}</Txt>
+          <TcSyncTags markers={syncMarkers} />
+        </View>
         {/* Status TC terlihat tanpa membuka dropdown (Requirement 39.1). Berubah mengikuti prop result (39.2). */}
         <ResultChip result={result} readOnly />
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
@@ -144,6 +164,7 @@ export default function RunTestCaseDropdown({
 
       {expanded ? (
         <View style={s.detail}>
+          <JiraTestRow jiraTestKey={jiraTestKey} />
           {rows.map((row) => {
             const numbered = row.label === 'Test step' && row.lines[0] !== EMPTY_FIELD;
             return (
@@ -236,7 +257,9 @@ export default function RunTestCaseDropdown({
                           item={item}
                           exists={evidenceExists}
                           onPress={onOpenEvidence ? () => onOpenEvidence(item) : undefined}
-                          onRemove={sentEvidenceIds.has(item.id) ? undefined : () => onRemoveEvidence(item.id)}
+                          onRemove={
+                            sentEvidenceIds.has(item.id) || removeDisabled ? undefined : () => onRemoveEvidence(item.id)
+                          }
                         />
                       ))}
                     </View>
@@ -244,6 +267,7 @@ export default function RunTestCaseDropdown({
                 </View>
               ))
             )}
+            {removing ? <Txt variant="small">{t('sc.evdel.deleting')}</Txt> : null}
           </View>
 
           {onSend ? (

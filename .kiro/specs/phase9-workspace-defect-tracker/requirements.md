@@ -281,6 +281,8 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 13.7. IF pembersihan sesi gagal, THEN THE QAvolution_App SHALL tetap menampilkan Layar_Login.
 13.8. THE perubahan SHALL tidak menambah keputusan bercabang kecuali dipisah sebagai fungsi murni dengan tes.
 
+Catatan revisi (opsi 1): saat biometrik aktif (Requirement 86), sesi tetap disimpan ketika aplikasi di-kill, sehingga Requirement 13.1 dan 13.2 tidak berlaku untuk sesi tersebut.
+
 ### Requirement 14: Logo produk di Dashboard
 
 **User Story:** Sebagai tester, saya ingin melihat logo BRImo dan Qita di pilihan produk, agar mudah mengenali produk.
@@ -683,84 +685,6 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 49.1. WHILE SC Page sudah dibuat untuk project itu, THE field tautan tujuan SHALL tidak dapat diedit.
 49.2. THE halaman Continue testing SHALL menampilkan tombol "Buka SC Page" yang membuka SC Page itu di Confluence.
 
-### Requirement 42: Logo QAvolution di halaman OTP bersih
-
-**User Story:** Sebagai pengguna, saya ingin logo QAvolution di halaman OTP tampil utuh, tanpa garis yang merusak bentuk ikon.
-
-#### Acceptance Criteria
-
-42.1. THE halaman OTP SHALL menampilkan logo QAvolution tanpa garis tambahan di atas ikon.
-42.2. THE perubahan SHALL hanya pada aset atau tampilan logo, tanpa mengubah alur login.
-
-### Requirement 43: Perbaikan Dashboard
-
-**User Story:** Sebagai tester, saya ingin angka dan riwayat di Dashboard mudah dibaca, dan form Confluence wajib diisi, agar data tidak kosong saat disimpan.
-
-#### Acceptance Criteria
-
-43.1. THE label "Total Test Case" di Sprint summary SHALL tampil penuh tanpa tanda elipsis, dengan teks membungkus bila perlu.
-43.2. THE Recent History SHALL menampilkan maksimal lima entri terbaru, dan entri lain dapat dilihat dengan scroll di dalam kartu.
-43.3. THE field "Confluence folder link" pada form Create Project Manual dan Generate SHALL wajib diisi, tanpa label opsional, dan form tidak dapat disimpan bila kosong.
-
-### Requirement 44: Continue testing: notifikasi dan SC Page
-
-**User Story:** Sebagai tester, saya ingin tahu hasil update dan upload, serta bisa membuka SC Page yang baru dibuat sebelum melanjutkan testing.
-
-#### Acceptance Criteria
-
-44.1. WHEN "Update and Send All" selesai, THE QAvolution_App SHALL menampilkan notifikasi keberhasilan bila update status dan upload evidence berhasil, atau notifikasi kegagalan yang menyebut bagian yang gagal.
-44.2. WHEN halaman SC Page berhasil dibuat, THE QAvolution_App SHALL menampilkan notifikasi "SC Page berhasil dibuat".
-44.3. WHEN halaman SC Page berhasil dibuat, THE field "Target Confluence link" SHALL diganti menjadi tautan SC Page tersebut.
-44.4. THE tombol back pada halaman Continue testing SHALL kembali ke Detail_Project project tersebut (keputusan user, Q5).
-
-### Requirement 45: Detail project: lihat SC Page dan hapus dengan konfirmasi
-
-**User Story:** Sebagai tester, saya ingin membuka SC Page dari Detail project dan menghapus project dengan konfirmasi yang jelas.
-
-#### Acceptance Criteria
-
-45.1. WHEN halaman SC Page sudah dibuat, THE Detail_Project SHALL menampilkan tombol "Lihat page SC di Confluence" yang membuka tautan SC Page itu, menggantikan tombol "Send to Confluence".
-45.2. THE tombol Delete SHALL berukuran lebih besar dari sebelumnya.
-45.3. WHEN tester menekan Delete, THE QAvolution_App SHALL menampilkan pop-up konfirmasi dengan tombol "Cancel" dan "Delete".
-45.4. WHEN tester menekan "Cancel", THE QAvolution_App SHALL menutup pop-up tanpa menghapus project.
-45.5. WHEN tester menekan "Delete" di pop-up, THE QAvolution_App SHALL menghapus project sesuai Requirement 3.7.
-
-### Requirement 46: Respons test koneksi seragam
-
-**User Story:** Sebagai tester, saya ingin hasil tes koneksi Confluence dan Jira tampil dengan cara yang sama.
-
-#### Acceptance Criteria
-
-46.1. THE hasil tes koneksi Jira SHALL tampil sebagai teks di bawah tombol, sama seperti hasil tes koneksi Confluence, bukan sebagai snackbar.
-46.2. THE pesan sukses dan gagal Jira SHALL memakai gaya teks yang sama dengan Confluence.
-
-### Requirement 47: Header hasil generate
-
-**User Story:** Sebagai tester, saya ingin header project hasil generate file menyebut "Generate File", agar bisa dibedakan dari project manual.
-
-#### Acceptance Criteria
-
-47.1. WHEN project dibuat dari file spreadsheet atau CSV, THE subtitle project SHALL menampilkan "Generate File" sebagai mode, bukan "Manual Mode".
-47.2. WHEN project dibuat secara manual, THE subtitle project SHALL tetap menampilkan "Manual Mode".
-
-### Requirement 48: Judul heading pada SC Page manual
-
-**User Story:** Sebagai tester, saya ingin SC Page dari project manual memuat judul "TEST SCENARIO DETAIL & SCREEN CAPTURE" di atas TC 1, sama seperti SC Page lainnya.
-
-#### Acceptance Criteria
-
-48.1. THE SC Page yang dibuat dari project manual SHALL memuat heading "TEST SCENARIO DETAIL & SCREEN CAPTURE" tepat satu kali di atas TC 01.
-48.2. THE heading tersebut SHALL berlaku sama dengan Requirement 27.
-
-### Requirement 49: Tautan SC Page tidak bisa diedit dan tombol buka SC Page
-
-**User Story:** Sebagai tester, saya ingin tautan SC Page yang sudah dibuat tidak bisa diedit, dan punya tombol untuk membukanya.
-
-#### Acceptance Criteria
-
-49.1. WHILE SC Page sudah dibuat untuk project itu, THE field tautan tujuan SHALL tidak dapat diedit.
-49.2. THE halaman Continue testing SHALL menampilkan tombol "Buka SC Page" yang membuka SC Page itu di Confluence.
-
 ### Requirement 50: OTP tanpa tombol back
 
 **User Story:** Sebagai pengguna, saya ingin halaman OTP tanpa tombol back, sesuai permintaan.
@@ -873,168 +797,8 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 #### Acceptance Criteria
 
 62.1. WHEN PAT disimpan, THE QAvolution_App SHALL menampilkan hasilnya hanya sebagai notifikasi (snackbar), tanpa teks status di bawah tombol.
-62.2. WHEN tes koneksi dijalankan, THE QAvolution_App SHALL menampilkan hasilnya hanya sebagai notifikasi, tanpa teks status di bawah tombol.
-62.3. THE status "PAT saved and locked" yang tampil sebagai baris di kartu tetap ada, sementara hasil tes dan simpan hanya notifikasi.
-
-### Requirement 58: Format nomor TC pada SC Page
-
-**User Story:** Sebagai tester, saya ingin nomor TC di SC Page ditulis dengan pemisah yang sesuai permintaan.
-
-#### Acceptance Criteria
-
-58.1. THE kolom "No. Test Case" pada SC Page SHALL berisi `TCxx : ` (nomor TC, titik dua, lalu satu spasi), tanpa judul scenario. Aturan ini menggantikan format `TCxx - ` pada Requirement 54.1.
-
-### Requirement 59: Expected result berbentuk bullet pada SC Page
-
-**User Story:** Sebagai tester, saya ingin Expected Result di SC Page ditulis bullet seperti Input Data, agar mudah dibaca.
-
-#### Acceptance Criteria
-
-59.1. THE kolom Expected Result pada SC Page SHALL ditampilkan sebagai daftar bullet, dengan format yang sama dengan kolom Input Data.
-
-### Requirement 60: Splash tanpa layar putih
-
-**User Story:** Sebagai pengguna, saya ingin aplikasi langsung menampilkan splash saat dibuka, tanpa layar putih terlebih dahulu.
-
-#### Acceptance Criteria
-
-60.1. WHEN aplikasi dibuka, THE QAvolution_App SHALL menampilkan splash tanpa jeda layar putih sebelumnya.
-
-### Requirement 61: PN tersimpan setelah login
-
-**User Story:** Sebagai pengguna yang sudah pernah login, saya ingin PN terisi otomatis, sehingga saya hanya perlu memasukkan password dan OTP.
-
-#### Acceptance Criteria
-
-61.1. WHEN login berhasil, THE QAvolution_App SHALL menyimpan PN pengguna di penyimpanan lokal.
-61.2. WHEN layar login dibuka dan PN tersimpan, THE field PN SHALL terisi otomatis.
-61.3. THE password SHALL tetap diminta setiap login, dan OTP tetap diminta.
-61.4. THE QAvolution_App SHALL NOT menyimpan password di penyimpanan ini.
-
-### Requirement 62: Hasil PAT dan tes koneksi sebagai notifikasi
-
-**User Story:** Sebagai tester, saya ingin hasil simpan PAT dan tes koneksi cukup tampil sebagai notifikasi, tanpa teks hijau di bawah tombol, agar tidak ada informasi ganda.
-
-#### Acceptance Criteria
-
-62.1. WHEN PAT disimpan, THE QAvolution_App SHALL menampilkan hasilnya hanya sebagai notifikasi (snackbar), tanpa teks status di bawah tombol.
 62.2. WHEN tes koneksi dijalankan, THE QAvolution_App SHALL menampilkan hasilnya hanya sebagai notifikasi (snackbar), tanpa teks status di bawah tombol.
 62.3. THE status "PAT saved and locked" yang tampil sebagai baris di kartu tetap ada, sementara hasil tes dan simpan hanya notifikasi.
-
-### Requirement 63: Splash tanpa grid
-
-**User Story:** Sebagai pengguna, saya ingin tidak ada grid yang tampil saat aplikasi dibuka, sebelum splash.
-
-#### Acceptance Criteria
-
-63.1. WHEN aplikasi dibuka, THE QAvolution_App SHALL NOT menampilkan grid atau gambar lain sebelum splash logo QAvolution.
-
-### Requirement 64: Label Generate Project
-
-**User Story:** Sebagai tester, saya ingin tombol generate dan labelnya jelas dalam dua bahasa.
-
-#### Acceptance Criteria
-
-64.1. THE tombol "Generate" di Dashboard SHALL berjudul "Generate Project" (en) dan "Generate Project" (id).
-64.2. THE kamus id SHALL memiliki terjemahan untuk label Generate di Dashboard, tidak kosong atau dalam bahasa Inggris saja.
-
-### Requirement 65: Info navigasi halaman
-
-**User Story:** Sebagai tester, saya ingin melihat jalur halaman di bagian atas, agar tahu posisi saya dan bisa kembali ke halaman sebelumnya.
-
-#### Acceptance Criteria
-
-65.1. THE halaman yang dibuka dari halaman lain SHALL menampilkan info navigasi, misalnya "Workspace > In Progress > Detail Project".
-65.2. WHEN bagian info navigasi ditekan, THE QAvolution_App SHALL membuka halaman tersebut.
-
-### Requirement 66: Ringkasan TC di Detail project
-
-**User Story:** Sebagai tester, saya ingin ringkasan TC di Detail project berbentuk tabel seperti di Dashboard, agar cepat dibaca.
-
-#### Acceptance Criteria
-
-66.1. THE Detail_Project SHALL menampilkan tabel di atas tombol Continue testing dengan Total TC, Pass, Fail, Blocked, dan Not yet, menggantikan baris teks "In progress - N/27 Pass - N Fail - N Blocked".
-
-### Requirement 67: Kembali setelah generate
-
-**User Story:** Sebagai tester, saya ingin tombol back setelah generate kembali ke Dashboard, bukan tetap di halaman yang sama.
-
-#### Acceptance Criteria
-
-67.1. WHEN tester menekan back setelah generate scenario berhasil, THE QAvolution_App SHALL kembali ke Dashboard pada tap pertama.
-
-### Requirement 68: Header dan Mode halaman Review
-
-**User Story:** Sebagai tester, saya ingin halaman Review menampilkan nama project sebagai judul dan jumlah TC pada mode.
-
-#### Acceptance Criteria
-
-68.1. THE halaman Review SHALL menampilkan nama project sebagai judul utama, dan di bawahnya jalur "Halaman Review > Draft".
-68.2. THE field Mode SHALL menampilkan "Generate File - XX Test Case" (atau mode lain dengan jumlah TC).
-
-### Requirement 69: Nama project dapat diedit di Draft
-
-**User Story:** Sebagai tester, saya ingin mengubah nama project di Draft, agar bisa mengganti nama jika judul SC sudah dipakai.
-
-#### Acceptance Criteria
-
-69.1. THE field Nama Project di halaman Draft SHALL dapat diedit.
-69.2. WHEN nama diubah, THE QAvolution_App SHALL menyimpan nama baru ke project.
-
-### Requirement 70: Draft dari Dashboard sama dengan Workspace
-
-**User Story:** Sebagai tester, saya ingin halaman Draft yang dibuka dari Dashboard sama dengan yang dibuka dari Workspace.
-
-#### Acceptance Criteria
-
-70.1. THE halaman Draft yang dibuka dari Dashboard SHALL memakai desain yang sama dengan halaman Draft dari menu Workspace.
-
-### Requirement 71: Password untuk hapus dan ganti PAT Jira
-
-**User Story:** Sebagai tester, saya ingin menghapus dan mengganti PAT Jira hanya dengan password, sama seperti Confluence, tanpa OTP.
-
-#### Acceptance Criteria
-
-71.1. WHEN tester menekan Delete PAT Jira, THE QAvolution_App SHALL meminta password sebagai konfirmasi.
-71.2. WHEN tester menekan Replace PAT atau Delete PAT (Confluence atau Jira), THE QAvolution_App SHALL meminta password saja, tanpa OTP.
-71.3. WHEN password benar, THE QAvolution_App SHALL langsung mengganti atau menghapus PAT tanpa konfirmasi kedua.
-71.4. THE field password SHALL tetap terlihat saat keyboard muncul.
-
-### Requirement 72: Info PAT dan status terkunci di Profile
-
-**User Story:** Sebagai tester, saya ingin informasi cara membuat PAT tetap tampil, dan status PAT Confluence sama dengan Jira.
-
-#### Acceptance Criteria
-
-72.1. WHEN PAT tersimpan dan terkunci, THE bagian PAT SHALL tetap menampilkan informasi cara pembuatan PAT.
-72.2. WHEN PAT Confluence tersimpan dan terkunci, THE pesan "Belum ada PAT Confluence" SHALL berubah menjadi "PAT tersimpan & terkunci", sama dengan PAT Jira.
-
-### Requirement 73: Bahasa seluruh tombol berubah
-
-**User Story:** Sebagai pengguna, saya ingin semua teks di layar ikut berubah saat bahasa diganti.
-
-#### Acceptance Criteria
-
-73.1. WHEN bahasa diganti, THE QAvolution_App SHALL menampilkan semua teks layar dalam bahasa yang dipilih, termasuk bagian PAT Jira.
-
-### Requirement 74: PN di login tampil sebagai field terisi dengan tombol Ganti PN
-
-**User Story:** Sebagai pengguna yang sudah pernah login, saya ingin PN terisi tetapi bisa diganti.
-
-#### Acceptance Criteria
-
-74.1. WHEN PN tersimpan terisi otomatis, THE field PN SHALL tampil abu-abu (tidak bisa diedit langsung).
-74.2. THE field PN SHALL menampilkan tombol teks "Ganti PN" di ujung kanan.
-74.3. WHEN tester menekan "Ganti PN", THE field PN SHALL dapat diedit dan nilai tersimpan dihapus.
-
-### Requirement 75: OTP salah tidak menghapus password dan PN
-
-**User Story:** Sebagai pengguna, saya ingin OTP yang salah tidak mengosongkan PN dan password, agar saya bisa langsung mengisi OTP yang benar.
-
-#### Acceptance Criteria
-
-75.1. WHEN OTP salah, THE QAvolution_App SHALL mempertahankan PN dan password yang sudah diisi pada percobaan berikutnya.
-75.2. WHEN OTP benar pada percobaan berikutnya, THE QAvolution_App SHALL berhasil login tanpa pesan PN, password, atau OTP salah.
 
 ### Requirement 63: Splash tanpa grid
 
@@ -1215,6 +979,425 @@ Fase ini tidak menambah paket, tidak menaikkan `STATE_VERSION`, dan tidak memaka
 82.1. THE plugin expo-splash-screen di app.json SHALL dikonfigurasi dengan props (gambar logo, backgroundColor #0857C3), karena tanpa props plugin tidak mengubah splash.
 82.2. WHEN `expo prebuild` dijalankan (termasuk oleh scripts/build-apk.ps1), THE hasil di android/ SHALL berisi splashscreen_background #0857C3 dan splashscreen_logo.png berupa logo QAvolution, bukan grid bawaan template.
 82.3. THE perbaikan SHALL tetap berlaku pada build berikutnya tanpa edit manual di android/.
+
+### Requirement 83: Login BRIAM dengan OTP pada login pertama
+
+**User Story:** Sebagai tester, saya ingin login memakai PN, password, dan OTP seperti sebelumnya, lalu sesi tersimpan agar login berikutnya cukup dengan biometrik.
+
+#### Acceptance Criteria
+
+83.1. THE login SHALL memakai alur BRIAM (PN, password, lalu OTP) seperti sebelumnya. Verifikasi Jira dengan Basic auth (services/loginVerify.ts) TIDAK dipakai untuk login karena Jira menolaknya (401) dan endpoint sesi meminta two-step verification (403).
+83.2. WHEN login berhasil, THE QAvolution_App SHALL menyimpan sesi (PN dan tokenId BRIAM) di SecureStore.
+83.3. THE password SHALL tidak disimpan di perangkat.
+83.4. THE token BRIAM yang nyata dipakai untuk pemanggilan BRIAM, termasuk nama tester dan logout.
+
+### Requirement 84: Validasi dan placeholder Personal Number
+
+**User Story:** Sebagai tester, saya ingin PN divalidasi dan placeholdernya jelas.
+
+#### Acceptance Criteria
+
+84.1. THE placeholder field PN SHALL bertuliskan "Personal Number".
+84.2. IF PN yang diisi kurang dari 8 digit, THEN THE QAvolution_App SHALL menampilkan pesan kesalahan dan tidak mengirim permintaan login.
+
+### Requirement 85: PN tersimpan tampil tersamarkan
+
+**User Story:** Sebagai tester, saya ingin PN tersimpan tampil sebagian saja.
+
+#### Acceptance Criteria
+
+85.1. WHEN PN tersimpan terisi otomatis, THE field PN SHALL menampilkan 2 digit awal dan 6 karakter bintang, misalnya `90******`.
+85.2. THE PN tersamarkan SHALL tidak dapat diedit sampai tombol "Ganti PN" ditekan.
+
+### Requirement 86: Login biometrik
+
+**User Story:** Sebagai tester, saya ingin masuk dengan Touch ID atau Face ID tanpa mengetik password.
+
+#### Acceptance Criteria
+
+86.1. WHILE perangkat mendukung biometrik, THE QAvolution_App SHALL menampilkan tombol login biometrik di layar login, tanpa bergantung pada flag biometrik di Profile atau keberadaan sesi tersimpan.
+86.2. WHEN tombol login biometrik ditekan dan biometrik belum diaktifkan di Profile atau sesi belum tersimpan, THE QAvolution_App SHALL menampilkan pesan bahwa login pertama memakai Personal Number, password, dan OTP, dan tidak memulai verifikasi biometrik.
+86.3. IF biometrik gagal atau dibatalkan, THEN THE QAvolution_App SHALL menampilkan login PN dan password biasa.
+86.4. THE QAvolution_App SHALL hanya menerima verifikasi biometrik untuk login dan toggle, tanpa fallback ke PIN atau pola perangkat (disableDeviceFallback).
+86.5. THE tombol login biometrik SHALL berupa ikon sidik jari atau wajah sesuai jenis biometrik perangkat, diletakkan di sebelah kanan tombol Continue pada baris yang sama.
+86.6. WHEN biometrik berhasil setelah logout, THE QAvolution_App SHALL membuka sesi tersimpan, sehingga tombol tetap tampil setelah logout selama perangkat mendukung biometrik.
+
+### Requirement 87: Toggle biometrik di Profile
+
+**User Story:** Sebagai tester, saya ingin mengaktifkan biometrik dari Profile dengan toggle.
+
+#### Acceptance Criteria
+
+87.1. THE Profile SHALL menampilkan opsi biometrik dengan toggle geser: OFF di kiri berwarna abu-abu, ON di kanan berwarna hijau.
+87.2. WHEN toggle diaktifkan, THE QAvolution_App SHALL meminta verifikasi biometrik sebelum menyimpan pengaturan.
+
+### Requirement 88: Link Jira pada input manual dan SC Page
+
+**User Story:** Sebagai tester, saya ingin memasukkan link Jira pada project manual, dan link itu tampil di SC Page.
+
+#### Acceptance Criteria
+
+88.1. THE field Jira key pada Create Project Manual SHALL menerima link Jira (contoh https://jira.bri.co.id/browse/SQABRIMO26-8934).
+88.2. THE kolom No. Test Case di SC Page SHALL berisi `TCxx : ` diikuti macro Jira Confluence (`ac:name="jira"`) dengan parameter key berisi kunci Jira, sehingga tampil sebagai Jira | <kunci> (bukan link biasa). Bila kunci kosong, kolom hanya berisi `TCxx : `.
+
+### Requirement 89: Ringkasan Detail project disederhanakan
+
+**User Story:** Sebagai tester, saya ingin ringkasan di Detail project hanya di kartu run, dengan Not yet ikut tampil, agar tidak ada angka ganda di layar.
+
+#### Acceptance Criteria
+
+89.1. THE QAvolution_App SHALL NOT menampilkan baris ringkasan atas (Total TC, Pass, Fail, Blocked, Not yet) di layar Detail project.
+89.2. THE Run_Card di Detail project SHALL menampilkan ringkasan bawah dengan urutan Pass, Fail, Blocked, Not yet, Total (Not yet berada di sebelah kiri Total).
+89.4. THE Run_Card di Detail project SHALL NOT menampilkan baris status Confluence (Sent atau Not sent) di bawah ringkasan.
+89.5. THE Run_Card di Detail project SHALL NOT menampilkan header kartu (tag produk, tanggal dan jam run, serta judul project), karena informasi itu sudah ada di halaman Detail project. THE Run_Card di layar lain SHALL NOT berubah.
+89.3. THE teks Not yet SHALL memakai kunci i18n yang sudah ada (dash.statNotYet) untuk id dan en.
+
+### Requirement 90: Link folder Confluence bebas diisi user
+
+**User Story:** Sebagai tester, saya ingin bebas memasukkan link folder Confluence apa pun di domain BRI, agar tidak ditolak hanya karena format token.
+
+#### Acceptance Criteria
+
+90.1. THE parser link folder SHALL menerima link Share Confluence (`/x/<token>`) dengan token yang berisi huruf, angka, tanda hubung (-), atau garis bawah (_).
+90.2. THE QAvolution_App SHALL NOT menampilkan "Link folder Confluence tidak dikenali" untuk link Share Confluence di domain BRI yang valid secara format.
+
+### Requirement 91: Tandai selesai menyimpan snapshot run
+
+**User Story:** Sebagai tester, saya ingin project yang saya tandai selesai tetap menampilkan run card di Detail project, walau belum semua TC Pass atau Fail, agar hasil testing saya tetap terlihat.
+
+#### Acceptance Criteria
+
+91.1. WHEN tester menekan "Tandai selesai" dan project belum punya ProjectRun, THE QAvolution_App SHALL membuat ProjectRun dari draftResults yang tersimpan, memakai fungsi buildProjectRun.
+91.2. WHEN project sudah punya ProjectRun, THE QAvolution_App SHALL NOT membuat ProjectRun baru dan SHALL mempertahankan run yang ada.
+91.3. THE ProjectRun hasil snapshot SHALL memuat status Confluence not_sent, dan tetap berisi TC yang belum dinilai sebagai not run.
+91.4. THE Detail project SHALL menampilkan run card untuk project Done yang memiliki ProjectRun.
+
+### Requirement 92: Input link epic Jira pada Generate Test Cases
+
+**User Story:** Sebagai tester, saya ingin menempel link epic Jira pada Generate Test Cases, agar Test Set dan Test dibuat di bawah epic itu.
+
+#### Acceptance Criteria
+
+92.1. THE field link epic SHALL menerima link berbentuk `https://jira.bri.co.id/browse/<KEY>` dengan KEY berformat PROJEK-ANGKA.
+92.2. IF link epic tidak berformat itu, THEN THE QAvolution_App SHALL menampilkan pesan kesalahan dan tidak memulai pembuatan di Jira.
+92.3. WHEN link epic diisi, THE QAvolution_App SHALL membaca issue epic itu lewat REST Jira memakai PAT Jira yang tersimpan, dan SHALL menolak bila tipe issue bukan Epic.
+92.4. THE field link epic di Generate Test Cases SHALL wajib diisi sebelum project dapat dibuat.
+
+### Requirement 93: Pembuatan Test Set dan Test di Jira
+
+**User Story:** Sebagai tester, saya ingin Test Set dan Test dibuat otomatis di Jira dari TC project, agar tidak mengisi Jira satu per satu.
+
+#### Acceptance Criteria
+
+93.1. WHEN tester menekan kirim setelah link epic valid, THE QAvolution_App SHALL membuat satu Test Set di project Jira epic, berjudul `TS - <judul epic>`, dan menghubungkannya ke epic lewat "Issue in epic".
+93.2. THE QAvolution_App SHALL membuat satu issue Test per TC di Test Set itu, dengan Summary berisi deskripsi scenario, Expected Result berisi expected result TC, dan Working Months berisi bulan saat pembuatan.
+93.3. THE issue Test SHALL memakai Test Type Cucumber, dan field Cucumber Scenario berisi Test Steps TC.
+93.4. THE issue Test SHALL terhubung ke Test Set yang dibuat pada 93.1.
+93.5. IF pembuatan gagal di tengah, THEN THE QAvolution_App SHALL menyimpan key yang sudah berhasil dibuat dan SHALL NOT membuat ulang issue yang sudah ada pada percobaan berikutnya.
+93.6. WHEN tester menekan tombol buat SC Page dan link epic terisi, THE QAvolution_App SHALL membuat Test Set dan Test di Jira secara otomatis di latar belakang, tanpa dialog konfirmasi tambahan. Tombol buat SC Page menjadi satu-satunya tindakan tester.
+93.7. THE Test Set SHALL dibuat hanya sekali per project. Pembuatan SC Page berikutnya memakai Test Set dan Test yang sudah tersimpan.
+93.8. IF pembuatan Test Set atau Test di Jira gagal saat SC Page dibuat, THEN THE QAvolution_App SHALL tetap membuat SC Page, SHALL menandai TC yang belum punya Test, dan SHALL mencoba lagi pembuatan Test saat tombol buat SC Page ditekan ulang.
+
+### Requirement 94: Link Test di SC Page
+
+**User Story:** Sebagai tester, saya ingin SC Page memuat link Test SQA per TC, agar tim dapat membuka Test dari Confluence.
+
+#### Acceptance Criteria
+
+94.1. WHEN issue Test untuk TC sudah dibuat, THE kolom No. Test Case di SC Page SHALL berisi `TCxx : ` diikuti macro Jira Confluence dengan key issue Test itu.
+94.2. IF issue Test untuk TC belum dibuat, THEN THE kolom No. Test Case SHALL hanya berisi `TCxx : `.
+
+### Requirement 95: Penyimpanan key Jira
+
+**User Story:** Sebagai tester, saya ingin key Test Set dan Test tersimpan di project, agar kirim ulang tidak membuat data ganda.
+
+#### Acceptance Criteria
+
+95.1. THE project SHALL menyimpan key Test Set dan key Test per TC sebagai field opsional.
+95.2. THE QAvolution_App SHALL NOT menaikkan STATE_VERSION untuk field opsional ini.
+
+### Requirement 96: Key Jira tampil di Detail project
+
+**User Story:** Sebagai tester, saya ingin melihat key Jira setiap TC di Detail project setelah SC Page dibuat, agar mudah mencari Test-nya di Jira.
+
+#### Acceptance Criteria
+
+96.1. WHEN SC Page dibuat dan issue Test untuk TC tersedia, THE Detail project SHALL menampilkan key Jira Test di samping judul TC.
+96.2. THE Detail project SHALL NOT menampilkan key Jira bila issue Test untuk TC belum dibuat.
+
+### Requirement 97: Ruang lingkup epic, Test Set, dan Test
+
+**User Story:** Sebagai tester, saya ingin epic dipakai hanya untuk membuat Test Set, dan SC Page hanya memuat link Test per TC, agar halaman SC tetap bersih.
+
+#### Acceptance Criteria
+
+97.1. THE link epic SHALL NOT ditulis ke Confluence atau SC Page.
+97.2. THE link Test Set SHALL tampil di bawah field link SC Page pada layar Continue testing.
+97.3. THE SC Page SHALL memuat link issue Test per TC saja, dengan macro Jira (Requirement 94.1), dan SHALL NOT memuat link Test Set atau epic.
+97.4. THE issue Test SHALL dibuat dari data test case hasil impor spreadsheet atau CSV.
+
+### Requirement 98: Pemetaan field Jira
+
+**User Story:** Sebagai tester, saya ingin data TC masuk ke field Jira yang benar, agar Test dan Test Set valid di Xray.
+
+#### Acceptance Criteria
+
+98.1. THE issue Test Set SHALL dibuat tanpa field Epic Link (customfield_10100), karena Jira menolak field itu pada layar pembuatan Test Set. Setelah dibuat, THE QAvolution_App SHALL memasukkan Test Set ke epic lewat API Jira Software (POST /rest/agile/1.0/epic/{epicKey}/issue dengan daftar issue berisi key Test Set), sehingga Test Set tampil di "Issues in epic".
+98.4. IF Test Set berhasil dibuat tetapi penautan ke epic gagal, THEN THE QAvolution_App SHALL tetap menyimpan key Test Set, SHALL menampilkan pesan kegagalan, dan SHALL mencoba menautkan lagi pada sinkronisasi berikutnya tanpa membuat Test Set baru.
+98.5. THE field Working Months (customfield_11904) dan Test Type (customfield_11400) SHALL dikirim sebagai objek pilihan `{ "value": "<nilai>" }` (cascading select), bukan teks biasa. Working Months bernilai `01-Jan` sampai `12-Dec`, dan Test Type bernilai `Cucumber`.
+98.6. IF penautan Test Set ke epic lewat API Jira Software gagal dengan status 401, 403, atau 404, THEN THE QAvolution_App SHALL mencoba menautkan lewat edit issue (PUT /rest/api/2/issue/{key} dengan customfield_10100 berisi key epic) sebelum menyatakan gagal.
+98.7. THE pesan kegagalan Jira SHALL menyebut langkah yang gagal (membuat Test Set, menautkan ke epic, atau membuat Test) dan status HTTP, agar sumber kegagalan mudah dikenali.
+98.8. THE field Cucumber Scenario (customfield_11402) SHALL berisi langkah Gherkin yang valid menurut Xray: setiap baris diawali kata kunci, langkah pertama `Given`, langkah berikutnya `When` (langkah kedua) lalu `And`, dan baris terakhir `Then` berisi Expected Result TC. Penomoran atau bullet di awal langkah SHALL dibuang, dan baris kosong SHALL dilewati.
+98.9. THE kata kunci Gherkin SHALL mengikuti bahasa yang diatur di General Configuration Xray. Bawaan adalah bahasa Inggris (Given, When, Then, And), dan pengaturan bahasa SHALL dapat diganti di satu konstanta kode.
+98.10. IF TC tidak punya langkah, THEN THE QAvolution_App SHALL mengirim satu baris `Given` berisi judul TC agar Gherkin tetap valid.
+98.2. THE issue Test SHALL memakai Summary (deskripsi scenario), Expected Result (customfield_16834), Working Months (customfield_11904), Test Type (customfield_11400) berisi Cucumber, dan Cucumber Scenario (customfield_11402) berisi Test Steps.
+98.3. THE issue Test SHALL dihubungkan ke Test Set lewat field Test Sets association with a Test (customfield_11407).
+
+### Requirement 99: Hasil sinkronisasi Jira terlihat dan dapat diulang
+
+**User Story:** Sebagai tester, saya ingin tahu apakah Test Set dan Test sudah dibuat di Jira, dan dapat mengulangnya bila gagal, agar saya tidak menebak.
+
+#### Acceptance Criteria
+
+99.1. WHEN sinkronisasi Jira gagal saat SC Page dibuat, THE QAvolution_App SHALL menampilkan pesan kegagalan dari Jira (mis. nama field yang ditolak) dalam snackbar, dan SC Page tetap dibuat.
+99.2. THE layar Continue testing SHALL selalu menampilkan baris "Jira Test Set" di bawah field link SC Page. Bila key ada, baris itu berisi tautan Test Set. Bila belum ada, baris itu berisi teks "Belum dibuat".
+99.3. WHEN project punya link epic dan Test Set atau Test belum lengkap, THE layar Continue testing SHALL menampilkan tombol "Buat Test Set dan Test" yang menjalankan sinkronisasi Jira yang sama dengan saat SC Page dibuat.
+99.4. WHEN tombol itu ditekan, THE QAvolution_App SHALL menonaktifkan tombol selama proses, lalu menampilkan hasil sukses atau pesan kegagalan dari Jira dalam snackbar.
+99.5. THE sinkronisasi ulang SHALL hanya membuat Test untuk TC yang belum punya key, dan SHALL NOT membuat Test Set baru bila key Test Set sudah tersimpan.
+99.6. IF project tidak punya link epic, THEN THE baris "Jira Test Set" SHALL menampilkan "Link epic belum diisi" dan tombol SHALL NOT tampil.
+
+### Requirement 100: Link Test otomatis masuk ke SC Page yang sudah ada
+
+**User Story:** Sebagai tester, saya ingin link Test Jira masuk ke SC Page yang sudah dibuat setelah Test selesai dibuat, agar saya tidak mengisinya manual.
+
+#### Acceptance Criteria
+
+100.1. WHEN sinkronisasi Jira membuat atau melengkapi key Test untuk project yang sudah punya SC Page, THE QAvolution_App SHALL memperbarui sel No. Test Case tiap TC di SC Page menjadi `TCxx : ` diikuti macro Jira dengan key Test TC itu.
+100.2. THE pembaruan itu SHALL hanya mengubah sel No. Test Case. THE QAvolution_App SHALL NOT mengubah hasil, evidence, atau bagian lain di SC Page.
+100.3. WHEN sel No. Test Case TC sudah berisi macro Jira dengan key yang sama, THE QAvolution_App SHALL NOT mengubahnya lagi, sehingga pembaruan dapat diulang tanpa efek samping.
+100.4. IF pembaruan SC Page gagal, THEN THE QAvolution_App SHALL menampilkan pesan kegagalan, SHALL tetap menyimpan key Test, dan SHALL mencoba memperbarui lagi pada sinkronisasi berikutnya.
+100.5. THE tombol "Buat Test Set dan Test" SHALL juga tampil bila semua Test sudah ada tetapi SC Page belum memuat macro-nya, dan SHALL menjalankan pembaruan SC Page saja.
+
+### Requirement 101: Ekspor desain untuk Figma
+
+**User Story:** Sebagai desainer, saya ingin desain QAvolution saat ini tersedia dalam format yang dapat diimpor ke Figma, agar dapat diedit di sana.
+
+#### Acceptance Criteria
+
+101.1. THE ekspor SHALL berisi file design tokens JSON dari tema aplikasi (src/theme/palette.ts): palet terang dan gelap, warna brand, font IBM Plex, radius, dan spasi, dalam format yang dapat diimpor lewat Tokens Studio.
+101.2. THE ekspor SHALL berisi satu file SVG per layar utama untuk mode terang: Login, Dashboard, Workspace, Detail project, Defect Tracker, dan Profile.
+101.3. THE SVG SHALL memakai elemen teks sungguhan (bukan teks yang diubah menjadi jalur), frame berukuran 360 x 800, dan nilai warna, radius, serta spasi yang sama dengan tokens.
+101.4. THE ekspor SHALL ditempatkan di folder design-export di dalam proyek QAvolution, beserta README singkat berisi cara mengimpor ke Figma dan batasannya.
+101.5. THE ekspor SHALL NOT mengubah kode aplikasi, dan SHALL NOT menambah paket.
+101.7. THE ekspor SHALL juga memuat berkas variabel format DTCG (W3C Design Tokens) yang dapat diimpor lewat tombol Import bawaan panel Variables Figma tanpa plugin: satu berkas JSON per mode (terang dan gelap) dengan nama token identik, warna berbentuk objek `{ colorSpace: "srgb", components, alpha, hex }`, ukuran dalam px, dan font berupa satu nama. Tipografi komposit SHALL NOT dimasukkan ke berkas ini.
+101.6. THE ekspor SHALL juga memuat SVG untuk layar yang tersisa mode terang: langkah OTP Login, Create Project Manual, Generate Test Cases (impor), editor skenario, review skenario, Continue testing, layar run terpandu, konfirmasi run, serta bagian bawah Dashboard dan Profile yang belum tergambar, dengan aturan yang sama seperti 101.3.
+
+### Requirement 102: Penyempurnaan layar Continue testing
+
+**User Story:** Sebagai tester, saya ingin layar Continue testing menampilkan link SC Page dan Test Set sebagai field yang bisa dibuka dan disalin, serta tombol Open app dan Done di header, agar saya bisa menyelesaikan testing dari satu layar.
+
+#### Acceptance Criteria
+
+102.1. THE label field link di layar Continue testing SHALL berbunyi "Confluence SC Page", menggantikan "Target Confluence link (folder or SC page)", di id dan en.
+102.2. THE baris "Jira Test Set" SHALL berupa field (gaya sama dengan field Confluence SC Page, read-only) yang berisi link Test Set `https://jira.bri.co.id/browse/<KEY>`. WHEN Test Set belum dibuat atau epic belum diisi, field SHALL menampilkan teks status yang sudah ada.
+102.3. WHEN Test Set sudah dibuat, THE layar SHALL menampilkan tombol "Open Test Set" di bawah field Jira Test Set yang membuka link Test Set tersebut, dengan gaya sama seperti tombol "Open SC Page".
+102.4. THE header penghitung TC yang sudah dites (contoh "1/2" dengan bar progres) SHALL memiliki tombol "Open app again" dan tombol "Done" di sisi kanan, sama seperti header layar run terpandu.
+102.5. THE tombol "Open app again" SHALL membuka aplikasi produk project lewat openProductApp.
+102.6. WHEN tester menekan "Done", THE QAvolution_App SHALL menandai project selesai (status Completed) memakai alur markProjectCompleted (Requirement 91), sehingga project pindah ke bagian Done di Workspace. IF masih ada TC yang belum Pass atau Fail, THEN THE QAvolution_App SHALL meminta konfirmasi lebih dulu dengan pola yang sama seperti tombol "Mark as done" di Detail project.
+102.7. THE field "Confluence SC Page" dan field "Jira Test Set" SHALL masing-masing memiliki ikon salin di sisi kanan yang menyalin link lengkap ke clipboard dan menampilkan notifikasi "Link disalin". THE ikon salin SHALL hanya tampil bila field berisi link.
+102.8. THE fitur salin SHALL memakai paket expo-clipboard yang disetujui user, dan STATE_VERSION SHALL tetap 2.
+
+### Requirement 103: Link Jira Test pada detail Test Case
+
+**User Story:** Sebagai tester, saya ingin melihat dan membuka link Jira Test pada detail TC, agar saya bisa langsung menuju issue Test-nya.
+
+#### Acceptance Criteria
+
+103.1. WHEN detail TC terbuka dan TC punya key Test di jiraTestKeys, THE detail TC SHALL menampilkan baris "Jira Test" tepat di atas baris Function, berisi key Test (contoh SQABRIMO26-9379) sebagai teks informasi.
+103.2. THE baris "Jira Test" SHALL berupa informasi biasa dengan gaya yang sama seperti baris detail TC lainnya (label dan nilai teks), SHALL NOT berupa link, dan SHALL NOT dapat ditekan atau membuka browser. Ketentuan ini menggantikan perilaku link sebelumnya.
+103.3. IF TC belum punya key Test, THEN THE detail TC SHALL NOT menampilkan baris "Jira Test".
+103.4. THE baris "Jira Test" SHALL tampil di detail TC pada semua halaman project yang menampilkan detail TC: Continue testing, Detail project (daftar TC dan daftar TC di dalam Run Card), editor, review, dan konfirmasi run. Pada halaman yang detail TC-nya tidak memuat baris Function, baris ini menjadi baris pertama detail.
+103.5. THE teks label SHALL tersedia di i18n id dan en dengan jumlah kunci sama.
+
+### Requirement 104: Label Open App dan key Jira hanya di detail TC
+
+**User Story:** Sebagai tester, saya ingin label tombol lebih singkat dan key Jira Test hanya tampil di detail TC, agar daftar TC di Detail project tidak ramai.
+
+#### Acceptance Criteria
+
+104.1. THE tombol di header progres layar Continue testing SHALL berlabel "Open App" (menggantikan "Open app again"), di id dan en.
+104.2. THE header baris TC pada daftar TC di Detail project SHALL NOT menampilkan key Jira Test di samping judul TC. Requirement 96.1 digantikan oleh ketentuan ini.
+104.3. THE key Jira Test SHALL tetap tampil hanya di dalam detail TC (dropdown terbuka) sebagai baris "Jira Test" sesuai Requirement 103.
+
+### Requirement 105: Konfirmasi saat keluar Continue testing dengan status TC yang belum dikirim
+
+**User Story:** Sebagai tester, saya ingin ditanya saat keluar dari Continue testing dengan status TC yang belum dikirim, agar Detail project dan Confluence tidak berbeda dari layar Continue testing.
+
+#### Acceptance Criteria
+
+105.1. THE QAvolution_App SHALL menyimpan kondisi dasar status TC saat layar Continue testing dibuka, dan memperbaruinya setiap kali "Update and Send All" atau kirim TC berhasil menyimpan status yang sedang tampil.
+105.2. WHEN tester menekan tombol back di layar, atau melakukan swipe back atau tombol back sistem, AND ada TC yang statusnya (Pass, Fail, Blocked, atau kosong) berbeda dari kondisi dasar, THE QAvolution_App SHALL menampilkan pop-up konfirmasi dan SHALL NOT menutup layar lebih dulu.
+105.3. IF tidak ada TC yang statusnya berbeda dari kondisi dasar, THEN THE QAvolution_App SHALL menutup layar seperti biasa tanpa pop-up.
+105.4. THE pop-up SHALL berisi dua pilihan: "Ubah status TC & Confluence" dan "Batal", serta SHALL NOT tertutup lewat sentuhan di luar pop-up.
+105.5. WHEN tester memilih "Ubah status TC & Confluence", THE QAvolution_App SHALL menjalankan alur "Update and Send All" yang sama dengan tombolnya, dan SHALL menutup layar ke Detail project hanya setelah alur itu selesai tanpa pembatalan.
+105.6. IF "Update and Send All" gagal (mis. PAT belum tersimpan atau Confluence gagal), THEN THE QAvolution_App SHALL tetap di layar Continue testing dan menampilkan pesan kegagalan yang sudah ada.
+105.7. WHEN tester memilih "Batal", THE QAvolution_App SHALL mengembalikan status TC ke kondisi dasar, menyimpannya ke draft project, dan menutup layar ke Detail project tanpa mengirim apa pun ke Confluence atau Jira.
+105.8. THE pembatalan SHALL hanya mengembalikan status TC, dan SHALL NOT menghapus evidence yang sudah ditambahkan.
+105.9. WHILE pengiriman sedang berjalan, THE QAvolution_App SHALL tetap menahan back seperti perilaku yang ada.
+105.10. THE pop-up SHALL memakai teks i18n id dan en dengan jumlah kunci sama.
+
+### Requirement 106: Tampilan penampil evidence
+
+**User Story:** Sebagai tester, saya ingin gambar evidence tampil di tengah layar dengan ikon X untuk menutup, agar tampilannya lebih rapi tanpa tombol Close di bawah.
+
+#### Acceptance Criteria
+
+106.1. WHEN evidence berupa gambar dibuka, THE penampil evidence SHALL menampilkan gambar di tengah layar, dengan latar gelap yang sama seperti sekarang, dan SHALL mempertahankan proporsi gambar tanpa terpotong.
+106.2. THE penampil evidence SHALL menampilkan ikon X di pojok kanan atas, dengan area sentuh minimal 44 x 44, yang menutup penampil saat ditekan.
+106.3. THE penampil evidence SHALL NOT menampilkan tombol "Close" di bagian bawah.
+106.4. THE ikon X SHALL memiliki label aksesibilitas dari i18n id dan en dan SHALL berada di dalam area aman layar, sehingga tidak tertutup status bar.
+106.5. WHEN tombol back sistem ditekan, THE penampil evidence SHALL tertutup seperti sekarang.
+106.6. WHERE evidence memiliki info perangkat, THE penampil SHALL tetap menampilkan teks info perangkat di bawah gambar.
+106.7. THE latar penampil SHALL menutupi seluruh layar, termasuk area status bar dan bar navigasi sistem, tanpa pita yang tidak tertutup di tepi atas atau bawah.
+106.8. THE gambar SHALL berada tepat di tengah layar secara vertikal dan horizontal, dengan ruang kosong atas dan bawah yang sama, dan SHALL NOT bergeser oleh posisi ikon X.
+106.9. THE ikon X SHALL berada di ujung kanan atas layar, tepat di bawah tepi status bar, dengan jarak kecil dari tepi atas dan kanan.
+
+### Requirement 107: Evidence hanya berupa gambar statis
+
+**User Story:** Sebagai tester, saya ingin evidence hanya berupa gambar, agar penampil sederhana dan semua evidence dapat dikirim ke Confluence sebagai lampiran gambar.
+
+#### Acceptance Criteria
+
+107.1. THE penampil evidence SHALL NOT menampilkan teks info perangkat di bawah gambar.
+107.2. THE pemilih evidence (kamera dan galeri) SHALL hanya menerima gambar statis, dan SHALL NOT menawarkan atau menerima video.
+107.3. IF file yang dipilih adalah video atau gambar beranimasi (mis. GIF), THEN THE QAvolution_App SHALL menolaknya, SHALL NOT menambahkannya sebagai evidence, dan SHALL menampilkan notifikasi singkat bahwa hanya gambar yang diizinkan.
+107.4. THE penampil evidence SHALL NOT memutar video, SHALL NOT menampilkan pesan galat video, dan SHALL NOT memakai animasi transisi saat dibuka atau ditutup.
+107.5. THE penampil evidence SHALL tetap menampilkan pesan "file tidak ditemukan" yang sudah ada bila file gambar tidak dapat dimuat.
+107.6. WHERE data lama memuat evidence bertipe video, THE QAvolution_App SHALL tetap memuat data itu tanpa galat dan tanpa migrasi, dan SHALL menampilkan pesan "file tidak ditemukan" yang sudah ada saat evidence itu dibuka.
+107.7. THE STATE_VERSION SHALL tetap 2 dan THE perubahan SHALL NOT menambah atau menghapus paket.
+
+### Requirement 108: Konfirmasi sebelum Update and Send All
+
+**User Story:** Sebagai tester, saya ingin diminta konfirmasi yang merinci apa yang akan diupdate dan dikirim sebelum "Update and Send All" berjalan, agar saya tidak salah mengirim status atau evidence.
+
+#### Acceptance Criteria
+
+108.1. WHEN tester menekan tombol "Update and Send All" di layar Continue testing, THE QAvolution_App SHALL menampilkan pop-up konfirmasi di tengah layar sebelum pengiriman dimulai, dan SHALL NOT mengirim apa pun sebelum tester mengonfirmasi.
+108.2. THE pop-up SHALL NOT memuat ringkasan kelompok TC atau daftar TC. Ketentuan ini menggantikan rancangan awal yang merinci TC.
+108.3. THE pop-up SHALL hanya memuat judul, satu pertanyaan, dan dua tombol.
+108.4. THE pertanyaan SHALL menanyakan apakah tester yakin ingin mengupdate dan mengirim evidence, dan THE tombolnya SHALL berlabel "Ya, update" dan "Batal" (en: "Yes, update" dan "Cancel"). THE label tombol SHALL tampil utuh pada satu baris tanpa dipotong dengan "...".
+108.5. WHEN tester menekan "Ya, update dan kirim", THE QAvolution_App SHALL menjalankan alur "Update and Send All" yang sudah ada tanpa perubahan perilaku pengiriman.
+108.6. WHEN tester menekan "Batal", THE QAvolution_App SHALL menutup pop-up tanpa mengirim apa pun dan tanpa mengubah status atau evidence di layar.
+108.7. THE pop-up SHALL tampil dengan isi yang sama baik ada perubahan maupun tidak.
+108.9. THE pop-up SHALL NOT muncul pada alur "Ubah status TC & Confluence" di pop-up keluar layar (Requirement 105), karena pop-up itu sudah merupakan konfirmasi.
+108.10. WHILE pengiriman sedang berjalan, THE tombol "Update and Send All" SHALL tetap nonaktif seperti sekarang, dan THE QAvolution_App SHALL NOT menampilkan pop-up kedua.
+108.11. THE teks pop-up SHALL tersedia di i18n id dan en dengan jumlah kunci sama.
+
+### Requirement 109: Generate Project memakai produk aktif Dashboard
+
+**User Story:** Sebagai tester, saya ingin layar Generate Project otomatis memakai produk yang sudah aktif di Dashboard, agar saya tidak memilih produk dua kali.
+
+#### Acceptance Criteria
+
+109.1. THE judul layar Generate Test Cases SHALL berubah menjadi "Generate Project" di id dan en.
+109.2. WHEN layar Generate Project dibuka dan Dashboard sudah memiliki produk aktif, THE QAvolution_App SHALL memakai produk aktif itu secara otomatis, dan SHALL menampilkan field Product berisi nama produk tersebut tanpa pilihan produk.
+109.3. IF Dashboard belum memiliki produk aktif, THEN THE layar Generate Project SHALL menampilkan pilihan produk (BRImo dan Qita by BRI) dan SHALL mewajibkan tester memilih satu sebelum sumber test case dapat dipakai.
+109.4. THE perubahan produk aktif di Dashboard SHALL NOT diubah oleh pilihan produk di layar Generate Project.
+109.5. THE validasi form Generate Project (judul, link folder, link epic) SHALL tetap seperti sekarang.
+
+### Requirement 110: Project Draft hanya melalui dua halaman
+
+**User Story:** Sebagai tester, saya ingin project Draft langsung terbuka di editor saat dipilih dari Workspace, agar saya cukup melewati dua halaman: editor dan konfirmasi.
+
+#### Acceptance Criteria
+
+110.1. WHEN tester memilih project berstatus Draft dari daftar Workspace, THE QAvolution_App SHALL langsung membuka editor project itu, tanpa melewati halaman Detail project.
+110.2. THE editor SHALL memungkinkan tester menambah, mengubah, dan menghapus test case selama project masih Draft, seperti sekarang.
+110.3. THE editor SHALL menyediakan tombol "Review" yang membuka halaman konfirmasi (Review) untuk membuat SC Page dan Test Set, dan halaman itu SHALL menjadi halaman kedua dan terakhir pada alur Draft.
+110.4. THE editor SHALL menyediakan tombol hapus project untuk project Draft dengan dialog konfirmasi yang sama seperti di Detail project, dan SHALL mengikuti aturan penguncian hapus yang sudah ada, agar kemampuan menghapus project Draft tidak hilang.
+110.5. WHEN tester menekan back di editor Draft yang dibuka dari Workspace, THE QAvolution_App SHALL kembali ke daftar Workspace.
+110.6. THE Detail project SHALL tetap tersedia untuk project Approved dan Completed, dan perilakunya SHALL NOT berubah.
+110.7. WHEN tester memilih project berstatus Draft dari "My scenarios" di Dashboard, THE QAvolution_App SHALL langsung membuka editor project itu, tanpa pindah ke Workspace dan tanpa melewati Detail project. Ketentuan ini menggantikan Requirement 70.1.
+110.8. WHEN tester menekan back di editor Draft yang dibuka dari Dashboard, THE QAvolution_App SHALL kembali ke Dashboard.
+110.9. THE project Approved yang dipilih dari "My scenarios" SHALL tetap membuka layar Continue testing seperti sekarang.
+110.10. THE editor project SHALL NOT menampilkan tombol "Back" di antara tombol Review dan tombol hapus project, karena navigasi back sudah tersedia di pojok kiri atas.
+
+### Requirement 111: Run card selalu tampil di Detail project
+
+**User Story:** Sebagai tester, saya ingin Detail project selalu menampilkan run card, termasuk untuk project yang belum jalan sama sekali, agar tampilannya konsisten.
+
+#### Acceptance Criteria
+
+111.1. WHEN Detail project dibuka untuk project yang punya test case tetapi belum punya ProjectRun tersimpan, THE Detail project SHALL menampilkan satu run card yang memuat semua TC project, meskipun belum ada TC yang berstatus.
+111.2. THE run card itu SHALL menampilkan ringkasan Pass, Fail, Blocked, Not yet, dan Total dari progres project, sehingga semua TC terhitung sebagai Not yet bila belum ada status.
+111.3. THE run card itu SHALL berupa pratinjau di memori dan SHALL NOT disimpan ke state, SHALL NOT membuat Activity, dan SHALL NOT mengubah status project.
+111.4. THE run card pratinjau SHALL NOT menampilkan tombol kirim atau kirim ulang ke Confluence, karena belum ada run yang dapat dipublikasikan. IF project sudah punya SC Page, THEN THE run card SHALL menampilkan tombol untuk membuka SC Page seperti run card biasa.
+111.5. THE run card pratinjau SHALL menampilkan daftar TC dengan baris detail yang sama seperti run card biasa, termasuk baris Jira Test bila ada, dan status serta evidence dari draft bila ada.
+111.6. WHEN project sudah punya ProjectRun tersimpan, THE Detail project SHALL menampilkan run card seperti sekarang tanpa pratinjau.
+111.7. IF project tidak punya test case, THEN THE Detail project SHALL menampilkan pesan "belum ada test case" seperti sekarang.
+
+### Requirement 112: Recent History memuat 10 entri dengan 5 terlihat
+
+**User Story:** Sebagai tester, saya ingin Recent History di Dashboard memuat 10 aktivitas terbaru dengan lima yang terlihat dan sisanya dapat digulir, agar riwayat yang lebih lama tetap terjangkau.
+
+#### Acceptance Criteria
+
+112.1. THE Recent History di Dashboard SHALL memuat paling banyak 10 aktivitas terbaru produk aktif yang tidak diarsipkan, dengan urutan terbaru di atas. Ketentuan ini menggantikan batas lima entri pada Requirement 3.1.
+112.2. THE daftar Recent History SHALL menampilkan kira-kira lima entri tanpa menggulir, dan entri keenam sampai kesepuluh SHALL dapat dijangkau dengan menggulir di dalam kartu, seperti Requirement 43.2.
+112.3. IF aktivitas produk kurang dari 10, THEN THE Recent History SHALL menampilkan semuanya, dan SHALL NOT menampilkan baris kosong.
+112.4. THE perubahan batas SHALL NOT mengubah urutan, filter produk, atau filter arsip pada Recent History.
+
+### Requirement 113: Sprint Summary hanya menghitung project dalam rentang tanggal sprint
+
+**User Story:** Sebagai tester, saya ingin statistik Dashboard hanya menghitung project yang dibuat di dalam rentang tanggal sprint yang saya atur, agar angkanya sesuai sprint yang sedang dilihat.
+
+#### Acceptance Criteria
+
+113.1. THE Sprint Summary di Dashboard SHALL menghitung hanya project produk aktif yang tanggal dibuatnya berada di dalam rentang sprint (rentang kustom yang diatur tester, atau rentang otomatis bila tidak diatur), untuk semua status (Draft, In progress, dan Done). Ketentuan ini mengembalikan Requirement 7.15 dan 25 dan membatalkan versi pertama Requirement 113 yang selalu menghitung project In progress.
+113.2. THE hitungan Total Test Case, Pass, Fail, Blocked, dan Not yet SHALL mencakup hanya TC milik project yang terhitung menurut 113.1.
+113.3. THE hasil TC project yang terhitung SHALL diambil dari draft hasil project, atau dari run terbaru project bila tidak ada draft, dan run itu SHALL hanya dipakai bila selesai di dalam rentang sprint, seperti aturan sebelum perubahan.
+113.4. THE hitungan SHALL tetap memenuhi Total Test Case = Pass + Fail + Blocked + Not yet (Requirement 28.2), dan jumlah project per status SHALL tetap berjumlah sama dengan Total Project.
+113.5. THE perubahan SHALL NOT mengubah perilaku Done dan Draft, SHALL NOT mengubah rentang sprint, dan SHALL NOT mengubah filter produk aktif.
+
+### Requirement 114: Pembersihan fitur yang tidak jadi dikembangkan
+
+**User Story:** Sebagai pemilik kode, saya ingin berkas dan kode dari fitur yang tidak jadi dikembangkan dihapus, agar repositori bersih dan siap di-commit.
+
+#### Acceptance Criteria
+
+114.1. THE repositori SHALL tidak lagi memuat fitur overlay: modul native `modules/qa-overlay`, config plugin `plugins/with-qa-overlay.js` beserta entri di `app.json`, hook `useRunOverlay`, folder `src/services/overlay`, `src/constants/overlay.ts`, tes plugin overlay, konstanta `OVERLAY_ENABLED`, sambungan overlay di `ScenarioFlow`, dan teks i18n yang hanya dipakai overlay.
+114.2. THE repositori SHALL tidak lagi memuat kode yang tidak terjangkau dari `App.tsx` dan tidak punya pemakai: `GuidedRunScreen`, `RunConfirmationScreen`, `EvidenceAnnotator`, `screens/workspace/TestCaseStudio`, `RequirementAnalyzer`, `EvidenceReporting`, `ScenarioProjectList`, `ScenarioResultsSection`, `ProjectTestCaseDropdown`, dan `services/loginVerify`, beserta tesnya dan teks i18n yang hanya dipakai berkas-berkas itu.
+114.3. THE `OverlayStack.tsx` (tumpukan modal untuk tombol back) SHALL tetap ada, karena bukan bagian fitur overlay.
+114.4. THE `constants/theme.ts`, `services/briam.ts`, `utils/tokenStorage.ts`, dan `screens/LoginScreen.tsx` SHALL NOT diubah, dan `STATE_VERSION` SHALL tetap 2.
+114.5. THE tipe data evidence lama (source `overlay`, `partial`, dan type `video`) SHALL tetap valid saat memuat state, tanpa migrasi, agar data lama tidak rusak.
+114.6. THE pembersihan SHALL NOT mengubah perilaku layar yang masih dipakai, SHALL NOT menambah atau menghapus paket di `package.json`, dan SHALL menyisakan typecheck tanpa error baru serta seluruh tes yang tersisa lulus.
+114.7. THE pembersihan SHALL melaporkan paket dan berkas yang menjadi tidak terpakai akibat penghapusan (mis. `react-native-view-shot`) tanpa menghapusnya.
+
+### Requirement 115: Tombol back kembali ke halaman sebelumnya
+
+**User Story:** Sebagai tester, saya ingin tombol back mengembalikan saya ke halaman yang sebelumnya saya kunjungi, bukan selalu ke Dashboard, agar navigasi terasa wajar.
+
+#### Acceptance Criteria
+
+115.1. THE QAvolution_App SHALL mencatat riwayat tab yang dikunjungi pada Main_Menu (Dashboard, Workspace, Defect Tracker, Profile), dan WHEN tester menekan tombol back di AppBar tab Workspace, Defect Tracker, atau Profile, THE QAvolution_App SHALL kembali ke tab yang dikunjungi tepat sebelumnya. Ketentuan ini menggantikan perilaku back selalu ke Dashboard.
+115.2. IF riwayat tab kosong (misalnya tab dibuka lewat tab bar dari Dashboard lalu back ditekan, atau aplikasi baru dibuka), THEN THE tombol back SHALL kembali ke Dashboard.
+115.3. THE tombol back sistem Android SHALL mengikuti aturan yang sama dengan tombol back di AppBar: tutup overlay teratas, lalu tutup Detail project, lalu kembali ke tab sebelumnya, lalu bila berada di Dashboard tanpa riwayat buka dialog logout.
+115.4. WHEN tester berpindah tab lewat tab bar, THE QAvolution_App SHALL menambahkan tab asal ke riwayat, dan SHALL NOT menambahkan tab yang sama dua kali berturut-turut. Menekan tab yang sedang aktif SHALL NOT mengubah riwayat.
+115.5. THE riwayat SHALL dibatasi paling banyak 10 entri, dan WHEN tester kembali ke tab sebelumnya lewat back, THE entri itu SHALL dihapus dari riwayat sehingga back berikutnya mengarah ke tab sebelumnya lagi.
+115.6. THE alur scenario (Create Project, Generate Project, editor, review, dan run) yang ditutup SHALL kembali ke halaman asalnya: tab Workspace bila dibuka dari Workspace, selain itu tab yang aktif saat alur dibuka (bukan selalu Dashboard), dan Detail project SHALL tetap dibuka setelah run ditutup sesuai Requirement 44.4.
+115.7. THE Detail project SHALL tetap kembali ke daftar Workspace saat back ditekan, dan THE dialog atau modal yang terbuka SHALL tetap ditutup lebih dulu oleh back.
+
+### Requirement 116: Back dari Continue testing mengikuti halaman asal
+
+**User Story:** Sebagai tester, saya ingin tombol back di Continue testing yang saya buka dari My scenarios di Dashboard kembali ke Dashboard, bukan melompat ke Detail project dan daftar Workspace yang tidak pernah saya buka.
+
+#### Acceptance Criteria
+
+116.1. WHEN tester membuka Continue testing dari My scenarios di Dashboard, THE QAvolution_App SHALL mencatat asal alur sebagai Dashboard.
+116.2. WHEN tester menekan tombol back AppBar atau tombol back sistem Android pada Continue testing yang asalnya Dashboard, THE QAvolution_App SHALL menutup alur dan menampilkan tab Dashboard, tanpa membuka Detail project dan tanpa mengubah riwayat tab. Ketentuan ini merevisi Requirement 44.4 dan 115.6 untuk asal Dashboard.
+116.3. WHEN Continue testing dibuka dari Detail project atau dari Workspace, THE tombol back SHALL tetap kembali ke Detail_Project project tersebut (Requirement 44.4), dan back berikutnya SHALL kembali ke daftar Workspace (Requirement 115.7).
+116.4. WHEN Continue testing dibuka tepat setelah Generate Project berhasil, THE tombol back SHALL tetap kembali ke Dashboard (Requirement 67.1).
+116.5. THE progres run yang disimpan sebelum tombol back ditekan SHALL tetap tersimpan dan tampil pada My scenarios dan Detail project, apa pun asal alurnya.
 
 ## Asumsi dan Pertanyaan Terbuka
 

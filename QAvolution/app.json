@@ -22,6 +22,13 @@
     },
     "android": {
       "package": "id.co.bri.qavolution",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0857C3"
@@ -50,7 +57,8 @@
             "manifestQueries": {
               "package": [
                 "id.co.bri.brimo",
-                "id.co.bri.brimons"
+                "id.co.bri.brimons",
+                "id.co.bri.brilinkmobile"
               ]
             }
           }
@@ -67,7 +75,10 @@
         }
       ],
       "expo-localization",
-      "./plugins/with-qa-overlay"
+      "expo-status-bar",
+      "./plugins/withPngLauncherIcons",
+      "./plugins/withSecureWindow",
+      "./plugins/withReleaseSigning"
     ]
   }
 }

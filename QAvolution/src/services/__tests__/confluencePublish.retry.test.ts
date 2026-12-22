@@ -1,6 +1,6 @@
 // Percobaan ulang unggah lampiran dan alasan kegagalan di orkestrator publikasi (ConfluenceClient palsu).
 import type { ClientResult, ConfluenceClient, ConfluenceError } from '../confluence';
-import { PUBLISH_MESSAGES, publishRun } from '../confluencePublish';
+import { PUBLISH_MESSAGES, publishRun, retryPublish } from '../confluencePublish';
 import type { PublishDeps, PublishInput } from '../confluencePublish';
 import type { ProjectRun, ScenarioTestCase } from '../../types/scenario';
 
@@ -23,6 +23,25 @@ const HTTP_403 = fail({ kind: 'http', status: 403, duplicateTitle: false }, 'Tid
 function makeFake(uploadResults: ClientResult<null>[]) {
   let uploadCalls = 0;
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -40,6 +59,12 @@ function makeFake(uploadResults: ClientResult<null>[]) {
     },
     async createPage() {
       return ok({ id: 'P1', url: 'https://confluence.bri.co.id/x/P1' });
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       return ok(null);
@@ -161,5 +186,61 @@ describe('upload retries in publishRun', () => {
     const out = await publishRun(input(), makeDeps(f.client));
     expect(f.uploads()).toBe(1);
     expect(out.confluence.status).toBe('partial');
+  });
+});
+
+describe('Phase 11 task 9.1: nama lampiran dengan PN di publish dan retry', () => {
+  function withNames(f: ReturnType<typeof makeFake>) {
+    const names: string[] = [];
+    const client: ConfluenceClient = {
+      ...f.client,
+      async uploadAttachment(b, a, p, file) {
+        names.push(file.filename);
+        return f.client.uploadAttachment(b, a, p, file);
+      },
+    };
+    return { client, names };
+  }
+
+  it('publish dengan PN: nama berkas dan failedAttachments memakai sufiks PN', async () => {
+    const w = withNames(makeFake([NETWORK]));
+    const out = await publishRun({ ...input(), testerPn: '9018-7245' }, makeDeps(w.client));
+    expect(w.names).toEqual(['TC01_Huawei_1_90187245.jpg']);
+    expect(out.confluence.status).toBe('partial');
+    expect(out.confluence.failedAttachments).toEqual(['TC01_Huawei_1_90187245.jpg']);
+  });
+
+  it('retry dengan PN mengunggah ulang nama yang sama dengan yang gagal', async () => {
+    const w = withNames(makeFake([]));
+    const base = input();
+    const run: ProjectRun = {
+      ...base.run,
+      confluence: {
+        status: 'partial',
+        pageId: 'P1',
+        pageUrl: 'https://confluence.bri.co.id/x/P1',
+        failedAttachments: ['TC01_Huawei_1_90187245.jpg'],
+      },
+    };
+    const out = await retryPublish({ ...base, run, testerPn: '90187245' }, makeDeps(w.client));
+    expect(w.names).toEqual(['TC01_Huawei_1_90187245.jpg']);
+    expect(out.confluence.status).toBe('sent');
+  });
+
+  it('retry untuk kegagalan lama (nama tanpa PN) tetap mengunggah dengan nama lama', async () => {
+    const w = withNames(makeFake([]));
+    const base = input();
+    const run: ProjectRun = {
+      ...base.run,
+      confluence: {
+        status: 'partial',
+        pageId: 'P1',
+        pageUrl: 'https://confluence.bri.co.id/x/P1',
+        failedAttachments: ['TC01_Huawei_1.jpg'],
+      },
+    };
+    const out = await retryPublish({ ...base, run, testerPn: '90187245' }, makeDeps(w.client));
+    expect(w.names).toEqual(['TC01_Huawei_1.jpg']);
+    expect(out.confluence.status).toBe('sent');
   });
 });

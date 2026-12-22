@@ -23,4 +23,23 @@ describe('kamus grup status Workspace (Phase 9)', () => {
   it('jumlah kunci id sama dengan en', () => {
     expect(Object.keys(DICT.id).length).toBe(Object.keys(DICT.en).length);
   });
+
+  // Phase 10 task 49.1 (Requirement 49): kunci tabel, filter, dan teks hasil.
+  it('kunci ws.* id dan en identik, tidak kosong, dan label status en sesuai spec', () => {
+    const wsKeys = (lang: 'id' | 'en') =>
+      Object.keys(DICT[lang]).filter((k) => k.startsWith('ws.')).sort();
+    expect(wsKeys('id')).toEqual(wsKeys('en'));
+    for (const key of ['ws.showing', 'ws.noMatch', 'ws.resetFilters', 'ws.filter.dateInvalid', 'ws.table.name']) {
+      expect(wsKeys('en')).toContain(key);
+    }
+    const en = DICT.en as Record<string, string>;
+    const id = DICT.id as Record<string, string>;
+    expect([en['ws.status.done'], en['ws.status.inProgress'], en['ws.status.draft']]).toEqual(['Done', 'In Progress', 'Draft']);
+    expect(en['ws.showing']).toBe('Showing {n} of {total} projects');
+    expect(id['ws.showing']).toBe('Menampilkan {n} dari {total} project');
+    expect(id['ws.noMatch']).toBe('Tidak ada project yang cocok');
+    expect(id['ws.resetFilters']).toBe('Reset filter');
+    expect(en['ws.noMatch']).toBe('No projects match');
+    expect(en['ws.resetFilters']).toBe('Reset filters');
+  });
 });

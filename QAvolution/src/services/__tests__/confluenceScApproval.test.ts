@@ -77,6 +77,25 @@ type FakeOpts = {
 function fakeClient(opts: FakeOpts = {}) {
   const calls: Call[] = [];
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -98,6 +117,12 @@ function fakeClient(opts: FakeOpts = {}) {
     async createPage(_b, _a, page) {
       calls.push({ method: 'createPage', args: [page] });
       return opts.create ?? okR({ id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' });
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       return { ok: true, value: null };
@@ -173,16 +198,17 @@ describe('Phase 9 task 32.1: halaman SC saat Setuju dan Lanjutkan', () => {
     expect(body.indexOf(SCREEN_CAPTURE_HEADING)).toBeLessThan(body.indexOf('TC01'));
   });
 
-  it('judul SC sudah ada di folder: ditolak sebagai duplicate, tidak ada halaman dibuat, project tetap Draft', async () => {
+  it('judul SC sudah ada di folder: hasil existing (jalur tertaut), bukan duplicate, tidak ada halaman dibuat, project tetap Draft', async () => {
     const { state, projectId } = draftWithCases(FOLDER, 2);
     const f = fakeClient({ search: okR({ id: 'OLD9', spaceKey: 'MOA' }) });
 
     const made = await approvalFor(state, projectId, f.client);
 
-    expect(made.ok).toBe(false);
-    if (made.ok) return;
-    expect(made.reason).toBe('duplicate');
-    expect(made.message).toContain(buildScPageTitle(PROJECT_TITLE));
+    expect(made).toEqual({
+      ok: true,
+      existing: true,
+      page: { pageId: 'OLD9', pageUrl: 'https://confluence.bri.co.id/pages/viewpage.action?pageId=OLD9' },
+    });
     expect(f.count('createPage')).toBe(0);
     expect(projectOf(state, projectId)).toMatchObject({ status: 'Draft' });
     expect(projectOf(state, projectId).scPage).toBeUndefined();

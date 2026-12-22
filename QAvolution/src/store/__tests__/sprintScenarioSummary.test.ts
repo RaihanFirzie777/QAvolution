@@ -516,6 +516,121 @@ describe('sprintScenarioSummary: identitas total (Req 28.2-28.4)', () => {
   });
 });
 
+describe('sprintScenarioSummary: rentang tanggal sprint untuk semua status (Req 113.1-113.5)', () => {
+  const BEFORE = START - 10 * 86_400_000;
+
+  it('does not count an Approved project created before the window', () => {
+    const state = stateWith(
+      [makeProject('a', 'brimo', iso(BEFORE), 'Approved')],
+      [makeCase('a', 1), makeCase('a', 2), makeCase('a', 3)],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toEqual(ZERO);
+  });
+
+  it('counts an Approved project created inside the window with its TCs as notYet', () => {
+    const state = stateWith(
+      [makeProject('a', 'brimo', iso(MID), 'Approved')],
+      [makeCase('a', 1), makeCase('a', 2), makeCase('a', 3), makeCase('a', 4)],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toMatchObject({
+      projects: 1,
+      inProgressProjects: 1,
+      doneProjects: 0,
+      draftProjects: 0,
+      testCases: 4,
+      pass: 0,
+      fail: 0,
+      blocked: 0,
+      notYet: 4,
+    });
+  });
+
+  it('counts Done and Draft projects only when created inside the window', () => {
+    const outside = stateWith(
+      [makeProject('a', 'brimo', iso(BEFORE), 'Draft'), makeProject('b', 'brimo', iso(END + 1), 'Completed')],
+      [makeCase('a', 1), makeCase('b', 1)],
+    );
+    expect(sprintScenarioSummary(outside, 'brimo', WINDOW)).toEqual(ZERO);
+    const inside = stateWith(
+      [makeProject('a', 'brimo', iso(MID), 'Draft'), makeProject('b', 'brimo', iso(MID), 'Completed')],
+      [makeCase('a', 1), makeCase('b', 1)],
+    );
+    expect(sprintScenarioSummary(inside, 'brimo', WINDOW)).toMatchObject({
+      projects: 2,
+      doneProjects: 1,
+      draftProjects: 1,
+      testCases: 2,
+    });
+  });
+
+  it('does not count a project of another product inside the window', () => {
+    const state = stateWith(
+      [makeProject('a', 'qris', iso(MID), 'Approved')],
+      [makeCase('a', 1)],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toEqual(ZERO);
+  });
+
+  it('ignores an old run finished outside the window for a project without draft', () => {
+    const state = stateWith(
+      [makeProject('a', 'brimo', iso(MID), 'Approved')],
+      [makeCase('a', 1), makeCase('a', 2)],
+      [
+        makeRunFor('run', 'a', 'brimo', iso(BEFORE), [
+          { tcId: 'a-tc1', result: 'Pass' },
+          { tcId: 'a-tc2', result: 'Fail' },
+        ]),
+      ],
+    );
+    expect(sprintScenarioSummary(state, 'brimo', WINDOW)).toMatchObject({
+      projects: 1,
+      testCases: 2,
+      pass: 0,
+      fail: 0,
+      notYet: 2,
+    });
+  });
+
+  // Feature: phase9-workspace-defect-tracker, Property 113: identitas total dan rentang tanggal
+  // **Validates: Requirements 113.1, 113.2, 113.3, 113.4, 113.5**
+  it('keeps both totals and counts only active-product projects created inside the window', () => {
+    const statusArb = fc.constantFrom<ProjectStatus>('Draft', 'Approved', 'Completed');
+    const specArb = fc.record({
+      status: statusArb,
+      productId: productArb,
+      time: timeArb,
+      draft: fc.option(fc.array(resArb, { maxLength: 5 }), { nil: undefined }),
+      run: fc.option(fc.array(resArb, { maxLength: 5 }), { nil: undefined }),
+      runTime: timeArb,
+      tc: fc.integer({ min: 0, max: 5 }),
+    });
+    fc.assert(
+      fc.property(fc.array(specArb, { maxLength: 10 }), productArb, (specs, product) => {
+        const projects: Project[] = [];
+        const cases: ScenarioTestCase[] = [];
+        const runs: ProjectRun[] = [];
+        specs.forEach((s, i) => {
+          const pid = `p${i}`;
+          const base = makeProject(pid, s.productId, iso(s.time), s.status);
+          const entries = (rs: Res[]) => rs.map((r, k) => ({ tcId: `${pid}-tc${k + 1}`, result: r }));
+          projects.push(s.draft === undefined ? base : withDraft(base, entries(s.draft)));
+          for (let k = 0; k < s.tc; k += 1) cases.push(makeCase(pid, k + 1));
+          if (s.run !== undefined) {
+            runs.push(makeRunFor(`r${i}`, pid, s.productId, iso(s.runTime), entries(s.run)));
+          }
+        });
+        const got = sprintScenarioSummary(stateWith(projects, cases, runs), product, WINDOW);
+        expect(got.pass + got.fail + got.blocked + got.notYet).toBe(got.testCases);
+        expect(got.doneProjects + got.inProgressProjects + got.draftProjects).toBe(got.projects);
+        const counted = specs.filter((s) => s.productId === product && inWin(s.time));
+        expect(got.projects).toBe(counted.length);
+        expect(got.testCases).toBe(counted.reduce((sum, s) => sum + s.tc, 0));
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
 describe('sprintScenarioSummary: properti', () => {
   // Feature: phase9-workspace-defect-tracker, Property 12: Penyaringan produk
   // **Validates: Requirements 7.15, 7.16, 7.17, 7.18**
