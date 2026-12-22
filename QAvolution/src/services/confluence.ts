@@ -58,7 +58,14 @@ export type ClientResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: ConfluenceError; message: string };
 
-export type PageRef = { id: string; spaceKey: string };
+export type PageRef = {
+  id: string;
+  spaceKey: string;
+  /** Hanya diisi getPage bila respons memuatnya. */
+  title?: string;
+  /** Hanya diisi getPage: id ancestor terakhir, atau null bila ancestors kosong. Tidak ada bila respons tanpa ancestors. */
+  parentId?: string | null;
+};
 
 export interface ConfluenceClient {
   /** Ikuti redirect link Share (/x/<token>) dan kembalikan link halaman tujuan (pageId atau spaces/display). */
@@ -88,6 +95,18 @@ export interface ConfluenceClient {
     file: { uri: string; filename: string; contentType: string; kind: 'image' | 'video' },
   ): Promise<ClientResult<null>>;
   /**
+   * Mencari lampiran bernama `filename` pada halaman. Kosong berarti null (lampiran tidak ada).
+   * Hanya lampiran dengan nama persis yang dikembalikan.
+   */
+  findAttachment(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    filename: string,
+  ): Promise<ClientResult<{ id: string } | null>>;
+  /** Menghapus lampiran berdasarkan id. HTTP 404 (sudah terhapus) dianggap berhasil. */
+  deleteAttachment(baseUrl: string, auth: ConfluenceAuth, attachmentId: string): Promise<ClientResult<null>>;
+  /**
    * Menulis ulang storage body halaman. Judul halaman dibaca ulang, dan versi dinaikkan satu
    * dari versi yang dibaca saat itu (Confluence menolak tulisan tanpa versi berikutnya).
    */
@@ -97,7 +116,72 @@ export interface ConfluenceClient {
     pageId: string,
     storageBody: string,
   ): Promise<ClientResult<null>>;
+  /**
+   * Phase 11 Part 2: membaca content property halaman. HTTP 404 (properti belum ada) menghasilkan null.
+   * `version` adalah nomor versi properti saat ini (dasar penulisan berikutnya).
+   */
+  getContentProperty(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    key: string,
+  ): Promise<ClientResult<{ value: unknown; version: number } | null>>;
+  /**
+   * Menulis content property. `expectedVersion` null: buat baru (POST). Selain itu: ganti (PUT) dengan versi
+   * expectedVersion + 1. Versi yang basi muncul sebagai galat http 409.
+   */
+  putContentProperty(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    key: string,
+    value: unknown,
+    expectedVersion: number | null,
+  ): Promise<ClientResult<{ version: number }>>;
+  /** Menghapus content property. HTTP 404 (sudah tidak ada) dianggap berhasil. */
+  deleteContentProperty(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+    key: string,
+  ): Promise<ClientResult<null>>;
+  /** Menghapus halaman. HTTP 404 (sudah terhapus) dianggap berhasil. HTTP 403 tetap galat (izin). */
+  deletePage(baseUrl: string, auth: ConfluenceAuth, pageId: string): Promise<ClientResult<null>>;
+  /**
+   * Riwayat versi halaman, terbaru dahulu. Bila endpoint versi tidak tersedia (Confluence Server lama),
+   * hanya satu entri: pengubah terakhir halaman.
+   */
+  getPageVersions(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+  ): Promise<ClientResult<PageVersion[]>>;
+  /**
+   * Phase 11 Part 3 (Requirement 19.2): pembuat halaman dari riwayat (`expand=history`, `history.createdBy`).
+   * Respons tanpa `history.createdBy` (atau tanpa identitas apa pun di dalamnya) menghasilkan null, bukan galat.
+   */
+  getPageCreator(
+    baseUrl: string,
+    auth: ConfluenceAuth,
+    pageId: string,
+  ): Promise<ClientResult<PageCreator | null>>;
 }
+
+/** Pembuat halaman menurut riwayat Confluence. Field yang tidak ada di respons bernilai null. */
+export type PageCreator = {
+  displayName: string | null;
+  username: string | null;
+  userKey: string | null;
+  /** Waktu pembuatan (string ISO dari Confluence, apa adanya). */
+  createdAt: string | null;
+};
+
+export type PageVersion = {
+  number: number;
+  by: { displayName: string | null; username: string | null };
+  /** Waktu ubah (string ISO dari Confluence, apa adanya). */
+  when: string;
+};
 
 export const CONFLUENCE_MESSAGES = {
   ssoRejected: 'SSO BRIAM tidak diterima Confluence',
@@ -181,7 +265,7 @@ function isJsonRecord(v: unknown): v is Record<string, unknown> {
 }
 
 type RequestSpec = {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   path: string;
   extraHeaders?: Record<string, string>;
   write?: boolean;
@@ -349,6 +433,18 @@ export function createConfluenceClient(
     return { id: v.id, spaceKey: space.key };
   }
 
+  /** PageRef dengan judul dan induk (ancestor terakhir). Tanpa field ancestors di respons, parentId tidak diisi. */
+  function toPageRefWithParent(v: unknown): PageRef | null {
+    const ref = toPageRef(v);
+    if (!ref || !isJsonRecord(v)) return ref;
+    if (typeof v.title === 'string' && v.title !== '') ref.title = v.title;
+    if (Array.isArray(v.ancestors)) {
+      const last: unknown = v.ancestors[v.ancestors.length - 1];
+      ref.parentId = isJsonRecord(last) && typeof last.id === 'string' && last.id !== '' ? last.id : null;
+    }
+    return ref;
+  }
+
   return {
     async resolveShortLink(baseUrl, token, auth) {
       const host = hostOf(baseUrl);
@@ -428,11 +524,11 @@ export function createConfluenceClient(
     async getPage(baseUrl, auth, pageId) {
       const r = await send(baseUrl, auth, {
         method: 'GET',
-        path: `/rest/api/content/${encodeURIComponent(pageId)}?expand=space`,
+        path: `/rest/api/content/${encodeURIComponent(pageId)}?expand=space,ancestors`,
         timeoutMs: timeouts.requestMs,
       });
       if (!r.ok) return r;
-      const ref = toPageRef(parseJson(r.value));
+      const ref = toPageRefWithParent(parseJson(r.value));
       return ref ? { ok: true, value: ref } : fail({ kind: 'bad_response' }, auth.kind);
     },
 
@@ -537,7 +633,193 @@ export function createConfluenceClient(
       });
       return r.ok ? { ok: true, value: null } : r;
     },
+
+    async findAttachment(baseUrl, auth, pageId, filename) {
+      const r = await send(baseUrl, auth, {
+        method: 'GET',
+        path:
+          `/rest/api/content/${encodeURIComponent(pageId)}/child/attachment` +
+          `?filename=${encodeURIComponent(filename)}`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) return r;
+      const json = parseJson(r.value);
+      if (!json || !Array.isArray(json.results)) return fail({ kind: 'bad_response' }, auth.kind);
+      // Filter nama di server bisa longgar, jadi hanya lampiran dengan judul persis yang dipakai.
+      // Lampiran lain tidak boleh ikut terhapus (Requirement 10.6).
+      for (const item of json.results as unknown[]) {
+        if (!isJsonRecord(item)) continue;
+        if (typeof item.title === 'string' && item.title !== filename) continue;
+        if (typeof item.id !== 'string' || item.id === '') return fail({ kind: 'bad_response' }, auth.kind);
+        return { ok: true, value: { id: item.id } };
+      }
+      return { ok: true, value: null };
+    },
+
+    async deleteAttachment(baseUrl, auth, attachmentId) {
+      const r = await send(baseUrl, auth, {
+        method: 'DELETE',
+        path: `/rest/api/content/${encodeURIComponent(attachmentId)}`,
+        write: true,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (r.ok) return { ok: true, value: null };
+      // Lampiran sudah tidak ada: tujuan penghapusan sudah tercapai.
+      if (r.error.kind === 'http' && r.error.status === 404) return { ok: true, value: null };
+      return r;
+    },
+
+    async getContentProperty(baseUrl, auth, pageId, key) {
+      const r = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}/property/${encodeURIComponent(key)}?expand=version`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) {
+        // Properti belum ada.
+        if (r.error.kind === 'http' && r.error.status === 404) return { ok: true, value: null };
+        return r;
+      }
+      const json = parseJson(r.value);
+      const version = json && isJsonRecord(json.version) ? toWholeNumber(json.version.number) : null;
+      if (!json || version === null) return fail({ kind: 'bad_response' }, auth.kind);
+      return { ok: true, value: { value: json.value, version } };
+    },
+
+    async putContentProperty(baseUrl, auth, pageId, key, value, expectedVersion) {
+      const id = encodeURIComponent(pageId);
+      const create = expectedVersion === null;
+      const body = JSON.stringify(
+        create ? { key, value } : { key, value, version: { number: expectedVersion + 1 } },
+      );
+      const r = await send(baseUrl, auth, {
+        method: create ? 'POST' : 'PUT',
+        path: create ? `/rest/api/content/${id}/property` : `/rest/api/content/${id}/property/${encodeURIComponent(key)}`,
+        extraHeaders: { 'Content-Type': 'application/json' },
+        write: true,
+        body,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) return r;
+      // Respons normal memuat version.number; bila tidak terbaca, pakai nomor yang kita kirim.
+      const json = parseJson(r.value);
+      const returned = json && isJsonRecord(json.version) ? toWholeNumber(json.version.number) : null;
+      return { ok: true, value: { version: returned ?? (create ? 1 : expectedVersion + 1) } };
+    },
+
+    async deleteContentProperty(baseUrl, auth, pageId, key) {
+      const r = await send(baseUrl, auth, {
+        method: 'DELETE',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}/property/${encodeURIComponent(key)}`,
+        write: true,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (r.ok) return { ok: true, value: null };
+      if (r.error.kind === 'http' && r.error.status === 404) return { ok: true, value: null };
+      return r;
+    },
+
+    async deletePage(baseUrl, auth, pageId) {
+      const r = await send(baseUrl, auth, {
+        method: 'DELETE',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}`,
+        write: true,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (r.ok) return { ok: true, value: null };
+      // Halaman sudah tidak ada: tujuan penghapusan sudah tercapai (mengulang aman).
+      if (r.error.kind === 'http' && r.error.status === 404) return { ok: true, value: null };
+      return r;
+    },
+
+    async getPageVersions(baseUrl, auth, pageId) {
+      const id = encodeURIComponent(pageId);
+      const list = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${id}/version?limit=200`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (list.ok) {
+        const json = parseJson(list.value);
+        const results = json && Array.isArray(json.results) ? (json.results as unknown[]) : null;
+        if (results) {
+          const versions = results.map(toPageVersion).filter((v): v is PageVersion => v !== null);
+          // Daftar kosong dari endpoint yang menjawab tidak dipercaya; coba cadangan di bawah.
+          if (versions.length > 0) return { ok: true, value: sortVersionsNewestFirst(versions) };
+        }
+      } else if (!isVersionEndpointMissing(list.error)) {
+        return list;
+      }
+      // Cadangan (Confluence Server lama): hanya pengubah terakhir halaman.
+      const page = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${id}?expand=version,history.lastUpdated`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!page.ok) return page;
+      const json = parseJson(page.value);
+      if (!json) return fail({ kind: 'bad_response' }, auth.kind);
+      const history = isJsonRecord(json.history) ? json.history : null;
+      const last = toPageVersion(history?.lastUpdated) ?? toPageVersion(json.version);
+      if (!last) return fail({ kind: 'bad_response' }, auth.kind);
+      return { ok: true, value: [last] };
+    },
+
+    async getPageCreator(baseUrl, auth, pageId) {
+      const r = await send(baseUrl, auth, {
+        method: 'GET',
+        path: `/rest/api/content/${encodeURIComponent(pageId)}?expand=history`,
+        timeoutMs: timeouts.requestMs,
+      });
+      if (!r.ok) return r;
+      const json = parseJson(r.value);
+      if (!json) return fail({ kind: 'bad_response' }, auth.kind);
+      const history = isJsonRecord(json.history) ? json.history : null;
+      const by = history && isJsonRecord(history.createdBy) ? history.createdBy : null;
+      if (!by) return { ok: true, value: null };
+      const displayName = nonEmptyString(by.displayName) ?? nonEmptyString(by.publicName);
+      const username = nonEmptyString(by.username) ?? nonEmptyString(by.name);
+      const userKey = nonEmptyString(by.userKey);
+      if (displayName === null && username === null && userKey === null) return { ok: true, value: null };
+      return { ok: true, value: { displayName, username, userKey, createdAt: nonEmptyString(history?.createdDate) } };
+    },
   };
+}
+
+/** Bilangan bulat >= 0 dari number atau string angka; selain itu null. */
+function toWholeNumber(v: unknown): number | null {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+function nonEmptyString(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() !== '' ? v : null;
+}
+
+/** Satu entri versi dari bentuk `{ number, by: {...}, when }`. Toleran terhadap field yang hilang. */
+function toPageVersion(v: unknown): PageVersion | null {
+  if (!isJsonRecord(v)) return null;
+  const number = toWholeNumber(v.number);
+  if (number === null) return null;
+  const by = isJsonRecord(v.by) ? v.by : {};
+  return {
+    number,
+    by: {
+      displayName: nonEmptyString(by.displayName) ?? nonEmptyString(by.publicName),
+      username: nonEmptyString(by.username) ?? nonEmptyString(by.name),
+    },
+    when: typeof v.when === 'string' ? v.when : '',
+  };
+}
+
+function sortVersionsNewestFirst(versions: PageVersion[]): PageVersion[] {
+  return [...versions].sort((a, b) => b.number - a.number);
+}
+
+/** Endpoint /version tidak ada atau bentuknya tidak dikenali (Confluence Server lama). */
+function isVersionEndpointMissing(e: ConfluenceError): boolean {
+  if (e.kind === 'bad_response') return true;
+  return e.kind === 'http' && (e.status === 400 || e.status === 404 || e.status === 405 || e.status === 501);
 }
 
 export const confluenceClient: ConfluenceClient = createConfluenceClient({

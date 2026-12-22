@@ -29,6 +29,8 @@ type FakeOpts = {
   createStatus?: number;
   createMessage?: string;
   putStatus?: number;
+  /** Hasil pencarian judul setelah ada percobaan create (balapan: halaman muncul tepat setelah pencarian pertama). */
+  searchResultsAfterCreate?: unknown[];
 };
 type StoredPage = { title: string; version: number; body: string };
 
@@ -39,6 +41,7 @@ type StoredPage = { title: string; version: number; body: string };
 function fakeConfluence(opts: FakeOpts = {}) {
   const sent: Sent[] = [];
   let page: StoredPage | null = null;
+  let createTried = false;
 
   const fetchImpl: FetchLike = async (url, init) => {
     const method = init?.method ?? 'GET';
@@ -57,13 +60,15 @@ function fakeConfluence(opts: FakeOpts = {}) {
     if (method === 'GET' && path === '/rest/api/user/current') {
       return reply(200, { displayName: 'Tester', username: 'tester' });
     }
-    if (method === 'GET' && path === `/rest/api/content/${FOLDER_ID}?expand=space`) {
+    if (method === 'GET' && path === `/rest/api/content/${FOLDER_ID}?expand=space,ancestors`) {
       return reply(200, { id: FOLDER_ID, space: { key: 'MOA' } });
     }
     if (method === 'GET' && path === SEARCH_PATH) {
-      return reply(opts.searchStatus ?? 200, { results: opts.searchResults ?? [] });
+      const results = createTried && opts.searchResultsAfterCreate ? opts.searchResultsAfterCreate : opts.searchResults;
+      return reply(opts.searchStatus ?? 200, { results: results ?? [] });
     }
     if (method === 'POST' && path === '/rest/api/content') {
+      createTried = true;
       if (opts.createStatus !== undefined && opts.createStatus !== 200) {
         return reply(opts.createStatus, { message: opts.createMessage ?? 'gagal' });
       }
@@ -203,25 +208,45 @@ describe('Phase 9 task 32.3: alur persetujuan SC lewat fetch palsu', () => {
     expect(f.uploads).toHaveLength(0);
   });
 
-  it('judul sudah dipakai di folder: cek dan pembuatan ditolak sebagai duplicate, tanpa POST', async () => {
+  it('judul sudah dipakai di folder: cek dan pembuatan mengembalikan existing, tanpa POST', async () => {
     const f = setup({ searchResults: [{ id: 'OLD9', type: 'page', space: { key: 'MOA' } }] });
+    const existing = { ok: true, existing: true, pageId: 'OLD9', pageUrl: `${BASE}/pages/viewpage.action?pageId=OLD9` };
 
     const check = await checkScTitleFree({ projectTitle: PROJECT_TITLE, folderUrl: FOLDER }, f.deps);
-    expect(check).toMatchObject({ ok: false, reason: 'duplicate' });
+    expect(check).toEqual(existing);
 
     const out = await createScSkeleton({ projectTitle: PROJECT_TITLE, folderUrl: FOLDER, testCases: TCS }, f.deps);
-    expect(out).toMatchObject({ ok: false, reason: 'duplicate' });
-    expect(out.ok ? '' : out.message).toContain(SC_TITLE);
+    expect(out).toEqual(existing);
     expect(f.sent.some((s) => s.method === 'POST')).toBe(false);
     expect(f.stored()).toBeNull();
   });
 
-  it('Confluence menolak judul saat create (already exists): duplicate, dan halaman tidak tersimpan', async () => {
+  it('Confluence menolak judul saat create lalu pencarian ulang menemukannya: existing', async () => {
+    const f = setup({
+      createStatus: 400,
+      createMessage: 'A page with this title already exists in space MOA',
+      searchResultsAfterCreate: [{ id: 'RACE7', type: 'page', space: { key: 'MOA' } }],
+    });
+
+    const out = await createScSkeleton({ projectTitle: PROJECT_TITLE, folderUrl: FOLDER, testCases: TCS }, f.deps);
+
+    expect(out).toEqual({
+      ok: true,
+      existing: true,
+      pageId: 'RACE7',
+      pageUrl: `${BASE}/pages/viewpage.action?pageId=RACE7`,
+    });
+    expect(f.sent.filter((s) => s.method === 'POST')).toHaveLength(1);
+    expect(f.stored()).toBeNull();
+  });
+
+  it('Confluence menolak judul saat create dan pencarian ulang tidak menemukan: duplicate, halaman tidak tersimpan', async () => {
     const f = setup({ createStatus: 400, createMessage: 'A page with this title already exists in space MOA' });
 
     const out = await createScSkeleton({ projectTitle: PROJECT_TITLE, folderUrl: FOLDER, testCases: TCS }, f.deps);
 
     expect(out).toMatchObject({ ok: false, reason: 'duplicate' });
+    expect(out.ok ? '' : out.message).toContain(SC_TITLE);
     expect(f.sent.filter((s) => s.method === 'POST')).toHaveLength(1);
     expect(f.stored()).toBeNull();
   });

@@ -1,24 +1,23 @@
 import { DICT } from '../locales';
 
-// Requirement 19.1: tombol Dashboard berlabel "Create Project Manual" (en)
-// dan "Buat Project Manual" (id), menggantikan label lama.
-describe('dashboard new-project button label (Requirement 19.1)', () => {
-  it('en memakai label "Create Project Manual"', () => {
-    expect(DICT.en['dash.newScenario']).toBe('Create Project Manual');
+// Phase 11 Part 3b (Req 22): tombol "+ New Project" dengan menu dropdown menggantikan tiga tombol lama.
+describe('dashboard new-project button label (Requirement 22)', () => {
+  it('id dan en memakai "+ New Project" dan empat item menu', () => {
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['dash.newProject']).toBe('+ New Project');
+      expect(DICT[lang]['dash.menuManual']).toBe('Manual');
+      expect(DICT[lang]['dash.menuGenerate']).toBe('Generate');
+      expect(DICT[lang]['dash.menuCollab']).toBe('Collab - Join Project');
+      expect(DICT[lang]['dash.menuRestore']).toBe('Restore From SC Page (Creator)');
+    }
   });
-
-  it('id memakai label "Buat Project Manual"', () => {
-    expect(DICT.id['dash.newScenario']).toBe('Buat Project Manual');
-  });
-
-  it('label lama tidak lagi muncul pada kunci dash.newScenario', () => {
-    const oldLabels = ['Create new scenario', 'Buat Scenario Baru'];
-    expect(oldLabels).not.toContain(DICT.en['dash.newScenario']);
-    expect(oldLabels).not.toContain(DICT.id['dash.newScenario']);
+  it('kunci tombol lama dihapus dari id dan en', () => {
+    for (const lang of ['id', 'en'] as const) {
+      for (const k of ['dash.newScenario', 'dash.generate', 'dash.importLink']) expect(DICT[lang][k]).toBeUndefined();
+    }
   });
 });
-
-// Requirement 11 (A12): judul bagian Dashboard diganti, tombol tidak berubah.
+// Requirement 11 (A12): judul bagian Dashboard diganti, tombol diganti Req 22.
 describe('dashboard scenario section title (Requirement 11)', () => {
   it('id memakai "Project Scenario" dan en memakai "Scenario Projects"', () => {
     expect(DICT.id['dash.scenarioTitle']).toBe('Project Scenario');
@@ -30,13 +29,6 @@ describe('dashboard scenario section title (Requirement 11)', () => {
       const dash = Object.entries(DICT[lang]).filter(([k]) => k.startsWith('dash.'));
       expect(dash.some(([, v]) => v === 'Scenario Testing')).toBe(false);
     }
-  });
-
-  it('tombol Generate Project dan Create Project Manual sesuai label baru', () => {
-    expect(DICT.en['dash.generate']).toBe('Generate Project');
-    expect(DICT.id['dash.generate']).toBe('Generate Project');
-    expect(DICT.en['dash.newScenario']).toBe('Create Project Manual');
-    expect(DICT.id['dash.newScenario']).toBe('Buat Project Manual');
   });
 
   it('kunci dash.* id dan en sama persis', () => {

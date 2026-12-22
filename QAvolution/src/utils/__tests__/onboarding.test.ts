@@ -23,8 +23,8 @@ const RUNS = { numRuns: 100 };
 const countArb = fc.integer({ min: 1, max: 12 });
 
 describe('slides', () => {
-  it('memuat empat slide dengan kunci i18n onboarding.sN.*', () => {
-    expect(ONBOARDING_SLIDES.map((s) => s.id)).toEqual(['benefit', 'scenario', 'testing', 'defect']);
+  it('memuat lima slide (termasuk kolaborasi) dengan kunci i18n onboarding.sN.*', () => {
+    expect(ONBOARDING_SLIDES.map((s) => s.id)).toEqual(['benefit', 'scenario', 'testing', 'collab', 'defect']);
     ONBOARDING_SLIDES.forEach((s, i) => {
       expect(s.titleKey).toBe(`onboarding.s${i + 1}.title`);
       expect(s.bodyKey).toBe(`onboarding.s${i + 1}.body`);
@@ -116,6 +116,36 @@ describe('navigasi slide (properti)', () => {
 describe('shouldMarkSeenOnLogin', () => {
   it('true tepat bila belum ditandai (Requirement 41)', () => {
     fc.assert(fc.property(fc.boolean(), (seen) => shouldMarkSeenOnLogin(seen) === !seen), RUNS);
+  });
+});
+
+describe('teks slide mengikuti fitur terbaru (Phase 11 Part 3 findings)', () => {
+  it('slide 2 menyebut tombol + New Project, project terakhir di Dashboard, dan Workspace', () => {
+    for (const lang of ['id', 'en'] as const) {
+      const body = (DICT[lang] as Record<string, string>)['onboarding.s2.body'];
+      expect(body).toContain('+ New Project');
+      expect(body).toContain('Dashboard');
+      expect(body).toContain('Workspace');
+    }
+  });
+
+  it('slide 4 menjelaskan kolaborasi: link dan kode 6 digit, Collab - Join Project, halaman SC, dan Restore', () => {
+    for (const lang of ['id', 'en'] as const) {
+      const d = DICT[lang] as Record<string, string>;
+      const body = d['onboarding.s4.body'];
+      expect(body).toMatch(/6[- ]digit/);
+      expect(body).toContain('Collab - Join Project');
+      expect(body).toContain('Restore From SC Page');
+      expect(body).toMatch(/SC/);
+      expect(d['onboarding.s4.title']).toBeTruthy();
+    }
+  });
+
+  it('slide 5 tetap tentang Defect Tracker dan slide 1 menyebut Pusat Bantuan di Profile', () => {
+    expect(DICT.en['onboarding.s5.body']).toContain('Defect Tracker');
+    expect(DICT.id['onboarding.s5.body']).toContain('Defect Tracker');
+    expect(DICT.id['onboarding.s1.body']).toContain('Pusat Bantuan');
+    expect(DICT.en['onboarding.s1.body']).toContain('Help Center');
   });
 });
 

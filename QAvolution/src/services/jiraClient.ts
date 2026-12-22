@@ -7,6 +7,8 @@
 // Penautan ke epic dilakukan terpisah lewat linkIssueToEpic (Requirement 98.1, 98.4). Bila POST agile
 // gagal 401/403/404, dicoba PUT /rest/api/2/issue/{key} dengan customfield_10100 (Requirement 98.6).
 // Working Months dan Test Type adalah cascading select, dikirim sebagai { value } (Requirement 98.5).
+// Phase 11 Requirement 14.2 sampai 14.5: searchTestSetsByEpic, listTestsInTestSet, countTestsInTestSet
+// (GET search dengan JQL ter-encode; key divalidasi ISSUE_KEY_PATTERN dan di-quote sebelum masuk JQL).
 // Pesan gagal jalur tulis diawali `HTTP <status>:`; nama langkah ditambahkan store/scenarioJira.ts (98.7).
 // PAT diambil lewat loadPat (penyimpanan jiraCredentials), lalu dikirim sebagai
 // `Authorization: Bearer`. PAT tidak pernah masuk ke body, pesan, hasil, atau log.
@@ -132,6 +134,10 @@ export type JiraCreateDefectInput = {
   priorityName: string;
   extraFields?: Record<string, unknown>;
 };
+/** Test Set di bawah epic (Phase 11 Requirement 14.2). */
+export type JiraTestSetItem = { key: string; summary: string };
+/** Satu halaman Test dalam Test Set. `startAt` adalah offset halaman yang diminta. */
+export type JiraTestPage = { total: number; keys: string[]; startAt: number };
 export type JiraSearchUsersInput = { query: string };
 /** Hasil pencarian pengguna: name adalah nama pengguna Jira (PN). */
 export type JiraUserHit = { name: string; displayName: string };
@@ -225,6 +231,18 @@ export interface JiraClient extends JiraReadClient {
   createTestIssue(input: JiraCreateTestIssueInput): Promise<JiraCreateTestIssueResult>;
   /** Mencari issue (GET /rest/api/2/search). `ORDER BY created DESC` ditambahkan bila JQL belum punya. */
   searchIssues(input: JiraSearchInput): Promise<ClientResult<JiraSearchResult>>;
+  /**
+   * Test Set di bawah epic (JQL `"Epic Link" = KEY AND issuetype = "Test Set"`), paging sampai habis
+   * dengan batas JIRA_MAX_TEST_SETS. Key tidak valid ditolak tanpa request.
+   */
+  searchTestSetsByEpic(epicKey: string): Promise<ClientResult<JiraTestSetItem[]>>;
+  /**
+   * Satu halaman key Test dalam Test Set (JQL `issue in testSetTests("KEY")`). Hormati startAt dan
+   * maxResults (1 sampai JIRA_MAX_PAGE_SIZE). Key tidak valid ditolak tanpa request.
+   */
+  listTestsInTestSet(testSetKey: string, startAt: number, maxResults: number): Promise<ClientResult<JiraTestPage>>;
+  /** Jumlah Test dalam Test Set (maxResults=0, membaca total). */
+  countTestsInTestSet(testSetKey: string): Promise<ClientResult<number>>;
   /** Mencari pengguna Jira (GET /rest/api/2/user/search). Query kosong: hasil [] tanpa request. */
   searchUsers(input: JiraSearchUsersInput): Promise<ClientResult<JiraUserHit[]>>;
   /** Membuat satu tiket defect sebagai sub-task di bawah SIT_Task. Mengembalikan key. */
@@ -542,6 +560,64 @@ function bothAttemptsFailed(
 }
 
 const SEARCH_FIELDS = 'summary,created,updated,assignee,reporter,priority,status,resolutiondate';
+
+/** Batas jumlah Test Set yang dibaca per epic. */
+export const JIRA_MAX_TEST_SETS = 200;
+/** Ukuran halaman maksimum untuk daftar Test dan Test Set. */
+export const JIRA_MAX_PAGE_SIZE = 100;
+/** Pengaman jumlah halaman agar paging tidak berputar tanpa akhir. */
+const MAX_SEARCH_PAGES = 500;
+
+/** Menjadikan teks literal JQL: escape backslash dan tanda kutip ganda. */
+function jqlQuote(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+/** GET /rest/api/2/search dengan JQL apa adanya (tanpa ORDER BY tambahan) dan field tertentu. */
+async function searchRaw(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  jql: string,
+  startAt: number,
+  maxResults: number,
+  fields: string,
+): Promise<ClientResult<{ total: number; issues: Record<string, unknown>[] }>> {
+  const r = await getJson(
+    loadPat,
+    fetchFn,
+    `/rest/api/2/search?jql=${encodeURIComponent(jql)}&startAt=${startAt}&maxResults=${maxResults}&fields=${fields}`,
+  );
+  if (!r.ok) return r;
+  if (!isRecord(r.value) || !Array.isArray(r.value.issues)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.badResponse);
+  }
+  const issues = r.value.issues.filter(isRecord);
+  const total = typeof r.value.total === 'number' && r.value.total >= 0 ? r.value.total : issues.length;
+  return { ok: true, value: { total, issues } };
+}
+
+async function fetchTestPage(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  testSetKey: string,
+  startAt: number,
+  maxResults: number,
+): Promise<ClientResult<JiraTestPage>> {
+  if (typeof testSetKey !== 'string' || !ISSUE_KEY_PATTERN.test(testSetKey)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+  }
+  const start = Math.max(0, Math.trunc(startAt) || 0);
+  const max = Math.min(JIRA_MAX_PAGE_SIZE, Math.max(0, Math.trunc(maxResults) || 0));
+  const jql = `issue in testSetTests(${jqlQuote(testSetKey)}) ORDER BY key ASC`;
+  const r = await searchRaw(loadPat, fetchFn, jql, start, max, 'key');
+  if (!r.ok) return r;
+  const keys: string[] = [];
+  for (const issue of r.value.issues) {
+    const key = nonEmptyString(issue.key);
+    if (key !== null && ISSUE_KEY_PATTERN.test(key)) keys.push(key);
+  }
+  return { ok: true, value: { total: r.value.total, keys, startAt: start } };
+}
 
 /** Menerjemahkan body 400 pembuatan defect ke pesan yang bisa ditindaklanjuti. null bila tak dikenali. */
 function translateDefect400(body: unknown): string | null {
@@ -964,6 +1040,38 @@ export function createJiraClient(
       const issues = r.value.issues.map(toIssueRow);
       const total = typeof r.value.total === 'number' && r.value.total >= 0 ? r.value.total : issues.length;
       return { ok: true, value: { total, issues } };
+    },
+    async searchTestSetsByEpic(epicKey) {
+      if (typeof epicKey !== 'string' || !ISSUE_KEY_PATTERN.test(epicKey)) {
+        return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.invalidKey);
+      }
+      const jql = `"Epic Link" = ${jqlQuote(epicKey)} AND issuetype = ${jqlQuote(JIRA_TEST_SET_ISSUE_TYPE)} ORDER BY key ASC`;
+      const sets: JiraTestSetItem[] = [];
+      const seen = new Set<string>();
+      let startAt = 0;
+      for (let page = 0; page < MAX_SEARCH_PAGES && sets.length < JIRA_MAX_TEST_SETS; page += 1) {
+        const size = Math.min(JIRA_MAX_PAGE_SIZE, JIRA_MAX_TEST_SETS - sets.length);
+        const r = await searchRaw(loadPat, fetchFn, jql, startAt, size, 'summary');
+        if (!r.ok) return r;
+        for (const issue of r.value.issues) {
+          const key = nonEmptyString(issue.key);
+          if (key === null || !ISSUE_KEY_PATTERN.test(key) || seen.has(key)) continue;
+          seen.add(key);
+          const f = isRecord(issue.fields) ? issue.fields : {};
+          sets.push({ key, summary: typeof f.summary === 'string' ? f.summary : '' });
+          if (sets.length >= JIRA_MAX_TEST_SETS) break;
+        }
+        startAt += r.value.issues.length;
+        if (r.value.issues.length === 0 || startAt >= r.value.total) break;
+      }
+      return { ok: true, value: sets };
+    },
+    async listTestsInTestSet(testSetKey, startAt, maxResults) {
+      return fetchTestPage(loadPat, fetchFn, testSetKey, startAt, Math.max(1, Math.trunc(maxResults) || 1));
+    },
+    async countTestsInTestSet(testSetKey) {
+      const r = await fetchTestPage(loadPat, fetchFn, testSetKey, 0, 0);
+      return r.ok ? { ok: true, value: r.value.total } : r;
     },
     async searchUsers({ query }) {
       const q = typeof query === 'string' ? query.trim() : '';

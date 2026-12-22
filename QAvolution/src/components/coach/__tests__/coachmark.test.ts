@@ -48,10 +48,10 @@ describe('CoachmarkOverlay', () => {
 });
 
 describe('CoachmarkProvider dan CoachTarget', () => {
-  it('provider memakai measureInWindow dan menyimpan seen saat selesai', () => {
+  it('provider memakai measureInWindow dan menyimpan seen (sesuai jenis tur) saat selesai atau dilewati', () => {
     const src = read('components/coach/CoachmarkProvider.tsx');
     expect(src).toContain('measureInWindow');
-    expect(src).toContain('saveCoachSeen');
+    expect(src).toContain('saveTourSeen(cur.menu, cur.kind)');
     expect(src).toContain('scrollIntoView');
   });
   it('provider menggulir sasaran tinggi ke bawah AppBar lewat coachScrollOffset dan batas area gulir', () => {
@@ -81,7 +81,8 @@ describe('MainTabNavigator', () => {
     expect(src).toContain('<CoachmarkProvider>');
     expect(src).toContain('shouldStartTour');
     expect(src).toContain('loadCoachSeen');
-    expect(src).toContain('COACH_STEPS_BY_MENU');
+    expect(src).toContain('planTour');
+    expect(src).toContain('tourStepsFor');
   });
   it('back tidak diproses navigator saat tur aktif', () => {
     expect(src).toContain('coachActiveRef.current) return true');

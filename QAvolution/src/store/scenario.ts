@@ -15,16 +15,25 @@ import type {
   ProjectInput,
   ProjectRun,
   ProjectStatus,
+  RunResult,
   RunTestCaseResult,
   RunTester,
   ScenarioTestCase,
   ScenarioTestCaseInput,
+  ProjectCollaborator,
+  ScLastEditor,
+  ScOtherEdits,
   ScPageRef,
+  ScSyncState,
 } from '../types/scenario';
 import type { Activity, ActivityType, AppState } from '../types/workspace';
-import { attachmentPlan } from '../utils/confluenceBody';
+import { sanitizeCollaborators, sanitizeLastEditor, sanitizeOtherEdits } from '../utils/collaborators';
+import type { ContentPatch } from '../utils/sharedSync';
+import { attachmentPlan, existingNamesOf } from '../utils/confluenceBody';
+import type { ExistingFilenames } from '../utils/confluenceBody';
 import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
+import { isValidShareCode } from '../utils/shareCode';
 import type { Validated } from './mutations';
 
 export const SCENARIO_MESSAGES = {
@@ -148,6 +157,7 @@ export function createProject(
     confluenceFolderUrl: folderUrl.length > 0 ? folderUrl : null,
     status: 'Draft',
     createdAt: now.toISOString(),
+    lastActivityAt: now.toISOString(),
     ...(epicKey.length > 0 && { jiraEpicKey: epicKey }),
   };
 
@@ -242,6 +252,79 @@ export function setProjectJiraScPagePatched(state: AppState, projectId: string):
 }
 
 /**
+ * Phase 11 Part 2 task 20.1 (Requirement 12.1, 12.6): menyimpan kode bagikan 6 digit di project Pembuat, atau
+ * membuangnya bila `code` null. Murni, tidak mengubah state masukan. State yang sama dikembalikan bila project
+ * tidak ada, kode bukan 6 digit, atau nilainya sudah sama (tidak ada yang perlu disimpan).
+ */
+export function setProjectShareCode(state: AppState, projectId: string, code: string | null): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return state;
+  if (code === null) {
+    if (!('shareCode' in project)) return state;
+    const { shareCode: _removed, ...rest } = project;
+    void _removed;
+    return { ...state, projects: state.projects.map((p) => (p.id === projectId ? (rest as Project) : p)) };
+  }
+  if (!isValidShareCode(code) || project.shareCode === code) return state;
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id === projectId ? { ...p, shareCode: code } : p)),
+  };
+}
+
+/** Bagian cache collaborator selain daftar. undefined: tidak diubah. null: dibuang. */
+export type CollaboratorCacheExtra = {
+  lastEditor?: ScLastEditor | null;
+  otherEdits?: ScOtherEdits | null;
+};
+
+/**
+ * Phase 11 Part 2 task 21.1 (Requirement 13.4): menyimpan cache daftar collaborator (dan opsional pengubah terakhir
+ * halaman serta "Lainnya") di project. `list` menggantikan seluruh daftar lama (entri rusak dan PN ganda dibuang).
+ * Murni, tidak mengubah state masukan. Hanya menulis bila isinya berubah: state yang sama (identitas objek) dikembalikan
+ * bila project tidak ada atau hasilnya sama dengan yang tersimpan, sehingga pembacaan berkala tidak menyimpan ulang tiap
+ * 30 detik. `at` (ISO 8601) menjadi scCollabSyncedAt hanya saat ada perubahan. Daftar kosong tanpa cache sebelumnya
+ * tidak membuat field.
+ */
+export function setProjectCollaborators(
+  state: AppState,
+  projectId: string,
+  list: readonly ProjectCollaborator[],
+  at: string,
+  extra?: CollaboratorCacheExtra,
+): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return state;
+
+  const collaborators = sanitizeCollaborators(list) ?? [];
+  const lastEditor =
+    extra?.lastEditor === undefined ? project.scLastEditor : (sanitizeLastEditor(extra.lastEditor) ?? undefined);
+  const otherEdits =
+    extra?.otherEdits === undefined ? project.scOtherEdits : (sanitizeOtherEdits(extra.otherEdits) ?? undefined);
+
+  const hadList = project.collaborators !== undefined;
+  const sameList = hadList
+    ? JSON.stringify(sanitizeCollaborators(project.collaborators)) === JSON.stringify(collaborators)
+    : collaborators.length === 0;
+  const sameEditor = JSON.stringify(project.scLastEditor ?? null) === JSON.stringify(lastEditor ?? null);
+  const sameOthers = JSON.stringify(project.scOtherEdits ?? null) === JSON.stringify(otherEdits ?? null);
+  if (sameList && sameEditor && sameOthers) return state;
+
+  const { scLastEditor: _e, scOtherEdits: _o, ...rest } = project;
+  void _e;
+  void _o;
+  const next: Project = {
+    ...rest,
+    ...(hadList || collaborators.length > 0 ? { collaborators } : {}),
+    scCollabSyncedAt: at,
+    ...(lastEditor !== undefined && { scLastEditor: lastEditor }),
+    ...(otherEdits !== undefined && { scOtherEdits: otherEdits }),
+  };
+  if (!hadList && collaborators.length === 0) delete next.collaborators;
+  return { ...state, projects: state.projects.map((p) => (p.id === projectId ? next : p)) };
+}
+
+/**
  * Menyimpan key issue Test Jira untuk satu TC (Requirement 93.5, 95.1). Key TC lain tidak berubah.
  * Project tidak ada: state sama.
  */
@@ -253,6 +336,354 @@ export function setProjectJiraTestKey(state: AppState, projectId: string, tcId: 
       p.id === projectId ? { ...p, jiraTestKeys: { ...(p.jiraTestKeys ?? {}), [tcId]: key } } : p,
     ),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 11: project bersama (tertaut ke halaman SC yang sudah ada)
+//
+// Semua fungsi murni, tidak mengubah state masukan, dan mengembalikan state yang sama bila project
+// tidak ada atau tidak ada yang berubah. Kecuali linkProjectToExistingSc, tidak ada yang berlaku
+// untuk project Completed (Requirement 3.4). Hasil dan isi hanya ditulis untuk TC milik project.
+// ---------------------------------------------------------------------------
+
+/** Satu hasil dari halaman. value null berarti NOT RUN. */
+export type RemoteResultItem = { tcId: string; value: RunResult | null };
+/** Satu perubahan isi dari halaman. Hanya functionName, name, testData, steps, expectedResult yang dipakai. */
+export type RemoteContentItem = { tcId: string; patch: ContentPatch };
+export type ConflictChoice = 'remote' | 'local';
+
+export type LinkExistingScInput = {
+  page: ScPageRef;
+  /** tcId -> key Jira Test dari halaman. Key yang sudah dimiliki project tidak ditimpa. */
+  jiraTestKeys?: Record<string, string>;
+  /** Base_Hasil awal dari halaman, per tcId. Dipakai apa adanya (nilai tidak valid dibuang). */
+  baseResults: Record<string, RunResult | null>;
+  /** ISO 8601, disimpan sebagai lastSyncedAt. */
+  at: string;
+};
+
+export type SyncMarkersInput = {
+  /** Undefined berarti penanda itu tidak diubah. */
+  mismatchedTcIds?: string[];
+  conflictTcIds?: string[];
+  missingTcIds?: string[];
+  /** Menggantikan daftar "Kirim punya saya"; hasil halaman yang tercatat untuk TC yang terbuang ikut dibuang. */
+  sendLocalTcIds?: string[];
+  lastSyncedAt?: string;
+};
+
+/** Hasil valid (atau null untuk NOT RUN). undefined bila nilai bukan hasil. */
+function asRunResult(value: unknown): RunResult | null | undefined {
+  if (value === null) return null;
+  return value === 'Pass' || value === 'Fail' || value === 'Blocked' ? value : undefined;
+}
+
+function projectTcIds(state: AppState, projectId: string): Set<string> {
+  const ids = new Set<string>();
+  for (const t of state.scenarioTestCases) if (t.projectId === projectId) ids.add(t.id);
+  return ids;
+}
+
+/**
+ * Menerapkan `change` pada project yang ada dan bukan Completed. Project tidak ada, Completed, atau
+ * tidak berubah (isi sama persis): state yang sama.
+ */
+function updateOpenProject(
+  state: AppState,
+  projectId: string,
+  change: (project: Project) => Project,
+): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project || project.status === 'Completed') return state;
+  const next = change(project);
+  if (next === project || JSON.stringify(next) === JSON.stringify(project)) return state;
+  return { ...state, projects: state.projects.map((p) => (p.id === projectId ? next : p)) };
+}
+
+/** Salinan scSync dengan `patch` ditimpa. Tanpa scSync sebelumnya, dimulai dari Base_Hasil kosong. */
+function withSync(project: Project, patch: Partial<ScSyncState>): Project {
+  const scSync: ScSyncState = { baseResults: {}, ...(project.scSync ?? {}), ...patch };
+  return { ...project, scSync };
+}
+
+function withoutConflicts(project: Project, tcIds: readonly string[]): Project {
+  const current = project.scSync?.conflictTcIds;
+  if (!current || !current.some((id) => tcIds.includes(id))) return project;
+  return withSync(project, { conflictTcIds: current.filter((id) => !tcIds.includes(id)) });
+}
+
+/**
+ * Menulis hasil dari halaman ke draftResults (tanpa menghapus evidence) dan ke Base_Hasil, hanya untuk
+ * TC milik project dan nilai yang valid. Entri baru dibuat bila belum ada dan nilainya bukan NOT RUN.
+ * draftResults tetap berurutan sesuai order TC. Tidak ada yang valid: project yang sama.
+ */
+function withRemoteResults(state: AppState, project: Project, items: readonly RemoteResultItem[]): Project {
+  const testCases = scenarioTestCasesForProject(state, project.id);
+  const position = new Map<string, number>(testCases.map((t, i) => [t.id, i]));
+  const incoming = new Map<string, RunResult | null>();
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || typeof item.tcId !== 'string' || !position.has(item.tcId)) continue;
+    const value = asRunResult(item.value);
+    if (value !== undefined) incoming.set(item.tcId, value);
+  }
+  if (incoming.size === 0) return project;
+
+  const seen = new Set<string>();
+  const entries: RunTestCaseResult[] = [];
+  for (const entry of project.draftResults ?? []) {
+    const value = incoming.get(entry.scenarioTestCaseId);
+    if (value === undefined && !incoming.has(entry.scenarioTestCaseId)) {
+      entries.push(entry);
+      continue;
+    }
+    seen.add(entry.scenarioTestCaseId);
+    const updated: RunTestCaseResult = { ...entry, result: value ?? null };
+    // Entri tanpa hasil dan tanpa evidence tidak disimpan (sama dengan saveProjectDraft).
+    if (updated.result !== null || updated.evidence.length > 0) entries.push(updated);
+  }
+  for (const [tcId, value] of incoming) {
+    if (seen.has(tcId) || value === null) continue;
+    entries.push({ scenarioTestCaseId: tcId, result: value, evidence: [] });
+  }
+  const rank = (e: RunTestCaseResult) => position.get(e.scenarioTestCaseId) ?? Number.MAX_SAFE_INTEGER;
+  entries.sort((a, b) => rank(a) - rank(b));
+
+  const base = new Map<string, RunResult | null>(Object.entries(project.scSync?.baseResults ?? {}));
+  for (const [tcId, value] of incoming) base.set(tcId, value);
+
+  const next = withSync(project, { baseResults: Object.fromEntries(base) });
+  if (entries.length === 0 && project.draftResults === undefined) return next;
+  return { ...next, draftResults: entries };
+}
+
+/**
+ * Menautkan project ke halaman SC yang sudah ada (Requirement 1.2): menyimpan scPage, menandai
+ * scShared, membuat scSync dasar (Base_Hasil dari halaman, lastSyncedAt = at), dan menggabungkan key
+ * Jira Test dari halaman tanpa menimpa key milik project. Status project tidak berubah. Tidak
+ * dibatasi status project. baseResults dan jiraTestKeys dipakai sesuai kunci dari pemanggil.
+ */
+export function linkProjectToExistingSc(
+  state: AppState,
+  projectId: string,
+  input: LinkExistingScInput,
+): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project || !input || !input.page) return state;
+  if (typeof input.page.pageId !== 'string' || typeof input.page.pageUrl !== 'string') return state;
+
+  const base = new Map<string, RunResult | null>();
+  for (const [tcId, value] of Object.entries(input.baseResults ?? {})) {
+    const v = asRunResult(value);
+    if (v !== undefined) base.set(tcId, v);
+  }
+
+  let jiraTestKeys = project.jiraTestKeys;
+  const fromPage = new Map<string, string>();
+  for (const [tcId, key] of Object.entries(input.jiraTestKeys ?? {})) {
+    if (typeof key === 'string' && key.trim() !== '') fromPage.set(tcId, key.trim());
+  }
+  if (fromPage.size > 0) {
+    const merged = new Map(fromPage);
+    for (const [tcId, key] of Object.entries(project.jiraTestKeys ?? {})) {
+      if (typeof key === 'string' && key.trim() !== '') merged.set(tcId, key);
+    }
+    jiraTestKeys = Object.fromEntries(merged);
+  }
+
+  const scSync: ScSyncState = { baseResults: Object.fromEntries(base), lastSyncedAt: input.at };
+  const linked: Project = {
+    ...project,
+    scPage: { pageId: input.page.pageId, pageUrl: input.page.pageUrl },
+    scShared: true,
+    scSync,
+    ...(jiraTestKeys !== undefined && { jiraTestKeys }),
+  };
+  return { ...state, projects: state.projects.map((p) => (p.id === projectId ? linked : p)) };
+}
+
+/**
+ * Menerapkan hasil dari halaman (Requirement 3.1, "apply") ke draftResults dan Base_Hasil. Hanya TC
+ * milik project. Evidence tidak berubah. Menerapkan hasil yang sama dua kali sama dengan sekali.
+ */
+export function applyRemoteResults(
+  state: AppState,
+  projectId: string,
+  items: RemoteResultItem[],
+  at: string,
+): AppState {
+  return updateOpenProject(state, projectId, (project) => {
+    const next = withRemoteResults(state, project, items);
+    if (next === project) return project;
+    return typeof at === 'string' ? withSync(next, { lastSyncedAt: at }) : next;
+  });
+}
+
+const CONTENT_TEXT_FIELDS = ['functionName', 'name', 'expectedResult'] as const;
+
+/**
+ * Menerapkan isi TC dari halaman (Requirement 4.2). Hanya functionName, name, testData, steps, dan
+ * expectedResult; id, order, projectId, jiraKey, sourceId, dan scenarioType tetap. Nilai kosong tidak
+ * menimpa field wajib (Requirement 4.5). TC yang bukan milik project diabaikan.
+ */
+export function applyRemoteContent(
+  state: AppState,
+  projectId: string,
+  patches: RemoteContentItem[],
+): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project || project.status === 'Completed' || !Array.isArray(patches)) return state;
+  const own = projectTcIds(state, projectId);
+
+  const updates = new Map<string, ScenarioTestCase>();
+  for (const item of patches) {
+    if (!item || typeof item.tcId !== 'string' || !own.has(item.tcId) || !item.patch) continue;
+    const current = updates.get(item.tcId) ?? state.scenarioTestCases.find((t) => t.id === item.tcId);
+    if (!current) continue;
+    const next: ScenarioTestCase = { ...current };
+    for (const field of CONTENT_TEXT_FIELDS) {
+      const value = item.patch[field];
+      if (typeof value === 'string' && value.trim() !== '') next[field] = value.trim();
+    }
+    if (typeof item.patch.testData === 'string') next.testData = item.patch.testData.trim();
+    if (Array.isArray(item.patch.steps)) {
+      const steps = item.patch.steps
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => s.trim())
+        .filter((s) => s !== '');
+      if (steps.length > 0) next.steps = steps;
+    }
+    updates.set(item.tcId, next);
+  }
+
+  let changed = false;
+  const scenarioTestCases = state.scenarioTestCases.map((t) => {
+    const next = updates.get(t.id);
+    if (!next || JSON.stringify(next) === JSON.stringify(t)) return t;
+    changed = true;
+    return next;
+  });
+  return changed ? { ...state, scenarioTestCases } : state;
+}
+
+/**
+ * Menyelesaikan satu bentrok hasil (Requirement 3.2). 'remote': nilai halaman ditulis ke draftResults
+ * dan Base_Hasil. 'local': hasil lokal dipertahankan dan Base_Hasil tidak berubah sampai terkirim
+ * (markSent); TC dicatat di scSync.sendLocalTcIds dengan hasil halaman saat itu (sendLocalRemote) agar
+ * sinkronisasi tidak menandainya bentrok lagi. Pada keduanya TC dihapus dari conflictTcIds.
+ */
+export function resolveConflict(
+  state: AppState,
+  projectId: string,
+  tcId: string,
+  choice: ConflictChoice,
+  remoteValue: RunResult | null,
+): AppState {
+  return updateOpenProject(state, projectId, (project) => {
+    if (!projectTcIds(state, projectId).has(tcId)) return project;
+    if (choice === 'remote') {
+      if (asRunResult(remoteValue) === undefined) return project;
+      return withoutConflicts(withRemoteResults(state, project, [{ tcId, value: remoteValue }]), [tcId]);
+    }
+    if (choice === 'local') {
+      const cleared = withoutConflicts(project, [tcId]);
+      const seen = asRunResult(remoteValue);
+      if (seen === undefined) return cleared;
+      // Catat pilihan "Kirim punya saya" bersama hasil halaman saat itu, supaya sinkronisasi berikutnya tidak
+      // menandai bentrok yang sama lagi selama halaman belum berubah. Base_Hasil tidak berubah.
+      const ids = project.scSync?.sendLocalTcIds ?? [];
+      return withSync(cleared, {
+        sendLocalTcIds: ids.includes(tcId) ? ids : [...ids, tcId],
+        sendLocalRemote: { ...(project.scSync?.sendLocalRemote ?? {}), [tcId]: seen },
+      });
+    }
+    return project;
+  });
+}
+
+/**
+ * Memperbarui Base_Hasil dengan hasil yang berhasil dikirim (Requirement 3.3). Hanya TC milik project.
+ * TC yang terkirim tidak lagi bentrok. Hasil lokal (draftResults) tidak berubah.
+ */
+export function markSent(state: AppState, projectId: string, items: RemoteResultItem[]): AppState {
+  return updateOpenProject(state, projectId, (project) => {
+    const own = projectTcIds(state, projectId);
+    const sent = new Map<string, RunResult | null>();
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || typeof item.tcId !== 'string' || !own.has(item.tcId)) continue;
+      const value = asRunResult(item.value);
+      if (value !== undefined) sent.set(item.tcId, value);
+    }
+    if (sent.size === 0) return project;
+    const base = new Map<string, RunResult | null>(Object.entries(project.scSync?.baseResults ?? {}));
+    for (const [tcId, value] of sent) base.set(tcId, value);
+    const patch: Partial<ScSyncState> = { baseResults: Object.fromEntries(base) };
+    // Hasil terkirim: penanda "Kirim punya saya" untuk TC itu selesai.
+    const sendIds = project.scSync?.sendLocalTcIds;
+    if (sendIds?.some((id) => sent.has(id))) {
+      patch.sendLocalTcIds = sendIds.filter((id) => !sent.has(id));
+      patch.sendLocalRemote = withoutKeys(project.scSync?.sendLocalRemote, sent.keys());
+    }
+    return withoutConflicts(withSync(project, patch), [...sent.keys()]);
+  });
+}
+
+/**
+ * Mencatat status TC yang berhasil ditulis ke halaman SC pada project yang bukan `scShared` (Phase 11
+ * Requirement 9.2): `sentResults`, dasar perbandingan "status berbeda dari yang terkirim". Hanya TC milik
+ * project dan nilai valid; project Completed atau tanpa perubahan mengembalikan state yang sama.
+ * Hasil lokal (draftResults) tidak berubah.
+ */
+export function recordSentResults(state: AppState, projectId: string, items: RemoteResultItem[]): AppState {
+  return updateOpenProject(state, projectId, (project) => {
+    const own = projectTcIds(state, projectId);
+    const sent = new Map<string, RunResult | null>();
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || typeof item.tcId !== 'string' || !own.has(item.tcId)) continue;
+      const value = asRunResult(item.value);
+      if (value !== undefined) sent.set(item.tcId, value);
+    }
+    if (sent.size === 0) return project;
+    return { ...project, sentResults: { ...(project.sentResults ?? {}), ...Object.fromEntries(sent) } };
+  });
+}
+
+/** Salinan record tanpa kunci `keys`. */
+function withoutKeys<T>(rec: Record<string, T> | undefined, keys: Iterable<string>): Record<string, T> {
+  const drop = new Set(keys);
+  return Object.fromEntries(Object.entries(rec ?? {}).filter(([k]) => !drop.has(k)));
+}
+
+/**
+ * Menyimpan penanda sinkronisasi terakhir (Requirement 2.3, 3.2, 5.3). Daftar yang diberikan
+ * menggantikan daftar lama, dibatasi pada TC milik project dan tanpa duplikat. Field yang tidak
+ * diberikan tidak berubah.
+ */
+export function setSyncMarkers(state: AppState, projectId: string, markers: SyncMarkersInput): AppState {
+  if (!markers) return state;
+  return updateOpenProject(state, projectId, (project) => {
+    const own = projectTcIds(state, projectId);
+    const clean = (ids: unknown): string[] | undefined =>
+      Array.isArray(ids)
+        ? Array.from(new Set(ids.filter((id): id is string => typeof id === 'string' && own.has(id))))
+        : undefined;
+    const patch: Partial<ScSyncState> = {};
+    const mismatched = clean(markers.mismatchedTcIds);
+    const conflict = clean(markers.conflictTcIds);
+    const missing = clean(markers.missingTcIds);
+    if (mismatched) patch.mismatchedTcIds = mismatched;
+    if (conflict) patch.conflictTcIds = conflict;
+    if (missing) patch.missingTcIds = missing;
+    const sendLocal = clean(markers.sendLocalTcIds);
+    if (sendLocal) {
+      patch.sendLocalTcIds = sendLocal;
+      const keep = new Set(sendLocal);
+      const recorded = project.scSync?.sendLocalRemote ?? {};
+      patch.sendLocalRemote = Object.fromEntries(Object.entries(recorded).filter(([k]) => keep.has(k)));
+    }
+    if (typeof markers.lastSyncedAt === 'string') patch.lastSyncedAt = markers.lastSyncedAt;
+    if (Object.keys(patch).length === 0) return project;
+    return withSync(project, patch);
+  });
 }
 
 type NormalizedTestCase = Omit<ScenarioTestCase, 'id' | 'projectId' | 'order'>;
@@ -515,6 +946,12 @@ export function recordTcSendDraft(
   projectId: string,
   results: RunTestCaseResult[],
   outcome: TcSendOutcome,
+  testerPn?: string | null,
+  /**
+   * Opsional. Nama berkas evidence terkirim yang dipakai saat pengiriman dimulai (existingNamesOf), agar nama yang
+   * dicatat sama dengan yang diunggah. Bawaan: dihitung dari project saat ini.
+   */
+  existingFilenames?: ExistingFilenames,
 ): AppState {
   if (!outcome.ok) return state;
   const testCases = scenarioTestCasesForProject(state, projectId);
@@ -527,26 +964,42 @@ export function recordTcSendDraft(
   if (sentIds.size === 0) return state;
   // Draft TC lain tidak diubah. Hanya TC yang terunggah yang diambil dari hasil kirim.
   const saved = state.projects.find((p) => p.id === projectId)?.draftResults ?? [];
-  const merged = [
-    ...saved.filter((r) => !sentIds.has(r.scenarioTestCaseId)),
-    ...results.filter((r) => sentIds.has(r.scenarioTestCaseId)),
-  ];
+  // Status di draft tersimpan lebih baru daripada `results` (salinan saat kirim dimulai): tiap perubahan status
+  // di layar langsung disimpan, dan hasil dari halaman SC ikut ditulis ke sini. Status yang diubah user selama
+  // pengiriman tidak boleh kembali ke nilai lama; evidence tetap dari `results` (yang dipakai rencana lampiran).
+  const savedById = new Map(saved.map((r) => [r.scenarioTestCaseId, r]));
+  const sentResults = results
+    .filter((r) => sentIds.has(r.scenarioTestCaseId))
+    .map((r) => {
+      const current = savedById.get(r.scenarioTestCaseId);
+      return current ? { ...r, result: current.result ?? null } : r;
+    });
+  const merged = [...saved.filter((r) => !sentIds.has(r.scenarioTestCaseId)), ...sentResults];
   const drafted = saveProjectDraft(state, projectId, merged);
   // Evidence yang terunggah ditandai terkirim (Requirement 37). Lampiran yang gagal tidak ditandai.
-  const plan = attachmentPlan({ results });
-  const newlySent = new Set<string>();
+  // PN harus sama dengan yang dipakai saat unggah, agar nama cocok dengan failures[].filename.
+  const current = state.projects.find((p) => p.id === projectId);
+  const plan = attachmentPlan({ results }, testerPn, existingFilenames ?? existingNamesOf(current, results, testerPn));
+  const newlySent = new Map<string, string>(); // evidenceId -> nama berkas yang terunggah
   for (const item of outcome.items) {
     if (item.status !== 'sent' && item.status !== 'partial') continue;
     const failedNames = new Set(item.failures.map((f) => f.filename));
     for (const p of plan) {
-      if (p.testCaseNo === item.testCaseNo && !failedNames.has(p.filename)) newlySent.add(p.evidenceId);
+      if (p.testCaseNo === item.testCaseNo && !failedNames.has(p.filename)) newlySent.set(p.evidenceId, p.filename);
     }
   }
-  const priorSent = state.projects.find((p) => p.id === projectId)?.sentEvidenceIds ?? [];
-  const sentEvidenceIds = Array.from(new Set([...priorSent, ...newlySent]));
+  const priorSent = current?.sentEvidenceIds ?? [];
+  const sentEvidenceIds = Array.from(new Set([...priorSent, ...newlySent.keys()]));
+  // Nama berkas dicatat hanya untuk evidence yang baru terkirim; evidence terkirim lama tidak ditulis ulang.
+  const prior = new Set(priorSent);
+  const fresh = [...newlySent].filter(([id]) => !prior.has(id));
+  const sentFilenames =
+    fresh.length === 0 ? current?.sentFilenames : { ...(current?.sentFilenames ?? {}), ...Object.fromEntries(fresh) };
   return {
     ...drafted,
-    projects: drafted.projects.map((p) => (p.id === projectId ? { ...p, sentEvidenceIds } : p)),
+    projects: drafted.projects.map((p) =>
+      p.id === projectId ? (sentFilenames ? { ...p, sentEvidenceIds, sentFilenames } : { ...p, sentEvidenceIds }) : p,
+    ),
   };
 }
 
@@ -747,11 +1200,25 @@ function compareStampsNewestFirst(a: { id: string; at: string }, b: { id: string
   return a.id > b.id ? -1 : 1;
 }
 
-/** Draft and Approved projects of a product, newest first. */
+/**
+ * Stempel interaksi terakhir project: `lastActivityAt` bila berupa tanggal valid, selain itu `createdAt`
+ * (data lama tidak memiliki field itu).
+ */
+export function activityStampOf(project: Pick<Project, 'createdAt' | 'lastActivityAt'>): string {
+  const stamp = project.lastActivityAt;
+  return typeof stamp === 'string' && Number.isFinite(Date.parse(stamp)) ? stamp : project.createdAt;
+}
+
+/** Urutan project: interaksi terbaru lebih dulu, seri diurutkan id menurun. */
+export function compareProjectsByActivity(a: Project, b: Project): number {
+  return compareStampsNewestFirst({ id: a.id, at: activityStampOf(a) }, { id: b.id, at: activityStampOf(b) });
+}
+
+/** Draft and Approved projects of a product, most recently used first. */
 export function projectsForResume(state: AppState, productId: string): Project[] {
   return state.projects
     .filter((p) => p.productId === productId && (p.status === 'Draft' || p.status === 'Approved'))
-    .sort((a, b) => compareStampsNewestFirst({ id: a.id, at: a.createdAt }, { id: b.id, at: b.createdAt }));
+    .sort(compareProjectsByActivity);
 }
 
 /** Runs by non-increasing finishedAt, ties by id descending. */

@@ -55,7 +55,7 @@ export type ImportFormErrors = Partial<Record<'title' | 'productId' | 'confluenc
 /**
  * Memeriksa form project sebelum sumber impor dipakai (Requirement 19.3, 43.3, Revisi R1).
  * - Judul kosong setelah trim: "Judul project wajib diisi".
- * - Produk kosong, atau bukan BRImo atau Qita: "Produk wajib dipilih".
+ * - Produk kosong, atau tidak ada di PRODUCT_APPS: "Produk wajib dipilih".
  * - Folder wajib diisi (Requirement 43.3). Kosong setelah trim: "Link folder Confluence wajib diisi".
  *   Bila diisi, wajib lolos parseConfluenceFolderUrl.
  * Fungsi ini murni dan tidak mengubah input.

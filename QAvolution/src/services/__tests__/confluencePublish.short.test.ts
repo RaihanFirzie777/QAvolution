@@ -29,6 +29,25 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
   const calls: { method: string; args: unknown[] }[] = [];
   const rec = (method: string, ...args: unknown[]) => calls.push({ method, args });
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink(b, token) {
       rec('resolveShortLink', b, token);
       return resolve;
@@ -52,6 +71,12 @@ function setup(resolve: ClientResult<{ baseUrl: string; pageId?: string }>) {
     async createPage(_b, _a, page) {
       rec('createPage', page.parentPageId);
       return { ok: true, value: { id: 'NEW1', url: 'https://confluence.bri.co.id/x/NEW1' } };
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       rec('updatePageBody');

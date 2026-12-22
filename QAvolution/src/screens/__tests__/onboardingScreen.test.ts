@@ -23,7 +23,7 @@ describe('OnboardingScreen', () => {
     const idKeys = Object.keys(DICT.id).filter((k) => k.startsWith('onboarding.')).sort();
     const enKeys = Object.keys(DICT.en).filter((k) => k.startsWith('onboarding.')).sort();
     expect(idKeys).toEqual(enKeys);
-    expect(idKeys).toHaveLength(12);
+    expect(idKeys).toHaveLength(14); // 4 teks umum + 5 slide x (judul, isi)
     expect(DICT.id['onboarding.skip']).toBe('Lewati');
     expect(DICT.id['onboarding.toLogin']).toBe('Lanjut ke login');
     expect(DICT.id['onboarding.slideOf']).toBe('Slide {n} dari {total}');

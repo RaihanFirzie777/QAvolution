@@ -12,6 +12,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 
+import CoachTarget from '../../components/coach/CoachTarget';
+import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import HapusDialog from '../../components/HapusDialog';
 import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
@@ -30,7 +32,9 @@ import {
   Tag,
   Txt,
 } from '../../components/ui';
+import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { AI_GENERATION_ENABLED } from '../../constants/config';
+import { useScreenTour } from '../../hooks/useScreenTour';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
 import { canDeleteTestCase, runsOfProject } from '../../store/deletion';
@@ -38,6 +42,7 @@ import { scenarioTestCasesForProject } from '../../store/scenario';
 import { jiraTestLabel } from '../../store/scenarioJira';
 import type { ScenarioTestCase } from '../../types/scenario';
 import { toggleOpenId } from '../../utils/accordion';
+import { screenScope } from '../../utils/coachmark';
 import { haptic } from '../../utils/haptics';
 import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
 
@@ -85,6 +90,9 @@ export function ScenarioEditorScreen({
     () => scenarioTestCasesForProject(state, projectId),
     [state, projectId],
   );
+  // Tur mini saat editor pertama kali dibuka (Phase 11 Part 3 findings). Hook dipanggil sebelum return awal.
+  const coachScroll = useCoachScroller(screenScope('editor'));
+  useScreenTour('editor', COACH_SCREEN_STEPS.editor, project !== null);
 
   const stepKeyRef = useRef(0);
   const newStep = (text = ''): StepField => {
@@ -359,7 +367,7 @@ export function ScenarioEditorScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <Content style={{ flex: 1 }}>
+        <Content style={{ flex: 1 }} {...coachScroll}>
           {AI_GENERATION_ENABLED && project.mode === 'ai' ? (
             <Card>
               <Pressable
@@ -394,6 +402,7 @@ export function ScenarioEditorScreen({
             <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" />
           ) : null}
 
+          <CoachTarget id="ed.list" style={{ gap: 12 }}>
           {testCases.length === 0 ? (
             <EmptyState body={t('sc.editor.empty')} />
           ) : (
@@ -437,12 +446,19 @@ export function ScenarioEditorScreen({
               </ScenarioTcDropdown>
             ))
           )}
+          </CoachTarget>
 
-          {isDraft && !formOpen ? <Button label={t('sc.editor.add')} onPress={openNew} /> : null}
+          {isDraft && !formOpen ? (
+            <CoachTarget id="ed.add">
+              <Button label={t('sc.editor.add')} onPress={openNew} />
+            </CoachTarget>
+          ) : null}
 
           {isDraft && formOpen && !editingId ? <Card>{renderForm()}</Card> : null}
 
-          <Button label={t('sc.editor.review')} onPress={onReview} />
+          <CoachTarget id="ed.review">
+            <Button label={t('sc.editor.review')} onPress={onReview} />
+          </CoachTarget>
           {isDraft ? (
             <>
               {deleteLocked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}

@@ -1,25 +1,26 @@
 // Konteks coachmark (Phase 10, Requirement 42): registri sasaran, pengukuran, penggulir, dan status tur.
 // Provider merender CoachmarkOverlay selama tur aktif. Tur selesai atau dilewati menyimpan penanda
-// "sudah lihat" per menu lewat saveCoachSeen.
+// "sudah lihat" lewat saveTourSeen (per menu: v1 dan v2, atau hanya v2 untuk "Fitur baru"; per layar untuk tur mini).
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Dimensions, type View } from 'react-native';
-
 import {
   coachScrollOffset,
   nextStep,
   isLastStep,
   resolveSteps,
-  saveCoachSeen,
+  saveTourSeen,
   type CoachStep,
   type CoachViewport,
   type Rect,
+  type TourKind,
 } from '../../utils/coachmark';
+import { createActionTracker, pollUntil, type ActionTracker, type CoachAction, type CoachActions } from '../../utils/coachActions';
 import CoachmarkOverlay from './CoachmarkOverlay';
 
 /** Tipe instance View (di RN 0.8x `View` adalah nilai komponen, bukan tipe instance). */
 export type CoachNode = React.ComponentRef<typeof View>;
 
-export type ActiveTour = { menu: string; steps: CoachStep[]; index: number };
+export type ActiveTour = { menu: string; steps: CoachStep[]; index: number; kind: TourKind };
 
 export type CoachmarkApi = {
   /** Daftarkan elemen sasaran. Mengembalikan fungsi untuk melepas. */
@@ -28,8 +29,12 @@ export type CoachmarkApi = {
   /** Ukuran sasaran di jendela lewat measureInWindow. null bila tidak terdaftar, gagal, atau berukuran 0. */
   measureTarget: (id: string) => Promise<Rect | null>;
   active: ActiveTour | null;
-  /** Mulai tur. Tidak melakukan apa-apa bila tidak ada langkah yang sasarannya terdaftar atau tur lain aktif. */
-  startTour: (menu: string, steps: CoachStep[]) => void;
+  /**
+   * Mulai tur. Tidak melakukan apa-apa bila tidak ada langkah yang sasarannya terdaftar atau tur lain aktif.
+   * `kind` menentukan penanda yang disimpan saat selesai atau dilewati (full: v1 dan v2, whatsNew: v2, screen: per layar).
+   * Untuk tur layar, `menu` adalah screenScope(id).
+   */
+  startTour: (menu: string, steps: CoachStep[], kind?: TourKind) => void;
   /**
    * Layar mendaftarkan penggulirnya: scrollTo(y) menggulir ke offset konten y, getOffset (opsional)
    * mengembalikan offset gulir saat ini. Mengembalikan fungsi untuk melepas.
@@ -50,6 +55,11 @@ export type CoachmarkApi = {
    * Batas yang tidak terukur bernilai null.
    */
   measureBounds: (menu: string) => Promise<{ top: number | null; bottom: number | null }>;
+  /**
+   * Layar mendaftarkan aksi untuk langkah before/after (mis. Dashboard: openMenu, closeMenu). Mengembalikan fungsi
+   * untuk melepas (panggil saat layar unmount).
+   */
+  registerCoachActions: (menu: string, actions: CoachActions) => () => void;
 };
 
 const NOOP_API: CoachmarkApi = {
@@ -61,6 +71,7 @@ const NOOP_API: CoachmarkApi = {
   registerScroller: () => () => undefined,
   scrollIntoView: async () => undefined,
   measureBounds: async () => ({ top: null, bottom: null }),
+  registerCoachActions: () => () => undefined,
 };
 
 const CoachmarkContext = createContext<CoachmarkApi>(NOOP_API);
@@ -84,6 +95,8 @@ type Scroller = {
 export default function CoachmarkProvider({ children }: { children: React.ReactNode }) {
   const targetsRef = useRef(new Map<string, React.RefObject<CoachNode | null>>());
   const scrollersRef = useRef(new Map<string, Scroller>());
+  const actionsRef = useRef(new Map<string, CoachActions>());
+  const trackerRef = useRef<ActionTracker | null>(null);
   const [active, setActive] = useState<ActiveTour | null>(null);
   const activeRef = useRef<ActiveTour | null>(null);
   activeRef.current = active;
@@ -134,6 +147,13 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
     [],
   );
 
+  const registerCoachActions = useCallback((menu: string, actions: CoachActions) => {
+    actionsRef.current.set(menu, actions);
+    return () => {
+      if (actionsRef.current.get(menu) === actions) actionsRef.current.delete(menu);
+    };
+  }, []);
+
   const measureBounds = useCallback(
     async (menu: string) => {
       const scroller = scrollersRef.current.get(menu);
@@ -165,21 +185,33 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
   );
 
   const startTour = useCallback(
-    (menu: string, steps: CoachStep[]) => {
+    (menu: string, steps: CoachStep[], kind: TourKind = 'full') => {
       if (activeRef.current) return;
-      const resolved = resolveSteps(steps, hasTarget);
+      const actions = actionsRef.current.get(menu);
+      const resolved = resolveSteps(steps, hasTarget, (a) => !!actions?.[a]);
       if (resolved.length === 0) return;
-      setActive({ menu, steps: resolved, index: 0 });
+      const run = (a: CoachAction) => actionsRef.current.get(menu)?.[a]?.();
+      trackerRef.current = createActionTracker({
+        run,
+        waitTarget: (id) => pollUntil(async () => (await measureTarget(id)) !== null),
+      });
+      setActive({ menu, steps: resolved, index: 0, kind });
     },
-    [hasTarget],
+    [hasTarget, measureTarget],
   );
 
+  // Selesai, dilewati, atau ditutup (back sistem): balik aksi yang masih terbuka (mis. tutup Menu_New_Project).
   const finish = useCallback(() => {
     const cur = activeRef.current;
     if (!cur) return;
     activeRef.current = null;
+    const tracker = trackerRef.current;
+    trackerRef.current = null;
+    const last = cur.steps[cur.index];
+    if (tracker && last) tracker.leave(last);
+    tracker?.teardown();
     setActive(null);
-    void saveCoachSeen(cur.menu);
+    void saveTourSeen(cur.menu, cur.kind);
   }, []);
 
   const next = useCallback(() => {
@@ -189,8 +221,14 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
       finish();
       return;
     }
+    const prev = cur.steps[cur.index];
+    if (prev) trackerRef.current?.leave(prev);
     setActive({ ...cur, index: nextStep(cur.index, cur.steps.length) });
   }, [finish]);
+
+  const prepare = useCallback(async (step: CoachStep) => {
+    await trackerRef.current?.enter(step);
+  }, []);
 
   const api = useMemo<CoachmarkApi>(
     () => ({
@@ -202,8 +240,9 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
       registerScroller,
       scrollIntoView,
       measureBounds,
+      registerCoachActions,
     }),
-    [registerTarget, hasTarget, measureTarget, active, startTour, registerScroller, scrollIntoView, measureBounds],
+    [registerTarget, hasTarget, measureTarget, active, startTour, registerScroller, scrollIntoView, measureBounds, registerCoachActions],
   );
 
   return (
@@ -217,6 +256,7 @@ export default function CoachmarkProvider({ children }: { children: React.ReactN
           measureTarget={measureTarget}
           scrollIntoView={scrollIntoView}
           measureBounds={measureBounds}
+          prepare={prepare}
           onNext={next}
           onSkip={finish}
         />

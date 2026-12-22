@@ -16,7 +16,8 @@ export const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
   { id: 'benefit', icon: 'rocket-outline', titleKey: 'onboarding.s1.title', bodyKey: 'onboarding.s1.body' },
   { id: 'scenario', icon: 'document-text-outline', titleKey: 'onboarding.s2.title', bodyKey: 'onboarding.s2.body' },
   { id: 'testing', icon: 'camera-outline', titleKey: 'onboarding.s3.title', bodyKey: 'onboarding.s3.body' },
-  { id: 'defect', icon: 'bug-outline', titleKey: 'onboarding.s4.title', bodyKey: 'onboarding.s4.body' },
+  { id: 'collab', icon: 'people-outline', titleKey: 'onboarding.s4.title', bodyKey: 'onboarding.s4.body' },
+  { id: 'defect', icon: 'bug-outline', titleKey: 'onboarding.s5.title', bodyKey: 'onboarding.s5.body' },
 ];
 
 /** Indeks dijepit ke [0, count - 1]. count < 1 menghasilkan 0. */

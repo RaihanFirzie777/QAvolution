@@ -14,6 +14,7 @@ import type { ProjectProgress } from '../store/projectProgress';
 import { useStore } from '../store/StoreProvider';
 import { toggleOpenId } from '../utils/accordion';
 import { haptic } from '../utils/haptics';
+import type { TcSyncMarker } from '../utils/sharedSyncView';
 import type { Session } from '../types/session';
 import type { EvidenceItem, ProjectRun, RunResult, ScenarioTestCase } from '../types/scenario';
 import ConfluenceBadge from './ConfluenceBadge';
@@ -50,6 +51,8 @@ type Props = {
   evidenceOf?: (testCaseId: string) => EvidenceItem[];
   /** Key issue Test Jira satu TC (jiraTestLabel). Bila ada, baris Jira Test tampil di detail TC. */
   jiraTestKeyOf?: (testCaseId: string) => string | null;
+  /** Penanda sinkronisasi satu TC (project bersama). Bila ada, tag tampil di baris TC. */
+  syncMarkersOf?: (testCaseId: string) => TcSyncMarker[];
   /** Run pratinjau di memori (project belum punya run). Tanpa tombol kirim dan tanpa operasi store. Default false. */
   isPreview?: boolean;
 };
@@ -83,6 +86,7 @@ export default function RunCard({
   resultOf,
   evidenceOf,
   jiraTestKeyOf,
+  syncMarkersOf,
   isPreview = false,
 }: Props) {
   // Angka header: progres project bila ada (sama dengan header project), bila tidak angka run.
@@ -212,6 +216,7 @@ export default function RunCard({
             onToggle={() => toggle(r.scenarioTestCaseId)}
             onOpenEvidence={onOpenEvidence}
             jiraTestKey={jiraTestKeyOf ? jiraTestKeyOf(r.scenarioTestCaseId) : null}
+            syncMarkers={syncMarkersOf ? syncMarkersOf(r.scenarioTestCaseId) : undefined}
           />
         ))}
       </View>

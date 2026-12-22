@@ -9,6 +9,7 @@ import {
   JIRA_SYNC_UNEXPECTED_MESSAGE,
   jiraTestSetRowState,
   sanitizeJiraMessage,
+  showJiraTestSetRow,
   syncJiraTestsForProject,
   testCasesWithoutJiraTest,
   testSetLinkFor,
@@ -85,6 +86,15 @@ function fakeJira(options: FakeOptions = {}) {
     },
     async searchIssues() {
       return { ok: true, value: { total: 0, issues: [] } };
+    },
+    async searchTestSetsByEpic() {
+      return { ok: true, value: [] };
+    },
+    async listTestsInTestSet(_key, startAt) {
+      return { ok: true, value: { total: 0, keys: [], startAt } };
+    },
+    async countTestsInTestSet() {
+      return { ok: true, value: 0 };
     },
     async searchUsers() {
       return { ok: true, value: [] };
@@ -422,6 +432,39 @@ describe('jiraTestSetRowState (Requirement 99.2, 99.3, 99.6)', () => {
 
   it('project null dianggap tanpa epic', () => {
     expect(jiraTestSetRowState(null, TCS).kind).toBe('noEpic');
+  });
+});
+
+describe('showJiraTestSetRow (Phase 11, Requirement 11)', () => {
+  it('project tertaut (scShared) menyembunyikan seluruh baris', () => {
+    expect(showJiraTestSetRow({ scShared: true })).toBe(false);
+  });
+
+  it('project non-shared tetap menampilkan baris untuk semua kondisi', () => {
+    expect(showJiraTestSetRow({})).toBe(true);
+    expect(showJiraTestSetRow({ scShared: false })).toBe(true);
+    expect(showJiraTestSetRow(null)).toBe(true);
+    expect(showJiraTestSetRow(undefined)).toBe(true);
+  });
+
+  it('keadaan baris project non-shared tidak berubah (tanpa epic, belum dibuat, sudah dibuat)', () => {
+    expect(jiraTestSetRowState({ scShared: false }, TCS)).toEqual({ kind: 'noEpic', url: null, showCreateButton: false });
+    expect(jiraTestSetRowState({ jiraEpicKey: 'SQABRIMO26-8976' }, TCS)).toEqual({
+      kind: 'notCreated',
+      url: null,
+      showCreateButton: true,
+    });
+    expect(
+      jiraTestSetRowState(
+        {
+          jiraEpicKey: 'SQABRIMO26-8976',
+          jiraTestSetKey: 'SQABRIMO26-9001',
+          jiraTestSetLinked: true,
+          jiraTestKeys: { 'tc-1': 'A-1', 'tc-2': 'A-2', 'tc-3': 'A-3' },
+        },
+        TCS,
+      ),
+    ).toEqual({ kind: 'link', url: 'https://jira.bri.co.id/browse/SQABRIMO26-9001', showCreateButton: false });
   });
 });
 

@@ -3,6 +3,11 @@
 
 export interface EvidenceFs {
   documentDirectory: string | null; // mis. file:///.../files/
+  /**
+   * Folder cache aplikasi (mis. file:///.../cache/). Opsional. Bila ada, salinan sementara pemilih media di folder ini
+   * dihapus setelah evidence disalin ke folder evidence, supaya tidak tertinggal duplikat tanpa pengelolaan.
+   */
+  cacheDirectory?: string | null;
   makeDirectory(uri: string): Promise<void>; // idempoten, dengan intermediates
   copy(from: string, to: string): Promise<void>;
   delete(uri: string): Promise<void>; // idempoten
@@ -28,6 +33,15 @@ export function isEvidencePath(uri: string, documentDirectory: string | null): b
   if (documentDirectory === null) return false;
   const root = documentDirectory.endsWith('/') ? documentDirectory : `${documentDirectory}/`;
   if (!uri.startsWith(`${root}${EVIDENCE_DIR}`)) return false;
+  return !uri.split(/[\\/]/).includes('..');
+}
+
+// True hanya bila uri berada DI DALAM folder cache aplikasi (bukan folder cache itu sendiri) dan tidak memuat segmen "..".
+// Dipakai agar berkas sumber di luar cache (mis. foto asli di galeri) tidak pernah dihapus. Fungsi murni.
+export function isCachePath(uri: string, cacheDirectory: string | null | undefined): boolean {
+  if (typeof cacheDirectory !== 'string' || cacheDirectory === '') return false;
+  const root = cacheDirectory.endsWith('/') ? cacheDirectory : `${cacheDirectory}/`;
+  if (uri.length <= root.length || !uri.startsWith(root)) return false;
   return !uri.split(/[\\/]/).includes('..');
 }
 
@@ -65,6 +79,15 @@ export function createEvidenceStorage(
         await fs.makeDirectory(dir);
         const target = `${dir}${idFor()}.${extensionFor(sourceUri, type)}`;
         await fs.copy(sourceUri, target);
+        // Salinan sementara pemilih media (kamera atau galeri) di cache tidak diperlukan lagi. Gagal menghapus tidak
+        // membatalkan impor: evidence sudah tersimpan.
+        if (isCachePath(sourceUri, fs.cacheDirectory)) {
+          try {
+            await fs.delete(sourceUri);
+          } catch {
+            // dibiarkan; sistem membersihkan cache sendiri
+          }
+        }
         return { ok: true, uri: target };
       } catch {
         return { ok: false, message: EVIDENCE_MESSAGES.saveFailed };

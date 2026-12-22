@@ -125,7 +125,7 @@ describe('request shape', () => {
       await client.uploadAttachment(base, SSO, '9', { uri: 'u', filename: 'a.png', contentType: 'image/png', kind: 'image' });
       expect(calls.map((c) => c.url)).toEqual([
         `${root}/rest/api/user/current`,
-        `${root}/rest/api/content/12%2F3?expand=space`,
+        `${root}/rest/api/content/12%2F3?expand=space,ancestors`,
         `${root}/rest/api/content?spaceKey=${encodeURIComponent('M O&A')}&title=${encodeURIComponent('SC - Ä & b/c')}&type=page&expand=space`,
         `${root}/rest/api/content`,
         `${root}/rest/api/content/9/child/attachment`,
@@ -234,6 +234,35 @@ describe('read endpoints', () => {
     expect(await clientWith([jsonRes(PAGE)]).client.getPage(BASE, SSO, '123')).toEqual({ ok: true, value: { id: '123', spaceKey: 'MOA' } });
     const bad = await clientWith([jsonRes({ id: '1' })]).client.getPage(BASE, SSO, '1');
     expect(bad).toMatchObject({ ok: false, error: { kind: 'bad_response' } });
+  });
+
+  it('getPage reads title and parent (last ancestor) via expand=space,ancestors', async () => {
+    const withAncestors = clientWith([
+      jsonRes({ ...PAGE, title: 'SC - Demo', ancestors: [{ id: '10' }, { id: '20' }] }),
+    ]);
+    expect(await withAncestors.client.getPage(BASE, SSO, '123')).toEqual({
+      ok: true,
+      value: { id: '123', spaceKey: 'MOA', title: 'SC - Demo', parentId: '20' },
+    });
+    expect(withAncestors.calls[0].url).toBe(`${BASE}/rest/api/content/123?expand=space,ancestors`);
+  });
+
+  it('getPage gives parentId null for empty ancestors and leaves it out when ancestors is absent', async () => {
+    const empty = await clientWith([jsonRes({ ...PAGE, title: 'T', ancestors: [] })]).client.getPage(BASE, SSO, '123');
+    expect(empty).toEqual({ ok: true, value: { id: '123', spaceKey: 'MOA', title: 'T', parentId: null } });
+    const absent = await clientWith([jsonRes(PAGE)]).client.getPage(BASE, SSO, '123');
+    expect(absent.ok && 'parentId' in absent.value).toBe(false);
+    expect(absent.ok && 'title' in absent.value).toBe(false);
+  });
+
+  it('updatePageBody reports a stale version (HTTP 409) as an http error', async () => {
+    const { client } = clientWith((n) =>
+      n === 0 ? jsonRes({ title: 'SC - Demo', version: { number: 4 } }) : { status: 409, body: '{}' },
+    );
+    expect(await client.updatePageBody(BASE, PAT, '123', '<p/>')).toMatchObject({
+      ok: false,
+      error: { kind: 'http', status: 409 },
+    });
   });
 
   it('findPageByTitle returns null for empty, first result otherwise, bad_response for malformed', async () => {

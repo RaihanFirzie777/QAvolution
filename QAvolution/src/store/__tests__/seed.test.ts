@@ -7,7 +7,13 @@ const NOW = new Date(2025, 0, 15, 10, 0); // fixed local time
 describe('createSeedData', () => {
   const state = createSeedData(NOW);
 
-  it.each(PRODUCT_APPS.map((p) => [p.id]))(
+  // Seed_Data (Req 11.1) hanya memuat produk awal BRImo dan Qita; produk yang
+  // ditambahkan kemudian (mis. BRILink Mobile, Req 20.5) tidak punya data contoh.
+  const SEEDED = ['brimo', 'qita'];
+  it('seeded products are all in PRODUCT_APPS', () => {
+    for (const id of SEEDED) expect(PRODUCT_APPS.some((p) => p.id === id)).toBe(true);
+  });
+  it.each(SEEDED.map((id) => [id]))(
     'contains at least one record of each kind for product %s (Req 11.1)',
     (productId) => {
       expect(state.requirements.filter((r) => r.productId === productId).length).toBeGreaterThan(0);

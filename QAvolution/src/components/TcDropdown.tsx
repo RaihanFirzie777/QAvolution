@@ -10,9 +10,11 @@ import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenari
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
+import type { TcSyncMarker } from '../utils/sharedSyncView';
 import EvidenceDeviceRows from './EvidenceDeviceRows';
 import JiraTestRow from './JiraTestRow';
 import ResultChip from './ResultChip';
+import TcSyncTags from './TcSyncTags';
 import { Txt } from './ui';
 import { detailFields, formatTcLabel } from './tcDropdownModel';
 
@@ -28,6 +30,8 @@ type Props = {
   onOpenEvidence: (item: EvidenceItem) => void;
   /** Optional Jira Test key; the row is the first detail row and is hidden when empty. */
   jiraTestKey?: string | null;
+  /** Optional sync markers for a shared project ("Bentrok", "Tidak ada di halaman", "Berbeda dari halaman"). */
+  syncMarkers?: readonly TcSyncMarker[];
 };
 
 const useStyles = makeStyles((c) => ({
@@ -58,6 +62,7 @@ export default function TcDropdown({
   onToggle,
   onOpenEvidence,
   jiraTestKey,
+  syncMarkers,
 }: Props) {
   const { c } = useTheme();
   const s = useStyles();
@@ -71,9 +76,10 @@ export default function TcDropdown({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
-        <Txt variant="rowTitle" style={{ flex: 1, flexShrink: 1 }}>
-          {label}
-        </Txt>
+        <View style={{ flex: 1, flexShrink: 1 }}>
+          <Txt variant="rowTitle">{label}</Txt>
+          <TcSyncTags markers={syncMarkers} />
+        </View>
         <ResultChip result={result} readOnly />
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.ink3} />
       </Pressable>

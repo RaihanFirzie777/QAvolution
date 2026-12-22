@@ -154,6 +154,19 @@ async function runJiraSync(
   return { status: 'done' };
 }
 
+/**
+ * Phase 11: "Continue testing" tidak boleh membuat Test Set atau Test untuk project tertaut (scShared), karena
+ * Test milik pembuat halaman sudah ada di halaman. Project tertaut menghasilkan { status: 'skipped' } tanpa
+ * memanggil `run` (tidak ada tulis Jira atau halaman). Project lain menjalankan `run` apa adanya.
+ */
+export async function runJiraSyncUnlessShared(
+  project: Pick<Project, 'scShared'> | null | undefined,
+  run: () => Promise<JiraSyncResult>,
+): Promise<JiraSyncResult> {
+  if (project?.scShared === true) return { status: 'skipped' };
+  return run();
+}
+
 /** Isi baris "Jira Test Set" di layar Continue testing (Requirement 99.2, 99.3, 99.6). */
 export type JiraTestSetRowState = {
   /** link: key Test Set ada. notCreated: epic ada, key belum ada. noEpic: link epic belum diisi. */
@@ -168,7 +181,7 @@ export function jiraTestSetRowState(
   project:
     | Pick<Project, 'jiraEpicKey' | 'jiraTestSetKey' | 'jiraTestKeys' | 'jiraTestSetLinked'>
     | (Pick<Project, 'jiraEpicKey' | 'jiraTestSetKey' | 'jiraTestKeys' | 'jiraTestSetLinked'> &
-        Partial<Pick<Project, 'scPage' | 'jiraScPagePatched'>>)
+        Partial<Pick<Project, 'scPage' | 'jiraScPagePatched' | 'scShared'>>)
     | null
     | undefined,
   testCases: readonly ScenarioTestCase[],
@@ -178,15 +191,26 @@ export function jiraTestSetRowState(
   const missingTests = testCasesWithoutJiraTest(testCases, project?.jiraTestKeys).length > 0;
   const incomplete = url === null || project?.jiraTestSetLinked !== true || missingTests;
   // Requirement 100: semua TC punya key, SC Page ada tetapi belum ditandai ter-update.
-  const extra = project as Partial<Pick<Project, 'scPage' | 'jiraScPagePatched'>> | null | undefined;
+  const extra = project as Partial<Pick<Project, 'scPage' | 'jiraScPagePatched' | 'scShared'>> | null | undefined;
+  // Phase 11: project tertaut tidak membuat Test Set dan Test (memakai milik pembuat halaman).
+  const shared = extra?.scShared === true;
   const scPage = extra?.scPage;
   const patched = extra?.jiraScPagePatched === true;
   const needsScPagePatch = !incomplete && testCases.length > 0 && !!scPage && !patched;
   return {
     kind: url !== null ? 'link' : hasEpic ? 'notCreated' : 'noEpic',
     url,
-    showCreateButton: hasEpic && (incomplete || needsScPagePatch),
+    showCreateButton: !shared && hasEpic && (incomplete || needsScPagePatch),
   };
+}
+
+/**
+ * Phase 11 (Requirement 11): baris "Jira Test Set" di halaman testing (label, field, teks status, tombol
+ * buka dan buat) tidak dirender untuk project tertaut (scShared, termasuk hasil import dari link), karena
+ * Test Set dan Test sudah dibuat oleh pembuat halaman. Project lain tetap menampilkannya.
+ */
+export function showJiraTestSetRow(project: Pick<Project, 'scShared'> | null | undefined): boolean {
+  return project?.scShared !== true;
 }
 
 /**

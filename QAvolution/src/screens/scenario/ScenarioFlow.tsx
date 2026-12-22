@@ -2,7 +2,7 @@
 // Phase 4: pengendali alur scenario, dipasang sebagai layar penuh di atas tab oleh
 // MainTabNavigator (Req 1.2, 5.3, 6.1, 7.2, 7.5, 7.6).
 //
-// - Memilih layar berdasarkan flow.step: new, import, editor, review, run.
+// - Memilih layar berdasarkan flow.step: new, import, shareImport (Collab - Join Project), restoreImport (Restore From SC Page, Creator), editor, review, run.
 // - Draft hasil run dibaca dari store saat project dibuka dan disimpan ke store setiap status
 //   atau evidence berubah (saveRunDraft, Phase 9 Req 10.1). Keluar dari run tidak menghapus draft.
 //   Status Completed tidak diubah di sini; hanya tombol "Tandai selesai" yang melakukannya.
@@ -32,9 +32,10 @@ import NewProjectScreen from './NewProjectScreen';
 import ScenarioEditorScreen from './ScenarioEditorScreen';
 import ScenarioImportScreen from './ScenarioImportScreen';
 import ScenarioReviewScreen from './ScenarioReviewScreen';
+import ScenarioShareImportScreen from './ScenarioShareImportScreen';
 import ScenarioRunScreen, { type RunDraft } from './ScenarioRunScreen';
 
-export type ScenarioStep = 'new' | 'import' | 'editor' | 'review' | 'run';
+export type ScenarioStep = 'new' | 'import' | 'shareImport' | 'restoreImport' | 'editor' | 'review' | 'run';
 
 /**
  * fromGenerate: run dibuka tepat setelah generate (persetujuan review) berhasil. Back dari run
@@ -170,10 +171,21 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
         return;
       case 'editor':
       case 'import':
+      case 'shareImport':
+      case 'restoreImport':
       case 'new':
         onClose();
         return;
     }
+  };
+
+  // Phase 11 (Requirement 8.5, 8.6): setelah import dari link, project yang dibuat (atau yang sudah ada)
+  // dibuka. Approved langsung ke testing, Draft ke editor, Completed ke Detail project.
+  const openSharedProject = (openedId: string) => {
+    const opened = state.projects.find((p) => p.id === openedId);
+    if (opened?.status === 'Draft') onChange({ step: 'editor', projectId: openedId });
+    else if (opened?.status === 'Completed') onOpenProject(openedId);
+    else onChange({ step: 'run', projectId: openedId, from: 'dashboard' });
   };
 
   // Ref agar listener tunggal selalu memanggil versi stepBack terbaru.
@@ -214,6 +226,22 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
     );
   }
 
+  if (step === 'shareImport' || step === 'restoreImport') {
+    return (
+      <View style={FILL}>
+        <ScenarioShareImportScreen
+          session={session}
+          mode={step === 'restoreImport' ? 'restore' : 'collab'}
+          onOpened={(openedId, existing) =>
+            // Project baru selalu Approved: langsung ke testing. Project yang sudah ada dibuka sesuai statusnya.
+            existing ? openSharedProject(openedId) : onChange({ step: 'run', projectId: openedId, from: 'dashboard' })
+          }
+          onCancel={onClose}
+        />
+      </View>
+    );
+  }
+
   if (!projectId || !project) {
     return <MissingProject onClose={onClose} />;
   }
@@ -238,9 +266,10 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
           projectId={projectId}
           session={session}
           onBackToEdit={() => onChange({ step: 'editor', projectId })}
-          onApproved={(_openMessage, scCreated) => {
+          onApproved={(_openMessage, scCreated, scLinked) => {
             onChange({ step: 'run', projectId, fromGenerate: true, scChoice: scCreated });
             if (scCreated) snackbar.show(t('sc.snack.scPageCreated'));
+            else if (scLinked) snackbar.show(t('sc.snack.scLinkedExisting'));
           }}
           onClose={onClose}
         />

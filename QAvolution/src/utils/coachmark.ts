@@ -1,6 +1,7 @@
 // Coachmark menu utama (Phase 10, Requirement 42). Logika murni, kecuali baca dan simpan flag
 // "sudah lihat" per menu lewat AsyncStorage (non-rahasia, pola sama dengan utils/onboarding.ts).
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { CoachAction } from './coachActions';
 
 /** Id menu sama dengan MainTab di navigation/MainTabBar. */
 export const COACH_MENUS = ['dashboard', 'workspace', 'history', 'profil'] as const;
@@ -14,6 +15,10 @@ export type CoachStep = {
   bodyKey: string;
   /** Gulir sasaran ke area terlihat sebelum diukur. */
   scroll?: boolean;
+  /** Aksi layar sebelum langkah diukur (mis. buka Menu_New_Project). Langkah dengan before tetap dipakai walau sasarannya belum terpasang. */
+  before?: CoachAction;
+  /** Aksi layar setelah langkah ditinggalkan (mis. tutup Menu_New_Project). */
+  after?: CoachAction;
 };
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -27,13 +32,107 @@ export function coachKey(menu: string): string {
   return `qavolution.coach.${menu}.v1`;
 }
 
-/** Gagal membaca dianggap sudah lihat, supaya tur tidak mengganggu (Requirement 42.6). */
-export async function loadCoachSeen(menu: string): Promise<boolean> {
+// ---------- Phase 11 Part 2 task 25.1 (Requirement 17): tur "Fitur baru" dan tur layar ----------
+
+/** Menu yang punya tur "Fitur baru" (penanda v2). */
+export const WHATS_NEW_MENUS = ['dashboard', 'profil'] as const;
+
+export function hasWhatsNew(menu: string): boolean {
+  return (WHATS_NEW_MENUS as readonly string[]).includes(menu);
+}
+
+/** Penanda "Fitur baru" per menu: `qavolution.coach.<menu>.v2` (Requirement 17.1). */
+export function coachKeyV2(menu: string): string {
+  return `qavolution.coach.${menu}.v2`;
+}
+
+/** Penanda Fitur baru Dashboard (Menu_New_Project): qavolution.coach.dashboard.v3 (Requirement 24). */
+export function coachKeyV3(menu: string): string {
+  return `qavolution.coach.${menu}.v3`;
+}
+
+/** Layar baru yang punya tur mini sendiri (Requirement 17.2). */
+export const SCREEN_TOUR_IDS = [
+  'help',
+  'trasher',
+  'shareImport',
+  'restoreImport',
+  'projectDetail',
+  // Alur scenario (Phase 11 Part 3 findings): form project Manual, Generate, editor, review, dan testing (run).
+  'newProject',
+  'projectImport',
+  'editor',
+  'review',
+  'run',
+] as const;
+export type ScreenTourId = (typeof SCREEN_TOUR_IDS)[number];
+
+/** Lingkup tur layar: dipakai sebagai "menu" pada CoachmarkProvider (penggulir dan batas area) dan penanda. */
+export function screenScope(id: string): string {
+  return `screen.${id}`;
+}
+
+/** Penanda per layar: `qavolution.coach.screen.<id>.v1` (Requirement 17.2). */
+export function screenCoachKey(id: string): string {
+  return coachKey(screenScope(id));
+}
+
+/** full = tur lengkap, whatsNew = hanya langkah fitur baru, screen = tur mini satu layar. */
+export type TourKind = 'full' | 'whatsNew' | 'screen';
+export type TourPlan = 'full' | 'whatsNew' | 'none';
+
+/**
+ * Keputusan tur menu dari penanda yang sudah dibaca (null = belum terbaca, tidak memulai apa pun).
+ * Belum v1: tur lengkap (sudah memuat langkah baru). Sudah v1 tetapi belum melihat `Fitur baru` menu itu
+ * (Dashboard: v3, menu lain: v2): hanya langkah baru. Selain itu tidak ada tur (Requirement 17.1, 24).
+ */
+export function planTour(p: {
+  menu: string;
+  seenV1: boolean | null;
+  seenV2: boolean | null;
+  seenV3?: boolean | null;
+}): TourPlan {
+  if (p.seenV1 === null) return 'none';
+  if (!p.seenV1) return 'full';
+  if (!hasWhatsNew(p.menu)) return 'none';
+  const seenNew = p.menu === 'dashboard' ? (p.seenV3 ?? true) : p.seenV2;
+  return seenNew === false ? 'whatsNew' : 'none';
+}
+
+/** Kunci penanda yang disimpan saat tur selesai atau dilewati. Tur lengkap menyimpan v1, v2 (dan v3 untuk Dashboard). */
+export function tourSaveKeys(menu: string, kind: TourKind): string[] {
+  if (kind === 'screen') return [coachKey(menu)];
+  if (!hasWhatsNew(menu)) return [coachKey(menu)];
+  const extra = menu === 'dashboard' ? [coachKeyV2(menu), coachKeyV3(menu)] : [coachKeyV2(menu)];
+  return kind === 'whatsNew' ? extra : [coachKey(menu), ...extra];
+}
+
+async function readFlag(key: string): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(coachKey(menu))) === 'true';
+    return (await AsyncStorage.getItem(key)) === 'true';
   } catch {
     return true;
   }
+}
+
+/** Gagal membaca dianggap sudah lihat, supaya tur tidak mengganggu (Requirement 42.6). */
+export async function loadCoachSeen(menu: string): Promise<boolean> {
+  return readFlag(coachKey(menu));
+}
+
+/** Penanda "Fitur baru" menu. Gagal membaca dianggap sudah lihat. */
+export async function loadCoachSeenV2(menu: string): Promise<boolean> {
+  return readFlag(coachKeyV2(menu));
+}
+
+/** Penanda Fitur baru Dashboard (v3). Gagal membaca dianggap sudah lihat. */
+export async function loadCoachSeenV3(menu: string): Promise<boolean> {
+  return readFlag(coachKeyV3(menu));
+}
+
+/** Penanda tur layar. Gagal membaca dianggap sudah lihat. */
+export async function loadScreenSeen(id: string): Promise<boolean> {
+  return readFlag(screenCoachKey(id));
 }
 
 export async function saveCoachSeen(menu: string): Promise<void> {
@@ -41,6 +140,17 @@ export async function saveCoachSeen(menu: string): Promise<void> {
     await AsyncStorage.setItem(coachKey(menu), 'true');
   } catch {
     // Gagal menyimpan flag tidak boleh mengganggu aplikasi.
+  }
+}
+
+/** Simpan penanda sesuai jenis tur. Galat penyimpanan ditelan per kunci. */
+export async function saveTourSeen(menu: string, kind: TourKind): Promise<void> {
+  for (const key of tourSaveKeys(menu, kind)) {
+    try {
+      await AsyncStorage.setItem(key, 'true');
+    } catch {
+      // Gagal menyimpan flag tidak boleh mengganggu aplikasi.
+    }
   }
 }
 
@@ -79,11 +189,9 @@ export function placeCard(
   const centerTop = Math.max(win.top, win.top + (win.bottom - win.top - card.height) / 2);
   const center: CardPlacement = { top: centerTop, left: centerLeft, placement: 'center' };
   if (!target) return center;
-
   const cx = target.x + target.width / 2;
   const left = clamp(cx - card.width / 2, COACH_CARD_MARGIN, maxLeft);
   const arrowX = clamp(cx - left, 16, Math.max(16, card.width - 16));
-
   // Sasaran yang sebagian di luar layar bisa membuat posisi keluar batas: jepit ke area aman.
   const belowTop = Math.max(win.top, target.y + target.height + gap);
   if (belowTop + card.height <= win.bottom) return { top: belowTop, left, placement: 'below', arrowX };
@@ -186,6 +294,11 @@ export function shouldStartTour(p: { seen: boolean | null; ready: boolean; block
 }
 
 /** Buang langkah yang sasarannya tidak terdaftar. targetId null tetap (kartu tengah). */
-export function resolveSteps(steps: CoachStep[], hasTarget: (id: string) => boolean): CoachStep[] {
-  return steps.filter((s) => s.targetId === null || hasTarget(s.targetId));
+export function resolveSteps(
+  steps: CoachStep[],
+  hasTarget: (id: string) => boolean,
+  hasAction: (a: CoachAction) => boolean = () => false,
+): CoachStep[] {
+  // Langkah dengan before yang aksinya terdaftar tetap dipakai: sasarannya baru terpasang setelah aksi (mis. item menu).
+  return steps.filter((s) => s.targetId === null || hasTarget(s.targetId) || (!!s.before && hasAction(s.before)));
 }

@@ -40,6 +40,14 @@ export const PRODUCT_APPS: ProductApp[] = [
     playStoreUrl: 'https://play.google.com/store/apps/details?id=id.co.bri.brimons',
     appStoreUrl: null, // TODO: konfirmasi
   },
+  {
+    id: 'brilink',
+    name: 'BRILink Mobile',
+    androidPackage: 'id.co.bri.brilinkmobile',
+    iosScheme: null,
+    playStoreUrl: 'https://play.google.com/store/apps/details?id=id.co.bri.brilinkmobile',
+    appStoreUrl: null,
+  },
 ];
 
 // Daftar libur kantor (waktu lokal perangkat), format YYYY-MM-DD.
@@ -68,10 +76,6 @@ export const CONFLUENCE_ALLOWED_HOST_SUFFIXES: readonly string[] = ['.bri.co.id'
 // Phase 9 (Requirement 18, D29): URL tetap untuk tes koneksi PAT. Tes koneksi tidak memakai host
 // dari link folder project. Host ini tetap harus lolos CONFLUENCE_ALLOWED_HOST_SUFFIXES.
 export const CONFLUENCE_CONNECTION_TEST_URL = 'https://confluence.bri.co.id/';
-
-// Phase 5: alamat backend gateway (log FE). Ubah ke IP LAN komputer bila memakai perangkat fisik.
-// Emulator Android memakai 10.0.2.2 untuk localhost mesin host.
-export const BACKEND_URL = 'http://localhost:3000';
 
 // Fitur AI (Generate via AI, dokumen sumber FRD/TRD) dinonaktifkan karena belum ada akses LLM dari luar.
 // Gating hanya di UI; data tersimpan dan tipe ProjectMode tidak berubah.

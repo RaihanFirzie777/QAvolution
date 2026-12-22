@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, type ComponentProps, type Ref } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 
-import type { CoachMenu, CoachViewport } from '../../utils/coachmark';
+import type { CoachViewport } from '../../utils/coachmark';
 import { useCoachmark } from './CoachmarkProvider';
 
 /** Tipe instance ScrollView (di RN 0.8x `ScrollView` adalah nilai komponen, bukan tipe instance). */
 type ScrollInstance = ComponentProps<typeof ScrollView> extends { ref?: Ref<infer T> } ? T : never;
 
-export function useCoachScroller(menu: CoachMenu) {
+/** `menu` = id menu tab, atau screenScope(id) untuk layar baru dengan tur mini. */
+export function useCoachScroller(menu: string) {
   const { registerScroller } = useCoachmark();
   const scrollRef = useRef<ScrollInstance>(null);
   const offsetRef = useRef(0);

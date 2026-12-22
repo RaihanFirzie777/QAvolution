@@ -12,6 +12,8 @@ import { radius } from '../theme/palette';
 
 export type SendAllConfirmDialogProps = {
   visible: boolean;
+  /** Jumlah TC yang akan dikirim (hasil sendAllTargets); tampil di pertanyaan. */
+  count: number;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -30,7 +32,7 @@ const useStyles = makeStyles((c) => ({
   flex: { flex: 1 },
 }));
 
-export default function SendAllConfirmDialog({ visible, onConfirm, onCancel }: SendAllConfirmDialogProps) {
+export default function SendAllConfirmDialog({ visible, count, onConfirm, onCancel }: SendAllConfirmDialogProps) {
   const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
@@ -49,7 +51,7 @@ export default function SendAllConfirmDialog({ visible, onConfirm, onCancel }: S
             {t('sc.sendAll.title')}
           </Txt>
           <Txt variant="body" color={c.ink}>
-            {t('sc.sendAll.question')}
+            {t('sc.sendAll.question', { n: count })}
           </Txt>
           <View style={s.btnRow}>
             <Button label={t('sc.sendAll.cancel')} variant="secondary" onPress={onCancel} style={s.flex} />

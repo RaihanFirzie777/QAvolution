@@ -7,13 +7,14 @@ import * as ImagePicker from 'expo-image-picker';
 import type { ScreenshotDownloadPort } from '../utils/defectImportFlow';
 import type { UploadLike } from './confluence';
 import type { CsvPickerPort } from './csvFilePicker';
-import type { EvidenceFs } from './evidenceStorage';
+import { isCachePath, type EvidenceFs } from './evidenceStorage';
 import type { AttachmentCleanup, AttachmentDownloadPort } from './attachmentDownload';
 import type { AttachmentUploader } from './jiraClient';
 import type { PickerPort } from './mediaPicker';
 
 export const expoEvidenceFs: EvidenceFs = {
   documentDirectory: FileSystem.documentDirectory,
+  cacheDirectory: FileSystem.cacheDirectory,
   async makeDirectory(uri) {
     await FileSystem.makeDirectoryAsync(uri, { intermediates: true });
   },
@@ -94,6 +95,11 @@ export const expoCsvPickerPort: CsvPickerPort = {
   },
   async readText(uri) {
     return FileSystem.readAsStringAsync(uri, { encoding: 'utf8' });
+  },
+  // Salinan CSV di cache dihapus setelah dibaca. Hanya berkas di dalam cacheDirectory yang boleh dihapus.
+  async remove(uri) {
+    if (!isCachePath(uri, FileSystem.cacheDirectory)) return;
+    await FileSystem.deleteAsync(uri, { idempotent: true });
   },
 };
 

@@ -81,6 +81,25 @@ function fakeClient(opts: {
 }): { client: ConfluenceClient; rec: Rec } {
   const rec: Rec = { creates: 0, uploads: [], events: [] };
   const client: ConfluenceClient = {
+    // Phase 11 Part 2: stub antarmuka baru, tidak dipakai tes ini.
+    async getContentProperty() {
+      return { ok: true, value: null };
+    },
+    async putContentProperty() {
+      return { ok: true, value: { version: 1 } };
+    },
+    async deleteContentProperty() {
+      return { ok: true, value: null };
+    },
+    async deletePage() {
+      return { ok: true, value: null };
+    },
+    async getPageVersions() {
+      return { ok: true, value: [] };
+    },
+    async getPageCreator() {
+      return { ok: true, value: null };
+    },
     async resolveShortLink() {
       return { ok: false, error: { kind: 'bad_response' }, message: 'tidak dipakai' };
     },
@@ -104,6 +123,12 @@ function fakeClient(opts: {
         return errR({ kind: 'http', status: 400, duplicateTitle: true }, 'duplikat');
       }
       return okR({ id: 'PAGE1', url: 'https://confluence.bri.co.id/x/PAGE1' });
+    },
+    async findAttachment() {
+      return { ok: true, value: null };
+    },
+    async deleteAttachment() {
+      return { ok: true, value: null };
     },
     async updatePageBody() {
       return { ok: true, value: null };

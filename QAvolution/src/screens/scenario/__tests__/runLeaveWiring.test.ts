@@ -41,8 +41,10 @@ describe('ScenarioRunScreen memakai penjaga keluar', () => {
     for (const k of ['title', 'body', 'update', 'cancel']) expect(run).toContain(`sc.leave.${k}`);
   });
 
-  it('opsi update memakai handleSend semua TC dan menutup layar hanya bila berhasil', () => {
-    expect(run).toMatch(/handleSend\(\s*testCases\.map\(\(_, i\) => i \+ 1\),\s*true,?\s*\)\.then\(\(ok\) => \{\s*if \(ok\) leaveNow\(\)/);
+  it('opsi update mengirim TC yang berubah (sendAllTargets) lewat handleSend dan menutup layar hanya bila berhasil', () => {
+    expect(run).toMatch(/const nos = currentSendAllNos\(\);/);
+    expect(run).toMatch(/if \(nos\.length === 0\) \{\s*leaveNow\(\);\s*return;\s*\}/);
+    expect(run).toMatch(/handleSend\(nos, true\)\.then\(\(ok\) => \{\s*if \(ok\) leaveNow\(\)/);
   });
 
   it('mendaftarkan penjaga back dan membersihkannya saat unmount', () => {

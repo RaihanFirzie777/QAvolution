@@ -25,23 +25,28 @@ describe('ScenarioRunScreen memakai dialog konfirmasi', () => {
     expect(btn![0]).not.toMatch(/handleSend/);
   });
 
-  it('openSendAllConfirm hanya membuka dialog dan ditolak saat mengirim atau sudah terbuka', () => {
-    expect(run).toMatch(
-      /function openSendAllConfirm\(\)\s*\{\s*if \(sendingRef\.current \|\| sendAllConfirmOpen\) return;\s*setSendAllConfirmOpen\(true\);\s*\}/,
-    );
+  it('openSendAllConfirm ditolak saat mengirim atau sudah terbuka, dan hanya membuka dialog bila ada TC berubah', () => {
+    const open = run.slice(run.indexOf('function openSendAllConfirm()'), run.indexOf('function confirmSendAll()'));
+    expect(open).toMatch(/if \(sendingRef\.current \|\| deletingRef\.current \|\| sendAllConfirmNos !== null\) return;/);
+    expect(open).toMatch(/const nos = currentSendAllNos\(\);/);
+    expect(open).toMatch(/if \(nos\.length === 0\) \{\s*snackbar\.show\(t\('sc\.send\.noChanges'\)\);\s*return;\s*\}/);
+    expect(open).toMatch(/setSendAllConfirmNos\(nos\);/);
+    expect(open).not.toMatch(/handleSend|sendTcEvidence/);
   });
 
-  it('Ya memanggil handleSend semua TC dengan all=true; Batal hanya menutup dialog', () => {
+  it('Ya memanggil handleSend dengan nomor TC yang berubah dan all=true; Batal hanya menutup dialog', () => {
     expect(run).toMatch(
-      /function confirmSendAll\(\)\s*\{\s*setSendAllConfirmOpen\(false\);\s*void handleSend\(\s*testCases\.map\(\(_, i\) => i \+ 1\),\s*true,?\s*\);/,
+      /function confirmSendAll\(\)\s*\{\s*const nos = sendAllConfirmNos \?\? \[\];\s*setSendAllConfirmNos\(null\);\s*void handleSend\(nos, true\);\s*\}/,
     );
-    expect(run).toMatch(/onCancel=\{\(\) => setSendAllConfirmOpen\(false\)\}/);
+    expect(run).toMatch(/onCancel=\{\(\) => setSendAllConfirmNos\(null\)\}/);
+    expect(run).toMatch(/count=\{sendAllConfirmNos\.length\}/);
   });
 
-  it('requestLeave tetap memanggil handleSend tanpa dialog', () => {
+  it('requestLeave mengirim TC yang berubah lewat handleSend tanpa dialog konfirmasi', () => {
     const leave = run.slice(run.indexOf('function requestLeave()'), run.indexOf('const requestLeaveRef'));
-    expect(leave).toMatch(/handleSend\(/);
-    expect(leave).not.toMatch(/openSendAllConfirm|setSendAllConfirmOpen/);
+    expect(leave).toMatch(/currentSendAllNos\(\)/);
+    expect(leave).toMatch(/handleSend\(nos, true\)/);
+    expect(leave).not.toMatch(/openSendAllConfirm|setSendAllConfirmNos/);
   });
 });
 
@@ -50,6 +55,11 @@ describe('SendAllConfirmDialog', () => {
     expect(dialog).not.toMatch(/Pressable/);
     expect(dialog).not.toMatch(/TouchableWithoutFeedback/);
     expect(dialog).toMatch(/onRequestClose=\{onCancel\}/);
+  });
+
+  it('pertanyaan menyebut jumlah TC lewat parameter n', () => {
+    expect(dialog).toMatch(/count: number/);
+    expect(dialog).toMatch(/t\('sc\.sendAll\.question', \{ n: count \}\)/);
   });
 
   it('tidak memuat daftar TC atau ringkasan', () => {
@@ -68,6 +78,15 @@ describe('i18n sc.sendAll', () => {
     expect(Object.keys(DICT.id).length).toBe(Object.keys(DICT.en).length);
     expect(DICT.id['sc.sendAll.confirm' as keyof typeof DICT.id]).toBe('Ya, update');
     expect(DICT.en['sc.sendAll.confirm' as keyof typeof DICT.en]).toBe('Yes, update');
+  });
+
+  it('pertanyaan memuat {n} dan pesan tanpa perubahan ada, dengan placeholder identik di id dan en', () => {
+    const idQ = DICT.id['sc.sendAll.question' as keyof typeof DICT.id] as string;
+    const enQ = DICT.en['sc.sendAll.question' as keyof typeof DICT.en] as string;
+    expect(idQ).toContain('{n}');
+    expect(enQ).toContain('{n}');
+    expect(DICT.id['sc.send.noChanges' as keyof typeof DICT.id]).toBe('Tidak ada perubahan untuk dikirim');
+    expect(DICT.en['sc.send.noChanges' as keyof typeof DICT.en]).toBe('No changes to send');
   });
 
   it('kunci ringkasan lama sudah dihapus', () => {

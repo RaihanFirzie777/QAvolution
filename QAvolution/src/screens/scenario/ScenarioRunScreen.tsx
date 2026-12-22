@@ -7,12 +7,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
+import CoachTarget from '../../components/coach/CoachTarget';
+import { useCoachScroller } from '../../components/coach/useCoachScroller';
+import CollaboratorList from '../../components/CollaboratorList';
 import CopyLinkButton from '../../components/CopyLinkButton';
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
+import ShareProjectButton from '../../components/ShareProjectButton';
+import SharedSyncBar from '../../components/SharedSyncBar';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Content, Field, Input, Notice, ProgressBar, Screen, Txt } from '../../components/ui';
+import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { PRODUCT_APPS } from '../../constants/config';
+import { useScreenTour } from '../../hooks/useScreenTour';
+import { useSharedSync } from '../../hooks/useSharedSync';
 import { useI18n } from '../../i18n/I18nProvider';
 import { readDeviceInfo } from '../../services/deviceInfo';
 import { importMedia, removeEvidenceFile } from '../../services/evidenceFiles';
@@ -26,6 +34,7 @@ import {
   canShowRunDoneButton,
   jiraTestLabel,
   jiraTestSetRowState,
+  showJiraTestSetRow,
 } from '../../store/scenarioJira';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
@@ -33,6 +42,7 @@ import { makeStyles } from '../../theme/ThemeProvider';
 import type { AttachmentFailureDetail, TcSendItem } from '../../services/confluencePublish';
 import type { EvidenceItem, RunResult, RunTester, RunTestCaseResult } from '../../types/scenario';
 import type { Session } from '../../types/session';
+import { screenScope } from '../../utils/coachmark';
 import { tcNumber } from '../../utils/confluenceBody';
 import { confluenceCredentials } from '../../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
@@ -41,11 +51,21 @@ import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
 import { toggleOpenId } from '../../utils/accordion';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
+import { lastSentResultOf, needsSend, sendAllTargets, splitStatusOnlyItems } from '../../utils/needsSend';
 import { hasUsablePat } from '../../utils/patLock';
+import {
+  adoptStoredStatuses,
+  excludedFromSend,
+  showSyncBar,
+  splitSendableNos,
+  tcSyncMarkers,
+} from '../../utils/sharedSyncView';
 import { hasUnsentStatusChanges, leaveDecision, revertStatuses, snapshotStatuses } from '../../utils/runLeaveGuard';
 import { setOperationBusy } from '../../utils/operationBusy';
 import { type SendAllMessage, sendAllMessages } from '../../utils/sendAllSummary';
 import SendAllConfirmDialog from '../../components/SendAllConfirmDialog';
+import { useConfirmDialog } from '../../components/useConfirmDialog';
+import { isDeletableSentEvidence, lockedSentEvidenceIds } from '../../store/evidenceDeletion';
 
 export type RunDraft = Record<string, RunTestCaseResult>;
 
@@ -86,16 +106,49 @@ export default function ScenarioRunScreen({
   onBack,
   onRegisterBackGuard,
 }: Props) {
-  const { state, confirmRun, sendTcEvidence, syncJiraTestsForProjectNow, markProjectCompleted } = useStore();
+  const { state, confirmRun, sendTcEvidence, deleteScEvidence, syncJiraTestsForProjectNow, markProjectCompleted } =
+    useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
+  const { confirm: confirmDialog, dialog: confirmDialogView } = useConfirmDialog();
   const s = useStyles();
   const testCases = scenarioTestCasesForProject(state, projectId);
   const project = state.projects.find((p) => p.id === projectId);
+  // Tur mini saat layar testing pertama kali dibuka (Phase 11 Part 3 findings). Hook dipanggil sebelum return awal.
+  const coachScroll = useCoachScroller(screenScope('run'));
+  useScreenTour('run', COACH_SCREEN_STEPS.run, project !== undefined);
+
+  // Phase 11 task 8.1: sinkronisasi project tertaut (hook tidak aktif untuk project lain). TC yang tidak ada di
+  // halaman atau berbeda dari halaman tidak ikut terkirim ke Confluence (Requirement 2.3).
+  const sync = useSharedSync(projectId, session);
+  const syncLinked = showSyncBar(project);
+  const excludedIds = excludedFromSend(project);
+  const excludedCount = testCases.filter((tc) => excludedIds.has(tc.id)).length;
 
   // Salinan terbaru draft agar operasi async tidak memakai data usang.
   const resultsRef = useRef<RunDraft>(results);
   resultsRef.current = results;
+
+  // Hasil dari halaman SC ditulis sinkronisasi ke store; draft layar ini (milik ScenarioFlow) ikut disamakan.
+  // Perubahan lokal sudah tersimpan ke store bersamaan, jadi hanya hasil dari halaman yang terbawa di sini.
+  const storedDraft = project?.draftResults;
+  useEffect(() => {
+    if (!syncLinked) return;
+    const { next, adopted } = adoptStoredStatuses(
+      resultsRef.current,
+      storedDraft,
+      testCases.map((tc) => tc.id),
+    );
+    if (adopted.length === 0) return;
+    // Hasil dari halaman bukan perubahan yang belum terkirim: kondisi dasar ikut berubah (Requirement 105.1).
+    const base = baselineRef.current;
+    if (base && base.projectId === projectId) {
+      base.entries = { ...base.entries, ...Object.fromEntries(adopted.map((id) => [id, snapshotStatuses({ [id]: next[id] })[id]])) };
+    }
+    resultsRef.current = next;
+    onResultsChange(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storedDraft, syncLinked]);
   const counterRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -119,7 +172,12 @@ export default function ScenarioRunScreen({
   const [sendNotes, setSendNotes] = useState<Record<string, { text: string; ok: boolean }>>({});
   const [sendError, setSendError] = useState<string | null>(null);
   const sendingRef = useRef(false);
-  const [sendAllConfirmOpen, setSendAllConfirmOpen] = useState(false);
+  // Penghapusan evidence terkirim dari Confluence (Phase 11 task 16.1). Berbagi penanda sibuk dengan pengiriman:
+  // tidak berjalan bersamaan dengan kirim, dan satu penghapusan pada satu waktu.
+  const [deleting, setDeleting] = useState<{ tcId: string; evidenceId: string } | null>(null);
+  const deletingRef = useRef(false);
+  // Nomor TC yang akan dikirim "Update and Send All" (hasil sendAllTargets saat tombol ditekan). null = dialog tertutup.
+  const [sendAllConfirmNos, setSendAllConfirmNos] = useState<number[] | null>(null);
   const savedRef = useRef(false);
 
   // Kondisi dasar status TC: yang terakhir tersimpan atau terkirim (Requirement 105.1). Diambil sekali
@@ -154,6 +212,8 @@ export default function ScenarioRunScreen({
 
   // Baris "Jira Test Set" (Requirement 97.2, 99.2, 99.3, 99.6). Selalu tampil di bawah field link SC Page.
   const jiraRow = jiraTestSetRowState(project, testCases);
+  // Phase 11 (Requirement 11): project tertaut tidak merender baris ini sama sekali.
+  const showJiraRow = showJiraTestSetRow(project);
   const [jiraSyncing, setJiraSyncing] = useState(false);
   const jiraSyncingRef = useRef(false);
 
@@ -194,7 +254,7 @@ export default function ScenarioRunScreen({
   const completingRef = useRef(false);
 
   function finishRun() {
-    if (completingRef.current || sendingRef.current) return;
+    if (completingRef.current || sendingRef.current || deletingRef.current) return;
     const tester: RunTester = { personalNumber: session.personalNumber, displayName: testerDisplayName };
     const doComplete = () => {
       if (completingRef.current || sendingRef.current) return;
@@ -347,13 +407,80 @@ export default function ScenarioRunScreen({
     }
   }
 
-  async function removeEvidence(tcId: string, evidenceId: string) {
+  // Hapus lokal: entri draft (tersimpan lewat onResultsChange) dan berkas. Result TC tidak berubah (Requirement 10.7).
+  async function removeLocalEvidence(tcId: string, evidenceId: string) {
     const entry = entryFor(tcId);
     const item = entry.evidence.find((e) => e.id === evidenceId);
     commitEntry(tcId, { ...entry, evidence: entry.evidence.filter((e) => e.id !== evidenceId) });
     if (!item) return;
     await removeEvidenceFile(item.uri);
     snackbar.show(t('sc.snack.evidenceDeleted'));
+  }
+
+  // Evidence belum terkirim dihapus lokal tanpa jaringan. Evidence terkirim yang boleh dihapus (project punya
+  // halaman SC dan belum Completed) meminta konfirmasi dahulu, lalu dihapus juga dari Confluence.
+  async function removeEvidence(tcId: string, evidenceId: string) {
+    if (!isDeletableSentEvidence(project, evidenceId)) {
+      await removeLocalEvidence(tcId, evidenceId);
+      return;
+    }
+    if (sendingRef.current || deletingRef.current) return;
+    confirmDialog({
+      title: t('sc.evdel.title'),
+      message: t('sc.evdel.message'),
+      confirmLabel: t('sc.evdel.confirm'),
+      cancelLabel: t('sc.evdel.cancel'),
+      tone: 'danger',
+      onConfirm: () => void deleteSentEvidence(tcId, evidenceId),
+    });
+  }
+
+  /**
+   * Menghapus evidence terkirim dari halaman SC, lalu (hanya bila sukses penuh) dari lokal. Gagal apa pun
+   * (PAT, jaringan, izin, halaman, pageError): evidence lokal tetap dan pesan galat tampil.
+   */
+  async function deleteSentEvidence(tcId: string, evidenceId: string) {
+    if (sendingRef.current || deletingRef.current) return;
+    deletingRef.current = true;
+    setDeleting({ tcId, evidenceId });
+    setSendNotes((prev) => {
+      const next = { ...prev };
+      delete next[tcId];
+      return next;
+    });
+    setOperationBusy('upload', true);
+    onBusyChange(true);
+    const fail = (text: string) => {
+      haptic.error();
+      snackbar.show(text);
+      if (mountedRef.current) setSendNotes((prev) => ({ ...prev, [tcId]: { text, ok: false } }));
+    };
+    try {
+      let patAvailable = false;
+      try {
+        patAvailable = hasUsablePat(await confluenceCredentials.load(session.personalNumber));
+      } catch {
+        patAvailable = false;
+      }
+      if (!patAvailable) {
+        fail(t('sc.send.patMissing'));
+        return;
+      }
+      const out = await deleteScEvidence(projectId, { tcId, evidenceIds: [evidenceId] }, session);
+      if (!out.ok) {
+        fail(t('sc.evdel.failed', { msg: tm(out.message) }));
+        return;
+      }
+      haptic.success();
+      await removeLocalEvidence(tcId, evidenceId);
+    } catch {
+      fail(t('sc.evdel.unexpected'));
+    } finally {
+      deletingRef.current = false;
+      setOperationBusy('upload', false);
+      onBusyChange(false);
+      if (mountedRef.current) setDeleting(null);
+    }
   }
 
   /** Teks hasil satu TC. Lampiran yang gagal ditulis per berkas, dengan jenis kegagalannya. */
@@ -435,10 +562,19 @@ export default function ScenarioRunScreen({
         if (all) snackbar.show(failMessage);
         return false;
       }
+      // TC tanpa evidence baru tetapi punya status: Result ditulis, jadi bukan galat (Requirement 9.3).
+      const reported = splitStatusOnlyItems(
+        out.items,
+        (no) => runResults.find((r) => r.scenarioTestCaseId === testCases[no - 1]?.id)?.result ?? null,
+      );
       const notes: Record<string, { text: string; ok: boolean }> = {};
-      for (const item of out.items) {
+      for (const item of reported.items) {
         const tc = testCases[item.testCaseNo - 1];
-        if (tc) notes[tc.id] = { text: sendItemText(item), ok: item.status === 'sent' };
+        if (!tc) continue;
+        notes[tc.id] = {
+          text: reported.statusOnlyNos.has(item.testCaseNo) ? t('sc.send.statusSent') : sendItemText(item),
+          ok: item.status === 'sent',
+        };
       }
       setSendNotes((prev) => ({ ...prev, ...notes }));
       if (out.pageError !== undefined) {
@@ -446,7 +582,7 @@ export default function ScenarioRunScreen({
         setSendError(t('sc.send.resultFail', { msg: tm(out.pageError) }));
       }
       // Notifikasi hasil "Update and Send All" (Requirement 44.1): sukses, atau bagian dan TC yang gagal.
-      if (all) snackbar.show(sendAllText(sendAllMessages(out.items, out.pageError)));
+      if (all) snackbar.show(sendAllText(sendAllMessages(reported.items, out.pageError)));
       if (out.pageError !== undefined) return false;
       // Status yang tampil sekarang sudah dikirim: perbarui kondisi dasar (Requirement 105.1).
       markStatusesSent(testCaseNos, all);
@@ -490,10 +626,17 @@ export default function ScenarioRunScreen({
 
   /** Mengembalikan true bila pengiriman selesai tanpa galat; false bila ditolak, gagal, atau PAT hilang. */
   function handleSend(testCaseNos: number[], all: boolean): Promise<boolean> {
-    if (sendingRef.current || testCaseNos.length === 0) return Promise.resolve(false);
+    if (sendingRef.current || deletingRef.current || testCaseNos.length === 0) return Promise.resolve(false);
+    // TC yang tidak ada di halaman SC atau berbeda dari halaman tidak ikut terkirim (Requirement 2.3).
+    const split = splitSendableNos(testCases, testCaseNos, excludedFromSend(project));
+    if (split.sendable.length === 0) {
+      haptic.error();
+      setSendError(t('sc.sync.noneSendable'));
+      return Promise.resolve(false);
+    }
     // sendingRef ditandai sejak awal agar klik ganda tidak lolos selama PAT dibaca.
     sendingRef.current = true;
-    return checkPatThenSend(testCaseNos, all);
+    return checkPatThenSend(split.sendable, all);
   }
 
   // Kondisi dasar ikut status yang baru terkirim. Kirim satu TC hanya memajukan TC itu.
@@ -501,12 +644,18 @@ export default function ScenarioRunScreen({
     const base = baselineRef.current;
     if (!base) return;
     const shown = snapshotStatuses(resultsRef.current);
-    if (all) {
+    // "Update and Send All" hanya mengirim TC yang berubah, jadi TC lain sudah sama dengan yang terkirim: semua TC
+    // yang tidak dikecualikan memajukan kondisi dasar. TC yang dikecualikan tidak pernah terkirim.
+    const skip = excludedFromSend(project);
+    const advanceNos = all
+      ? testCases.map((_, i) => i + 1).filter((no) => !skip.has(testCases[no - 1].id))
+      : testCaseNos;
+    if (all && advanceNos.length === testCases.length) {
       base.entries = shown;
       return;
     }
     const next = { ...base.entries };
-    for (const no of testCaseNos) {
+    for (const no of advanceNos) {
       const tc = testCases[no - 1];
       if (!tc) continue;
       const entry = shown[tc.id];
@@ -526,25 +675,43 @@ export default function ScenarioRunScreen({
     }
   }
 
-  // Tombol "Update and Send All" membuka konfirmasi dahulu (Requirement 108.1). Tidak muncul saat mengirim.
+  // Nomor TC yang dikirim "Update and Send All": hanya TC yang needsSend dan tidak dikecualikan (Requirement 9.4, 9.6).
+  function currentSendAllNos(): number[] {
+    return sendAllTargets({
+      testCases,
+      resultOf: (tcId) => entryFor(tcId).result,
+      evidenceOf: (tcId) => entryFor(tcId).evidence,
+      sentIds: new Set(project?.sentEvidenceIds ?? []),
+      project,
+      excludedIds: excludedFromSend(project),
+    });
+  }
+
+  // Tombol "Update and Send All" membuka konfirmasi dahulu (Requirement 108.1) dengan jumlah TC yang berubah.
+  // Tanpa perubahan: snackbar saja, tanpa dialog dan tanpa panggilan Confluence. Tidak muncul saat mengirim.
   function openSendAllConfirm() {
-    if (sendingRef.current || sendAllConfirmOpen) return;
-    setSendAllConfirmOpen(true);
+    if (sendingRef.current || deletingRef.current || sendAllConfirmNos !== null) return;
+    const nos = currentSendAllNos();
+    if (nos.length === 0) {
+      snackbar.show(t('sc.send.noChanges'));
+      return;
+    }
+    setSendAllConfirmNos(nos);
   }
 
   function confirmSendAll() {
-    setSendAllConfirmOpen(false);
-    void handleSend(
-      testCases.map((_, i) => i + 1),
-      true,
-    );
+    const nos = sendAllConfirmNos ?? [];
+    setSendAllConfirmNos(null);
+    void handleSend(nos, true);
   }
 
   function hasUnsentNow(): boolean {
+    // TC yang dikecualikan dari pengiriman tidak pernah terkirim, jadi tidak dihitung sebagai belum terkirim.
+    const skip = excludedFromSend(project);
     return hasUnsentStatusChanges(
       baselineRef.current?.entries ?? {},
       resultsRef.current,
-      testCases.map((tc) => tc.id),
+      testCases.filter((tc) => !skip.has(tc.id)).map((tc) => tc.id),
     );
   }
 
@@ -552,7 +719,7 @@ export default function ScenarioRunScreen({
   // menunggu pilihan user, false bila layar sudah ditutup lewat onBack/onClose.
   function requestLeave(): boolean {
     if (leavingRef.current) return false;
-    const decision = leaveDecision({ sending: sendingRef.current, hasChanges: hasUnsentNow() });
+    const decision = leaveDecision({ sending: sendingRef.current || deletingRef.current, hasChanges: hasUnsentNow() });
     if (decision === 'hold') return true;
     if (decision === 'leave') {
       leaveNow();
@@ -565,10 +732,13 @@ export default function ScenarioRunScreen({
         {
           text: t('sc.leave.update'),
           onPress: () => {
-            void handleSend(
-              testCases.map((_, i) => i + 1),
-              true,
-            ).then((ok) => {
+            // Sama dengan "Update and Send All": hanya TC yang needsSend. Tanpa TC yang perlu dikirim, langsung keluar.
+            const nos = currentSendAllNos();
+            if (nos.length === 0) {
+              leaveNow();
+              return;
+            }
+            void handleSend(nos, true).then((ok) => {
               if (ok) leaveNow();
             });
           },
@@ -577,7 +747,8 @@ export default function ScenarioRunScreen({
           text: t('sc.leave.cancel'),
           style: 'cancel',
           onPress: () => {
-            const ids = testCases.map((tc) => tc.id);
+            const skip = excludedFromSend(project);
+            const ids = testCases.filter((tc) => !skip.has(tc.id)).map((tc) => tc.id);
             const reverted = revertStatuses(baselineRef.current?.entries ?? {}, resultsRef.current, ids);
             resultsRef.current = reverted;
             onResultsChange(reverted);
@@ -599,7 +770,10 @@ export default function ScenarioRunScreen({
     if (!onRegisterBackGuard) return;
     onRegisterBackGuard(() => {
       if (leavingRef.current) return false;
-      const decision = leaveDecision({ sending: sendingRef.current, hasChanges: guardNeededRef.current() });
+      const decision = leaveDecision({
+        sending: sendingRef.current || deletingRef.current,
+        hasChanges: guardNeededRef.current(),
+      });
       if (decision === 'leave') return false;
       requestLeaveRef.current();
       return true;
@@ -626,7 +800,8 @@ export default function ScenarioRunScreen({
   const folderCheck = linkUrl.trim() === '' ? null : parseConfluenceFolderUrl(linkUrl);
   const folderError = folderCheck !== null && !folderCheck.ok ? folderCheck.message : null;
   // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
-  const sendBlocked = sendingNos.length > 0;
+  // Penghapusan evidence dari Confluence yang sedang berjalan juga memblokir kirim (dan sebaliknya).
+  const sendBlocked = sendingNos.length > 0 || deleting !== null;
   // Nilai field Jira Test Set: link penuh, atau teks status bila belum ada.
   const jiraFieldValue =
     jiraRow.kind === 'link' && jiraRow.url !== null
@@ -634,6 +809,9 @@ export default function ScenarioRunScreen({
       : t(jiraRow.kind === 'notCreated' ? 'sc.run.jiraNotCreated' : 'sc.run.jiraNoEpic');
   // Evidence yang sudah terkirim ke halaman SC (Requirement 37). Disimpan di project, bukan di draft.
   const sentIds: ReadonlySet<string> = new Set(project.sentEvidenceIds ?? []);
+  // Tombol hapus terkunci hanya untuk evidence terkirim yang tidak boleh dihapus dari halaman SC (tanpa scPage
+  // atau Completed). Evidence terkirim lain boleh dihapus setelah konfirmasi (Phase 11 Requirement 10.1).
+  const lockedIds = lockedSentEvidenceIds(project);
 
   return (
     <Screen>
@@ -645,6 +823,7 @@ export default function ScenarioRunScreen({
         }}
         backLabel={t('common.back')}
       />
+      <CoachTarget id="run.progress">
       <View style={s.header}>
         <View style={s.headerRow}>
           <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
@@ -670,8 +849,18 @@ export default function ScenarioRunScreen({
         </View>
         <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
       </View>
+      </CoachTarget>
 
-      <Content>
+      <Content {...coachScroll}>
+        {syncLinked ? (
+          <SharedSyncBar
+            projectId={projectId}
+            sync={sync}
+            testCases={testCases}
+            localResultOf={(tcId) => entryFor(tcId).result}
+          />
+        ) : null}
+        <CoachTarget id="run.link">
         <Card>
           <Field label={t('sc.confluence.linkLabel')}>
             <View style={s.fieldRow}>
@@ -696,42 +885,63 @@ export default function ScenarioRunScreen({
           {hasScPage ? (
             <Button label={t('sc.run.openScPage')} variant="secondary" icon="open-outline" onPress={openScPage} />
           ) : null}
-          <Field label={t('sc.run.jiraRow')}>
-            <View style={s.fieldRow}>
-              <View style={s.fieldInput}>
-                <Input
-                  value={jiraFieldValue}
-                  editable={false}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel={t('sc.run.jiraRow')}
-                />
-              </View>
-              {jiraRow.url !== null && canShowCopyIcon(jiraRow.url) ? (
-                <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(jiraRow.url ?? '')} />
+          <ShareProjectButton
+            projectId={project.id}
+            title={project.title}
+            scPageUrl={scPageUrl}
+            session={session}
+            displayName={testerDisplayName ?? undefined}
+          />
+          <CollaboratorList projectId={project.id} />
+
+          {showJiraRow ? (
+            <>
+              <Field label={t('sc.run.jiraRow')}>
+                <View style={s.fieldRow}>
+                  <View style={s.fieldInput}>
+                    <Input
+                      value={jiraFieldValue}
+                      editable={false}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      accessibilityLabel={t('sc.run.jiraRow')}
+                    />
+                  </View>
+                  {jiraRow.url !== null && canShowCopyIcon(jiraRow.url) ? (
+                    <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(jiraRow.url ?? '')} />
+                  ) : null}
+                </View>
+              </Field>
+              {jiraRow.kind === 'link' ? (
+                <Button label={t('sc.run.openTestSet')} variant="secondary" icon="open-outline" onPress={openTestSet} />
               ) : null}
-            </View>
-          </Field>
-          {jiraRow.kind === 'link' ? (
-            <Button label={t('sc.run.openTestSet')} variant="secondary" icon="open-outline" onPress={openTestSet} />
-          ) : null}
-          {jiraRow.showCreateButton ? (
-            <Button
-              label={t('sc.run.jiraCreate')}
-              variant="secondary"
-              icon="cloud-upload-outline"
-              loading={jiraSyncing}
-              disabled={jiraSyncing}
-              onPress={() => void createJiraTests()}
-            />
+              {jiraRow.showCreateButton ? (
+                <Button
+                  label={t('sc.run.jiraCreate')}
+                  variant="secondary"
+                  icon="cloud-upload-outline"
+                  loading={jiraSyncing}
+                  disabled={jiraSyncing}
+                  onPress={() => void createJiraTests()}
+                />
+              ) : null}
+            </>
           ) : null}
         </Card>
+        </CoachTarget>
 
         {testCases.map((tc, index) => {
           const entry = entryFor(tc.id);
-          // Kirim TC ini hanya bila ada evidence yang belum terkirim (Requirement 38).
-          const hasUnsent = entry.evidence.some((e) => !sentIds.has(e.id));
-          return (
+          // Kirim TC ini bila ada evidence belum terkirim ATAU status berbeda dari status terakhir yang
+          // tersinkron/terkirim (Requirement 9.2). Tidak ada penguncian status atau evidence untuk TC terkirim.
+          const canSend = needsSend({
+            result: entry.result,
+            evidence: entry.evidence,
+            sentIds,
+            lastSentResult: lastSentResultOf(project, tc.id),
+            completed: project.status === 'Completed',
+          });
+          const row = (
             <RunTestCaseDropdown
               key={tc.id}
               index={index}
@@ -748,35 +958,54 @@ export default function ScenarioRunScreen({
               pickerBusy={busyId === tc.id}
               onSend={() => handleSend([index + 1], false)}
               sendBusy={sendingNos.includes(index + 1)}
-              sendDisabled={sendBlocked || !hasUnsent}
+              sendDisabled={sendBlocked || !canSend || excludedIds.has(tc.id)}
               sendMessage={sendNotes[tc.id]?.text ?? null}
               sendOk={sendNotes[tc.id]?.ok ?? false}
-              sentEvidenceIds={sentIds}
+              sentEvidenceIds={lockedIds}
+              removeDisabled={deleting !== null}
+              removing={deleting?.tcId === tc.id}
               jiraTestKey={jiraTestLabel(project, tc.id)}
+              syncMarkers={tcSyncMarkers(tc.id, sync)}
             />
+          );
+          // Hanya test case pertama yang menjadi sasaran tur (run.tc).
+          return index === 0 ? (
+            <CoachTarget key={tc.id} id="run.tc">
+              {row}
+            </CoachTarget>
+          ) : (
+            row
           );
         })}
 
+        {excludedCount > 0 ? (
+          <Notice text={t('sc.sync.excluded', { n: excludedCount })} tone="warn" icon="information-circle-outline" />
+        ) : null}
         {sendError !== null && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
 
         {testCases.length > 0 ? (
-          <Button
-            label={t('sc.send.all')}
-            icon="cloud-upload-outline"
-            loading={sendingAll}
-            disabled={sendBlocked}
-            onPress={openSendAllConfirm}
-          />
+          <CoachTarget id="run.sendAll">
+            <Button
+              label={t('sc.send.all')}
+              icon="cloud-upload-outline"
+              loading={sendingAll}
+              disabled={sendBlocked}
+              onPress={openSendAllConfirm}
+            />
+          </CoachTarget>
         ) : null}
       </Content>
 
-      {sendAllConfirmOpen ? (
+      {sendAllConfirmNos !== null ? (
         <SendAllConfirmDialog
           visible
+          count={sendAllConfirmNos.length}
           onConfirm={confirmSendAll}
-          onCancel={() => setSendAllConfirmOpen(false)}
+          onCancel={() => setSendAllConfirmNos(null)}
         />
       ) : null}
+
+      {confirmDialogView}
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>

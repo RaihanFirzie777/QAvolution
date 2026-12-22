@@ -5,7 +5,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -31,7 +30,6 @@ const HIGHLIGHT_PAD = 6;
 // Cadangan bila batas AppBar atau tab bar tidak terukur (dp): tinggi AppBar tanpa inset, tinggi tab bar.
 const APPBAR_FALLBACK = 60;
 const TABBAR_FALLBACK = 60;
-
 /** Sasaran item tab bar: tab bar bukan bagian area gulir, jadi sorotannya tidak dijepit. */
 const isTabTarget = (id: string | null) => id !== null && id.startsWith('tab.');
 
@@ -42,6 +40,8 @@ export type CoachmarkOverlayProps = {
   measureTarget: (id: string) => Promise<Rect | null>;
   scrollIntoView: (menu: string, targetId: string) => Promise<void>;
   measureBounds: (menu: string) => Promise<{ top: number | null; bottom: number | null }>;
+  /** Menjalankan aksi before langkah dan menunggu sasarannya terukur, sebelum diukur untuk sorotan. */
+  prepare?: (step: CoachStep) => Promise<void>;
   onNext: () => void;
   onSkip: () => void;
 };
@@ -69,6 +69,7 @@ function OverlayBody({
   measureTarget,
   scrollIntoView,
   measureBounds,
+  prepare,
   onNext,
   onSkip,
 }: CoachmarkOverlayProps) {
@@ -83,13 +84,11 @@ function OverlayBody({
   const step = steps[index];
   const count = steps.length;
   const last = isLastStep(index, count);
-
   // undefined = sedang mengukur. rect null = tanpa sorotan (kartu di tengah). area = area aman
   // (di bawah AppBar, di atas tab bar) dalam koordinat lapisan.
   const [measured, setMeasured] = useState<{ rect: Rect | null; area: Rect | null } | undefined>(undefined);
   const target = measured === undefined ? undefined : measured.rect;
   const [cardSize, setCardSize] = useState<CoachCardSize | null>(null);
-
   const title = step ? t(step.titleKey) : '';
 
   const measureOrigin = useCallback(
@@ -118,6 +117,8 @@ function OverlayBody({
         if (!cancelled) setMeasured({ rect: null, area: null });
         return;
       }
+      if (prepare) await prepare(step);
+      if (cancelled) return;
       if (step.scroll) {
         await scrollIntoView(menu, step.targetId);
         await new Promise<void>((resolve) => setTimeout(resolve, SCROLL_SETTLE_MS));
@@ -141,7 +142,7 @@ function OverlayBody({
     return () => {
       cancelled = true;
     };
-  }, [step, menu, measureTarget, measureOrigin, scrollIntoView, measureBounds, width, height, insets.top, insets.bottom]);
+  }, [step, menu, prepare, measureTarget, measureOrigin, scrollIntoView, measureBounds, width, height, insets.top, insets.bottom]);
 
   useEffect(() => {
     if (title) AccessibilityInfo.announceForAccessibility(title);
@@ -217,7 +218,6 @@ function OverlayBody({
       ) : (
         <View style={[styles.panel, StyleSheet.absoluteFill, { backgroundColor: COACH_BACKDROP }]} />
       )}
-
       <View
         accessibilityViewIsModal
         onLayout={onCardLayout}

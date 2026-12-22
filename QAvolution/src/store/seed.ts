@@ -2,8 +2,8 @@
 // Pure sample data for the Phase 3 workspace store (Req 11.1).
 //
 // createSeedData(now) returns a fresh AppState with sample Requirements,
-// Test_Cases, Evidence and Activities for every PRODUCT_APPS entry (BRImo and
-// Qita by BRI). Timestamps are relative to `now`: some fall within the last few
+// Test_Cases, Evidence and Activities for the original PRODUCT_APPS entries (BRImo
+// and Qita by BRI). Products added later (BRILink Mobile) have no sample data. Timestamps are relative to `now`: some fall within the last few
 // days (inside the current 14-working-day sprint), others are weeks older.
 //
 // Seed ids use the fixed format `<PREFIX>-<PRODUCT>-<NNN>` with a zero-padded

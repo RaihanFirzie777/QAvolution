@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Switch, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CoachTarget from '../components/coach/CoachTarget';
 import { useCoachScroller } from '../components/coach/useCoachScroller';
@@ -10,7 +10,10 @@ import ConfluenceSettingsCard from '../components/ConfluenceSettingsCard';
 import JiraSettingsCard from '../components/JiraSettingsCard';
 import PreferencesCard from '../components/PreferencesCard';
 import { useI18n } from '../i18n/I18nProvider';
+import { useBackClosable } from '../navigation/OverlayStack';
 import { useTheme } from '../theme/ThemeProvider';
+import DocTrasherScreen from './DocTrasherScreen';
+import HelpCenterScreen from './HelpCenterScreen';
 import {
   authenticateBiometric,
   checkBiometricDevice,
@@ -131,9 +134,75 @@ function BiometricCard() {
   );
 }
 
+/**
+ * Kartu submenu "Pusat Bantuan" (Requirement 16.1): baris ber-ikon dengan chevron.
+ * Satu elemen akar, jadi mudah dibungkus CoachTarget.
+ */
+function HelpMenuCard({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t('help.menu.a11y')}
+        style={({ pressed }) => [
+          { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+          pressed && { backgroundColor: c.surface2 },
+        ]}
+      >
+        <Ionicons name="help-circle-outline" size={24} color={c.brand} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Txt variant="rowTitle">{t('help.title')}</Txt>
+          <Txt variant="sub">{t('help.menu.subtitle')}</Txt>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.ink3} />
+      </Pressable>
+    </Card>
+  );
+}
+
+/**
+ * Kartu submenu "Doc Trasher" (Requirement 14.1): baris ber-ikon dengan chevron.
+ * Satu elemen akar, jadi mudah dibungkus CoachTarget.
+ */
+function DocTrasherMenuCard({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t('trasher.menu.a11y')}
+        style={({ pressed }) => [
+          { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+          pressed && { backgroundColor: c.surface2 },
+        ]}
+      >
+        <Ionicons name="trash-outline" size={24} color={c.brand} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Txt variant="rowTitle">{t('trasher.title')}</Txt>
+          <Txt variant="sub">{t('trasher.menu.subtitle')}</Txt>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.ink3} />
+      </Pressable>
+    </Card>
+  );
+}
+
 export default function ProfileScreen({ session, onLogout, onBack }: ProfileScreenProps) {
   const { t, locale } = useI18n();
   const { c } = useTheme();
+  // Sub-layar di dalam tab Profile. Terdaftar di OverlayStack saat terbuka, jadi back sistem Android
+  // (resolveBackAction: closeTopOverlay) menutupnya dan tetap berada di tab Profile.
+  const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  useBackClosable(helpOpen, () => setHelpOpen(false));
+  // Sub-layar Doc Trasher (Requirement 14.1). Pola sama dengan Pusat Bantuan; keduanya tidak terbuka bersamaan
+  // karena baris menu hanya tampil saat tidak ada sub-layar.
+  const [trasherOpen, setTrasherOpen] = useState<boolean>(false);
+  useBackClosable(trasherOpen, () => setTrasherOpen(false));
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const coachScroll = useCoachScroller('profil');
@@ -157,6 +226,9 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
       active = false;
     };
   }, [session.tokenId]);
+
+  if (helpOpen) return <HelpCenterScreen onBack={() => setHelpOpen(false)} />;
+  if (trasherOpen) return <DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />;
 
   const initials = initialsOf(displayName);
   const identity = displayName
@@ -233,6 +305,14 @@ export default function ProfileScreen({ session, onLogout, onBack }: ProfileScre
 
         <CoachTarget id="prof.patJira">
           <JiraSettingsCard session={session} />
+        </CoachTarget>
+
+        <CoachTarget id="prof.help">
+          <HelpMenuCard onPress={() => setHelpOpen(true)} />
+        </CoachTarget>
+
+        <CoachTarget id="prof.trasher">
+          <DocTrasherMenuCard onPress={() => setTrasherOpen(true)} />
         </CoachTarget>
       </Content>
       </KeyboardAvoidingView>

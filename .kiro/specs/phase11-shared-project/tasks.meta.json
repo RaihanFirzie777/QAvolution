@@ -1,0 +1,446 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Buat `utils/confluenceTcParse.ts` (fungsi murni) yang membaca storage body halaman SC menjadi daftar TC: nomor, key Jira Test (dari macro Jira), Function, Scenario, Input Data (daftar `<ul>`), Steps (`<ol>`), Expected Result, dan Result (PASS, FAILED, BLOCKED, NOT RUN dari tanda coret `<s>`). Toleran terhadap `<p>`, `<br/>`, dan spasi di dalam sel serta halaman tanpa TC. Pakai `unescapeXml` dan pola tabel di `services/confluenceSearch.ts`. Tes: round-trip properti fast-check `parse(buildConfluenceStorageBody(x))` sama dengan x, variasi HTML, dan halaman kosong.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624486
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500674748
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501671135
+      }
+    ],
+    "2.1 Buat `utils/sharedSync.ts` (fungsi murni): `mergeResult(local, base, remote)` (apply, keep, conflict, none), `diffContent(localTc, remoteTc)` per field, dan `matchTestCases(localTcs, remoteTcs)` (nomor lebih dulu, lalu nama Scenario) dengan daftar mismatch (nomor sama nama beda, lokal tidak ada di halaman, halaman tidak ada di lokal). Tes properti fast-check (idempoten, tidak mengubah masukan, tanpa konflik bila lokal sama dengan base) dan contoh per aturan.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624572
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501719721
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797512454543
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797513510316
+      }
+    ],
+    "3.1 Tambah field opsional `scShared` dan `scSync` (`baseResults`, `lastSyncedAt`, `mismatchedTcIds`, `conflictTcIds`) pada `Project` di `types/scenario.ts`. Tambah fungsi store murni di `store/scenario.ts`: `linkProjectToExistingSc`, `applyRemoteResults`, `applyRemoteContent` (hanya functionName, name, testData, steps, expectedResult; id, order, jiraKey tetap), `resolveConflict`, `markSent` (perbarui Base_Hasil), dan aksinya di `StoreProvider.tsx`. Perbarui validasi di `services/workspaceStorage.ts` agar menerima field baru. `STATE_VERSION` tetap 2. Tes: state lama tetap dimuat, round-trip serialize dan deserialize, aksi tidak mengubah state masukan, properti fast-check.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624633
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797513540646
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797514114648
+      }
+    ],
+    "4.1 Buat `services/confluenceSync.ts` dengan `findExistingScPage(folderUrl, title)` dan `readScPage(pageId)` (memakai `getPageBody` dan pembaca Task 1). Perluas `getPage` di `services/confluence.ts` (judul dan induk halaman lewat `expand=space,ancestors`, tetap kompatibel dengan pemanggil lama). Ubah `createScSkeleton` dan `checkScTitleFree` di `services/confluencePublish.ts` agar halaman yang sudah ada menghasilkan hasil `existing` (pageId dan url) alih-alih `duplicate`, dan pertahankan `duplicate` untuk balapan create. Tambah percobaan ulang konflik versi (maks. 3, baca ulang lalu terapkan ulang section TC) pada `sendTcEvidence`. Tes dengan klien Confluence palsu: ketemu, tidak ketemu, gagal pencarian, jaringan, konflik versi.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624701
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501735045
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797512444242
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797513512403
+      }
+    ],
+    "5.1 Setelah project manual, impor, atau Simpan ke Draft berhasil dibuat dan link folder serta PAT ada, cari halaman SC dan, bila ketemu, tautkan (scPage, scShared, Base_Hasil, key Jira Test dari halaman) lalu tampilkan info \"Project ditautkan ke SC yang sudah ada\". Pencarian gagal atau tanpa PAT atau tanpa folder tidak menggagalkan pembuatan. Ubah `NewProjectScreen.tsx`, `ScenarioImportScreen.tsx`, `StoreProvider.tsx`, dan locale id dan en (identik). Tes untuk jalur ketemu, tidak ketemu, gagal, dan tanpa folder.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624744
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797514127851
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797515144394
+      }
+    ],
+    "6.1 Ubah `approveProjectWithSc` di `StoreProvider.tsx`: untuk project tertaut (atau yang ketemu halamannya saat Approve) lewati `syncJiraTests` dan `createScSkeleton`, ambil key Jira Test dari halaman, bandingkan TC, dan tampilkan dialog selisih (\"Ikuti Confluence\" atau \"Tautkan tanpa mengubah TC\", memakai `ConfirmDialog`) di `ScenarioReviewScreen.tsx`. Tandai TC \"Tidak ada di halaman\". Pesan `scDuplicate` tidak muncul lagi untuk judul yang sudah ada. Tes: Jira tidak dipanggil untuk project tertaut, mismatch tercatat, balapan create tetap `duplicate`.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624789
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797515163200
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797516065889
+      }
+    ],
+    "7.1 Buat aksi `syncSharedProject(projectId)` (baca halaman, gabung tiga arah, terapkan hasil dan isi otomatis, kembalikan konflik dan mismatch) dan hook `useSharedSync(projectId)` (baca saat dibuka, tiap 30 detik saat layar fokus dan aplikasi aktif, satu permintaan sekaligus, jeda naik 30/60/120/300 detik saat gagal, berhenti saat tidak fokus atau project Completed, galat PAT tidak menandai kedaluwarsa). Perbarui Base_Hasil setelah kirim berhasil. Tes dengan timer palsu: tidak tumpang tindih, berhenti, jeda bertahap, penerapan otomatis dan konflik.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624842
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797516103116
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797517682174
+      }
+    ],
+    "8.1 Buat `components/SharedSyncBar.tsx` (status \"Tersinkron <jam>\", \"Memeriksa...\", \"Ada perubahan\", \"Gagal\", dan tombol \"Cek sinkronisasi\") dan `components/SyncConflictSheet.tsx` (per TC \"Pakai Confluence\" atau \"Kirim punya saya\"), lalu pasang di `ScenarioRunScreen.tsx` dan `ProjectDetailScreen.tsx` untuk Project_Tertaut, termasuk penanda \"Bentrok\" dan \"Tidak ada di halaman\" per TC dan snackbar saat pembaruan otomatis. Teks id dan en identik. Tes sumber dan murni untuk keputusan tampilan.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624898
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797517766425
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797519692021
+      }
+    ],
+    "9.1 Ubah nama lampiran menjadi `TCxx_<Device>_<n>_<PN>.<ext>` di `utils/confluenceBody.ts` (`planFor`, `attachmentPlan`, builder body) dengan PN tester dari sesi (hanya huruf dan angka), dan teruskan PN lewat `services/confluencePublish.ts` serta `utils/confluenceTcUpdate.ts` bila perlu. Satu sumber nama untuk rencana lampiran dan body. Perbarui tes yang ada dan tambah tes: nama tidak bentrok antar PN berbeda, nama deterministik, lampiran lama tetap valid.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500624950
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500684871
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501672701
+      }
+    ],
+    "10.1 Buat fungsi murni penyusun pesan bagikan (judul project, Link_SC https, instruksi singkat id dan en) di `utils/`, dan tombol \"Bagikan project\" (`Share.share` dari react-native, plus tombol salin link lewat `CopyLinkButton`) di `ProjectDetailScreen.tsx` dan `ScenarioRunScreen.tsx` untuk project yang punya `scPage`. Project tanpa `scPage` menampilkan tombol nonaktif dengan petunjuk \"Setujui project dulu agar bisa dibagikan\". Teks id dan en identik. Tes: pesan hanya memuat link https halaman SC dan tanpa PAT, token, atau PN; tombol nonaktif untuk Draft.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500625025
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500695144
+      },
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501674299
+      }
+    ],
+    "11.1 Tambah tombol \"Import dari Link\" di `DashboardScreen.tsx` dan layar `screens/scenario/ScenarioShareImportScreen.tsx` (dihubungkan lewat `ScenarioFlow.tsx`): field link dengan tombol \"Tempel\" (expo-clipboard yang sudah terpasang), validasi lewat `parseConfluenceFolderUrl` dan cek PAT, baca halaman (Task 4), tolak halaman tanpa TC (\"Halaman ini bukan halaman SC QAvolution\"), pratinjau (judul tanpa awalan \"SC - \", jumlah TC, ringkasan Pass/Fail/Blocked/Not run, pilihan produk bawaan produk aktif), lalu Import yang membuat project Approved dari data halaman: TC berurutan, hasil (draftResults), key Jira Test, scPage, scShared, Base_Hasil, folder induk (atau Link_SC bila induk tidak terbaca). Fungsi store murni `createProjectFromSharedPage`. Project dengan `scPage.pageId` yang sama dibuka, bukan digandakan. Galat jelas untuk link tidak valid, PAT belum ada, 401/403, 404, dan jaringan. Catat Recent History \"Create scenario\". Teks id dan en identik. Jangan menambah langkah coachmark Dashboard di luar batas 3 sampai 4 langkah. Tes: pembuatan project dari data halaman, penolakan halaman bukan SC, tanpa duplikasi, galat.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500625076
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797517765557
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797519695225
+      }
+    ],
+    "12.1 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, `STATE_VERSION` tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797500625135
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797519703626
+      },
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797520465118
+      }
+    ],
+    "1. Pembaca isi halaman SC": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501671241
+      }
+    ],
+    "9. Nama berkas evidence unik per user": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501672782
+      }
+    ],
+    "10. Bagikan project": [
+      {
+        "executionId": "9fb7e085-b920-4809-84cf-ab8c1e589341",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797501674382
+      }
+    ],
+    "2. Logika penggabungan dan pencocokan": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797513510407
+      }
+    ],
+    "4. Layanan baca halaman dan penautan": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797513512641
+      }
+    ],
+    "3. Model data dan store": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797514114743
+      }
+    ],
+    "5. Tautkan saat project dibuat": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797515144468
+      }
+    ],
+    "6. Approve project tertaut": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797516065971
+      }
+    ],
+    "7. Mesin sinkronisasi dan polling": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797517729093
+      }
+    ],
+    "8. UI sinkronisasi": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797519692391
+      }
+    ],
+    "11. Import project dari link": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797519695449
+      }
+    ],
+    "12. Verifikasi akhir Phase 11": [
+      {
+        "executionId": "c4a2f12d-4fa0-42b7-bbc7-7738725595aa",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797520465268
+      }
+    ],
+    "13.1 Sembunyikan label dan field \"Jira Test Set\" (`sc.run.jiraRow`, termasuk teks status dan tombol \"Create Test Set and Tests\") di `ScenarioRunScreen.tsx` untuk project `scShared` (termasuk hasil import dari link). Project non-shared tidak berubah. Cek juga `ProjectDetailScreen.tsx` bila menampilkan baris yang sama. Tes sumber dan murni (mis. perluas `jiraTestSetRowState`).": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797523856734
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797525221238
+      }
+    ],
+    "14.1 Tambah di `services/confluence.ts` (`ConfluenceClient`): `findAttachment(baseUrl, auth, pageId, filename)` (GET `/rest/api/content/{pageId}/child/attachment?filename=`) dan `deleteAttachment(baseUrl, auth, attachmentId)` (DELETE `/rest/api/content/{id}`; 404 dianggap sudah terhapus). Tambah fungsi murni di `utils/confluenceTcUpdate.ts` untuk membuang referensi lampiran (gambar atau video) dari baris Screen Capture device pada section TC (placeholder `<p>-</p>` bila kosong) dan layanan `deleteScEvidence` di `services/confluencePublish.ts` (baca body, cari section TC, hapus lampiran, tulis ulang body dengan percobaan ulang konflik versi maksimum 3 kali, hasil per berkas: deleted, notFound (dianggap berhasil), failed). Tes dengan klien palsu: sukses, lampiran sudah tidak ada, gagal jaringan atau izin, konflik versi, TC tidak ditemukan di halaman.": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797523874013
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797525223530
+      }
+    ],
+    "13. Sembunyikan baris Jira Test Set untuk project tertaut": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797525221428
+      }
+    ],
+    "14. Hapus evidence di Confluence (layanan)": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797525223717
+      }
+    ],
+    "15.1 Aktifkan tombol kirim per TC di `ScenarioRunScreen.tsx` bila ada evidence belum terkirim ATAU status TC berbeda dari status terakhir tersinkron (project tertaut: `scSync.baseResults`; lainnya: status terkirim terakhir), lewat fungsi murni `needsSend` yang diuji. Pengiriman hanya status menulis Result tanpa mengunggah ulang dan memperbarui Base_Hasil (`markSentResults`). \"Update and Send All\" menyertakan TC yang hanya berubah status. Pastikan tidak ada penguncian status atau evidence pada TC yang sudah dikirim atau diperbarui user lain selama project belum Completed. Tes murni dan properti fast-check serta tes sumber.": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797525241075
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797526645048
+      }
+    ],
+    "15. Kirim perubahan status dan tanpa penguncian": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797526645302
+      }
+    ],
+    "16.1 Izinkan penghapusan evidence yang sudah terkirim di `RunTestCaseDropdown.tsx` dan `ScenarioRunScreen.tsx` untuk project yang punya `scPage` dan belum Completed: konfirmasi `ConfirmDialog` (tone danger, \"Hapus juga dari Confluence?\"), panggil `deleteScEvidence`, bila sukses (termasuk lampiran sudah tidak ada) hapus berkas lokal dan entri draft serta keluarkan id dari `sentEvidenceIds`; bila gagal evidence lokal tetap dan tampil pesan galat. Evidence belum terkirim dihapus seperti biasa tanpa jaringan. Penghapusan tidak mengubah Result. Aksi store dan teks id dan en identik. Tes sumber dan murni.": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797526662826
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797527978156
+      }
+    ],
+    "17.1 Buat nama berkas evidence stabil: simpan nama berkas per evidence saat dikirim (`Project.sentFilenames?: Record<evidenceId, string>`, opsional, sanitasi di `workspaceStorage`, `STATE_VERSION` tetap 2) lewat `recordTcSendDraft`. `attachmentPlan` memakai nama tersimpan untuk evidence yang sudah terkirim dan, untuk evidence baru, memilih indeks bebas terkecil di atas semua indeks yang sudah dipakai TC dan device itu (tidak menimpa nama yang ada di halaman). `deleteScEvidenceForProject` memakai nama tersimpan. Evidence lama tanpa nama tersimpan memakai nama turunan seperti sekarang. Tes: hapus evidence di depan lalu hapus yang di belakang menghapus lampiran yang benar, evidence baru tidak bentrok dengan nama yang ada, dan project lama tetap bekerja.": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797528006113
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797528942396
+      }
+    ],
+    "17. Nama berkas evidence stabil": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797528942501
+      }
+    ],
+    "16.2 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, `STATE_VERSION` tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797528965860
+      },
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797529283853
+      }
+    ],
+    "16. Hapus evidence dari aplikasi (UI) dan verifikasi": [
+      {
+        "executionId": "09c03838-8f0a-4c60-9023-db882f188705",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797529283968
+      }
+    ],
+    "18.1 Ubah \"Update and Send All\" di `ScenarioRunScreen.tsx` agar hanya mengirim TC yang `needsSend` (evidence belum terkirim atau status berbeda dari status terakhir tersinkron atau terkirim), tidak lagi semua TC; TC dikecualikan (`missingTcIds`, `mismatchedTcIds`) tetap tidak dikirim. Dialog konfirmasi menyebut jumlah TC yang akan dikirim. Bila tidak ada TC yang perlu dikirim, tombol nonaktif atau tampil snackbar \"Tidak ada perubahan untuk dikirim\" tanpa panggilan Confluence. Ringkasan hasil hanya memuat TC yang dikirim. Fungsi murni pemilih nomor TC (mis. `sendAllTargets`) dengan tes properti fast-check dan tes sumber. Teks id dan en identik.": [
+      {
+        "executionId": "a20821c0-244f-4af3-a63e-c9c428d3da34",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797529760120
+      },
+      {
+        "executionId": "9fb6a0bf-ce08-477b-8298-4f8084227238",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797530342520
+      },
+      {
+        "executionId": "9fb6a0bf-ce08-477b-8298-4f8084227238",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797531485057
+      }
+    ],
+    "18.2 Jalankan `tsc --noEmit` dan jest penuh, pastikan `preservation.test.ts` lulus, `STATE_VERSION` tetap 2, berkas terkunci (termasuk `LoginScreen.tsx`) dan `package.json` tidak berubah, tidak ada berkas sementara di repo.": [
+      {
+        "executionId": "9fb6a0bf-ce08-477b-8298-4f8084227238",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797531500151
+      },
+      {
+        "executionId": "9fb6a0bf-ce08-477b-8298-4f8084227238",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797532162789
+      }
+    ],
+    "18. Send All hanya mengirim TC yang berubah": [
+      {
+        "executionId": "9fb6a0bf-ce08-477b-8298-4f8084227238",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1797532163116
+      }
+    ]
+  }
+}

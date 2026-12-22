@@ -10,6 +10,18 @@ export interface CsvPickedAsset {
 export interface CsvPickerPort {
   pick(): Promise<{ canceled: true } | ({ canceled: false } & CsvPickedAsset)>;
   readText(uri: string): Promise<string>;
+  /** Opsional. Menghapus salinan sementara hasil pilihan setelah dibaca atau ditolak. Tidak boleh melempar ke pemanggil. */
+  remove?(uri: string): Promise<void>;
+}
+
+/** Menghapus salinan sementara tanpa pernah melempar atau mengubah hasil. */
+async function discardPicked(port: CsvPickerPort, uri: string): Promise<void> {
+  if (!port.remove) return;
+  try {
+    await port.remove(uri);
+  } catch {
+    // dibiarkan; sistem membersihkan cache sendiri
+  }
 }
 
 export type PickFileOutcome =
@@ -56,9 +68,11 @@ export async function pickCsvText(port: CsvPickerPort): Promise<PickFileOutcome>
 
   const format = classifyFile(picked.name, picked.mimeType);
   if (format === 'xlsx') {
+    await discardPicked(port, picked.uri);
     return { kind: 'unsupported', message: CSV_PICK_MESSAGES.xlsxUnsupported };
   }
   if (format === 'not_csv') {
+    await discardPicked(port, picked.uri);
     return { kind: 'unsupported', message: CSV_PICK_MESSAGES.csvNotReadable };
   }
 
@@ -67,5 +81,7 @@ export async function pickCsvText(port: CsvPickerPort): Promise<PickFileOutcome>
     return { kind: 'picked', text };
   } catch {
     return { kind: 'unreadable', message: CSV_PICK_MESSAGES.csvNotReadable };
+  } finally {
+    await discardPicked(port, picked.uri);
   }
 }

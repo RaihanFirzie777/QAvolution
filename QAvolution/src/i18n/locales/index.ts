@@ -1,5 +1,7 @@
 import auth from './auth';
 import coachmark from './coachmark';
+import collab from './collab';
+import collabDelete from './collabDelete';
 import common from './common';
 import components from './components';
 import dashboard from './dashboard';
@@ -16,6 +18,8 @@ import defectWizardList from './defectWizardList';
 import defectWizardReview from './defectWizardReview';
 import defectWizardSend from './defectWizardSend';
 import defectWizardShell from './defectWizardShell';
+import docTrasher from './docTrasher';
+import help from './help';
 import history from './history';
 import onboarding from './onboarding';
 import profile from './profile';
@@ -29,6 +33,8 @@ export const MODULES: Record<string, Table> = {
   common,
   auth,
   coachmark,
+  collab,
+  collabDelete,
   components,
   dashboard,
   defect,
@@ -44,6 +50,8 @@ export const MODULES: Record<string, Table> = {
   defectWizardReview,
   defectWizardSend,
   defectWizardShell,
+  docTrasher,
+  help,
   history,
   onboarding,
   profile,
