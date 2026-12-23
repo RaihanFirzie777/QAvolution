@@ -91,13 +91,24 @@ export default {
     'help.trasher.title': 'Doc Trasher',
     'help.trasher.1.h': 'Fungsi',
     'help.trasher.1.b':
-      'Doc Trasher menghapus banyak Test sekaligus di dalam Test Set. Masukkan link Jira Xray Epic, lalu pilih Test Set yang dituju.',
+      'Doc Trasher menghapus banyak Test sekaligus di dalam Test Set. Buka lewat tombol melayang (FAB) di kanan bawah Workspace, pilih Doc Trasher, masukkan link Jira Xray Epic, lalu pilih Test Set yang dituju.',
     'help.trasher.2.h': 'Pilihan hapus',
     'help.trasher.2.b':
       'Pilih Hapus Test saja, atau Hapus Test dan Test Set. Test Set hanya dihapus setelah semua Test di dalamnya berhasil dihapus.',
     'help.trasher.3.h': 'Konfirmasi',
     'help.trasher.3.b':
       'Sebelum menghapus, aplikasi menampilkan ringkasan dan meminta Anda mengetik HAPUS. Penghapusan tidak dapat dibatalkan.',
+
+    'help.sqa.title': 'SQA Generate',
+    'help.sqa.1.h': 'Fungsi',
+    'help.sqa.1.b':
+      'SQA Generate membuat Epic Xray, Test Set, dan satu Test per test case di Jira dari halaman SC yang sudah ada. Buka lewat FAB di kanan bawah Workspace, pilih SQA Generate, tempel link SC Page, lalu periksa project key (contoh SQABRIMO26, bisa diubah) dan tekan Generate. Key Jira ditulis kembali ke halaman SC.',
+    'help.sqa.2.h': 'Syarat halaman',
+    'help.sqa.2.b':
+      'Halaman SC harus memuat minimal satu test case dan belum punya Jira. Halaman yang sudah terhubung ke Jira ditolak. Anda butuh PAT Jira dan akses edit halaman Confluence itu.',
+    'help.sqa.3.h': 'Setelah Generate',
+    'help.sqa.3.b':
+      'Pilih Buat project di Workspace untuk melanjutkan testing di aplikasi dengan key Jira yang baru, atau Selesai (Jira saja) bila Anda hanya butuh tiket di Jira.',
 
     'help.delete.title': 'Hapus project dan persetujuan',
     'help.delete.1.h': 'Hapus di workspace atau hapus semua',
@@ -209,13 +220,24 @@ export default {
     'help.trasher.title': 'Doc Trasher',
     'help.trasher.1.h': 'What it does',
     'help.trasher.1.b':
-      'Doc Trasher deletes many Tests inside a Test Set at once. Enter the Jira Xray Epic link, then pick the target Test Sets.',
+      'Doc Trasher deletes many Tests inside a Test Set at once. Open it from the floating button (FAB) at the bottom right of Workspace, choose Doc Trasher, enter the Jira Xray Epic link, then pick the target Test Sets.',
     'help.trasher.2.h': 'Delete options',
     'help.trasher.2.b':
       'Choose Delete Tests only, or Delete Tests and Test Sets. A Test Set is only deleted after all Tests inside it have been deleted.',
     'help.trasher.3.h': 'Confirmation',
     'help.trasher.3.b':
       'Before deleting, the app shows a summary and asks you to type HAPUS. Deletion cannot be undone.',
+
+    'help.sqa.title': 'SQA Generate',
+    'help.sqa.1.h': 'What it does',
+    'help.sqa.1.b':
+      'SQA Generate creates an Xray Epic, a Test Set, and one Test per test case in Jira from an existing SC page. Open it from the FAB at the bottom right of Workspace, choose SQA Generate, paste the SC Page link, check the project key (for example SQABRIMO26, you can change it), and tap Generate. The Jira keys are written back to the SC page.',
+    'help.sqa.2.h': 'Page requirements',
+    'help.sqa.2.b':
+      'The SC page must contain at least one test case and must not have Jira yet. A page that is already linked to Jira is rejected. You need a Jira PAT and edit access to that Confluence page.',
+    'help.sqa.3.h': 'After Generate',
+    'help.sqa.3.b':
+      'Choose Create project in Workspace to continue testing in the app with the new Jira keys, or Done (Jira only) if you only need the tickets in Jira.',
 
     'help.delete.title': 'Deleting projects and approval',
     'help.delete.1.h': 'Delete in workspace or delete all',

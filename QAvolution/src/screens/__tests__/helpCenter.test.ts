@@ -27,7 +27,7 @@ describe('konstanta link template (Requirement 16.2, 16.3)', () => {
 });
 
 describe('helpSections (Requirement 16.1)', () => {
-  it('mengembalikan sembilan bagian menurut urutan yang ditetapkan', () => {
+  it('mengembalikan sepuluh bagian menurut urutan yang ditetapkan; SQA Generate tepat setelah Doc Trasher (Requirement 30.1)', () => {
     expect(helpSections().map((s) => s.id)).toEqual([
       'start',
       'project',
@@ -36,9 +36,33 @@ describe('helpSections (Requirement 16.1)', () => {
       'defect',
       'evidence',
       'trasher',
+      'sqa',
       'delete',
       'faq',
     ]);
+  });
+
+  it('bagian SQA Generate: fungsi, syarat halaman, dan dua pilihan hasil dalam dua bahasa (Requirement 30.1)', () => {
+    const sqa = helpSections().find((s) => s.id === 'sqa');
+    expect(sqa?.titleKey).toBe('help.sqa.title');
+    expect(sqa?.items.map((it) => it.bodyKey)).toEqual(['help.sqa.1.b', 'help.sqa.2.b', 'help.sqa.3.b']);
+    expect(DICT.id['help.sqa.title']).toBe('SQA Generate');
+    expect(DICT.en['help.sqa.title']).toBe('SQA Generate');
+    for (const lang of ['id', 'en'] as const) {
+      const fn = DICT[lang]['help.sqa.1.b'];
+      for (const word of [/Epic/, /Test Set/, /Test/, /FAB/, /Workspace/, /SQABRIMO26/]) expect(fn).toMatch(word);
+      expect(DICT[lang]['help.sqa.2.b']).toMatch(/PAT Jira|Jira PAT/);
+      expect(DICT[lang]['help.sqa.2.b']).toMatch(/Confluence/);
+    }
+    expect(DICT.id['help.sqa.2.b']).toMatch(/belum punya Jira/);
+    expect(DICT.id['help.sqa.2.b']).toMatch(/minimal satu test case/);
+    expect(DICT.en['help.sqa.2.b']).toMatch(/not have Jira yet/);
+    expect(DICT.en['help.sqa.2.b']).toMatch(/at least one test case/);
+    // Dua pilihan hasil memakai label tombol yang sama dengan layar SQA Generate.
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['help.sqa.3.b']).toContain(DICT[lang]['sqa.result.createProject']);
+      expect(DICT[lang]['help.sqa.3.b']).toContain(DICT[lang]['sqa.result.jiraOnly']);
+    }
   });
 
   it('semua kunci teks berprefiks help. dan ada di id dan en', () => {

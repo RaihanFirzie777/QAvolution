@@ -1,4 +1,5 @@
-// Teks untuk screens/DocTrasherScreen.tsx, components/TypeConfirmDialog.tsx, dan baris Doc Trasher di screens/ProfileScreen.tsx.
+// Teks untuk screens/DocTrasherScreen.tsx, components/TypeConfirmDialog.tsx, dan item Doc Trasher di Menu_FAB
+// Workspace (components/WorkspaceFab.tsx, kunci trasher.menu.*).
 // Prefix key: "trasher."
 // Isi id dan en dengan key yang sama persis.
 export default {

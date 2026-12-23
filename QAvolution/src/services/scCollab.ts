@@ -37,8 +37,11 @@ export type CollabRole = 'creator' | 'collaborator';
 export type CollabMember = { pn: string; name: string; role: CollabRole; joinedAt: string };
 /** Properti `qav.collab`. */
 export type CollabMeta = { members: CollabMember[] };
-/** Properti `qav.meta`. testKeys: tcNo/tcId -> key Test Jira. */
-export type ScMeta = { testSetKey: string | null; testKeys: Record<string, string> };
+/**
+ * Properti `qav.meta`. testKeys: tcNo/tcId -> key Test Jira. epicKey (opsional, Phase 11 Part 4 task 36.2):
+ * key Epic dari SQA Generate; tidak ada pada data lama dan hanya muncul bila terisi.
+ */
+export type ScMeta = { testSetKey: string | null; testKeys: Record<string, string>; epicKey?: string };
 
 export const SC_COLLAB_MESSAGES = {
   conflict: 'Properti halaman Confluence sedang diubah pihak lain. Coba lagi sebentar lagi.',
@@ -219,8 +222,10 @@ export function normalizeCollabMeta(v: unknown): CollabMeta {
 export function normalizeScMeta(v: unknown): ScMeta {
   const testKeys: Record<string, string> = {};
   let testSetKey: string | null = null;
+  let epicKey: string | null = null;
   if (isRecord(v)) {
     if (typeof v.testSetKey === 'string' && v.testSetKey.trim() !== '') testSetKey = v.testSetKey;
+    if (typeof v.epicKey === 'string' && v.epicKey.trim() !== '') epicKey = v.epicKey;
     if (isRecord(v.testKeys)) {
       for (const k of Object.keys(v.testKeys)) {
         const val = v.testKeys[k];
@@ -228,7 +233,7 @@ export function normalizeScMeta(v: unknown): ScMeta {
       }
     }
   }
-  return { testSetKey, testKeys };
+  return epicKey === null ? { testSetKey, testKeys } : { testSetKey, testKeys, epicKey };
 }
 
 // ---------- qav.share ----------
@@ -504,6 +509,8 @@ export type WriteMetaInput = ScCollabInput & {
   testSetKey?: string | null;
   /** Digabung ke testKeys yang ada (key yang sama ditimpa). */
   testKeys?: Record<string, string>;
+  /** undefined: tidak diubah. null atau kosong: dibuang. */
+  epicKey?: string | null;
 };
 export type WriteMetaResult = { ok: true; meta: ScMeta; changed: boolean } | ScCollabFail;
 
@@ -512,10 +519,12 @@ export async function writeMeta(input: WriteMetaInput, deps: PublishDeps): Promi
   return withCtx(input, deps, async (ctx) => {
     const r = await updateProperty<{ meta: ScMeta; changed: boolean }>(ctx, SC_PROP_META, (current) => {
       const before = normalizeScMeta(current?.value);
-      const incoming = normalizeScMeta({ testKeys: input.testKeys });
+      const incoming = normalizeScMeta({ testKeys: input.testKeys, epicKey: input.epicKey });
+      const epicKey = input.epicKey === undefined ? before.epicKey : incoming.epicKey;
       const meta: ScMeta = {
         testSetKey: input.testSetKey === undefined ? before.testSetKey : input.testSetKey,
         testKeys: { ...before.testKeys, ...incoming.testKeys },
+        ...(epicKey !== undefined && { epicKey }),
       };
       const changed = JSON.stringify(before) !== JSON.stringify(meta);
       return changed ? { write: true, value: meta, result: { meta, changed } } : { write: false, result: { meta, changed } };

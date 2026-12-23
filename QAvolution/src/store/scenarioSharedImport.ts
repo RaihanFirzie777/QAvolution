@@ -44,6 +44,15 @@ export type SharedProjectInput = {
   asCreator?: boolean;
   /** Key Test Set Jira dari `qav.meta` halaman; hanya dipakai bila `asCreator`. Kosong bila tidak ada. */
   jiraTestSetKey?: string | null;
+  /**
+   * Phase 11 Part 4 (Requirement 28.2, SQA Generate). Key Epic Jira yang baru dibuat; hanya dipakai bila `asCreator`.
+   * Kosong bila tidak ada. Key Test per TC tetap dari `tcs[i].jiraKey` (menjadi `jiraTestKeys`).
+   */
+  jiraEpicKey?: string | null;
+  /** true bila Test Set sudah ditautkan ke Epic. Hanya dipakai bila `asCreator` dan key Test Set terisi. */
+  jiraTestSetLinked?: boolean;
+  /** true bila SC_Page sudah memuat macro Test per TC. Hanya dipakai bila `asCreator`. */
+  jiraScPagePatched?: boolean;
 };
 
 export type SharedImportResult =
@@ -111,6 +120,8 @@ export function folderUrlForSharedPage(page: SharedPageRef): string {
  * - TC berurutan order 1..N sesuai `tcs`. jiraTestKeys dari key Jira tiap TC. draftResults dari hasil non-null,
  *   tanpa evidence. scSync.baseResults kosong: sinkronisasi pertama memperlakukan hasil lokal sebagai base.
  * - Satu entri Recent History "Create scenario" (8.8). Id memakai freshIds dan seed.
+ * - Mode pembuat (`asCreator`, Restore dan SQA Generate): tanpa `scShared`/`scSync`; `jiraEpicKey`, `jiraTestSetKey`,
+ *   `jiraTestSetLinked`, dan `jiraScPagePatched` ditulis bila diberikan. Tanpa key Jira, project sama seperti sebelumnya.
  */
 export function createProjectFromSharedPage(
   state: AppState,
@@ -158,6 +169,7 @@ export function createProjectFromSharedPage(
 
   const asCreator = input.asCreator === true;
   const setKey = typeof input.jiraTestSetKey === 'string' ? input.jiraTestSetKey.trim() : '';
+  const epicKey = typeof input.jiraEpicKey === 'string' ? input.jiraEpicKey.trim() : '';
   const forced = typeof input.folderUrl === 'string' ? input.folderUrl.trim() : '';
   const project: Project = {
     id: projectId,
@@ -175,7 +187,10 @@ export function createProjectFromSharedPage(
       scShared: true,
       scSync: { baseResults: {}, lastSyncedAt: now.toISOString() },
     }),
+    ...(asCreator && epicKey !== '' && { jiraEpicKey: epicKey }),
     ...(asCreator && setKey !== '' && { jiraTestSetKey: setKey }),
+    ...(asCreator && setKey !== '' && input.jiraTestSetLinked === true && { jiraTestSetLinked: true }),
+    ...(asCreator && input.jiraScPagePatched === true && { jiraScPagePatched: true }),
     ...(draftResults.length > 0 && { draftResults }),
     ...(Object.keys(jiraTestKeys).length > 0 && { jiraTestKeys }),
   };

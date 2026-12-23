@@ -25,6 +25,7 @@ import onboarding from './onboarding';
 import profile from './profile';
 import scenario from './scenario';
 import shell from './shell';
+import sqa from './sqa';
 import workspace from './workspace';
 
 type Table = { id: Record<string, string>; en: Record<string, string> };
@@ -57,6 +58,7 @@ export const MODULES: Record<string, Table> = {
   profile,
   scenario,
   shell,
+  sqa,
   workspace,
 };
 

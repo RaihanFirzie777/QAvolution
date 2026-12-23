@@ -1,0 +1,173 @@
+// Teks untuk SQA Generate (utils/sqaGenerate.ts dan layar SQA Generate).
+// Prefix key: "sqa."
+// Isi id dan en dengan key yang sama persis.
+export default {
+  id: {
+    'sqa.key.blank': 'Project key SQA wajib diisi.',
+    'sqa.key.invalid':
+      'Project key SQA tidak valid. Gunakan 2 sampai 30 karakter huruf besar, angka, atau _, diawali huruf, contoh SQABRIMO26.',
+
+    'sqa.link.blank': 'Link halaman SC wajib diisi.',
+    'sqa.link.notHttps': 'Link halaman SC harus diawali https://',
+    'sqa.link.credentialsInUrl': 'Link halaman SC tidak boleh berisi username atau password.',
+    'sqa.link.hostNotAllowed': 'Link halaman SC harus di domain BRI (*.bri.co.id).',
+    'sqa.link.unrecognized': 'Link halaman SC tidak dikenali.',
+
+    'sqa.page.noTestCases': 'Halaman SC ini tidak memuat test case. Tidak ada yang dibuat di Jira.',
+    'sqa.page.alreadySqa':
+      'Halaman SC ini sudah punya Jira (key Test atau Test Set sudah ada). Tidak ada yang dibuat agar tidak ganda.',
+    'sqa.page.noTitle': 'Judul halaman SC tidak terbaca, jadi judul Epic kosong. Tidak ada yang dibuat di Jira.',
+    'sqa.page.conflict':
+      'Halaman SC sedang diubah pihak lain sehingga key Jira belum tertulis. Coba lagi sebentar lagi.',
+
+    'sqa.jira.patMissing': 'PAT Jira belum tersimpan. Simpan PAT Jira di Profile, lalu coba lagi.',
+    'sqa.busy': 'SQA Generate sedang berjalan.',
+    'sqa.unexpected': 'SQA Generate gagal karena kesalahan tak terduga. Coba lagi.',
+
+    // Layar SQA Generate (task 36.3)
+    'sqa.title': 'SQA Generate',
+    'sqa.intro':
+      'Tempel link halaman SC yang belum punya Jira. Aplikasi membuat Epic, Test Set, dan satu Test per test case, lalu menulis key-nya ke halaman SC.',
+    'sqa.link.label': 'Link halaman SC',
+    'sqa.link.placeholder': 'https://confluence.bri.co.id/pages/viewpage.action?pageId=...',
+    'sqa.paste': 'Tempel',
+    'sqa.paste.a11y': 'Tempel link halaman SC dari clipboard',
+    'sqa.paste.empty': 'Clipboard kosong.',
+    'sqa.product.label': 'Produk project',
+    'sqa.key.label': 'Project key SQA',
+    'sqa.key.placeholder': 'SQABRIMO26',
+    'sqa.key.hint': 'Terisi otomatis dari produk dan tahun berjalan. Dapat diubah.',
+    'sqa.key.hintNoProduct': 'Pilih produk untuk saran key, atau ketik key project Jira.',
+    'sqa.generate': 'Generate',
+    'sqa.generating': 'Sedang membuat...',
+    'sqa.retry': 'Coba lagi',
+    'sqa.retry.hint': 'Coba lagi memakai key yang sudah dibuat, jadi Epic, Test Set, dan Test tidak dibuat ganda.',
+    'sqa.running.backBlocked': 'SQA Generate sedang berjalan. Tunggu sampai selesai.',
+
+    'sqa.progress.title': 'Progres',
+    'sqa.step.read': 'Baca halaman SC',
+    'sqa.step.epic': 'Buat Epic',
+    'sqa.step.testSet': 'Buat Test Set',
+    'sqa.step.link': 'Tautkan Test Set ke Epic',
+    'sqa.step.tests': 'Buat Test per test case',
+    'sqa.step.page': 'Tulis Jira ke halaman SC',
+    'sqa.step.meta': 'Simpan key ke properti halaman',
+    'sqa.status.pending': 'Menunggu',
+    'sqa.status.running': 'Berjalan',
+    'sqa.status.done': 'Selesai',
+    'sqa.status.failed': 'Gagal',
+    'sqa.step.a11y': '{step}: {status}',
+    'sqa.tests.created': 'Test dibuat: {n}',
+
+    'sqa.fail.jiraPat.title': 'PAT Jira belum diisi',
+    'sqa.fail.confluencePat.title': 'Akses Confluence belum siap',
+    'sqa.fail.read.title': 'Halaman SC tidak terbaca',
+    'sqa.fail.noTestCases.title': 'Halaman tanpa test case',
+    'sqa.fail.alreadySqa.title': 'Halaman sudah punya Jira',
+    'sqa.fail.step.title': 'Gagal di langkah: {step}',
+    'sqa.fail.toProfile': 'Buka tab Profile untuk menyimpan PAT, lalu kembali ke sini.',
+    'sqa.fail.created': 'Key yang sudah dibuat',
+
+    'sqa.result.title': 'SQA Generate selesai',
+    'sqa.result.epic': 'Epic',
+    'sqa.result.testSet': 'Test Set',
+    'sqa.result.tests': 'Test',
+    'sqa.result.openJira': 'Buka {key} di Jira',
+    'sqa.result.openFailed': 'Tautan Jira tidak dapat dibuka.',
+    'sqa.result.missing': 'Sel Jira untuk TC {list} tidak ditemukan di halaman SC. Key-nya tetap tersimpan di properti halaman.',
+    'sqa.result.choose': 'Buat juga project di Workspace untuk menjalankan test, atau cukup Jira saja.',
+    'sqa.result.createProject': 'Buat project di Workspace',
+    'sqa.result.jiraOnly': 'Selesai (Jira saja)',
+
+    'sqa.project.notSc': 'Halaman SC tidak dapat dijadikan project.',
+    'sqa.project.incomplete': 'Ada test case di halaman yang isinya tidak lengkap, jadi project tidak dibuat. Jira tetap tersimpan.',
+    'sqa.project.product': 'Pilih produk project dulu.',
+    'sqa.project.failed': 'Project gagal dibuat. Jira tetap tersimpan.',
+    'sqa.snack.created': 'Project dibuat di Workspace.',
+    'sqa.snack.existing': 'Project untuk halaman SC ini sudah ada, jadi project itu dibuka.',
+  },
+  en: {
+    'sqa.key.blank': 'SQA project key is required.',
+    'sqa.key.invalid':
+      'SQA project key is invalid. Use 2 to 30 uppercase letters, digits, or _, starting with a letter, e.g. SQABRIMO26.',
+
+    'sqa.link.blank': 'SC page link is required.',
+    'sqa.link.notHttps': 'SC page link must start with https://',
+    'sqa.link.credentialsInUrl': 'SC page link must not contain a username or password.',
+    'sqa.link.hostNotAllowed': 'SC page link must be on the BRI domain (*.bri.co.id).',
+    'sqa.link.unrecognized': 'SC page link is not recognized.',
+
+    'sqa.page.noTestCases': 'This SC page has no test cases. Nothing was created in Jira.',
+    'sqa.page.alreadySqa':
+      'This SC page already has Jira (Test or Test Set keys exist). Nothing was created to avoid duplicates.',
+    'sqa.page.noTitle': 'The SC page title could not be read, so the Epic title is empty. Nothing was created in Jira.',
+    'sqa.page.conflict':
+      'The SC page is being edited by someone else, so the Jira keys were not written yet. Try again shortly.',
+
+    'sqa.jira.patMissing': 'Jira PAT is not saved yet. Save your Jira PAT in Profile, then try again.',
+    'sqa.busy': 'SQA Generate is already running.',
+    'sqa.unexpected': 'SQA Generate failed due to an unexpected error. Try again.',
+
+    // SQA Generate screen (task 36.3)
+    'sqa.title': 'SQA Generate',
+    'sqa.intro':
+      'Paste the link of an SC page that has no Jira yet. The app creates an Epic, a Test Set, and one Test per test case, then writes the keys to the SC page.',
+    'sqa.link.label': 'SC page link',
+    'sqa.link.placeholder': 'https://confluence.bri.co.id/pages/viewpage.action?pageId=...',
+    'sqa.paste': 'Paste',
+    'sqa.paste.a11y': 'Paste the SC page link from the clipboard',
+    'sqa.paste.empty': 'Clipboard is empty.',
+    'sqa.product.label': 'Project product',
+    'sqa.key.label': 'SQA project key',
+    'sqa.key.placeholder': 'SQABRIMO26',
+    'sqa.key.hint': 'Filled from the product and the current year. You can change it.',
+    'sqa.key.hintNoProduct': 'Pick a product for a suggested key, or type the Jira project key.',
+    'sqa.generate': 'Generate',
+    'sqa.generating': 'Creating...',
+    'sqa.retry': 'Try again',
+    'sqa.retry.hint': 'Try again reuses the keys already created, so no duplicate Epic, Test Set, or Test is created.',
+    'sqa.running.backBlocked': 'SQA Generate is running. Wait until it finishes.',
+
+    'sqa.progress.title': 'Progress',
+    'sqa.step.read': 'Read SC page',
+    'sqa.step.epic': 'Create Epic',
+    'sqa.step.testSet': 'Create Test Set',
+    'sqa.step.link': 'Link Test Set to Epic',
+    'sqa.step.tests': 'Create a Test per test case',
+    'sqa.step.page': 'Write Jira to the SC page',
+    'sqa.step.meta': 'Save keys to page properties',
+    'sqa.status.pending': 'Waiting',
+    'sqa.status.running': 'Running',
+    'sqa.status.done': 'Done',
+    'sqa.status.failed': 'Failed',
+    'sqa.step.a11y': '{step}: {status}',
+    'sqa.tests.created': 'Tests created: {n}',
+
+    'sqa.fail.jiraPat.title': 'Jira PAT not set',
+    'sqa.fail.confluencePat.title': 'Confluence access not ready',
+    'sqa.fail.read.title': 'SC page could not be read',
+    'sqa.fail.noTestCases.title': 'Page has no test cases',
+    'sqa.fail.alreadySqa.title': 'Page already has Jira',
+    'sqa.fail.step.title': 'Failed at step: {step}',
+    'sqa.fail.toProfile': 'Open the Profile tab to save the PAT, then come back here.',
+    'sqa.fail.created': 'Keys already created',
+
+    'sqa.result.title': 'SQA Generate finished',
+    'sqa.result.epic': 'Epic',
+    'sqa.result.testSet': 'Test Set',
+    'sqa.result.tests': 'Tests',
+    'sqa.result.openJira': 'Open {key} in Jira',
+    'sqa.result.openFailed': 'The Jira link could not be opened.',
+    'sqa.result.missing': 'The Jira cell for TC {list} was not found on the SC page. Its key is still saved in the page properties.',
+    'sqa.result.choose': 'Also create a project in Workspace to run the tests, or keep Jira only.',
+    'sqa.result.createProject': 'Create project in Workspace',
+    'sqa.result.jiraOnly': 'Done (Jira only)',
+
+    'sqa.project.notSc': 'This SC page cannot be turned into a project.',
+    'sqa.project.incomplete': 'Some test cases on the page are incomplete, so no project was created. Jira is still saved.',
+    'sqa.project.product': 'Pick the project product first.',
+    'sqa.project.failed': 'The project could not be created. Jira is still saved.',
+    'sqa.snack.created': 'Project created in Workspace.',
+    'sqa.snack.existing': 'A project for this SC page already exists, so it was opened.',
+  },
+};

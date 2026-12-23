@@ -68,6 +68,9 @@ function fakeJira(options: FakeOptions = {}) {
     async listStatuses() {
       return { ok: true, value: [] };
     },
+    async createEpic() {
+      return { ok: false, error: { kind: 'network' }, message: 'tidak dipakai' };
+    },
     async createTestSet() {
       calls.createTestSet += 1;
       seq += 1;

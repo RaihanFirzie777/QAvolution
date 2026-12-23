@@ -36,7 +36,11 @@ describe('PRODUCT_APPS configuration', () => {
     const packages: string[] = plugin[1].android.manifestQueries.package;
     expect(packages).toEqual(['id.co.bri.brimo', 'id.co.bri.brimons', 'id.co.bri.brilinkmobile']);
     for (const app of PRODUCT_APPS) expect(packages).toContain(app.androidPackage);
-    expect(appJson.expo.android.versionCode).toBe(2);
+    // versionCode dinaikkan otomatis oleh scripts/bump-version-code.ps1 setiap build,
+    // jadi tes tidak mengunci angka tertentu; cukup bilangan bulat >= 2.
+    const versionCode = appJson.expo.android.versionCode;
+    expect(Number.isInteger(versionCode)).toBe(true);
+    expect(versionCode).toBeGreaterThanOrEqual(2);
   });
   it('Qita by BRI uses the production package id.co.bri.brimons', () => {
     const qita = PRODUCT_APPS.find((p) => p.id === 'qita');

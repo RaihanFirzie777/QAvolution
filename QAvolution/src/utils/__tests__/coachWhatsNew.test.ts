@@ -10,6 +10,7 @@ import {
   coachKey,
   coachKeyV2,
   coachKeyV3,
+  followUpTourReady,
   hasWhatsNew,
   loadCoachSeen,
   loadCoachSeenV2,
@@ -19,10 +20,11 @@ import {
   saveTourSeen,
   screenCoachKey,
   screenScope,
+  tourEnded,
   tourSaveKeys,
   type TourKind,
 } from '../coachmark';
-import { DASHBOARD_MENU_SCOPE } from '../../constants/coachSteps';
+import { DASHBOARD_MENU_SCOPE, WORKSPACE_FAB_SCOPE } from '../../constants/coachSteps';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -44,6 +46,8 @@ describe('kunci penanda', () => {
       'editor',
       'review',
       'run',
+      'sqaGenerate',
+      'helpMore',
     ]);
     for (const id of SCREEN_TOUR_IDS) expect(screenCoachKey(id)).toBe(`qavolution.coach.screen.${id}.v1`);
     expect(screenScope('help')).toBe('screen.help');
@@ -54,8 +58,25 @@ describe('kunci penanda', () => {
       ...COACH_MENUS.flatMap((m) => [coachKey(m), coachKeyV2(m), coachKeyV3(m)]),
       ...SCREEN_TOUR_IDS.map((id) => screenCoachKey(id)),
       coachKey(DASHBOARD_MENU_SCOPE),
+      coachKey(WORKSPACE_FAB_SCOPE),
     ];
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('tur mini Menu_FAB: penanda sendiri qavolution.coach.workspace.fab.v1, tanpa penanda v1 Workspace (Requirement 29.2)', () => {
+    expect(WORKSPACE_FAB_SCOPE).toBe('workspace.fab');
+    expect(coachKey(WORKSPACE_FAB_SCOPE)).toBe('qavolution.coach.workspace.fab.v1');
+    expect(hasWhatsNew(WORKSPACE_FAB_SCOPE)).toBe(false);
+    expect(tourSaveKeys(WORKSPACE_FAB_SCOPE, 'screen')).toEqual(['qavolution.coach.workspace.fab.v1']);
+    expect(tourSaveKeys(WORKSPACE_FAB_SCOPE, 'screen')).not.toContain(coachKey('workspace'));
+    expect(screenCoachKey('sqaGenerate')).toBe('qavolution.coach.screen.sqaGenerate.v1');
+  });
+
+  it('tur lanjutan Pusat Bantuan: penanda helpMore terpisah dari penanda help (Requirement 30.3)', () => {
+    expect(screenCoachKey('helpMore')).toBe('qavolution.coach.screen.helpMore.v1');
+    expect(screenCoachKey('help')).toBe('qavolution.coach.screen.help.v1');
+    expect(tourSaveKeys(screenScope('helpMore'), 'screen')).toEqual(['qavolution.coach.screen.helpMore.v1']);
+    expect(tourSaveKeys(screenScope('help'), 'screen')).not.toContain(screenCoachKey('helpMore'));
   });
 
   it('tur mini menu "+ New Project": penanda sendiri qavolution.coach.dashboard.menu.v1, tanpa v1/v2/v3 Dashboard', () => {
@@ -134,6 +155,65 @@ describe('planTour', () => {
           expect(planTour({ menu, seenV1: v1, seenV2: v2, seenV3: v3 })).not.toBe('whatsNew');
         },
       ),
+    );
+  });
+});
+
+// **Validates: Requirements 30.3**
+describe('pemicu tur lanjutan helpMore', () => {
+  const HELP = screenScope('help');
+  const scopes = fc.constantFrom<string | null>(null, HELP, screenScope('helpMore'), 'dashboard', screenScope('trasher'));
+
+  it('tourEnded hanya pada perubahan dari lingkup help ke lingkup lain atau tanpa tur', () => {
+    expect(tourEnded(HELP, null, HELP)).toBe(true);
+    expect(tourEnded(null, HELP, HELP)).toBe(false);
+    expect(tourEnded(HELP, HELP, HELP)).toBe(false);
+    expect(tourEnded(null, null, HELP)).toBe(false);
+    expect(tourEnded('dashboard', null, HELP)).toBe(false);
+    fc.assert(
+      fc.property(scopes, scopes, (prev, next) => {
+        expect(tourEnded(prev, next, HELP)).toBe(prev === HELP && next !== HELP);
+      }),
+    );
+  });
+
+  it('followUpTourReady: help sudah dilihat saat dibuka atau berakhir di pembukaan ini, dan tidak ada tur aktif', () => {
+    // Pengguna lama (help sudah dilihat): langsung siap.
+    expect(followUpTourReady({ firstSeenAtOpen: true, firstEnded: false, tourActive: false })).toBe(true);
+    // Pengguna baru: belum siap selama help berjalan, siap setelah help selesai atau dilewati.
+    expect(followUpTourReady({ firstSeenAtOpen: false, firstEnded: false, tourActive: true })).toBe(false);
+    expect(followUpTourReady({ firstSeenAtOpen: false, firstEnded: false, tourActive: false })).toBe(false);
+    expect(followUpTourReady({ firstSeenAtOpen: false, firstEnded: true, tourActive: false })).toBe(true);
+    // Penanda belum terbaca: tunggu.
+    expect(followUpTourReady({ firstSeenAtOpen: null, firstEnded: false, tourActive: false })).toBe(false);
+    fc.assert(
+      fc.property(
+        fc.constantFrom<boolean | null>(true, false, null),
+        fc.boolean(),
+        fc.boolean(),
+        (firstSeenAtOpen, firstEnded, tourActive) => {
+          const ready = followUpTourReady({ firstSeenAtOpen, firstEnded, tourActive });
+          expect(ready).toBe(!tourActive && (firstSeenAtOpen === true || firstEnded));
+        },
+      ),
+    );
+  });
+
+  it('urutan lingkup tur aktif pada satu pembukaan: helpMore siap tepat setelah help berakhir', () => {
+    // Simulasi efek di HelpCenterScreen: helpEnded menjadi true pada transisi screen.help -> null dan tetap true.
+    fc.assert(
+      fc.property(fc.array(scopes, { maxLength: 12 }), (seq) => {
+        let prev: string | null = null;
+        let ended = false;
+        seq.forEach((next, i) => {
+          if (tourEnded(prev, next, HELP)) ended = true;
+          prev = next;
+          const ready = followUpTourReady({ firstSeenAtOpen: false, firstEnded: ended, tourActive: next !== null });
+          // Siap tepat bila tur help pernah aktif lalu berakhir sebelum langkah ini, dan saat ini tidak ada tur.
+          const helpEndedBefore = seq.slice(0, i + 1).some((s, j) => s === HELP && j < i && seq[j + 1] !== HELP);
+          expect(ready).toBe(next === null && helpEndedBefore);
+        });
+      }),
     );
   });
 });

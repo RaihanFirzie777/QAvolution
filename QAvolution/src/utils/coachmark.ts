@@ -64,6 +64,10 @@ export const SCREEN_TOUR_IDS = [
   'editor',
   'review',
   'run',
+  // Phase 11 Part 4 (Requirement 29.4): layar SQA Generate dari FAB Workspace.
+  'sqaGenerate',
+  // Phase 11 Part 4 (Requirement 30.3): tur lanjutan Pusat Bantuan (bagian sesudah lima bagian pertama).
+  'helpMore',
 ] as const;
 export type ScreenTourId = (typeof SCREEN_TOUR_IDS)[number];
 
@@ -291,6 +295,25 @@ export function highlightRect(target: Rect, win: CoachWindow, pad = 6): Rect {
 /** Tur mulai tepat bila sudah dibaca dan belum dilihat, layar siap, dan tidak terhalang overlay lain. */
 export function shouldStartTour(p: { seen: boolean | null; ready: boolean; blocked: boolean }): boolean {
   return p.seen === false && p.ready && !p.blocked;
+}
+
+/**
+ * Tur `scope` berakhir (selesai, dilewati, atau ditutup back) pada perubahan lingkup tur aktif dari `scope` ke lingkup
+ * lain atau tanpa tur (null).
+ */
+export function tourEnded(prevMenu: string | null, nextMenu: string | null, scope: string): boolean {
+  return prevMenu === scope && nextMenu !== scope;
+}
+
+/**
+ * Tur lanjutan (mis. `helpMore` sesudah `help`, Requirement 30.3) siap dimulai bila tur pertama sudah dilihat sebelum
+ * layar dibuka (`firstSeenAtOpen` true; null = belum terbaca) atau berakhir pada pembukaan yang sama, dan tidak ada tur
+ * yang sedang berjalan. Penanda tur lanjutan sendiri dan penghalang lain (dialog, overlay, banner) tetap diperiksa
+ * useScreenTour.
+ */
+export function followUpTourReady(p: { firstSeenAtOpen: boolean | null; firstEnded: boolean; tourActive: boolean }): boolean {
+  if (p.tourActive) return false;
+  return p.firstSeenAtOpen === true || p.firstEnded;
 }
 
 /** Buang langkah yang sasarannya tidak terdaftar. targetId null tetap (kartu tengah). */

@@ -50,6 +50,16 @@ export const PRODUCT_APPS: ProductApp[] = [
   },
 ];
 
+// Phase 11 Part 4 (Requirement 27.1, A18): kode produk untuk saran Project_Key_SQA
+// (`SQA` + kode + dua digit tahun, contoh SQABRIMO26). Kunci objek = id di PRODUCT_APPS.
+// BRIMO berasal dari project Jira SQABRIMO26. QITA dan BRILINK masih tebakan; user tetap dapat
+// mengubah key di layar SQA Generate. Produk tanpa entri di sini tidak mendapat saran key.
+export const SQA_PROJECT_CODE_BY_PRODUCT: Readonly<Record<string, string>> = {
+  brimo: 'BRIMO',
+  qita: 'QITA',
+  brilink: 'BRILINK',
+};
+
 // Daftar libur kantor (waktu lokal perangkat), format YYYY-MM-DD.
 // Placeholder: daftar ini dikelola pengguna. Tambahkan tanggal libur kantor di sini.
 // Entri yang tidak valid diabaikan oleh kalkulator sprint.

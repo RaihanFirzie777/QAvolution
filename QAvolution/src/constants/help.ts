@@ -13,6 +13,7 @@ export type HelpSectionId =
   | 'defect'
   | 'evidence'
   | 'trasher'
+  | 'sqa'
   | 'delete'
   | 'faq';
 
@@ -49,6 +50,8 @@ export function helpSections(): HelpSection[] {
     { id: 'defect', titleKey: 'help.defect.title', items: items('defect', 3) },
     { id: 'evidence', titleKey: 'help.evidence.title', items: items('evidence', 3) },
     { id: 'trasher', titleKey: 'help.trasher.title', items: items('trasher', 3) },
+    // Phase 11 Part 4 (Requirement 30.1): SQA Generate dari FAB Workspace.
+    { id: 'sqa', titleKey: 'help.sqa.title', items: items('sqa', 3) },
     { id: 'delete', titleKey: 'help.delete.title', items: items('delete', 2) },
     { id: 'faq', titleKey: 'help.faq.title', items: items('faq', 4) },
   ];

@@ -8,18 +8,19 @@ import { Linking, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 
+import { useCoachmark } from '../components/coach/CoachmarkProvider';
 import CoachTarget from '../components/coach/CoachTarget';
 import { useCoachScroller } from '../components/coach/useCoachScroller';
 import { useSnackbar } from '../components/SnackbarProvider';
 import { AppBar, Button, Content, Screen, Txt } from '../components/ui';
 import { COACH_SCREEN_STEPS } from '../constants/coachSteps';
-import { HELP_TEMPLATE_URL, helpSections, type HelpSection } from '../constants/help';
+import { HELP_TEMPLATE_URL, helpSections, type HelpSection, type HelpSectionId } from '../constants/help';
 import { useScreenTour } from '../hooks/useScreenTour';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
 import { toggleOpenId } from '../utils/accordion';
-import { screenScope } from '../utils/coachmark';
+import { followUpTourReady, loadScreenSeen, screenScope, tourEnded } from '../utils/coachmark';
 import { haptic } from '../utils/haptics';
 import { REQUIRED_HEADERS, TEMPLATE_FIELDS } from '../utils/scenarioImport';
 
@@ -151,12 +152,26 @@ function SectionBody({ section }: { section: HelpSection }) {
   );
 }
 
-/** Sasaran tur mini per bagian (Requirement 17.2). Bagian lain tidak punya sasaran. */
-const COACH_ID_OF_SECTION: Readonly<Record<string, string>> = {
+/**
+ * Sasaran coachmark per bagian (Requirement 17.2, 30.2). Setiap bagian punya sasaran; `start` tetap memakai id lama
+ * `help.sections`. Lima bagian pertama disorot tur `help`, sisanya tur `helpMore` (COACH_SCREEN_STEPS).
+ */
+const COACH_ID_OF_SECTION: Readonly<Record<HelpSectionId, string>> = {
   start: 'help.sections',
+  project: 'help.project',
   template: 'help.template',
+  collab: 'help.collab',
+  defect: 'help.defect',
+  evidence: 'help.evidence',
+  trasher: 'help.trasher',
+  sqa: 'help.sqa',
+  delete: 'help.delete',
   faq: 'help.faq',
 };
+
+/** ScrollView Pusat Bantuan juga dipakai tur `helpMore` untuk menggulir sasaran. */
+const HELP_MORE_SCROLL_SCOPES = [screenScope('helpMore')] as const;
+const HELP_SCOPE = screenScope('help');
 
 function HelpSectionCard({
   section,
@@ -198,16 +213,46 @@ function HelpSectionCard({
       ) : null}
     </View>
   );
-  return coachId ? <CoachTarget id={coachId}>{card}</CoachTarget> : card;
+  return <CoachTarget id={coachId}>{card}</CoachTarget>;
 }
 
 export default function HelpCenterScreen({ onBack }: HelpCenterScreenProps) {
   const { t } = useI18n();
   const [openId, setOpenId] = useState<string | null>(null);
   const sections = helpSections();
-  // Tur mini saat pertama kali dibuka (Requirement 17.2); penggulir terdaftar agar bagian bawah bisa dijangkau.
-  const coachScroll = useCoachScroller(screenScope('help'));
+  // Tur mini saat pertama kali dibuka (Requirement 17.2); penggulir terdaftar untuk kedua tur agar bagian bawah bisa
+  // dijangkau.
+  const coachScroll = useCoachScroller(screenScope('help'), HELP_MORE_SCROLL_SCOPES);
   useScreenTour('help', COACH_SCREEN_STEPS.help, true, 1);
+
+  // Tur lanjutan `helpMore` (Requirement 30.3): mulai setelah tur `help` berakhir pada pembukaan ini (selesai,
+  // dilewati, atau back), atau langsung bila `help` sudah dilihat sebelum layar dibuka (termasuk pengguna lama yang
+  // sudah melihat tur `help` versi tiga langkah). Penanda `help` dibaca sekali saat layar dibuka; berakhirnya tur
+  // dideteksi dari perubahan lingkup tur aktif, bukan dari penanda (penyimpanannya asinkron).
+  const { active: coachActive } = useCoachmark();
+  const activeMenu = coachActive?.menu ?? null;
+  const prevMenuRef = useRef<string | null>(null);
+  const [helpEnded, setHelpEnded] = useState(false);
+  const [helpSeenAtOpen, setHelpSeenAtOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadScreenSeen('help').then((seen) => {
+      if (alive) setHelpSeenAtOpen(seen);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (tourEnded(prevMenuRef.current, activeMenu, HELP_SCOPE)) setHelpEnded(true);
+    prevMenuRef.current = activeMenu;
+  }, [activeMenu]);
+  const helpMoreReady = followUpTourReady({
+    firstSeenAtOpen: helpSeenAtOpen,
+    firstEnded: helpEnded,
+    tourActive: activeMenu !== null,
+  });
+  useScreenTour('helpMore', COACH_SCREEN_STEPS.helpMore, helpMoreReady, 1);
 
   return (
     <Screen>

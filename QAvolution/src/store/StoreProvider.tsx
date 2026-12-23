@@ -128,6 +128,12 @@ import {
   type JiraSyncResult,
 } from './scenarioJira';
 import { createJiraClient } from '../services/jiraClient';
+import {
+  generateSqaFromScPage as generateSqaFromScPageCore,
+  SQA_RUN_KEYS,
+  type SqaGenerateInput,
+  type SqaGenerateResult,
+} from '../services/sqaGenerate';
 import type { JiraFetchFn } from '../services/jira';
 import { existingNamesOf } from '../utils/confluenceBody';
 import { jiraCredentials } from '../utils/jiraCredentials';
@@ -337,6 +343,13 @@ export type StoreContextValue = {
    * project milik Pembuat. Satu pembacaan sekaligus per project. Tidak pernah melempar.
    */
   refreshCollaborators: (projectId: string, session: Session) => Promise<CollabRefreshOutcome>;
+  // Phase 11 Part 4 task 36.2 (Requirement 27): SQA Generate dari link SC_Page.
+  /**
+   * Membuat Epic, Test Set, dan Test Jira dari halaman SC, menulis Jira macro ke halaman, lalu key ke `qav.meta`
+   * (lihat services/sqaGenerate.ts). Tidak membuat project dan tidak mengubah state. Satu proses sekaligus: panggilan
+   * saat proses berjalan menghasilkan reason 'busy' tanpa request. Tidak pernah melempar.
+   */
+  generateSqaFromScPage: (input: SqaGenerateInput, session: Session) => Promise<SqaGenerateResult>;
 };
 
 export type SendTcArgs = {
@@ -427,6 +440,7 @@ export function StoreProvider({
   const syncingSharedRef = useRef<Map<string, Promise<SyncOutcome>>>(new Map());
   const refreshingCollabRef = useRef<Map<string, Promise<CollabRefreshOutcome>>>(new Map());
   const sharingRef = useRef<Set<string>>(new Set());
+  const sqaGeneratingRef = useRef(false);
   const storageRef = useRef<StorageLike>(storage);
   storageRef.current = storage;
   const removeEvidenceRef = useRef(removeEvidence);
@@ -1208,6 +1222,36 @@ export function StoreProvider({
     [runShare],
   );
 
+  // SQA Generate: satu proses sekaligus (ref diset sinkron sebelum await), sehingga ketukan ganda tidak membuat dua Epic.
+  const generateSqaFromScPage = useCallback(
+    async (input: SqaGenerateInput, session: Session): Promise<SqaGenerateResult> => {
+      if (sqaGeneratingRef.current) {
+        return {
+          ok: false,
+          failedStep: 'read',
+          reason: 'busy',
+          message: SQA_RUN_KEYS.busy,
+          keys: { epicKey: null, testSetKey: null, linked: false, testKeys: {} },
+          completedSteps: [],
+          page: null,
+        };
+      }
+      sqaGeneratingRef.current = true;
+      try {
+        const loadJiraPat = () => jiraCredentials.load(session.personalNumber);
+        return await generateSqaFromScPageCore(input, {
+          jira: createJiraClient(loadJiraPat, globalJiraFetch),
+          loadJiraPat,
+          publishDeps: makePublishDeps(session, () => undefined),
+          now: () => new Date(),
+        });
+      } finally {
+        sqaGeneratingRef.current = false;
+      }
+    },
+    [],
+  );
+
   const publishRun = useCallback(
     (runId: string, session: Session) => runPublish(runId, session, publishRunOrchestrator),
     [runPublish],
@@ -1271,6 +1315,7 @@ export function StoreProvider({
       setProjectCollaborators,
       registerSelfCollaborator,
       refreshCollaborators,
+      generateSqaFromScPage,
     }),
     [
       state,
@@ -1324,6 +1369,7 @@ export function StoreProvider({
       setProjectCollaborators,
       registerSelfCollaborator,
       refreshCollaborators,
+      generateSqaFromScPage,
     ],
   );
 

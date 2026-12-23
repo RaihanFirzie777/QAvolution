@@ -4,6 +4,9 @@
 // Logika penyaringan murni ada di store/workspaceSummary.ts. State pencarian tidak dipersistenkan.
 // Hasil run, evidence, dan hapus ada di detail project. Ketukan baris memanggil onOpenProject.
 // The screen draws its own AppBar; MainTabNavigator owns only the tab bar.
+// Phase 11 Part 4 (Requirement 25): FAB kanan bawah dengan Menu_FAB (Doc Trasher dan SQA Generate). Doc Trasher dan
+// SQA Generate dirender sebagai sub-layar Workspace; Detail project dirender MainTabNavigator menggantikan layar ini, jadi FAB
+// otomatis tidak tampil di sana.
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -12,9 +15,14 @@ import { Ionicons } from '@expo/vector-icons';
 import CalendarPicker from '../components/CalendarPicker';
 import CoachTarget from '../components/coach/CoachTarget';
 import { useCoachScroller } from '../components/coach/useCoachScroller';
+import WorkspaceFab from '../components/WorkspaceFab';
 import { PRODUCT_APPS, type ProductApp } from '../constants/config';
 import { AppBar, Button, Card, Chip, Content, EmptyState, ErrorText, Input, Screen, Stats, Tag, Txt, type Tone } from '../components/ui';
 import { useI18n } from '../i18n/I18nProvider';
+import { useBackClosable } from '../navigation/OverlayStack';
+import DocTrasherScreen from './DocTrasherScreen';
+import SqaGenerateScreen from './SqaGenerateScreen';
+import { isFabVisible } from '../utils/workspaceFab';
 import { projectProgress } from '../store/projectProgress';
 import { useStore } from '../store/StoreProvider';
 import {
@@ -33,7 +41,7 @@ import { fromIsoDate, toIsoDate } from '../utils/calendarGrid';
 import type { Session } from '../types/session';
 
 export type WorkspaceScreenProps = {
-  /** BRIAM login session from MainTabNavigator. Not used here. */
+  /** BRIAM login session from MainTabNavigator. Dipakai sub-layar Doc Trasher (PAT Jira per PN). */
   session: Session | null;
   /** Not used here: delete moved to the project detail screen. */
   isLocked: (projectId: string) => boolean;
@@ -57,6 +65,10 @@ const TABLE_MIN_WIDTH = COL_NAME_MIN + COL_STATUS + COL_TC + COL_DATE + 28;
 type DateField = 'dateFrom' | 'dateTo';
 
 const useStyles = makeStyles((c) => ({
+  // View root: wadah posisi FAB (position absolute) di atas tab bar.
+  root: { flex: 1 },
+  // Ruang bawah agar baris terakhir tabel tidak tertutup FAB.
+  contentPad: { paddingBottom: 96 },
   filters: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dateRow: { flexDirection: 'row', gap: 8 },
@@ -112,12 +124,28 @@ function findActiveProduct(activeProductId: string | null): ProductApp | undefin
   return PRODUCT_APPS.find((p) => p.id === activeProductId);
 }
 
-export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack }: WorkspaceScreenProps) {
+export default function WorkspaceScreen({ session, onOpenDashboard, onOpenProject, onBack }: WorkspaceScreenProps) {
   const { state } = useStore();
   const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
   const coachScroll = useCoachScroller('workspace');
+
+  // Sub-layar dari Menu_FAB (Requirement 25.3). Terdaftar di OverlayStack saat terbuka, jadi back sistem Android
+  // (resolveBackAction: closeTopOverlay) menutupnya dan tetap di tab Workspace. Satu entri ini cocok dengan
+  // hostOverlays 1 pada useScreenTour('trasher', ...) di DocTrasherScreen. Dipanggil sebelum return bersyarat.
+  const [trasherOpen, setTrasherOpen] = useState<boolean>(false);
+  useBackClosable(trasherOpen, () => setTrasherOpen(false));
+  // SQA Generate (task 36.3): sub-layar seperti Doc Trasher. Selama Generate berjalan, layar SQA memasang entri back
+  // sendiri di atas entri ini sehingga back sistem tidak menutupnya.
+  const [sqaOpen, setSqaOpen] = useState<boolean>(false);
+  useBackClosable(sqaOpen, () => setSqaOpen(false));
+  const openTrasher = () => {
+    if (session !== null) setTrasherOpen(true);
+  };
+  const openSqa = () => {
+    if (session !== null) setSqaOpen(true);
+  };
 
   const [filter, setFilter] = useState<WorkspaceFilter>(EMPTY_WORKSPACE_FILTER);
   const [picking, setPicking] = useState<DateField | null>(null);
@@ -169,10 +197,31 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
 
   const pickerValue = picking !== null && filter[picking] !== null ? fromIsoDate(filter[picking] as string) : null;
 
+  if (trasherOpen && session !== null) {
+    return <DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />;
+  }
+  if (sqaOpen && session !== null) {
+    return (
+      <SqaGenerateScreen
+        session={session}
+        onBack={() => setSqaOpen(false)}
+        onOpenProject={
+          onOpenProject
+            ? (projectId) => {
+                setSqaOpen(false);
+                onOpenProject(projectId);
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
   return (
+    <View style={s.root}>
     <Screen>
       <AppBar title={t('ws.title')} onBack={onBack} backLabel={t('common.back')} />
-      <Content {...coachScroll}>
+      <Content contentContainerStyle={s.contentPad} {...coachScroll}>
         <CoachTarget id="ws.summary">
         <Card>
           <Stats
@@ -315,5 +364,7 @@ export default function WorkspaceScreen({ onOpenDashboard, onOpenProject, onBack
         onClose={() => setPicking(null)}
       />
     </Screen>
+    {isFabVisible({ trasherOpen, sqaOpen }) ? <WorkspaceFab onTrasher={openTrasher} onSqa={openSqa} /> : null}
+    </View>
   );
 }

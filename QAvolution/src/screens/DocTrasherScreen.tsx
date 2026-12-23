@@ -2,8 +2,8 @@
 // Phase 11 Part 2 task 22.2 (Requirement 14.1 sampai 14.6): Doc Trasher, hapus Test massal dalam Test Set.
 // Alur: link epic -> cari Test Set (+ jumlah Test) -> pilih -> pilih mode -> ringkasan -> ketik HAPUS ->
 // progres dengan Hentikan -> hasil dengan Ulangi yang gagal. Keputusan tampilan ada di utils/docTrasherView,
-// penjalan penghapusan di utils/testSetCleanup. Dibuka dari Profile sebagai layar di atas tab; back sistem
-// menutupnya lewat OverlayStack (lihat ProfileScreen). Izin hapus mengikuti izin Jira user: aksi tidak
+// penjalan penghapusan di utils/testSetCleanup. Dibuka dari FAB Workspace sebagai sub-layar tab Workspace; back sistem
+// menutupnya lewat OverlayStack (lihat WorkspaceScreen). Izin hapus mengikuti izin Jira user: aksi tidak
 // disembunyikan, penolakan ditampilkan sebagai pesan.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';

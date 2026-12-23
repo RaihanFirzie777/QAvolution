@@ -3,6 +3,7 @@
 import * as fc from 'fast-check';
 
 import { DICT } from '../../i18n/locales';
+import { helpSections } from '../help';
 import {
   COACH_MENUS,
   SCREEN_TOUR_IDS,
@@ -16,8 +17,11 @@ import {
   COACH_WHATS_NEW_BY_MENU,
   DASHBOARD_MENU_SCOPE,
   DASHBOARD_MENU_TOUR,
+  WORKSPACE_FAB_SCOPE,
+  WORKSPACE_FAB_TOUR,
   tourStepsFor,
 } from '../coachSteps';
+import { WORKSPACE_FAB_ITEMS, WORKSPACE_FAB_TARGET } from '../../utils/workspaceFab';
 
 type Tour = { name: string; steps: CoachStep[]; keyPrefix: (n: number, step: CoachStep) => string[] };
 
@@ -43,12 +47,20 @@ const menuMiniTour: Tour = {
   steps: DASHBOARD_MENU_TOUR,
   keyPrefix: (n) => [`coach.dashboard.menu.${n}.`],
 };
-const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniTour];
+// Tur mini Menu_FAB Workspace (Phase 11 Part 4, Requirement 29.2): kunci teks coach.workspace.fab.<n>. Aturan jumlah
+// langkah sama dengan tur lain (3 sampai 4): tombol FAB lalu kedua item menu.
+const fabMiniTour: Tour = {
+  name: 'menu FAB Workspace',
+  steps: WORKSPACE_FAB_TOUR,
+  keyPrefix: (n) => [`coach.workspace.fab.${n}.`],
+};
+const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniTour, fabMiniTour];
 
 describe('jumlah langkah dan sasaran per tur (Requirement 17.3)', () => {
-  // Requirement 24.2: 3 sampai 4 langkah untuk tur lain, maksimum 6 untuk tur lengkap Dashboard.
+  // Requirement 24.2 dan 30.3: 3 sampai 4 langkah untuk tur lain, maksimum 6 untuk tur lengkap Dashboard, maksimum 5
+  // untuk tur Pusat Bantuan `help` dan `helpMore`.
   it.each(tours.map((t) => [t.name, t] as const))('%s: jumlah langkah dalam batas', (name, tour) => {
-    const max = name === 'menu dashboard' ? 6 : 4;
+    const max = name === 'menu dashboard' ? 6 : name === 'layar help' || name === 'layar helpMore' ? 5 : 4;
     expect(tour.steps.length).toBeGreaterThanOrEqual(3);
     expect(tour.steps.length).toBeLessThanOrEqual(max);
   });
@@ -150,6 +162,82 @@ describe('isi tur', () => {
   it('tur mini tidak termasuk tur menu atau "Fitur baru" (penanda v1/v3 Dashboard tidak ikut tersimpan)', () => {
     const inMenuTours = JSON.stringify([COACH_STEPS_BY_MENU, COACH_WHATS_NEW_BY_MENU]);
     for (const s of DASHBOARD_MENU_TOUR) expect(inMenuTours).not.toContain(s.id);
+    for (const s of WORKSPACE_FAB_TOUR) expect(inMenuTours).not.toContain(`"${s.id}"`);
+  });
+
+  it('Workspace: tur lengkap memuat FAB, 3 sampai 4 langkah, dan TIDAK membuka Menu_FAB (Requirement 29.1)', () => {
+    const steps = COACH_STEPS_BY_MENU.workspace;
+    expect(steps.map((s) => s.targetId)).toEqual(['ws.summary', 'ws.projects', WORKSPACE_FAB_TARGET, 'tab.dashboard']);
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    expect(steps.length).toBeLessThanOrEqual(4);
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+    }
+    const itemIds = WORKSPACE_FAB_ITEMS.map((i) => i.targetId);
+    for (const s of steps) expect(itemIds).not.toContain(s.targetId);
+    expect(DICT.id['coach.workspace.3.body']).toMatch(/Doc Trasher/);
+    expect(DICT.id['coach.workspace.3.body']).toMatch(/SQA Generate/);
+    expect(DICT.en['coach.workspace.3.body']).toMatch(/Doc Trasher/);
+    expect(DICT.en['coach.workspace.3.body']).toMatch(/SQA Generate/);
+  });
+
+  it('tur mini Menu_FAB: tombol FAB, Doc Trasher, SQA Generate; menu dibuka di tiap langkah dan ditutup di akhir (Requirement 29.2)', () => {
+    expect(WORKSPACE_FAB_SCOPE).toBe('workspace.fab');
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.targetId)).toEqual([
+      WORKSPACE_FAB_TARGET,
+      ...WORKSPACE_FAB_ITEMS.map((i) => i.targetId),
+    ]);
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.targetId)).toEqual(['ws.fab', 'ws.fabTrasher', 'ws.fabSqa']);
+    // Langkah tombol juga memakai openMenu, agar teardown menutup menu bila tur dilewati di langkah pertama.
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.before)).toEqual(['openMenu', 'openMenu', 'openMenu']);
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.after)).toEqual([undefined, undefined, 'closeMenu']);
+    expect(DICT.id['coach.workspace.fab.2.title']).toBe('Doc Trasher');
+    expect(DICT.id['coach.workspace.fab.3.title']).toBe('SQA Generate');
+    expect(DICT.en['coach.workspace.fab.2.title']).toBe('Doc Trasher');
+    expect(DICT.en['coach.workspace.fab.3.title']).toBe('SQA Generate');
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.workspace.fab.3.body']).toMatch(/Epic/);
+      expect(DICT[lang]['coach.workspace.fab.3.body']).toMatch(/Test Set/);
+    }
+  });
+
+  it('SQA Generate: link SC Page tanpa Jira, project key yang bisa diubah, dan Generate yang menulis balik (Requirement 29.4)', () => {
+    expect(COACH_SCREEN_STEPS.sqaGenerate).toHaveLength(3);
+    expect(DICT.id['coach.screen.sqaGenerate.1.body']).toMatch(/belum punya Jira/);
+    expect(DICT.en['coach.screen.sqaGenerate.1.body']).toMatch(/no Jira yet/);
+    expect(DICT.id['coach.screen.sqaGenerate.2.body']).toMatch(/SQABRIMO26/);
+    expect(DICT.id['coach.screen.sqaGenerate.2.body']).toMatch(/bisa Anda ubah/);
+    expect(DICT.en['coach.screen.sqaGenerate.2.body']).toMatch(/SQABRIMO26/);
+    expect(DICT.en['coach.screen.sqaGenerate.2.body']).toMatch(/you can change it/);
+    for (const lang of ['id', 'en'] as const) {
+      const body = DICT[lang]['coach.screen.sqaGenerate.3.body'];
+      for (const word of [/Epic/, /Test Set/, /Test/, /SC/]) expect(body).toMatch(word);
+    }
+    expect(DICT.id['coach.screen.sqaGenerate.3.body']).toMatch(/kembali ke halaman SC/);
+    expect(DICT.en['coach.screen.sqaGenerate.3.body']).toMatch(/back to the SC page/);
+  });
+
+  it('Pusat Bantuan: help (lima bagian pertama) lalu helpMore (sisanya) menyorot tiap bagian sekali, urut tampil (Requirement 30.2, 30.3)', () => {
+    const sectionIds = helpSections().map((s) => s.id);
+    expect(sectionIds).toHaveLength(10);
+    // Sasaran bagian: help.<id bagian>, kecuali bagian start yang memakai id lama help.sections.
+    const targetOf = (id: string) => (id === 'start' ? 'help.sections' : `help.${id}`);
+    expect(COACH_SCREEN_STEPS.help.map((s) => s.targetId)).toEqual(sectionIds.slice(0, 5).map(targetOf));
+    expect(COACH_SCREEN_STEPS.helpMore.map((s) => s.targetId)).toEqual(sectionIds.slice(5).map(targetOf));
+    // Bagian yang bisa di luar layar digulir dulu: semua kecuali bagian pertama.
+    expect(COACH_SCREEN_STEPS.help.map((s) => !!s.scroll)).toEqual([false, true, true, true, true]);
+    expect(COACH_SCREEN_STEPS.helpMore.every((s) => s.scroll === true)).toBe(true);
+    for (const s of [...COACH_SCREEN_STEPS.help, ...COACH_SCREEN_STEPS.helpMore]) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+    }
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.screen.helpMore.3.title']).toBe('SQA Generate');
+      expect(DICT[lang]['coach.screen.helpMore.3.body']).toMatch(/Epic/);
+      expect(DICT[lang]['coach.screen.helpMore.3.body']).toMatch(/Workspace/);
+      expect(DICT[lang]['coach.screen.helpMore.2.body']).toMatch(/FAB/);
+    }
   });
 
   it('tidak ada rujukan ke target Dashboard lama (Requirement 24.4)', () => {
@@ -166,14 +254,15 @@ describe('isi tur', () => {
     }
   });
 
-  it('Profile: tur lengkap memuat kedua PAT lalu Pusat Bantuan dan Doc Trasher; prof.pat tetap tidak dipakai (Requirement 48.1)', () => {
+  it('Profile: tur lengkap memuat kedua PAT lalu Pusat Bantuan; prof.pat dan prof.trasher tidak dipakai (Requirement 48.1, 29.3)', () => {
     expect(COACH_STEPS_BY_MENU.profil.map((s) => s.targetId)).toEqual([
       'prof.patConfluence',
       'prof.patJira',
       'prof.help',
-      'prof.trasher',
     ]);
-    expect(tours.flatMap((t) => t.steps.map((s) => s.targetId))).not.toContain('prof.pat');
+    const allTargets = tours.flatMap((t) => t.steps.map((s) => s.targetId));
+    expect(allTargets).not.toContain('prof.pat');
+    expect(allTargets).not.toContain('prof.trasher');
     expect(DICT.id['coach.profil.1.body']).toMatch(/Confluence/);
     expect(DICT.id['coach.profil.1.body']).toMatch(/diuji/);
     expect(DICT.id['coach.profil.2.body']).toMatch(/Jira/);
@@ -184,21 +273,32 @@ describe('isi tur', () => {
     expect(DICT.en['coach.profil.2.body']).toMatch(/tested/);
   });
 
-  it('Profile "Fitur baru": Pusat Bantuan, Doc Trasher, dan PAT diuji dulu', () => {
-    expect((COACH_WHATS_NEW_BY_MENU.profil ?? []).map((s) => s.targetId)).toEqual([
-      'prof.help',
-      'prof.trasher',
-      'prof.patConfluence',
-    ]);
+  it('Profile "Fitur baru": tetap 3 langkah, Pusat Bantuan, PAT Confluence, dan PAT Jira, tanpa Doc Trasher (Requirement 29.3)', () => {
+    const steps = COACH_WHATS_NEW_BY_MENU.profil ?? [];
+    expect(steps).toHaveLength(3);
+    expect(steps.map((s) => s.targetId)).toEqual(['prof.help', 'prof.patConfluence', 'prof.patJira']);
     expect(DICT.id['coach.profil.new.1.title']).toBe('Pusat Bantuan');
-    expect(DICT.id['coach.profil.new.2.title']).toBe('Doc Trasher');
-    expect(DICT.id['coach.profil.new.3.body']).toMatch(/diuji/);
-    expect(DICT.en['coach.profil.new.3.body']).toMatch(/tested/);
+    expect(DICT.id['coach.profil.new.2.body']).toMatch(/diuji/);
+    expect(DICT.en['coach.profil.new.2.body']).toMatch(/tested/);
+    expect(DICT.id['coach.profil.new.3.title']).toBe('PAT Jira');
+    expect(DICT.en['coach.profil.new.3.title']).toBe('Jira PAT');
+  });
+
+  it('teks coach.profil.* yang menyebut Doc Trasher mengarah ke FAB Workspace (Requirement 25.4)', () => {
+    for (const lang of ['id', 'en'] as const) {
+      for (const [k, v] of Object.entries(DICT[lang])) {
+        if (!k.startsWith('coach.profil.') || !v.includes('Doc Trasher')) continue;
+        expect([k, /FAB/.test(v) && /Workspace/.test(v)]).toEqual([k, true]);
+      }
+    }
+    expect(DICT.id['coach.profil.new.3.body']).toMatch(/Doc Trasher/);
+    expect(DICT.en['coach.profil.new.3.body']).toMatch(/Doc Trasher/);
   });
 
   it('tur layar menyorot elemen yang dipasang di layarnya', () => {
     const targets = (id: (typeof SCREEN_TOUR_IDS)[number]) => COACH_SCREEN_STEPS[id].map((s) => s.targetId);
-    expect(targets('help')).toEqual(['help.sections', 'help.template', 'help.faq']);
+    expect(targets('help')).toEqual(['help.sections', 'help.project', 'help.template', 'help.collab', 'help.defect']);
+    expect(targets('helpMore')).toEqual(['help.evidence', 'help.trasher', 'help.sqa', 'help.delete', 'help.faq']);
     expect(targets('trasher')).toEqual(['trasher.intro', 'trasher.epic', 'trasher.search']);
     expect(targets('shareImport')).toEqual(['si.link', 'si.paste', 'si.read']);
     expect(targets('restoreImport')).toEqual(['si.link', 'si.paste', 'si.read']);
@@ -208,6 +308,7 @@ describe('isi tur', () => {
     expect(targets('editor')).toEqual(['ed.list', 'ed.add', 'ed.review']);
     expect(targets('review')).toEqual(['rv.name', 'rv.approve', 'rv.back']);
     expect(targets('run')).toEqual(['run.progress', 'run.link', 'run.tc', 'run.sendAll']);
+    expect(targets('sqaGenerate')).toEqual(['sqa.link', 'sqa.key', 'sqa.generate']);
   });
 
   it('tur lengkap dan "Fitur baru" berbagi objek langkah yang sama, bukan salinan teks', () => {
@@ -218,7 +319,6 @@ describe('isi tur', () => {
     expect(dash[2]).toBe(dashNew[1]);
     expect(dash[3]).toBe(dashNew[2]);
     expect(COACH_STEPS_BY_MENU.profil[2]).toBe((COACH_WHATS_NEW_BY_MENU.profil ?? [])[0]);
-    expect(COACH_STEPS_BY_MENU.profil[3]).toBe((COACH_WHATS_NEW_BY_MENU.profil ?? [])[1]);
   });
 
   it('tourStepsFor mengikuti keputusan planTour', () => {

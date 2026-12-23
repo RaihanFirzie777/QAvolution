@@ -24,9 +24,10 @@ export type CoachGate = {
 export const CoachGateContext = createContext<CoachGate>({ bannerShown: false });
 
 /**
- * `hostOverlays`: jumlah entri OverlayStack yang didaftarkan layar pemanggilnya sendiri. Pusat Bantuan dan Doc Trasher
- * dibuka lewat state di ProfileScreen yang terdaftar di OverlayStack (back menutup sub-layar), jadi entri itu
- * (1) tidak boleh dianggap dialog yang menghalangi tur. Dialog lain di atasnya tetap menahan tur.
+ * `hostOverlays`: jumlah entri OverlayStack yang didaftarkan layar pemanggilnya sendiri. Pusat Bantuan dibuka lewat
+ * state di ProfileScreen dan Doc Trasher lewat state di WorkspaceScreen (FAB); keduanya terdaftar di OverlayStack
+ * (back menutup sub-layar), jadi entri itu (1) tidak boleh dianggap dialog yang menghalangi tur. Dialog lain di
+ * atasnya tetap menahan tur.
  */
 export function useScreenTour(id: ScreenTourId, steps: CoachStep[], ready: boolean, hostOverlays = 0): void {
   const { startTour, active } = useCoachmark();

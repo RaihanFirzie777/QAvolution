@@ -100,28 +100,31 @@ describe('TypeConfirmDialog', () => {
   });
 });
 
-describe('ProfileScreen memuat Doc Trasher (Requirement 14.1)', () => {
-  const src = read('screens/ProfileScreen.tsx');
+describe('Doc Trasher dibuka dari FAB Workspace, bukan Profile (Requirement 14.1, 25.3, 25.4)', () => {
+  const profile = read('screens/ProfileScreen.tsx');
+  const workspace = read('screens/WorkspaceScreen.tsx');
+  const fab = read('components/WorkspaceFab.tsx');
 
-  it('baris Doc Trasher ber-ikon trash-outline dengan chevron, satu elemen akar Card', () => {
-    expect(src).toContain('function DocTrasherMenuCard');
-    expect(src).toContain('name="trash-outline"');
-    expect(src).toContain("t('trasher.title')");
-    expect(src).toContain("accessibilityLabel={t('trasher.menu.a11y')}");
-    expect(src).toContain('<DocTrasherMenuCard onPress={() => setTrasherOpen(true)} />');
+  it('Profile tidak lagi memuat baris atau sub-layar Doc Trasher; Pusat Bantuan tetap ada', () => {
+    expect(profile).not.toContain('DocTrasherMenuCard');
+    expect(profile).not.toContain('DocTrasherScreen');
+    expect(profile).not.toContain('trasherOpen');
+    expect(profile).not.toContain('prof.trasher');
+    expect(profile).toContain('<HelpMenuCard onPress={() => setHelpOpen(true)} />');
+    expect(profile).toContain('<HelpCenterScreen onBack={() => setHelpOpen(false)} />');
+    expect(profile).not.toContain('Alert.alert');
   });
 
-  it('membuka DocTrasherScreen dan back sistem menutupnya lewat OverlayStack', () => {
-    expect(src).toContain("import DocTrasherScreen from './DocTrasherScreen'");
-    expect(src).toContain('useBackClosable(trasherOpen, () => setTrasherOpen(false))');
-    expect(src).toContain('<DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />');
+  it('item Doc Trasher di Menu_FAB ber-ikon trash-outline dengan label aksesibilitas trasher.menu.a11y', () => {
+    expect(fab).toContain("trasher: 'trash-outline'");
+    expect(fab).toContain('accessibilityLabel={t(item.a11yKey)}');
   });
 
-  it('Pusat Bantuan tetap ada dan Doc Trasher punya CoachTarget prof.trasher (task 25.1)', () => {
-    expect(src).toContain('<HelpMenuCard onPress={() => setHelpOpen(true)} />');
-    expect(src).toContain('<HelpCenterScreen onBack={() => setHelpOpen(false)} />');
-    expect(src).toMatch(/<CoachTarget id="prof\.trasher">\s*<DocTrasherMenuCard/);
-    expect(src).not.toContain('Alert.alert');
+  it('Workspace membuka DocTrasherScreen dan back sistem menutupnya lewat OverlayStack', () => {
+    expect(workspace).toContain("import DocTrasherScreen from './DocTrasherScreen'");
+    expect(workspace).toContain('useBackClosable(trasherOpen, () => setTrasherOpen(false))');
+    expect(workspace).toContain('<DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />');
+    expect(workspace).not.toContain('Alert.alert');
   });
 });
 

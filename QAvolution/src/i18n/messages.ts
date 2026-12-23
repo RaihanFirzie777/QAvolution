@@ -98,6 +98,9 @@ const EXACT: Record<string, string> = {
   'Kunci issue Jira tidak valid': 'Jira issue key is invalid',
   'Judul epic kosong': 'Epic title is empty',
   'Jira menolak data yang dikirim': 'Jira rejected the data sent',
+  // services/jiraClient.ts createEpic (Phase 11 Requirement 26)
+  'Project key Jira tidak valid, contoh SQABRIMO26': 'Invalid Jira project key, e.g. SQABRIMO26',
+  'Bulan pembuatan (Working Months) kosong': 'Creation month (Working Months) is empty',
   // utils/jiraEpicLink.ts
   'Jira Xray Epic wajib diisi': 'Jira Xray Epic is required',
   'Link Jira harus diawali https://': 'Jira link must start with https://',
@@ -147,6 +150,9 @@ const PATTERNS: [RegExp, (...g: string[]) => string][] = [
   [/^Agile API: (.+); edit issue: (.+)$/, (a, b) => `Agile API: ${translateMessage(a)}; edit issue: ${translateMessage(b)}`],
   [/^Jira mengembalikan HTTP (\d+)$/, (status) => `Jira returned HTTP ${status}`],
   [/^Jira menolak field: (.+)$/, (fields) => `Jira rejected field: ${fields}`],
+  [/^Project Jira ([A-Z][A-Z0-9_]*) tidak ditemukan$/, (key) => `Jira project ${key} not found`],
+  [/^Tipe issue Epic tidak tersedia di project ([A-Z][A-Z0-9_]*)$/, (key) => `Epic issue type is not available in project ${key}`],
+  [/^Field wajib Epic tidak bisa diisi aplikasi: (.+)$/, (fields) => `Required Epic fields the app cannot fill: ${fields}`],
   // Deskripsi entri Create defect ticket massal: `<n> tiket · <KEY Jira Task>` (Requirement 44.1).
   [/^(\d+) tiket(?: · (.+))?$/, (n, key) => `${n} ${n === '1' ? 'ticket' : 'tickets'}${key ? ` · ${key}` : ''}`],
 ];

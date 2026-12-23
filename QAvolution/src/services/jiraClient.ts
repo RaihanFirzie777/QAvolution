@@ -9,6 +9,8 @@
 // Working Months dan Test Type adalah cascading select, dikirim sebagai { value } (Requirement 98.5).
 // Phase 11 Requirement 14.2 sampai 14.5: searchTestSetsByEpic, listTestsInTestSet, countTestsInTestSet
 // (GET search dengan JQL ter-encode; key divalidasi ISSUE_KEY_PATTERN dan di-quote sebelum masuk JQL).
+// Phase 11 Requirement 26: createEpic membaca field wajib Epic dari createmeta (endpoint 8.4+, cadangan
+// createmeta lama) sebelum POST /rest/api/2/issue. Field wajib yang tidak bisa diisi: gagal tanpa tulis.
 // Pesan gagal jalur tulis diawali `HTTP <status>:`; nama langkah ditambahkan store/scenarioJira.ts (98.7).
 // PAT diambil lewat loadPat (penyimpanan jiraCredentials), lalu dikirim sebagai
 // `Authorization: Bearer`. PAT tidak pernah masuk ke body, pesan, hasil, atau log.
@@ -46,6 +48,10 @@ export const JIRA_CLIENT_MESSAGES = {
   forbiddenDelete: 'Anda tidak punya izin menghapus tiket ini',
   issueNotFound: 'Tiket tidak ditemukan',
   attachNetwork: 'Gagal melampirkan: tidak dapat terhubung ke Jira. Periksa koneksi/VPN',
+  projectKeyInvalid: 'Project key Jira tidak valid, contoh SQABRIMO26',
+  projectNotFound: (projectKey: string) => `Project Jira ${projectKey} tidak ditemukan`,
+  epicTypeMissing: (projectKey: string) => `Tipe issue Epic tidak tersedia di project ${projectKey}`,
+  epicRequiredFields: (fields: string[]) => `Field wajib Epic tidak bisa diisi aplikasi: ${fields.join(', ')}`,
 } as const;
 
 /** Format kunci issue Jira: PROJEK-ANGKA (Requirement 92.1). */
@@ -69,6 +75,12 @@ export const JIRA_EPIC_LINK_FIELD = 'customfield_10100';
 export const JIRA_TEST_TYPE_CUCUMBER = 'Cucumber';
 export const JIRA_CUCUMBER_SCENARIO_FIELD = 'customfield_11402';
 export const JIRA_TEST_SETS_FIELD = 'customfield_11407';
+/** Project key Jira (Phase 11 Requirement 26.4, asumsi A21). Keberadaan project dicek lewat createmeta. */
+export const JIRA_PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,29}$/;
+/** Nama tipe issue Epic di Jira (Requirement 26.1). */
+export const JIRA_EPIC_ISSUE_TYPE = 'Epic';
+/** Nama field Epic Name. Id field dibaca dari createmeta, cadangan listFields (Requirement 26.2). */
+export const JIRA_EPIC_NAME_FIELD_NAME = 'Epic Name';
 
 export type JiraIssueSummary = { key: string; summary: string; issueTypeName: string };
 export type JiraNamedItem = { id: string; name: string };
@@ -112,6 +124,15 @@ export type JiraCreateTestIssueInput = {
 };
 
 export type JiraCreatedTestIssue = { tcId: string; key: string };
+
+export type JiraCreateEpicInput = {
+  /** Project_Key_SQA, contoh SQABRIMO26. Harus cocok JIRA_PROJECT_KEY_PATTERN. */
+  projectKey: string;
+  /** Judul Epic. Dipakai juga sebagai Epic Name. */
+  summary: string;
+  /** Bulan pembuatan, contoh "12-Dec". Hanya dikirim bila Working Months wajib di createmeta. */
+  workingMonths: string;
+};
 
 /**
  * Hasil createTestIssue. `created` selalu berisi key yang sudah berhasil dibuat, termasuk saat gagal
@@ -216,6 +237,12 @@ export interface JiraReadClient {
 }
 
 export interface JiraClient extends JiraReadClient {
+  /**
+   * Membuat Epic (write, Phase 11 Requirement 26). Membaca field wajib dari createmeta lebih dulu.
+   * Project key tidak valid, summary kosong, atau field wajib yang tidak bisa diisi: gagal tanpa
+   * request tulis. Mengembalikan key Epic.
+   */
+  createEpic(input: JiraCreateEpicInput): Promise<ClientResult<string>>;
   /** Membuat Test Set (write). Mengembalikan key Test Set. Idempotent bila existingTestSetKey terisi. */
   createTestSet(input: JiraCreateTestSetInput): Promise<ClientResult<string>>;
   /**
@@ -844,6 +871,255 @@ async function sendNoContent(
   return writeFailure(response, pat, false);
 }
 
+// ---- createEpic (Phase 11 Requirement 26) ----
+
+/** Field Epic dari createmeta, sudah dinormalkan dari dua bentuk respons. */
+type EpicMetaField = {
+  id: string;
+  name: string | null;
+  required: boolean;
+  hasDefaultValue: boolean;
+  schemaCustom: string | null;
+};
+type EpicMeta = { issueTypeId: string; fields: EpicMetaField[] };
+type EpicFailure = { error: ConfluenceError; message: string };
+type EpicMetaAttempt = { kind: 'ok'; meta: EpicMeta } | { kind: 'fallback' } | ({ kind: 'fail' } & EpicFailure);
+
+/** Tipe custom field Epic Name di Jira Software (cadangan bila nama field berbeda). */
+const EPIC_NAME_SCHEMA = 'com.pyxis.greenhopper.jira:gh-epic-label';
+const CREATEMETA_PAGE_SIZE = 100;
+/** Pengaman paging createmeta baru. */
+const CREATEMETA_MAX_PAGES = 10;
+/** Status endpoint createmeta baru yang memicu cadangan createmeta lama (Jira sebelum 8.4). */
+const CREATEMETA_FALLBACK_STATUSES = [404, 405];
+/** Field wajib yang diisi aplikasi sendiri atau oleh Jira (reporter = pengguna PAT). */
+const EPIC_SELF_FILLED_FIELDS = ['project', 'issuetype', 'summary', 'reporter'];
+/** Status yang diberi awalan `HTTP <status>:` pada pesan createEpic, sama dengan writeFailure. */
+const EPIC_PREFIXED_STATUSES = [400, 401, 403, 404];
+
+const isEpicTypeName = (name: string | null): boolean =>
+  name !== null && name.toLowerCase() === JIRA_EPIC_ISSUE_TYPE.toLowerCase();
+
+const isEpicNameLabel = (name: string | null): boolean =>
+  name !== null && name.toLowerCase() === JIRA_EPIC_NAME_FIELD_NAME.toLowerCase();
+
+/** Kegagalan createEpic dengan status HTTP di depan pesan (pola jalur tulis). PAT kosong tetap apa adanya. */
+function epicFailure<T>({ error, message }: EpicFailure): ClientResult<T> {
+  if (
+    error.kind === 'http' &&
+    EPIC_PREFIXED_STATUSES.includes(error.status) &&
+    message !== JIRA_CLIENT_MESSAGES.patMissing &&
+    !message.startsWith('HTTP ')
+  ) {
+    return fail(error, `HTTP ${error.status}: ${message}`);
+  }
+  return fail(error, message);
+}
+
+function toEpicMetaField(entry: unknown, fallbackId: string | null): EpicMetaField | null {
+  if (!isRecord(entry)) return null;
+  const id = nonEmptyString(entry.fieldId) ?? nonEmptyString(entry.key) ?? fallbackId;
+  if (id === null) return null;
+  const schema = isRecord(entry.schema) ? entry.schema : {};
+  return {
+    id,
+    name: nonEmptyString(entry.name),
+    required: entry.required === true,
+    hasDefaultValue: entry.hasDefaultValue === true,
+    schemaCustom: nonEmptyString(schema.custom),
+  };
+}
+
+/** Nama field yang aman ditampilkan: hanya karakter umum, dibatasi 60, plus id field bila berbeda. */
+function epicFieldLabel(field: EpicMetaField): string {
+  const name = (field.name ?? '')
+    .replace(/[^A-Za-z0-9 _\-/().]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  const id = FIELD_NAME_PATTERN.test(field.id) ? field.id : '';
+  if (name !== '' && id !== '' && name !== id) return `${name} (${id})`;
+  return name !== '' ? name : id !== '' ? id : '?';
+}
+
+/**
+ * Createmeta Jira 8.4+: GET /rest/api/2/issue/createmeta/{projectKey}/issuetypes/{issueTypeId}
+ * (berhalaman, `values`). 404/405, JSON tak terbaca, atau bentuk lain: minta cadangan.
+ */
+async function readEpicMetaPaged(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  projectKey: string,
+  issueTypeId: string,
+): Promise<EpicMetaAttempt> {
+  const fields: EpicMetaField[] = [];
+  let startAt = 0;
+  for (let page = 0; page < CREATEMETA_MAX_PAGES; page += 1) {
+    const r = await getJson(
+      loadPat,
+      fetchFn,
+      `/rest/api/2/issue/createmeta/${encodeURIComponent(projectKey)}/issuetypes/${encodeURIComponent(issueTypeId)}` +
+        `?startAt=${startAt}&maxResults=${CREATEMETA_PAGE_SIZE}`,
+    );
+    if (!r.ok) {
+      if (r.error.kind === 'bad_response') return { kind: 'fallback' };
+      if (r.error.kind === 'http' && CREATEMETA_FALLBACK_STATUSES.includes(r.error.status)) {
+        return { kind: 'fallback' };
+      }
+      return { kind: 'fail', error: r.error, message: r.message };
+    }
+    if (!isRecord(r.value) || !Array.isArray(r.value.values)) return { kind: 'fallback' };
+    const values: unknown[] = r.value.values;
+    for (const entry of values) {
+      const field = toEpicMetaField(entry, null);
+      if (field !== null) fields.push(field);
+    }
+    startAt += values.length;
+    const total = typeof r.value.total === 'number' ? r.value.total : null;
+    const isLast = r.value.isLast;
+    if (values.length === 0 || isLast === true || (total !== null && startAt >= total)) break;
+    if (isLast !== false && total === null) break;
+  }
+  // Epic tanpa satu field pun tidak masuk akal (summary selalu ada): anggap bentuk tidak dikenali.
+  if (fields.length === 0) return { kind: 'fallback' };
+  return { kind: 'ok', meta: { issueTypeId, fields } };
+}
+
+/**
+ * Createmeta lama: GET /rest/api/2/issue/createmeta?projectKeys=..&issuetypeNames=Epic&expand=...
+ * Daftar projects kosong atau 404: project tidak ditemukan. Tanpa tipe Epic: pesan tipe tidak tersedia.
+ */
+async function readEpicMetaLegacy(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  projectKey: string,
+): Promise<ClientResult<EpicMeta>> {
+  const r = await getJson(
+    loadPat,
+    fetchFn,
+    `/rest/api/2/issue/createmeta?projectKeys=${encodeURIComponent(projectKey)}` +
+      `&issuetypeNames=${encodeURIComponent(JIRA_EPIC_ISSUE_TYPE)}&expand=projects.issuetypes.fields`,
+  );
+  const badResponse = fail<EpicMeta>({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.badResponse);
+  if (!r.ok) {
+    if (r.error.kind === 'http' && r.error.status === 404) {
+      return fail(r.error, `HTTP 404: ${JIRA_CLIENT_MESSAGES.projectNotFound(projectKey)}`);
+    }
+    return epicFailure(r);
+  }
+  if (!isRecord(r.value) || !Array.isArray(r.value.projects)) return badResponse;
+  const project = r.value.projects.filter(isRecord).find((p) => nonEmptyString(p.key) === projectKey);
+  if (project === undefined) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.projectNotFound(projectKey));
+  }
+  if (!Array.isArray(project.issuetypes)) return badResponse;
+  const epic = project.issuetypes.filter(isRecord).find((t) => isEpicTypeName(nonEmptyString(t.name)));
+  if (epic === undefined) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.epicTypeMissing(projectKey));
+  }
+  const issueTypeId =
+    typeof epic.id === 'number' && Number.isFinite(epic.id) ? String(epic.id) : nonEmptyString(epic.id);
+  if (issueTypeId === null || !isRecord(epic.fields)) return badResponse;
+  const fields: EpicMetaField[] = [];
+  for (const [id, entry] of Object.entries(epic.fields)) {
+    const field = toEpicMetaField(entry, id);
+    if (field !== null) fields.push(field);
+  }
+  if (fields.length === 0) return badResponse;
+  return { ok: true, value: { issueTypeId, fields } };
+}
+
+/** Id Epic Name dari listFields, hanya bila field itu ada di createmeta (ada di screen pembuatan). */
+async function epicNameIdFromFieldList(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  meta: EpicMeta,
+): Promise<string | null> {
+  const r = await getJson(loadPat, fetchFn, '/rest/api/2/field');
+  const items = r.ok ? parseFieldList(r.value) : null;
+  const id = items?.find((f) => isEpicNameLabel(f.name))?.id ?? null;
+  return id !== null && meta.fields.some((f) => f.id === id) ? id : null;
+}
+
+async function createEpicIssue(
+  loadPat: JiraLoadPat,
+  fetchFn: JiraFetchFn,
+  input: JiraCreateEpicInput,
+): Promise<ClientResult<string>> {
+  const projectKey = input.projectKey;
+  if (typeof projectKey !== 'string' || !JIRA_PROJECT_KEY_PATTERN.test(projectKey)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.projectKeyInvalid);
+  }
+  const summary = nonEmptyString(input.summary);
+  if (summary === null) return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.epicSummaryMissing);
+  const months = nonEmptyString(input.workingMonths);
+
+  // 1. Id tipe issue Epic. 404 atau bentuk tak dikenali: id dicari dari createmeta lama.
+  const types = await getJson(loadPat, fetchFn, '/rest/api/2/issuetype');
+  let epicTypeId: string | null = null;
+  if (types.ok) {
+    epicTypeId = parseNamedList(types.value)?.find((t) => isEpicTypeName(t.name))?.id ?? null;
+  } else if (!(types.error.kind === 'bad_response' || (types.error.kind === 'http' && types.error.status === 404))) {
+    return epicFailure(types);
+  }
+
+  // 2. Field Epic dari createmeta baru, cadangan createmeta lama.
+  let meta: EpicMeta | null = null;
+  if (epicTypeId !== null) {
+    const attempt = await readEpicMetaPaged(loadPat, fetchFn, projectKey, epicTypeId);
+    if (attempt.kind === 'fail') return epicFailure(attempt);
+    if (attempt.kind === 'ok') meta = attempt.meta;
+  }
+  if (meta === null) {
+    const legacy = await readEpicMetaLegacy(loadPat, fetchFn, projectKey);
+    if (!legacy.ok) return legacy;
+    meta = legacy.value;
+  }
+  const epicMeta = meta;
+
+  // 3. Field yang bisa diisi aplikasi. Field wajib lain: gagal tanpa request tulis.
+  let epicNameId =
+    epicMeta.fields.find((f) => isEpicNameLabel(f.name) || f.schemaCustom === EPIC_NAME_SCHEMA)?.id ?? null;
+  const unfillable = (): EpicMetaField[] =>
+    epicMeta.fields.filter(
+      (f) =>
+        f.required &&
+        !f.hasDefaultValue &&
+        !EPIC_SELF_FILLED_FIELDS.includes(f.id) &&
+        f.id !== epicNameId &&
+        f.id !== JIRA_WORKING_MONTHS_FIELD,
+    );
+  if (epicNameId === null && unfillable().length > 0) {
+    epicNameId = await epicNameIdFromFieldList(loadPat, fetchFn, epicMeta);
+  }
+  const missing = unfillable();
+  if (missing.length > 0) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.epicRequiredFields(missing.map(epicFieldLabel)));
+  }
+  const workingMonthsRequired = epicMeta.fields.some((f) => f.id === JIRA_WORKING_MONTHS_FIELD && f.required);
+  if (workingMonthsRequired && months === null) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.workingMonthsMissing);
+  }
+
+  // 4. POST /rest/api/2/issue.
+  const fields: Record<string, unknown> = {
+    project: { key: projectKey },
+    issuetype: { id: epicMeta.issueTypeId },
+    summary,
+  };
+  if (epicNameId !== null) fields[epicNameId] = summary;
+  // Cascading select: objek pilihan tanpa child, sama dengan createTestIssue (Requirement 98.5).
+  if (workingMonthsRequired) fields[JIRA_WORKING_MONTHS_FIELD] = { value: months };
+
+  const r = await postJson(loadPat, fetchFn, '/rest/api/2/issue', { fields });
+  if (!r.ok) return r;
+  const key = isRecord(r.value) ? nonEmptyString(r.value.key) : null;
+  if (key === null || !ISSUE_KEY_PATTERN.test(key)) {
+    return fail({ kind: 'bad_response' }, JIRA_CLIENT_MESSAGES.badResponse);
+  }
+  return { ok: true, value: key };
+}
+
 /**
  * Klien Jira. loadPat dan fetchFn disuntikkan agar tes bisa memakai fetch palsu
  * dan PAT palsu. Pemanggil produksi memberi loadPat = () => jiraCredentials.load(personalNumber).
@@ -920,6 +1196,10 @@ export function createJiraClient(
         return true;
       });
       return { ok: true, value: unique };
+    },
+
+    async createEpic(input) {
+      return createEpicIssue(loadPat, fetchFn, input);
     },
 
     async createTestSet({ epicKey, epicSummary, existingTestSetKey }) {

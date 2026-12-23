@@ -8,9 +8,12 @@ import {
   COACH_STEPS_BY_MENU,
   COACH_WHATS_NEW_BY_MENU,
   DASHBOARD_MENU_TOUR,
+  WORKSPACE_FAB_TOUR,
 } from '../../../constants/coachSteps';
+import { helpSections } from '../../../constants/help';
 import { MAIN_TABS } from '../../../navigation/MainTabBar';
 import { NEW_PROJECT_MENU_ITEMS } from '../../../utils/newProjectMenu';
+import { WORKSPACE_FAB_ITEMS, WORKSPACE_FAB_TARGET } from '../../../utils/workspaceFab';
 import { COACH_MENUS, SCREEN_TOUR_IDS, type CoachMenu, type ScreenTourId } from '../../../utils/coachmark';
 
 const SRC = path.resolve(__dirname, '..', '..', '..');
@@ -34,6 +37,8 @@ const FILE_OF_SCREEN: Record<ScreenTourId, string> = {
   editor: 'screens/scenario/ScenarioEditorScreen.tsx',
   review: 'screens/scenario/ScenarioReviewScreen.tsx',
   run: 'screens/scenario/ScenarioRunScreen.tsx',
+  sqaGenerate: 'screens/SqaGenerateScreen.tsx',
+  helpMore: 'screens/HelpCenterScreen.tsx',
 };
 
 describe('sasaran coachmark terpasang', () => {
@@ -48,6 +53,10 @@ describe('sasaran coachmark terpasang', () => {
         if (id.startsWith('tab.')) {
           expect(tabBar).toContain('id={`tab.${tab.key}`}');
           expect(MAIN_TABS.map((t) => `tab.${t.key}`)).toContain(id);
+        } else if (id === WORKSPACE_FAB_TARGET) {
+          // FAB Workspace dirender oleh WorkspaceFab (di dalam View root WorkspaceScreen).
+          expect(read('components/WorkspaceFab.tsx')).toContain('<CoachTarget id={WORKSPACE_FAB_TARGET}>');
+          expect(screen).toContain('<WorkspaceFab ');
         } else if (id.startsWith('dash.menu')) {
           // Item Menu_New_Project dirender dari NEW_PROJECT_MENU_ITEMS dan hanya terpasang saat menu terbuka.
           expect(NEW_PROJECT_MENU_ITEMS.map((i) => i.targetId)).toContain(id);
@@ -127,17 +136,68 @@ describe('sasaran coachmark terpasang', () => {
     expect(screen).not.toContain('prof.pat"');
   });
 
-  it('Profile: baris Pusat Bantuan dan Doc Trasher dibungkus CoachTarget tanpa mengubah kartu menu', () => {
+  it('Profile: baris Pusat Bantuan dibungkus CoachTarget; Doc Trasher tidak lagi di Profile (Requirement 25.4)', () => {
     const screen = read('screens/ProfileScreen.tsx');
     expect(screen).toMatch(
       /<CoachTarget id="prof\.help">\s*<HelpMenuCard onPress=\{\(\) => setHelpOpen\(true\)\} \/>\s*<\/CoachTarget>/,
     );
-    expect(screen).toMatch(
-      /<CoachTarget id="prof\.trasher">\s*<DocTrasherMenuCard onPress=\{\(\) => setTrasherOpen\(true\)\} \/>\s*<\/CoachTarget>/,
-    );
+    expect(screen).not.toContain('prof.trasher');
+    expect(screen).not.toContain('DocTrasherMenuCard');
+    expect(screen).not.toContain('trasherOpen');
     // Sub-layar tetap dirender sendirian (tur tab Profile tidak berjalan di atasnya).
     expect(screen).toContain('if (helpOpen) return <HelpCenterScreen');
-    expect(screen).toContain('if (trasherOpen) return <DocTrasherScreen');
+  });
+
+  it('Workspace: FAB dan item Menu_FAB punya CoachTarget; Doc Trasher sub-layar Workspace (Requirement 25.1 sampai 25.3)', () => {
+    const fab = read('components/WorkspaceFab.tsx');
+    expect(fab).toContain('<CoachTarget id={WORKSPACE_FAB_TARGET}>');
+    expect(fab).toContain('<CoachTarget key={item.key} id={item.targetId}>');
+    expect(WORKSPACE_FAB_TARGET).toBe('ws.fab');
+    expect(WORKSPACE_FAB_ITEMS.map((i) => i.targetId)).toEqual(['ws.fabTrasher', 'ws.fabSqa']);
+    const screen = read('screens/WorkspaceScreen.tsx');
+    expect(screen).toContain('<WorkspaceFab onTrasher={openTrasher} onSqa={openSqa} />');
+    expect(screen).toContain('return <DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />;');
+  });
+
+  it('Workspace: semua targetId tur mini Menu_FAB terpasang di WorkspaceFab (tombol, atau item lewat WORKSPACE_FAB_ITEMS)', () => {
+    const itemIds = WORKSPACE_FAB_ITEMS.map((i) => i.targetId);
+    for (const step of WORKSPACE_FAB_TOUR) {
+      const id = step.targetId as string;
+      expect(id === WORKSPACE_FAB_TARGET || itemIds.includes(id)).toBe(true);
+    }
+  });
+
+  it('Workspace: WorkspaceFab mendaftarkan aksi openMenu dan closeMenu di lingkup tur mini, dilepas saat unmount (Requirement 29.2)', () => {
+    const fab = read('components/WorkspaceFab.tsx');
+    expect(fab).toContain('registerCoachActions(WORKSPACE_FAB_SCOPE, {');
+    expect(fab).not.toContain("registerCoachActions('workspace', {");
+    expect(fab).toContain('openMenu: () => setMenuOpen(true)');
+    expect(fab).toContain('closeMenu: () => setMenuOpen(false)');
+    expect(fab).toMatch(/useEffect\(\s*\(\) =>\s*registerCoachActions\(/);
+  });
+
+  it('Workspace: tur mini Menu_FAB dimulai saat menu terbuka dan penanda belum ada, sekali per kemunculan FAB', () => {
+    const fab = read('components/WorkspaceFab.tsx');
+    expect(fab).toContain('loadCoachSeen(WORKSPACE_FAB_SCOPE)');
+    expect(fab).toContain("startTour(WORKSPACE_FAB_SCOPE, WORKSPACE_FAB_TOUR, 'screen')");
+    expect(fab).toMatch(/if \(!menuOpen \|\| fabTourStartedRef\.current \|\| coachBusy\) return undefined;/);
+    expect(fab).toMatch(/fabTourStartedRef\.current = true;\s*startTour\(/);
+    // Menunggu item terpasang; banner persetujuan dan overlay lain menahan tur (menu sendiri satu entri OverlayStack).
+    expect(fab).toContain('FAB_TOUR_DELAY_MS');
+    expect(fab).toContain('bannerShown || overlayStack.count() > 1 || coachBusyRef.current');
+    expect(fab).toContain('shouldStartTour({ seen, ready: true, blocked })');
+    // Tidak memakai startTour('workspace', ...): itu akan menyimpan penanda v1 Workspace.
+    expect(fab).not.toMatch(/startTour\('workspace'/);
+  });
+
+  it('Workspace: selama tur berjalan FAB, penutup menu, dan item tidak merespons ketukan', () => {
+    const fab = read('components/WorkspaceFab.tsx');
+    expect(fab).toContain('const coachBusy = coachActive !== null;');
+    expect(fab).toMatch(/const toggleMenu = \(\) => \{\s*if \(coachBusy\) return;/);
+    expect(fab).toMatch(/const closeMenu = \(\) => \{\s*if \(coachBusyRef\.current\) return;/);
+    expect(fab).toMatch(/const pickItem = \(key: WorkspaceFabKey\) => \{\s*if \(coachBusyRef\.current\) return;/);
+    expect(fab).toContain('onPress={toggleMenu}');
+    expect(fab).toContain('onPress={closeMenu}');
   });
 
   it('Content meneruskan scrollRef ke ScrollView tanpa mengubah perilaku lama', () => {
@@ -154,10 +214,16 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
       for (const step of COACH_SCREEN_STEPS[id]) {
         expect(step.targetId).not.toBeNull();
         // Pusat Bantuan memetakan id bagian ke id sasaran (COACH_ID_OF_SECTION); layar lain memasang id langsung.
-        expect(src).toContain(id === 'help' ? `'${step.targetId}'` : `id="${step.targetId}"`);
+        const isHelp = id === 'help' || id === 'helpMore';
+        expect(src).toContain(isHelp ? `'${step.targetId}'` : `id="${step.targetId}"`);
       }
       expect(src).toContain('{...coachScroll}');
-      if (id === 'shareImport' || id === 'restoreImport') {
+      if (id === 'help' || id === 'helpMore') {
+        // Satu ScrollView untuk kedua tur Pusat Bantuan: penggulir didaftarkan di lingkup help dan helpMore.
+        expect(src).toContain("useCoachScroller(screenScope('help'), HELP_MORE_SCROLL_SCOPES)");
+        expect(src).toContain("const HELP_MORE_SCROLL_SCOPES = [screenScope('helpMore')] as const;");
+        expect(src).toMatch(new RegExp(`useScreenTour\\('${id}', COACH_SCREEN_STEPS\\.${id}, [^)]+\\)`));
+      } else if (id === 'shareImport' || id === 'restoreImport') {
         // ScenarioShareImportScreen memilih tur menurut mode (shareImport atau restoreImport).
         expect(src).toContain("const tourId = mode === 'restore' ? 'restoreImport' : 'shareImport';");
         expect(src).toContain('useCoachScroller(screenScope(tourId))');
@@ -169,14 +235,36 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
     });
   }
 
-  it('Pusat Bantuan: sasaran dipasang pada bagian start, template, dan faq tanpa mengubah kartunya', () => {
+  it('Pusat Bantuan: setiap bagian punya sasaran (id lama help.sections, help.template, help.faq tetap) tanpa mengubah kartunya (Requirement 30.2)', () => {
     const src = read('screens/HelpCenterScreen.tsx');
+    expect(src).toContain('const COACH_ID_OF_SECTION: Readonly<Record<HelpSectionId, string>> = {');
+    for (const section of helpSections()) {
+      const target = section.id === 'start' ? 'help.sections' : `help.${section.id}`;
+      expect(src).toContain(`  ${section.id}: '${target}',`);
+    }
     expect(src).toMatch(/start: 'help\.sections'/);
     expect(src).toMatch(/template: 'help\.template'/);
     expect(src).toMatch(/faq: 'help\.faq'/);
-    expect(src).toContain('<CoachTarget id={coachId}>{card}</CoachTarget>');
+    // Semua kartu dibungkus CoachTarget.
+    expect(src).toContain('return <CoachTarget id={coachId}>{card}</CoachTarget>;');
+    // Sasaran kedua tur tidak tumpang tindih dan bersama-sama mencakup semua bagian.
+    const all = [...COACH_SCREEN_STEPS.help, ...COACH_SCREEN_STEPS.helpMore].map((s) => s.targetId);
+    expect(new Set(all).size).toBe(helpSections().length);
+  });
+
+  it('Pusat Bantuan: help lalu helpMore; helpMore menunggu help berakhir atau sudah dilihat, hostOverlays 1 (Requirement 30.3)', () => {
+    const src = read('screens/HelpCenterScreen.tsx');
     // Dibuka lewat helpOpen di ProfileScreen yang terdaftar di OverlayStack: satu entri milik layar sendiri.
     expect(src).toContain("useScreenTour('help', COACH_SCREEN_STEPS.help, true, 1)");
+    expect(src).toContain("useScreenTour('helpMore', COACH_SCREEN_STEPS.helpMore, helpMoreReady, 1)");
+    expect(src).toContain("loadScreenSeen('help')");
+    expect(src).toContain('if (tourEnded(prevMenuRef.current, activeMenu, HELP_SCOPE)) setHelpEnded(true);');
+    expect(src).toMatch(
+      /followUpTourReady\(\{\s*firstSeenAtOpen: helpSeenAtOpen,\s*firstEnded: helpEnded,\s*tourActive: activeMenu !== null,\s*\}\)/,
+    );
+    expect(src).toContain("const HELP_SCOPE = screenScope('help');");
+    // Tur help dipasang lebih dulu agar keduanya tidak berebut saat layar dibuka.
+    expect(src.indexOf("useScreenTour('help'")).toBeLessThan(src.indexOf("useScreenTour('helpMore'"));
   });
 
   it('Doc Trasher: peringatan, kolom link epic, dan tombol cari; tur menunggu status PAT terbaca', () => {
@@ -185,6 +273,17 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
     expect(src).toMatch(/<CoachTarget id="trasher\.epic">\s*<Field/);
     expect(src).toMatch(/<CoachTarget id="trasher\.search">\s*<Button/);
     expect(src).toContain("useScreenTour('trasher', COACH_SCREEN_STEPS.trasher, patSaved !== null, 1)");
+  });
+
+  it('SQA Generate: link, project key, dan tombol Generate; tur hanya saat form tampil (tidak saat berjalan), hostOverlays 1', () => {
+    const src = read('screens/SqaGenerateScreen.tsx');
+    expect(src).toMatch(/<CoachTarget id="sqa\.link">\s*<Field/);
+    expect(src).toMatch(/<CoachTarget id="sqa\.key">\s*<Field/);
+    expect(src).toMatch(/<CoachTarget id="sqa\.generate">\s*<Button/);
+    // Dibuka dari Workspace lewat useBackClosable(sqaOpen): satu entri OverlayStack milik layar sendiri. Saat proses
+    // berjalan, BackBlock menambah entri dan ready false, jadi tur tidak mulai.
+    expect(src).toContain("useScreenTour('sqaGenerate', COACH_SCREEN_STEPS.sqaGenerate, phase === 'form', 1)");
+    expect(src).toContain('<Content style={{ flex: 1 }} {...coachScroll}>');
   });
 
   it('Collab - Join Project dan Restore From SC Page (Creator): kolom link, tombol Tempel, dan tombol Baca halaman', () => {

@@ -1,5 +1,6 @@
 // Langkah tur coachmark per menu (Phase 10, Requirement 42.3) dan tur fitur baru (Phase 11 Part 2, Requirement 17).
-// 3 sampai 4 langkah per tur, kecuali tur lengkap Dashboard (maksimum 6, Requirement 24.2). targetId mengacu ke <CoachTarget id="..."> di layar itu (atau item tab bar
+// 3 sampai 4 langkah per tur, kecuali tur lengkap Dashboard (maksimum 6, Requirement 24.2) dan tur Pusat Bantuan `help`
+// dan `helpMore` (maksimum 5, Requirement 30.3). targetId mengacu ke <CoachTarget id="..."> di layar itu (atau item tab bar
 // `tab.<menu>`). Langkah dengan sasaran yang tidak terpasang (mis. tanpa SC Page) dilewati oleh resolveSteps.
 // targetId null = kartu di tengah tanpa sorotan (dipakai satu kali, untuk penjelasan yang tidak punya elemen sendiri).
 //
@@ -8,6 +9,7 @@
 // - COACH_WHATS_NEW_BY_MENU: hanya langkah fitur baru, untuk pengguna yang sudah menyelesaikan tur lama (v1).
 // - COACH_SCREEN_STEPS: tur mini per layar baru (penanda per layar).
 // - DASHBOARD_MENU_TOUR: tur mini item menu "+ New Project", berjalan saat tombol pertama kali diketuk (4 langkah).
+// - WORKSPACE_FAB_TOUR: tur mini Menu_FAB Workspace, berjalan saat FAB pertama kali diketuk (3 langkah).
 import {
   hasWhatsNew,
   type CoachMenu,
@@ -46,7 +48,29 @@ export const DASHBOARD_MENU_TOUR: CoachStep[] = [
   { id: 'dashboard.menu.3', targetId: 'dash.menuCollab', titleKey: 'coach.dashboard.menu.3.title', bodyKey: 'coach.dashboard.menu.3.body', before: 'openMenu' },
   { id: 'dashboard.menu.4', targetId: 'dash.menuRestore', titleKey: 'coach.dashboard.menu.4.title', bodyKey: 'coach.dashboard.menu.4.body', before: 'openMenu', after: 'closeMenu' },
 ];
-/** Fitur baru Profile (kunci coach.profil.new.<n>). */
+
+/**
+ * Lingkup tur mini Menu_FAB Workspace (Phase 11 Part 4, Requirement 29.2). Penanda `coachKey(WORKSPACE_FAB_SCOPE)` =
+ * qavolution.coach.workspace.fab.v1, terpisah dari penanda tur lengkap Workspace. Aksi openMenu/closeMenu didaftarkan
+ * di lingkup yang sama oleh WorkspaceFab.
+ */
+export const WORKSPACE_FAB_SCOPE = 'workspace.fab';
+
+/**
+ * Tur mini Menu_FAB (kunci coach.workspace.fab.<n>): tombol FAB, Doc Trasher, lalu SQA Generate. Menu terbuka karena
+ * user mengetuk FAB. Semua langkah memakai `before` openMenu (termasuk langkah tombol, saat menu sudah terbuka) agar
+ * teardown menutup menu bila tur dilewati atau ditutup dengan back di langkah mana pun. Langkah terakhir menutup menu
+ * lewat `after` closeMenu.
+ */
+export const WORKSPACE_FAB_TOUR: CoachStep[] = [
+  { id: 'workspace.fab.1', targetId: 'ws.fab', titleKey: 'coach.workspace.fab.1.title', bodyKey: 'coach.workspace.fab.1.body', before: 'openMenu' },
+  { id: 'workspace.fab.2', targetId: 'ws.fabTrasher', titleKey: 'coach.workspace.fab.2.title', bodyKey: 'coach.workspace.fab.2.body', before: 'openMenu' },
+  { id: 'workspace.fab.3', targetId: 'ws.fabSqa', titleKey: 'coach.workspace.fab.3.title', bodyKey: 'coach.workspace.fab.3.body', before: 'openMenu', after: 'closeMenu' },
+];
+/**
+ * Fitur baru Profile (kunci coach.profil.new.<n>): Pusat Bantuan, PAT Confluence, dan PAT Jira. Doc Trasher dipindah
+ * ke FAB Workspace (Phase 11 Part 4, Requirement 29.3), jadi `prof.trasher` tidak dipakai lagi.
+ */
 export const PROFIL_WHATS_NEW: CoachStep[] = [
   {
     id: 'profil.new.1',
@@ -57,14 +81,14 @@ export const PROFIL_WHATS_NEW: CoachStep[] = [
   },
   {
     id: 'profil.new.2',
-    targetId: 'prof.trasher',
+    targetId: 'prof.patConfluence',
     titleKey: 'coach.profil.new.2.title',
     bodyKey: 'coach.profil.new.2.body',
     scroll: true,
   },
   {
     id: 'profil.new.3',
-    targetId: 'prof.patConfluence',
+    targetId: 'prof.patJira',
     titleKey: 'coach.profil.new.3.title',
     bodyKey: 'coach.profil.new.3.body',
     scroll: true,
@@ -81,10 +105,13 @@ export const COACH_STEPS_BY_MENU: Record<CoachMenu, CoachStep[]> = {
     DASHBOARD_WHATS_NEW[2],
     { id: 'dashboard.5', targetId: 'dash.sprint', titleKey: 'coach.dashboard.5.title', bodyKey: 'coach.dashboard.5.body', scroll: true },
   ],
+  // Tur lengkap Workspace: ringkasan, daftar project, FAB (berhenti di tombol, Menu_FAB tidak dibuka; item menu
+  // dijelaskan WORKSPACE_FAB_TOUR saat user mengetuk FAB), lalu tab Dashboard (Requirement 29.1).
   workspace: [
     { id: 'workspace.1', targetId: 'ws.summary', titleKey: 'coach.workspace.1.title', bodyKey: 'coach.workspace.1.body' },
     { id: 'workspace.2', targetId: 'ws.projects', titleKey: 'coach.workspace.2.title', bodyKey: 'coach.workspace.2.body', scroll: true },
-    { id: 'workspace.3', targetId: 'tab.dashboard', titleKey: 'coach.workspace.3.title', bodyKey: 'coach.workspace.3.body' },
+    { id: 'workspace.3', targetId: 'ws.fab', titleKey: 'coach.workspace.3.title', bodyKey: 'coach.workspace.3.body' },
+    { id: 'workspace.4', targetId: 'tab.dashboard', titleKey: 'coach.workspace.4.title', bodyKey: 'coach.workspace.4.body' },
   ],
   history: [
     { id: 'history.1', targetId: 'hist.create', titleKey: 'coach.history.1.title', bodyKey: 'coach.history.1.body' },
@@ -92,12 +119,11 @@ export const COACH_STEPS_BY_MENU: Record<CoachMenu, CoachStep[]> = {
     { id: 'history.3', targetId: 'hist.charts', titleKey: 'coach.history.3.title', bodyKey: 'coach.history.3.body', scroll: true },
     { id: 'history.4', targetId: 'hist.table', titleKey: 'coach.history.4.title', bodyKey: 'coach.history.4.body', scroll: true },
   ],
-  // Tur lengkap Profile: kedua PAT lalu dua submenu baru (Pusat Bantuan dan Doc Trasher).
+  // Tur lengkap Profile: kedua PAT lalu submenu Pusat Bantuan. Doc Trasher ada di FAB Workspace (Requirement 29.3).
   profil: [
     { id: 'profil.1', targetId: 'prof.patConfluence', titleKey: 'coach.profil.1.title', bodyKey: 'coach.profil.1.body', scroll: true },
     { id: 'profil.2', targetId: 'prof.patJira', titleKey: 'coach.profil.2.title', bodyKey: 'coach.profil.2.body', scroll: true },
     PROFIL_WHATS_NEW[0],
-    PROFIL_WHATS_NEW[1],
   ],
 };
 
@@ -109,10 +135,22 @@ export const COACH_WHATS_NEW_BY_MENU: Partial<Record<CoachMenu, CoachStep[]>> = 
 
 /** Tur mini per layar baru (kunci coach.screen.<id>.<n>). Sasaran dipasang di layar yang bersangkutan. */
 export const COACH_SCREEN_STEPS: Record<ScreenTourId, CoachStep[]> = {
+  // Pusat Bantuan (Requirement 30.3): dua tur berurutan, maksimum 5 langkah masing-masing. `help` menyorot lima bagian
+  // pertama; `helpMore` menyorot bagian sisanya dan mulai setelah `help` berakhir (atau saat layar dibuka bila `help`
+  // sudah pernah dilihat). Sasaran dipasang lewat COACH_ID_OF_SECTION di HelpCenterScreen.
   help: [
     { id: 'screen.help.1', targetId: 'help.sections', titleKey: 'coach.screen.help.1.title', bodyKey: 'coach.screen.help.1.body' },
-    { id: 'screen.help.2', targetId: 'help.template', titleKey: 'coach.screen.help.2.title', bodyKey: 'coach.screen.help.2.body', scroll: true },
-    { id: 'screen.help.3', targetId: 'help.faq', titleKey: 'coach.screen.help.3.title', bodyKey: 'coach.screen.help.3.body', scroll: true },
+    { id: 'screen.help.2', targetId: 'help.project', titleKey: 'coach.screen.help.2.title', bodyKey: 'coach.screen.help.2.body', scroll: true },
+    { id: 'screen.help.3', targetId: 'help.template', titleKey: 'coach.screen.help.3.title', bodyKey: 'coach.screen.help.3.body', scroll: true },
+    { id: 'screen.help.4', targetId: 'help.collab', titleKey: 'coach.screen.help.4.title', bodyKey: 'coach.screen.help.4.body', scroll: true },
+    { id: 'screen.help.5', targetId: 'help.defect', titleKey: 'coach.screen.help.5.title', bodyKey: 'coach.screen.help.5.body', scroll: true },
+  ],
+  helpMore: [
+    { id: 'screen.helpMore.1', targetId: 'help.evidence', titleKey: 'coach.screen.helpMore.1.title', bodyKey: 'coach.screen.helpMore.1.body', scroll: true },
+    { id: 'screen.helpMore.2', targetId: 'help.trasher', titleKey: 'coach.screen.helpMore.2.title', bodyKey: 'coach.screen.helpMore.2.body', scroll: true },
+    { id: 'screen.helpMore.3', targetId: 'help.sqa', titleKey: 'coach.screen.helpMore.3.title', bodyKey: 'coach.screen.helpMore.3.body', scroll: true },
+    { id: 'screen.helpMore.4', targetId: 'help.delete', titleKey: 'coach.screen.helpMore.4.title', bodyKey: 'coach.screen.helpMore.4.body', scroll: true },
+    { id: 'screen.helpMore.5', targetId: 'help.faq', titleKey: 'coach.screen.helpMore.5.title', bodyKey: 'coach.screen.helpMore.5.body', scroll: true },
   ],
   // Tur mulai saat layar dibuka, jadi hanya elemen yang sudah ada saat itu yang disorot. Daftar Test Set, pilihan
   // hapus, dan tombol hapus baru muncul setelah pencarian; penjelasannya ada di langkah peringatan dan pencarian.
@@ -168,6 +206,12 @@ export const COACH_SCREEN_STEPS: Record<ScreenTourId, CoachStep[]> = {
     { id: 'screen.run.2', targetId: 'run.link', titleKey: 'coach.screen.run.2.title', bodyKey: 'coach.screen.run.2.body' },
     { id: 'screen.run.3', targetId: 'run.tc', titleKey: 'coach.screen.run.3.title', bodyKey: 'coach.screen.run.3.body', scroll: true },
     { id: 'screen.run.4', targetId: 'run.sendAll', titleKey: 'coach.screen.run.4.title', bodyKey: 'coach.screen.run.4.body', scroll: true },
+  ],
+  // SQA Generate (FAB Workspace): link SC_Page, Project_Key_SQA, lalu tombol Generate (Requirement 29.4).
+  sqaGenerate: [
+    { id: 'screen.sqaGenerate.1', targetId: 'sqa.link', titleKey: 'coach.screen.sqaGenerate.1.title', bodyKey: 'coach.screen.sqaGenerate.1.body' },
+    { id: 'screen.sqaGenerate.2', targetId: 'sqa.key', titleKey: 'coach.screen.sqaGenerate.2.title', bodyKey: 'coach.screen.sqaGenerate.2.body', scroll: true },
+    { id: 'screen.sqaGenerate.3', targetId: 'sqa.generate', titleKey: 'coach.screen.sqaGenerate.3.title', bodyKey: 'coach.screen.sqaGenerate.3.body', scroll: true },
   ],
 };
 

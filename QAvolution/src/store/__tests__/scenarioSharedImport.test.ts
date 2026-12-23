@@ -257,6 +257,47 @@ describe('createProjectFromSharedPage: asCreator', () => {
     const { out } = created(state, tcs, { asCreator: true });
     expect(out.state.activities?.length ?? 0).toBeGreaterThan(0);
   });
+  // Phase 11 Part 4 task 36.3 (Requirement 28.2): project dari hasil SQA Generate.
+  it('SQA Generate: key Epic, Test Set, tertaut, halaman ditulis, dan jiraTestKeys per TC dari jiraKey', () => {
+    const sqaTcs = [tc(1, { jiraKey: 'SQABRIMO26-11' }), tc(2, { jiraKey: 'SQABRIMO26-12' }), tc(3, { jiraKey: 'SQABRIMO26-13' })];
+    const { out, project } = created(createEmptyState(), sqaTcs, {
+      asCreator: true,
+      jiraEpicKey: ' SQABRIMO26-1 ',
+      jiraTestSetKey: 'SQABRIMO26-2',
+      jiraTestSetLinked: true,
+      jiraScPagePatched: true,
+    });
+    expect(project).toMatchObject({
+      status: 'Approved',
+      jiraEpicKey: 'SQABRIMO26-1',
+      jiraTestSetKey: 'SQABRIMO26-2',
+      jiraTestSetLinked: true,
+      jiraScPagePatched: true,
+    });
+    expect('scShared' in project).toBe(false);
+    const cases = out.state.scenarioTestCases.filter((s) => s.projectId === project.id);
+    expect(project.jiraTestKeys).toEqual({
+      [cases[0].id]: 'SQABRIMO26-11',
+      [cases[1].id]: 'SQABRIMO26-12',
+      [cases[2].id]: 'SQABRIMO26-13',
+    });
+    const again = createProjectFromSharedPage(out.state, input(sqaTcs, { asCreator: true, jiraEpicKey: 'X-1' }), NOW, SEED);
+    expect(again.result).toEqual({ ok: true, projectId: project.id, existing: true });
+    expect(again.state).toBe(out.state);
+  });
+  it('tanpa key Jira SQA: field Epic, tertaut, dan halaman ditulis tidak ditulis (perilaku sebelumnya)', () => {
+    const { project } = created(createEmptyState(), tcs, { asCreator: true, jiraTestSetKey: 'SQABRIMO26-9' });
+    for (const k of ['jiraEpicKey', 'jiraTestSetLinked', 'jiraScPagePatched']) expect([k, k in project]).toEqual([k, false]);
+    // Tertaut tanpa Test Set diabaikan; key Epic kosong diabaikan.
+    const { project: noSet } = created(createEmptyState(), tcs, { asCreator: true, jiraEpicKey: '  ', jiraTestSetLinked: true });
+    expect('jiraEpicKey' in noSet).toBe(false);
+    expect('jiraTestSetLinked' in noSet).toBe(false);
+    // Tanpa asCreator, key Jira SQA diabaikan.
+    const { project: linked } = created(createEmptyState(), tcs, { jiraEpicKey: 'SQABRIMO26-1', jiraScPagePatched: true });
+    expect('jiraEpicKey' in linked).toBe(false);
+    expect('jiraScPagePatched' in linked).toBe(false);
+    expect(linked.scShared).toBe(true);
+  });
   it('sumber store murni: tanpa panggilan Jira, createPage, atau updatePageBody', () => {
     const fs = require('fs') as typeof import('fs');
     const path = require('path') as typeof import('path');

@@ -1,8 +1,14 @@
 // Phase 11 Part 3b task 32.1 (Requirement 24.1): aksi before/after langkah coachmark (buka dan tutup Menu_New_Project).
 // Phase 11 Part 3 findings: aksi hanya dipakai tur mini item menu (DASHBOARD_MENU_TOUR); tur Dashboard dan "Fitur baru"
 // berhenti di tombol dan tidak membuka menu.
-// **Validates: Requirements 24.1, 24.2, 24.3**
-import { COACH_STEPS_BY_MENU, COACH_WHATS_NEW_BY_MENU, DASHBOARD_MENU_TOUR } from '../../constants/coachSteps';
+// Phase 11 Part 4 task 37.1: tur mini Menu_FAB Workspace (WORKSPACE_FAB_TOUR) memakai aksi yang sama.
+// **Validates: Requirements 24.1, 24.2, 24.3, 29.1, 29.2**
+import {
+  COACH_STEPS_BY_MENU,
+  COACH_WHATS_NEW_BY_MENU,
+  DASHBOARD_MENU_TOUR,
+  WORKSPACE_FAB_TOUR,
+} from '../../constants/coachSteps';
 import { createActionTracker, pollUntil, type CoachAction } from '../coachActions';
 import { resolveSteps, type CoachStep } from '../coachmark';
 
@@ -67,6 +73,33 @@ describe('createActionTracker', () => {
       expect(log.filter((l) => l === 'run:closeMenu')).toHaveLength(1);
       expect(log[log.length - 1]).toBe('run:closeMenu');
     }
+  });
+
+  it('tur mini Menu_FAB: membuka menu sekali, menunggu FAB dan kedua item, menutup setelah langkah terakhir (Requirement 29.2)', async () => {
+    const log = await runTour(WORKSPACE_FAB_TOUR, 'end');
+    expect(log).toEqual(['run:openMenu', 'wait:ws.fab', 'wait:ws.fabTrasher', 'wait:ws.fabSqa', 'run:closeMenu']);
+  });
+
+  it('tur mini Menu_FAB dilewati atau ditutup dengan back di langkah mana pun: menu ditutup tepat sekali', async () => {
+    const steps = WORKSPACE_FAB_TOUR;
+    for (const stopAt of [0, 1, 2]) {
+      const { log, tracker } = setup();
+      for (let i = 0; i <= stopAt; i += 1) {
+        await tracker.enter(steps[i]);
+        if (i < stopAt) tracker.leave(steps[i]);
+      }
+      tracker.leave(steps[stopAt]);
+      tracker.teardown();
+      tracker.teardown();
+      expect(log.filter((l) => l === 'run:openMenu')).toHaveLength(1);
+      expect(log.filter((l) => l === 'run:closeMenu')).toHaveLength(1);
+      expect(log[log.length - 1]).toBe('run:closeMenu');
+    }
+  });
+
+  it('tur lengkap Workspace tidak menjalankan aksi apa pun: Menu_FAB tidak dibuka otomatis (Requirement 29.1)', async () => {
+    const log = await runTour(COACH_STEPS_BY_MENU.workspace, 'end');
+    expect(log.filter((l) => l.startsWith('run:'))).toEqual([]);
   });
 
   it('enter berulang untuk langkah yang sama (ukur ulang) tidak membuka menu dua kali', async () => {
