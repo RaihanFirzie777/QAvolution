@@ -1,4 +1,4 @@
-// Teks untuk components/defect/DefectFilterSheet.tsx dan tombol filter di HistoryScreen. Prefix key: "defect.filter."
+// Teks untuk components/defect/DefectFilterSheet.tsx dan tombol filter di DefectTrackerScreen. Prefix key: "defect.filter."
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {

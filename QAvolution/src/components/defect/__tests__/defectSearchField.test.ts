@@ -37,14 +37,14 @@ describe('search field in DefectIssueTable', () => {
     expect(src).toMatch(/searching \? t\('defect\.table\.search\.empty'\)/);
   });
 
-  it('is enabled by HistoryScreen only, not by the result page', () => {
-    expect(read('screens/HistoryScreen.tsx')).toMatch(/<DefectIssueTable[\s\S]*?\bsearchable\b[\s\S]*?\/>/);
+  it('is enabled by DefectTrackerScreen only, not by the result page', () => {
+    expect(read('screens/DefectTrackerScreen.tsx')).toMatch(/<DefectIssueTable[\s\S]*?\bsearchable\b[\s\S]*?\/>/);
     expect(read('components/defect/DefectResultPage.tsx')).not.toMatch(/searchable|onSearch|searchTerm/);
   });
 });
 
-describe('search wiring in HistoryScreen', () => {
-  const src = read('screens/HistoryScreen.tsx');
+describe('search wiring in DefectTrackerScreen', () => {
+  const src = read('screens/DefectTrackerScreen.tsx');
 
   it('combines the clause into the table loader JQL only, not the chart JQL', () => {
     expect(src).toContain('combineExtraJql(jql, await resolveClause())');

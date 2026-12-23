@@ -1,6 +1,6 @@
 // src/components/defect/TicketActionHost.tsx
 // Phase 10 task 25.1 (Requirement 24.4, 24.5, 23.4): logika aksi baris tiket (Lihat, Update, Hapus) yang
-// dipakai bersama oleh HistoryScreen dan modal tiket. Merender children(api) lalu modal Lihat dan Update.
+// dipakai bersama oleh DefectTrackerScreen dan modal tiket. Merender children(api) lalu modal Lihat dan Update.
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '../../i18n/I18nProvider';

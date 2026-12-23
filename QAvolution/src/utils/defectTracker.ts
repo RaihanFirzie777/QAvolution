@@ -1,4 +1,4 @@
-// Phase 10 Part 3 (task 6.1): keputusan murni halaman Defect Tracker (screens/HistoryScreen.tsx).
+// Phase 10 Part 3 (task 6.1): keputusan murni halaman Defect Tracker (screens/DefectTrackerScreen.tsx).
 // Requirement 1.4, 2.2, 7.1, 13.3. Tanpa React, tanpa import native, dan tanpa request jaringan.
 
 /** Jumlah tiket terbaru untuk grafik (Requirement 7.1, A5). */

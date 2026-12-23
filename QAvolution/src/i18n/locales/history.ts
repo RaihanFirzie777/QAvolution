@@ -1,4 +1,5 @@
-// Teks untuk screens/HistoryScreen.tsx. Prefix key: "hist."
+// Teks bersama prefix "hist.": judul Defect Tracker (screens/DefectTrackerScreen.tsx), status dan hapus
+// project (ProjectDetail, Scenario Editor/Review), serta pesan tautan Confluence (RunCard, Scenario Run).
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {

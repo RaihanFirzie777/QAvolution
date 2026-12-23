@@ -1,4 +1,4 @@
-// Teks untuk components/ResultChip, DeviceChips, ConfluenceBadge, EvidenceThumb, EvidenceViewer, AppCard.
+// Teks untuk components/ResultChip, DeviceChips, ConfluenceBadge, EvidenceThumb, EvidenceViewer.
 export default {
   id: {
     'cmp.result.a11y': 'Hasil {result}',

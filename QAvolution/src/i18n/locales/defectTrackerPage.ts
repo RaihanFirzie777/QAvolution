@@ -1,4 +1,4 @@
-// Phase 10 Part 3 (revisi, task 12.1): teks halaman Defect Tracker (screens/HistoryScreen.tsx).
+// Phase 10 Part 3 (revisi, task 12.1): teks halaman Defect Tracker (screens/DefectTrackerScreen.tsx).
 // Requirement 1.1, 2.2, 13.3.
 
 export default {

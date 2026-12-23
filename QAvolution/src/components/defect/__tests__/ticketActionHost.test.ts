@@ -1,4 +1,4 @@
-// Phase 10 task 25.1: pemeriksaan sumber TicketActionHost (logika aksi tiket yang diekstrak dari HistoryScreen).
+// Phase 10 task 25.1: pemeriksaan sumber TicketActionHost (logika aksi tiket yang diekstrak dari DefectTrackerScreen).
 // **Validates: Requirements 24.4, 24.5, 23.4**
 import * as fs from 'fs';
 import * as path from 'path';

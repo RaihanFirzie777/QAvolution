@@ -8,8 +8,8 @@ import { DICT } from '../../i18n/locales';
 const SRC = path.resolve(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 
-describe('HistoryScreen (Defect Tracker)', () => {
-  const src = read('screens/HistoryScreen.tsx');
+describe('DefectTrackerScreen (Defect Tracker)', () => {
+  const src = read('screens/DefectTrackerScreen.tsx');
 
   it('semua kunci teks tersedia di id dan en', () => {
     const keys = [...src.matchAll(/t\('([a-z]+\.[^']+)'/g)].map((m) => m[1]);
@@ -243,7 +243,7 @@ describe('HistoryScreen (Defect Tracker)', () => {
     }
   });
 
-  it('MainTabNavigator meneruskan sesi ke HistoryScreen', () => {
-    expect(read('navigation/MainTabNavigator.tsx')).toContain('<HistoryScreen session={session} onBack={onBack} />');
+  it('MainTabNavigator meneruskan sesi ke DefectTrackerScreen', () => {
+    expect(read('navigation/MainTabNavigator.tsx')).toContain('<DefectTrackerScreen session={session} onBack={onBack} />');
   });
 });

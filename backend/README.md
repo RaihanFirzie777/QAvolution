@@ -54,7 +54,7 @@ Edit `.env`:
 2. Pilih `DB_TYPE`: `sqlite` (default), `postgres`, atau `mysql`.
    - `sqlite` memakai `sql.js` (JS murni, tanpa modul native), file di `./data/qavolution.sqlite`.
    - `postgres`/`mysql`: isi `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
-3. Untuk mencoba tanpa BRIAM asli: `BRIAM_MOCK=true` (Personal Number `12345678`, Password `qavolution123`, OTP `123456`, nama "Pengguna Demo").
+3. Untuk mencoba tanpa BRIAM asli: `BRIAM_MOCK=true`. Kredensial mode ini didefinisikan di `src/services/mockBriamClient.ts`, tidak ditulis di README.
 
 Variabel lain: `PORT` (3000), `CORS_ORIGINS` (daftar dipisah koma; kosong = CORS mati), `JWT_EXPIRES_IN` (8h), `TRUST_PROXY` (false), `BRIAM_BASE_URL` (https://am.bri.co.id/openam), `BRIAM_REALM` (root), `DB_SYNC`.
 
@@ -88,7 +88,7 @@ Semua di bawah prefix `/api`. Endpoint `/api/auth/*` dibatasi 10 request/menit p
 ### POST /api/auth/login
 
 ```json
-{ "personalNumber": "12345678", "password": "qavolution123" }
+{ "personalNumber": "<personal number>", "password": "<password>" }
 ```
 Respons 200 (challenge berlaku 5 menit dan hanya sekali pakai; `authId` OpenAM tidak dikirim ke klien):
 ```json
@@ -98,14 +98,14 @@ Respons 200 (challenge berlaku 5 menit dan hanya sekali pakai; `authId` OpenAM t
 ### POST /api/auth/otp
 
 ```json
-{ "challengeId": "3b241101-e2bb-4255-8caf-4136c566a962", "otp": "123456" }
+{ "challengeId": "<challengeId dari /api/auth/login>", "otp": "<otp 6 digit>" }
 ```
 Respons 200:
 ```json
 {
   "accessToken": "<JWT HS256, sub=userId, sid=sessionId>",
   "expiresIn": 28800,
-  "user": { "id": "…uuid…", "personalNumber": "12345678", "displayName": "Pengguna Demo" }
+  "user": { "id": "<uuid>", "personalNumber": "<personal number>", "displayName": "<nama>" }
 }
 ```
 
@@ -113,7 +113,7 @@ Respons 200:
 
 Header `Authorization: Bearer <accessToken>`. Respons 200:
 ```json
-{ "id": "…uuid…", "personalNumber": "12345678", "displayName": "Pengguna Demo", "lastLoginAt": "2025-01-01T00:00:00.000Z" }
+{ "id": "<uuid>", "personalNumber": "<personal number>", "displayName": "<nama>", "lastLoginAt": "<waktu ISO 8601>" }
 ```
 
 ### POST /api/auth/logout

@@ -1,5 +1,5 @@
 // Phase 10 Part 3 (revisi, task 8.3): cakupan Defect_Group untuk filter dan JQL Defect Tracker
-// (Requirement 13.2, 13.3, 45.2). Filter Jira Task di UI sudah dihapus: HistoryScreen selalu memakai ALL_GROUPS.
+// (Requirement 13.2, 13.3, 45.2). Filter Jira Task di UI sudah dihapus: DefectTrackerScreen selalu memakai ALL_GROUPS.
 // Semua fungsi murni: tanpa React, tanpa import native, dan tanpa request jaringan.
 import { hasJiraKey, type DefectGroup } from './defectGroup';
 import { parseJiraIssueKey } from './jiraIssueLink';

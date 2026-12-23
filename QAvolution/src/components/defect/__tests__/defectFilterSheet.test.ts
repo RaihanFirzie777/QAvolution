@@ -135,7 +135,7 @@ describe('defect.filter i18n keys', () => {
   it('every key used by the sheet and the screen exists in id and en', () => {
     const used = new Set([
       ...keysIn(read('components/defect/DefectFilterSheet.tsx')),
-      ...keysIn(read('screens/HistoryScreen.tsx')),
+      ...keysIn(read('screens/DefectTrackerScreen.tsx')),
       'defect.filter.error.dateOrder',
       'defect.filter.error.dateFormat',
       'defect.filter.error.assignee',

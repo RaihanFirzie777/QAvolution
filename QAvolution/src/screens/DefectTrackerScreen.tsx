@@ -1,4 +1,4 @@
-// src/screens/HistoryScreen.tsx
+// src/screens/DefectTrackerScreen.tsx
 // Tab Defect Tracker (id tab `history`). Phase 10 Part 3 revisi, task 12.1.
 // Requirement 1.1, 1.2, 1.4, 1.5, 2.2, 7.1, 7.5, 8.3, 9.2, 9.3, 12.1 sampai 12.4, 13.1 sampai 13.6.
 // Urutan (Req 1.1, 33, 38.1): tombol Buat Tiket Temuan, tombol Generate Tiket Defect, baris Refresh + Add Filter (sheet DefectFilterSheet), grafik, lalu tabel. Keputusan
@@ -49,7 +49,7 @@ import {
 import { jiraCredentials } from '../utils/jiraCredentials';
 import type { Session } from '../utils/tokenStorage';
 
-export type HistoryScreenProps = {
+export type DefectTrackerScreenProps = {
   /** Sesi login: PN dipakai untuk memuat PAT Jira tersimpan. */
   session: Session;
   /** Back button of the tab AppBar (to Dashboard). Omitted: no button. */
@@ -63,7 +63,7 @@ const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
 
 type ChartState = { loading: boolean; issues: IssueRow[]; total: number; error: string | null };
 
-export default function HistoryScreen({ session, onBack, loadPat, fetchFn }: HistoryScreenProps) {
+export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn }: DefectTrackerScreenProps) {
   const { t } = useI18n();
   const { state, applyJiraStatusesToGroups } = useStore();
   const snackbar = useSnackbar();

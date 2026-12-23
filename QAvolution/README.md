@@ -6,88 +6,83 @@ Aplikasi mobile QAvolution (Expo SDK 58, React Native 0.88, React 19, TypeScript
 
 ```
 QAvolution/
+├── assets/           # ikon aplikasi, splash, dan logo produk (BRImo, Qita, BRILink)
+├── plugins/          # config plugin Expo untuk Android (ikon PNG, FLAG_SECURE, tanda tangan rilis, ABI)
 ├── src/
-│   ├── assets/       # gambar, ikon, font
-│   ├── components/   # UI kecil yang dipakai ulang (Button, Input, Card)
-│   ├── constants/    # konfigurasi dan tema (konstanta aplikasi)
-│   ├── navigation/   # perpindahan antar halaman
-│   ├── screens/      # halaman aplikasi (LoginScreen, HomeScreen, ProfileScreen)
-│   ├── services/     # pemanggilan ke backend / API eksternal
+│   ├── components/   # UI yang dipakai ulang (ui/, coach/, defect/, brand/, dan komponen lain)
+│   ├── constants/    # konfigurasi, katalog produk, langkah coachmark, libur kantor
+│   ├── hooks/        # React hooks bersama
+│   ├── i18n/         # I18nProvider dan teks id/en per modul (locales/)
+│   ├── navigation/   # RootNavigator, MainTabNavigator, OverlayStack, aturan tombol back
+│   ├── screens/      # halaman aplikasi (lihat tabel di bawah)
+│   ├── services/     # pemanggilan BRIAM, Jira, Confluence, dan penyimpanan perangkat
 │   ├── store/        # state management workspace
-│   ├── types/        # interface/model data JSON
-│   ├── utils/        # helper (format, validasi form, penyimpanan token)
-│   └── __tests__/    # tes lintas modul (preservation, bugCondition)
+│   ├── theme/        # ThemeProvider dan palet warna
+│   ├── types/        # model data
+│   ├── utils/        # fungsi murni (format, validasi, keputusan tampilan)
+│   └── __tests__/    # tes lintas modul (preservation, keamanan, konfigurasi)
 └── App.tsx
 ```
-
-| Folder | Fungsi |
-| --- | --- |
-| `src/assets/` | Gambar, ikon, font. Saat ini masih kosong (hanya README). |
-| `src/components/` | UI kecil yang dipakai ulang (Button, Input, Card). |
-| `src/screens/` | Halaman aplikasi (LoginScreen, HomeScreen, ProfileScreen). |
-| `src/navigation/` | Perpindahan antar halaman. |
-| `src/services/` | Pemanggilan ke backend / API eksternal. |
-| `src/types/` | Interface/model data JSON. |
-| `src/utils/` | Helper (format, validasi form, penyimpanan token). |
-| `src/constants/` | Konfigurasi BRIAM, katalog produk, libur kantor, panjang sprint, dan tema warna. |
-| `src/store/` | State management workspace (Provider, selector, mutasi, data awal). |
 
 Setiap folder kode menyimpan tesnya sendiri di subfolder `__tests__`
 (pola Jest: `**/src/**/__tests__/**/*.test.ts`).
 
-## Lokasi file
+## Halaman
 
 | File | Isi |
 | --- | --- |
-| `App.tsx` | Hanya `SafeAreaProvider`, `StatusBar`, dan `<RootNavigator />`. |
-| `src/navigation/RootNavigator.tsx` | Memuat sesi tersimpan (spinner), memilih Login atau menu utama, dan menangani logout. |
-| `src/navigation/MainTabNavigator.tsx` | Menu utama: `StoreProvider`, header, banner gagal simpan, state tab, dan isi tab. |
-| `src/navigation/MainTabBar.tsx` | Bar tab bawah; juga mengekspor tipe `MainTab`. |
 | `src/screens/LoginScreen.tsx` | Login BRIAM (Personal Number, password, OTP). |
-| `src/screens/DashboardScreen.tsx` | Tab Dashboard. |
-| `src/screens/WorkspaceScreen.tsx` | Tab Workspace. |
-| `src/screens/HistoryScreen.tsx` | Tab History. |
-| `src/screens/ProfileScreen.tsx` | Tab Profil. |
-| `src/components/AppCard.tsx` | Kartu aplikasi produk. |
+| `src/screens/OnboardingScreen.tsx` | Onboarding 5 slide setelah login pertama. |
+| `src/screens/SelectProductScreen.tsx` | Pilih produk (BRImo, Qita, BRILink). |
+| `src/screens/DashboardScreen.tsx` | Tab Dashboard: sprint, project terbaru, menu "+ New Project". |
+| `src/screens/WorkspaceScreen.tsx` | Tab Workspace: daftar project dan FAB (Doc Trasher, SQA Generate). |
+| `src/screens/ProjectDetailScreen.tsx` | Detail project di tab Workspace. |
+| `src/screens/scenario/` | Alur scenario: editor, review, dan run. |
+| `src/screens/DefectTrackerScreen.tsx` | Tab Defect Tracker (id tab `history`): grafik dan tabel tiket Jira. |
+| `src/screens/DocTrasherScreen.tsx` | Hapus massal test set Jira, dibuka dari FAB Workspace. |
+| `src/screens/SqaGenerateScreen.tsx` | Buat Epic SQA di Jira, dibuka dari FAB Workspace. |
+| `src/screens/ProfileScreen.tsx` | Tab Profil: PAT Jira dan Confluence, preferensi, logout. |
+| `src/screens/HelpCenterScreen.tsx` | Pusat Bantuan, dibuka dari Profil. |
+
+## Lokasi file penting
+
+| File | Isi |
+| --- | --- |
+| `App.tsx` | Font, splash animasi, `ThemeProvider`, `I18nProvider`, `ToastProvider`, `SnackbarProvider`, dan `<RootNavigator />`. |
+| `src/navigation/RootNavigator.tsx` | Memuat sesi tersimpan, memilih Login atau menu utama, dan menangani logout. |
+| `src/navigation/MainTabNavigator.tsx` | Menu utama: `StoreProvider` per PN, coachmark, state tab, dan isi tab. |
+| `src/navigation/MainTabBar.tsx` | Bar tab bawah; juga mengekspor tipe `MainTab`. |
 | `src/services/briam.ts` | Autentikasi dan logout BRIAM. |
-| `src/services/profile.ts` | Mengambil nama tampilan dari BRIAM. |
-| `src/services/openApp.ts` | Membuka aplikasi produk (BRImo, dll.) atau toko aplikasinya. |
-| `src/services/workspaceStorage.ts` | Adapter AsyncStorage berversi untuk data workspace. |
-| `src/types/workspace.ts` | Model data workspace (requirement, test case, evidence, aktivitas). |
-| `src/types/session.ts` | Tipe `Session` (personalNumber, tokenId, loginAt). |
-| `src/types/product.ts` | Tipe `ProductApp`. |
-| `src/types/index.ts` | Barrel ekspor semua tipe. |
+| `src/services/jiraClient.ts` | Klien Jira (tiket defect, test set, Epic). |
+| `src/services/workspaceStorage.ts`, `src/services/workspaceSecureStorage.ts` | Penyimpanan workspace berversi per Personal Number; kode bagikan di SecureStore. |
+| `src/services/openApp.ts` | Membuka aplikasi produk atau toko aplikasinya. |
 | `src/utils/tokenStorage.ts` | Penyimpanan token sesi di SecureStore (password tidak disimpan). |
-| `src/utils/sprint.ts` | Perhitungan jendela sprint (hari kerja). |
-| `src/utils/ids.ts` | Pembuat id berurutan. |
 | `src/constants/config.ts` | URL BRIAM, `USE_MOCK_BRIAM`, `MOCK_CREDENTIALS`, `PRODUCT_APPS`, `OFFICE_HOLIDAYS`, `SPRINT_WORKING_DAYS`. |
-| `src/constants/theme.ts` | Warna tema. |
+| `src/constants/coachSteps.ts` | Langkah tur coachmark per layar. |
+| `src/constants/theme.ts` | Warna tema Phase 1 (dijaga tes preservation). Tema aplikasi ada di `src/theme/`. |
 | `src/store/StoreProvider.tsx` | Context store workspace. |
-| `src/store/selectors.ts` | Selector (membaca state). |
-| `src/store/mutations.ts` | Mutasi (mengubah state). |
-| `src/store/seed.ts` | Data awal workspace. |
 
 Untuk kompatibilitas, `utils/tokenStorage.ts` mengekspor ulang `Session`, dan
 `constants/config.ts` mengekspor ulang `ProductApp`.
 
-## Kenapa ada `constants/` dan `store/`
-
-Dua folder ini tidak ada di contoh struktur awal, tetapi sengaja dibuat:
-
-- `constants/` berisi nilai tetap yang dibaca banyak bagian aplikasi (konfigurasi
-  BRIAM, katalog produk, libur kantor, panjang sprint, dan tema). Nilai ini bukan
-  helper (`utils/`) dan bukan pemanggilan API (`services/`), jadi dipisah agar mudah
-  dicari dan diubah.
-- `store/` berisi state management workspace saja: Provider, selector, mutasi, dan
-  data awal. Penyimpanan ke perangkat ada di `services/workspaceStorage.ts`, tipe
-  datanya di `types/workspace.ts`, dan helper sprint/id di `utils/`.
-
 ## Navigasi
 
-Navigasi masih memakai state sederhana (`useState`), tanpa library React Navigation.
+Navigasi memakai state sederhana (`useState`), tanpa library React Navigation.
 `RootNavigator` memilih Login atau menu utama berdasarkan sesi, dan `MainTabNavigator`
-menyimpan tab yang aktif. Jika nanti React Navigation dipasang, cukup isi folder
-`navigation/` yang diganti; screen, service, dan store tidak perlu diubah.
+menyimpan tab yang aktif. Tombol back Android mengikuti `navigation/backAction.ts`:
+tutup overlay teratas (`OverlayStack`), lalu detail project, lalu kembali ke Dashboard.
+
+## Build Android
+
+Folder `android/` dibuat oleh `expo prebuild` dan tidak di-commit. Semua penyesuaian native
+ada di `plugins/`:
+
+| Plugin | Fungsi |
+| --- | --- |
+| `withPngLauncherIcons` | Ikon launcher PNG. |
+| `withSecureWindow` | FLAG_SECURE pada MainActivity. |
+| `withReleaseSigning` | Tanda tangan rilis dari variabel lingkungan (lihat `docs/release-signing.md`). |
+| `withBuildArchs` | Hanya membangun ABI `armeabi-v7a` dan `arm64-v8a` agar APK lebih kecil. |
 
 ## Perintah
 

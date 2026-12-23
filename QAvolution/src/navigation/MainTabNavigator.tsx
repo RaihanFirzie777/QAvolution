@@ -27,7 +27,7 @@ import LogoutDialog from '../components/LogoutDialog';
 import DeleteRequestBanner from '../components/DeleteRequestBanner';
 import { CollabInboxContext, useCollabInbox } from '../hooks/useCollabInbox';
 import DashboardScreen from '../screens/DashboardScreen';
-import HistoryScreen from '../screens/HistoryScreen';
+import DefectTrackerScreen from '../screens/DefectTrackerScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProjectDetailScreen from '../screens/ProjectDetailScreen';
 import ScenarioFlow, { type ScenarioFlowState } from '../screens/scenario/ScenarioFlow';
@@ -245,7 +245,7 @@ function MainTabContent({ session, onLogout }: Props) {
           />
         );
       case 'history':
-        return <HistoryScreen session={session} onBack={onBack} />;
+        return <DefectTrackerScreen session={session} onBack={onBack} />;
       case 'profil':
         return <ProfileScreen session={session} onLogout={onLogout} onBack={onBack} />;
     }

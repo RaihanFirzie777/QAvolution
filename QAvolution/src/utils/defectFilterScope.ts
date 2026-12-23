@@ -1,4 +1,4 @@
-// Phase 10 Part 3 (task 26.3, 46.1): keputusan murni HistoryScreen untuk filter Defect Tracker (Requirement 26, 45).
+// Phase 10 Part 3 (task 26.3, 46.1): keputusan murni DefectTrackerScreen untuk filter Defect Tracker (Requirement 26, 45).
 // Cakupan tabel dan grafik selalu semua Defect_Group bertiket (ALL_GROUPS), jadi tidak ada lagi filter Jira Task.
 // Tanpa React, tanpa import native, tanpa request jaringan.
 import { priorityChoices } from './defectChoices';

@@ -1,4 +1,4 @@
-// Teks halaman Defect Tracker (screens/HistoryScreen.tsx, components/defect/*). Prefix key: "defect."
+// Teks halaman Defect Tracker (screens/DefectTrackerScreen.tsx, components/defect/*). Prefix key: "defect."
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {

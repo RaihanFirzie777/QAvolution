@@ -22,7 +22,7 @@ const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 const SCREEN_OF: Record<CoachMenu, string> = {
   dashboard: 'screens/DashboardScreen.tsx',
   workspace: 'screens/WorkspaceScreen.tsx',
-  history: 'screens/HistoryScreen.tsx',
+  history: 'screens/DefectTrackerScreen.tsx',
   profil: 'screens/ProfileScreen.tsx',
 };
 
