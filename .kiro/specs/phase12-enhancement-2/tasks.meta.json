@@ -1,0 +1,455 @@
+{
+  "pbtResults": {
+    "68.2 Tulis `utils/__tests__/defectRate.test.ts`: tes properti Property 8 (model referensi ditulis ulang di tes) dan Property 9; tabel contoh `defectRateView` untuk semua kombinasi `ScenarioScope` dan `OpenCount`; contoh `formatRate(12.5, 'id') === '12,5%'`, `formatRate(12.5, 'en') === '12.5%'`, `formatRate(0, 'id') === '0,0%'`, `formatRate(150, 'en') === '150.0%'`, `formatRate(NaN, 'id') === '–'`; `defectRate` untuk `scenarios` 0, -1, 1.5, `NaN` dan `open` -1 atau 1.5 bernilai null; `scopeScenarioCount` sumber `key` tanpa project menjadi `unlinked`, sumber `default` tanpa project menjadi `noScenario`, sumber `project` memakai `projectId` saja walau project lain berbagi key; isi `RATE_NOTE_KEY` dan `OPEN_DEFECT_JQL`; Tes_Sumber kemurnian.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798412496349
+    },
+    "64.2 Tulis `utils/__tests__/sessionUiState.test.ts`: tes properti Property 1 dan Property 2 (generator State_UI_Sesi, daftar project dengan `productId` dari himpunan kecil dan `jiraTaskKey` valid, tidak valid, atau null, serta `productId` acak atau null); contoh `INITIAL_SESSION_UI` (isi tiap field, `defectFilters` sama dengan `defaultFilters()`), `projectId` dari produk lain menjadi null, project tanpa key valid menjadi null, produk sama tidak mengubah `workspacePage`, dan state yang sudah sesuai dikembalikan dengan `toBe`; Tes_Sumber kemurnian (tanpa `from 'react'`, `react-native`, `fetch(`, `AsyncStorage`, `SecureStore`).": {
+      "status": "passed",
+      "lastRunTimestamp": 1798435906700
+    },
+    "67.2 Tulis `utils/__tests__/taskKeySuggest.test.ts`: tes properti Property 4, Property 5, dan Property 6; contoh `shouldSuggest` (`BRIMO25-123` benar, `brimo25-1234` benar, ` BRIMO25-123 ` benar, `BRIMO25-12` salah, `BRIMO25-` salah, `25-123` salah, `https://jira.bri.co.id/browse/BRIMO25-123` salah, `null` salah), `localSuggestions` dengan `taskTitle` kosong memakai `projectTitle`, `mergeSuggestions` tanpa `limit` maksimal 3 dan `limit` 0 menghasilkan `[]`, `needsRemote` (lokal 3 salah, lokal 2 benar, bukan Pola_Saran salah), konstanta; Tes_Sumber kemurnian.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798436255226
+    },
+    "67.4 Tulis `services/__tests__/jiraClient.picker.test.ts` mengikuti pola `jiraClient.users.test.ts`: tes properti Property 7 (body picker acak lewat `fetchFn` palsu); contoh URL (method GET, diawali `JIRA_BASE_URL`, `query` ter-encode untuk teks berspasi, `currentJQL=issuetype%20%3D%20Task`, `currentJql` kustom ter-encode, `showSubTasks=false`, `showSubTaskParent=false`, header `Authorization: Bearer <PAT>`), `summaryText` didahulukan dari `summary`, `stripHtmlTags('<b>BRIMO</b>25 task')`, body `null`, `[]`, `{}`, `{ sections: 1 }` menjadi `badResponse`, status 401, 403, 404, 500 dan fetch melempar dipetakan ke pesan `JIRA_CLIENT_MESSAGES` yang sama dengan `searchUsers`, query kosong tanpa request, tanpa PAT tanpa request, dan pesan galat tidak memuat PAT.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798436493994
+    }
+  },
+  "executionHistory": {
+    "64.1 Buat `utils/sessionUiState.ts` (murni): `SessionUiState` (`productId`, `defectFilters`, `defectSearch`, `workspaceFilter`, `workspacePage`, `workspacePageSize`), `INITIAL_SESSION_UI` (`productId` null, `defaultFilters()`, `''`, `EMPTY_WORKSPACE_FILTER`, 1, `DEFAULT_WORKSPACE_PAGE_SIZE`), `patchSessionUi(state, key, value)` (objek sama bila `Object.is(state[key], value)`, selain itu salinan dengan satu field diganti), dan `sanitizeForProduct(state, projects, productId)` (`projectId` Defect tanpa project di `productId` yang punya `projectTaskKey` menjadi null lewat `{ ...state.defectFilters, projectId: null }`; `productId` berbeda dari `state.productId` membuat `workspacePage` 1 dan `productId` diganti; field lain tetap; tanpa perubahan mengembalikan objek masukan). Tanpa React, import native, dan jaringan. Komentar kepala menjelaskan masa hidup state (memori, hilang saat logout atau aplikasi dimatikan).": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243194
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410274193
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412118778
+      }
+    ],
+    "64.2 Tulis `utils/__tests__/sessionUiState.test.ts`: tes properti Property 1 dan Property 2 (generator State_UI_Sesi, daftar project dengan `productId` dari himpunan kecil dan `jiraTaskKey` valid, tidak valid, atau null, serta `productId` acak atau null); contoh `INITIAL_SESSION_UI` (isi tiap field, `defectFilters` sama dengan `defaultFilters()`), `projectId` dari produk lain menjadi null, project tanpa key valid menjadi null, produk sama tidak mengubah `workspacePage`, dan state yang sudah sesuai dikembalikan dengan `toBe`; Tes_Sumber kemurnian (tanpa `from 'react'`, `react-native`, `fetch(`, `AsyncStorage`, `SecureStore`).": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243383
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412143143
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436032147
+      }
+    ],
+    "64.4 Buat `navigation/SessionUiState.tsx`: `SessionUiContext` (`createContext<SessionUiValue | null>(null)`), `SessionUiProvider` (`useStore()` untuk `state` dan `loading`, `useState<SessionUiState>(INITIAL_SESSION_UI)`, efek `if (loading) return; setUi((s) => sanitizeForProduct(s, state.projects, state.activeProductId));` dengan dependensi `[loading, state.projects, state.activeProductId]`, setter lewat `patchSessionUi` di `useMemo(..., [])`, `setWorkspaceFilter` menerima nilai atau fungsi pembaru lewat `typeof next === 'function'`, value di `useMemo`), dan `useSessionUiState()` yang melempar `Error('useSessionUiState harus dipakai di dalam SessionUiProvider')` bila context null. Tanpa `AsyncStorage` dan `SecureStore`. Di `navigation/MainTabNavigator.tsx`, bungkus `<MainTabContent ... />` dengan `<SessionUiProvider>` di dalam `<CoachmarkProvider>` dan perbarui komentar kepala.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243477
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412152258
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436035258
+      }
+    ],
+    "64.5 Di `screens/DefectTrackerScreen.tsx`, ganti `useState<DefectFilters>(defaultFilters)` dan `useState('')` dengan `const { defectFilters: applied, setDefectFilters: setApplied, defectSearch: searchTerm, setDefectSearch: setSearchTerm } = useSessionUiState();`; hapus impor `defaultFilters` bila tidak dipakai lagi; ganti komentar \"Layar dipasang ulang tiap tab dibuka, jadi selalu mulai dari bawaan\" dengan penjelasan State_UI_Sesi. Di `screens/WorkspaceScreen.tsx`, ganti `useState` `filter`, `page`, dan `pageSize` dengan `const { workspaceFilter: filter, setWorkspaceFilter: setFilter, workspacePage: page, setWorkspacePage: setPage, workspacePageSize: pageSize, setWorkspacePageSize: setPageSize } = useSessionUiState();` di posisi yang sama (sebelum return bersyarat); `update`, `reset`, `onPageSize`, `clampPage`, dan `TablePager` tidak berubah; hapus impor `DEFAULT_WORKSPACE_PAGE_SIZE` dan `WorkspacePageSize` bila tidak dipakai lagi; ganti komentar kepala \"State pencarian tidak dipersistenkan\".": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243569
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436298269
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436607300
+      }
+    ],
+    "64.6 Tulis `navigation/__tests__/sessionUiProvider.test.ts` (Tes_Sumber): `createContext<SessionUiValue | null>(null)`, pesan throw memuat `SessionUiProvider`, `if (loading) return;`, `sanitizeForProduct(s, state.projects, state.activeProductId)`, dependensi `[loading, state.projects, state.activeProductId]`, `patchSessionUi(` untuk kelima setter, `typeof next === 'function'`, tanpa `AsyncStorage`, `SecureStore`, dan `Alert.alert`; `MainTabNavigator.tsx` memuat urutan `<CoachmarkProvider>`, `<SessionUiProvider>`, `<MainTabContent` dan penutup `</SessionUiProvider>` sebelum `</CoachmarkProvider>`. Perbarui `screens/__tests__/defectTrackerScreen.test.ts` dan `screens/__tests__/workspaceTable.test.ts`: asersi `useState` lama untuk `applied`, `searchTerm`, `filter`, `page`, dan `pageSize` diganti asersi destrukturisasi `useSessionUiState()` dan ketiadaan `useState<DefectFilters>(`, `useState<WorkspaceFilter>(`, `useState<number>(1)`, dan `useState<WorkspacePageSize>(`; `setFilter(` tetap dua kali; asersi lain tetap. Jalankan juga `defectSearchField` dan `workspaceGroups` dan perbaiki asersi yang mengunci `useState` lama dengan pengganti yang setara.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243787
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436636574
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436852081
+      }
+    ],
+    "65.1 Di `components/TablePager.tsx`, ganti kunci `ws.pager.prev`, `ws.pager.next`, `ws.pager.page`, `ws.pager.rowsPerPage`, `ws.pager.perPage` dengan `pager.prev`, `pager.next`, `pager.page`, `pager.rowsPerPage`, `pager.perPage`, dan perbarui komentar kepala (dipakai Workspace dan Tabel_Tiket). Tambahkan kelima kunci di id dan en `i18n/locales/common.ts` dengan teks di Requirement 70.2 dan tambahkan prefiks `pager.` di komentar kepala. Cari `ws.pager.` di `src`; hapus kunci `ws.pager.*` dari id dan en `i18n/locales/workspace.ts`. Perbarui `components/__tests__/tablePager.test.ts`: `PAGER_KEYS` menjadi `pager.*` dari `common.ts`, regex kunci terpakai `t\\('(pager\\.[\\w.]+)'`, parity dan placeholder `{n}` untuk `pager.page` dan `pager.perPage`, serta asersi kunci `ws.pager.*` tidak ada di id dan en.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410243935
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410283212
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412122323
+      }
+    ],
+    "65.2 Di `components/defect/DefectIssueTable.tsx`, ganti footer lama dengan `<TablePager page={page} total={total} pageSize={pageSize} sizes={PAGE_SIZES} onPage={setPage} onPageSize={onPageSize} />` di bawah `{body}` dan pindahkan `Txt variant=\"meta\"` Teks_Rentang (`t('defect.table.footer.showing', { from, to, total })`, `accessibilityLiveRegion=\"polite\"`) tepat di bawah judul, keduanya hanya bila `const showPager = state.kind === 'ready' && shouldShowPager(total);`. `onPageSize` menjadi `useCallback((n: number) => { setPageSize(parsePageSize(n)); setPage(1); }, [])`. Hapus tombol prev/next berlabel, nomor halaman, SelectField ukuran, gaya `bar`, `barText`, `sizeBox`, `pager`, `pageBtn`, `navBtn`, dan impor yang tidak terpakai (`ELLIPSIS`, `hasNextPage`, `hasPrevPage`, `visiblePages`, `SelectField`). Pencarian (`searchable`) belum dipindah dan tetap di antara Teks_Rentang dan `{body}` sampai task 66.1. Cari `defect.table.footer.prev`, `defect.table.footer.next`, `defect.table.footer.perPage`, `defect.table.prev`, `defect.table.next`, `defect.table.page`, dan `defect.table.rowsPerPage` di `src`; hapus dari id dan en kunci yang tidak dipakai lagi (perkiraan: tiga kunci `footer.*` dihapus, empat lainnya tetap karena dipakai `DraftTicketTable.tsx` dan `TicketRowMenu.tsx`). Perbarui `components/defect/__tests__/defectComponents.test.ts` (tes footer: urutan judul, `'defect.table.footer.showing'`, `{body}`, `<TablePager`; `sizes={PAGE_SIZES}`; `parsePageSize(n)` dan `setPage(1)`; tanpa `'defect.table.footer.prev'`, `'defect.table.footer.next'`, `'defect.table.footer.perPage'`, dan `<SelectField`) dan `utils/__tests__/defectTableActions.test.ts` (nilai `footer.showing` tetap; kunci yang dihapus diasersi tidak ada di id dan en). `DefectResultPage.tsx` tidak diubah.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410244903
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412164120
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436042011
+      }
+    ],
+    "66.1 Buat `components/defect/DefectSearchField.tsx` (props `value`, `onSearch`, `disabled?`; ekspor `SEARCH_DEBOUNCE_MS = 600`) dengan memindahkan input, ikon `search-outline`, tombol hapus `close-circle` (`defect.table.search.clear`, tampil bila `input !== ''` dan tidak `disabled`), `returnKeyType=\"search\"`, `maxLength={SEARCH_MAX_LENGTH}`, `onSubmitEditing={() => submitSearch(input)}`, debounce, `clearDebounce`, `submitSearch` (memanggil `onSearch(term)` bila `term !== value`), `clearSearch`, dan gaya `searchIcon` serta `searchClear` dari `DefectIssueTable` tanpa mengubah nilai; root `View` bergaya `{ flex: 1, justifyContent: 'center' }`, `useState(value)` untuk teks input, dan `editable={!disabled}`. Di `DefectIssueTable.tsx`, ganti props `searchable`, `searchTerm`, `onSearch` dengan `searching?: boolean` (teks kosong `searching ? t('defect.table.search.empty') : (emptyText ?? t('defect.table.empty'))`) dan hapus kode, gaya `searchBox`/`searchIcon`/`searchClear`, serta impor pencarian yang tidak terpakai. Di `DefectTrackerScreen.tsx`, `ACTIONS_ROW` menjadi `{ flexDirection: 'row', alignItems: 'center', gap: 8 } as const` dengan komentar baru, isi `<View style={ACTIONS_ROW}>` menjadi `<DefectSearchField value={searchTerm} onSearch={setSearchTerm} disabled={!addFilterEnabled} />` lalu `<FilterButton ... />` (props tombol tetap), dan `<DefectIssueTable` memakai `searching={normalizeSearchTerm(searchTerm) !== ''}` tanpa `searchable`, `searchTerm=`, dan `onSearch=`. Cari `SEARCH_DEBOUNCE_MS` yang diimpor dari `DefectIssueTable` di `src` dan arahkan ke `DefectSearchField`. Perbarui komentar kepala ketiga berkas.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245056
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436880191
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437186898
+      }
+    ],
+    "66.2 Di `i18n/locales/coachmark.ts` (hanya dengan `str_replace`, lalu baca ulang bagian yang diubah), ganti teks `coach.history.2.body` id dan en sesuai tabel Coachmark di `design.md`. `constants/coachSteps.ts` dan `utils/coachmark.ts` tidak diubah. Perbarui `constants/__tests__/coachSteps.test.ts`: `coach.history.2.body` memuat \"kolom pencarian\", \"tombol Filter\", dan \"Tarik layar ke bawah\" (id) serta \"search box\", \"Filter button\", dan \"Pull the screen down\" (en), dan tidak memuat \"kanan atas\"/\"top right\"; `coach.history.2.title` \"Filter\", target, dan urutan langkah `history` tetap.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245465
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436646157
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436854399
+      }
+    ],
+    "66.3 Tulis ulang `components/defect/__tests__/defectSearchField.test.ts` agar membaca `components/defect/DefectSearchField.tsx`: ikon, tombol hapus, placeholder, `returnKeyType=\"search\"`, `maxLength={SEARCH_MAX_LENGTH}`, `onSubmitEditing`, `SEARCH_DEBOUNCE_MS = 600`, `setTimeout`/`clearTimeout(debounce.current)`, `useState(value)`, `term !== value`, `editable={!disabled}`, `flex: 1`, tanpa `Alert.alert`; `DefectIssueTable.tsx` tanpa `searchable`, `onSearch`, `<Input`, dan `SEARCH_DEBOUNCE_MS`, dengan `searching ? t('defect.table.search.empty')`; `DefectResultPage.tsx` tanpa `searching`, `DefectSearchField`, `onSearch`, dan `searchTerm`; asersi wiring `tableLoad` dan kunci locale yang ada tetap. Perbarui `screens/__tests__/defectTrackerScreen.test.ts`: tes `hist.actions` memeriksa satu `<DefectSearchField` sebelum satu `<FilterButton` di dalam `<View style={ACTIONS_ROW}>`, `value={searchTerm}`, `onSearch={setSearchTerm}`, `disabled={!addFilterEnabled}`, isi `ACTIONS_ROW` (`flexDirection: 'row'`, `alignItems: 'center'`, `gap: 8`, tanpa `justifyContent: 'flex-end'` dan `width: '100%'`), serta `searching={normalizeSearchTerm(searchTerm) !== ''}` dan ketiadaan `searchable` di `<DefectIssueTable`; asersi props tombol Filter dan urutan dengan `{data}` tetap. Perbarui `components/coach/__tests__/coachTargets.test.ts`: pola `<CoachTarget id=\"hist\\.actions\">\\s*<View style=\\{ACTIONS_ROW\\}>\\s*<DefectSearchField[\\s\\S]*?<FilterButton` dan komentar \"membungkus pencarian tiket dan tombol Filter\".": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245564
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437210855
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437477323
+      }
+    ],
+    "67.1 Buat `utils/taskKeySuggest.ts` (murni): `TaskKeySuggestion`, `SUGGEST_LIMIT = 3`, `SUGGEST_DELAY_MS = 400`, `SUGGEST_PATTERN`, `shouldSuggest(input)`, `localSuggestions(options, input)`, `mergeSuggestions(local, remote, limit = SUGGEST_LIMIT)`, dan `needsRemote(input, local)` sesuai `design.md`. Tanpa React, import native, dan jaringan.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245672
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410288296
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412124285
+      }
+    ],
+    "67.2 Tulis `utils/__tests__/taskKeySuggest.test.ts`: tes properti Property 4, Property 5, dan Property 6; contoh `shouldSuggest` (`BRIMO25-123` benar, `brimo25-1234` benar, ` BRIMO25-123 ` benar, `BRIMO25-12` salah, `BRIMO25-` salah, `25-123` salah, `https://jira.bri.co.id/browse/BRIMO25-123` salah, `null` salah), `localSuggestions` dengan `taskTitle` kosong memakai `projectTitle`, `mergeSuggestions` tanpa `limit` maksimal 3 dan `limit` 0 menghasilkan `[]`, `needsRemote` (lokal 3 salah, lokal 2 benar, bukan Pola_Saran salah), konstanta; Tes_Sumber kemurnian.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245788
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436079154
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436277145
+      }
+    ],
+    "67.3 Di `services/jiraClient.ts`, tambahkan `JiraPickInput`, `JiraPickedIssue`, `JIRA_PICKER_TASK_JQL = 'issuetype = Task'`, `stripHtmlTags(text)`, `parsePickerIssues(body)` (memakai `ISSUE_KEY_PATTERN`, `summaryText` lalu `stripHtmlTags(summary)`, key ganda dibuang, body tanpa larik `sections` menjadi null), method `pickIssues` di interface `JiraClient` (dengan komentar), dan implementasi di `createJiraClient` lewat `getJson` dengan path `/rest/api/2/issue/picker?query=${encodeURIComponent(q)}&currentJQL=${encodeURIComponent(jql)}&showSubTasks=false&showSubTaskParent=false` (query kosong: `[]` tanpa request; `null` dari parser: `badResponse()`). Perbarui komentar kepala berkas. Tambahkan `async pickIssues() { return { ok: true, value: [] }; }` ke klien palsu `JiraClient` di `store/__tests__/scenarioJira.test.ts` dan cari klien palsu `JiraClient` lain di `src` yang perlu method sama.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410245948
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412173637
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436045235
+      }
+    ],
+    "67.4 Tulis `services/__tests__/jiraClient.picker.test.ts` mengikuti pola `jiraClient.users.test.ts`: tes properti Property 7 (body picker acak lewat `fetchFn` palsu); contoh URL (method GET, diawali `JIRA_BASE_URL`, `query` ter-encode untuk teks berspasi, `currentJQL=issuetype%20%3D%20Task`, `currentJql` kustom ter-encode, `showSubTasks=false`, `showSubTaskParent=false`, header `Authorization: Bearer <PAT>`), `summaryText` didahulukan dari `summary`, `stripHtmlTags('<b>BRIMO</b>25 task')`, body `null`, `[]`, `{}`, `{ sections: 1 }` menjadi `badResponse`, status 401, 403, 404, 500 dan fetch melempar dipetakan ke pesan `JIRA_CLIENT_MESSAGES` yang sama dengan `searchUsers`, query kosong tanpa request, tanpa PAT tanpa request, dan pesan galat tidak memuat PAT.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246056
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436311503
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436610792
+      }
+    ],
+    "67.6 Buat `components/defect/TaskKeySuggestions.tsx` (props `items`, `onPick`; tanpa state): null bila `items` kosong; wadah bergaris tepi `c.line`, latar `c.surface`, `borderRadius: radius.md`, label `Txt variant=\"small\"` `t('defect.filter.taskKey.suggest')`; `items.slice(0, SUGGEST_LIMIT).map` ke `Pressable` `minHeight: 44`, `accessibilityRole=\"button\"`, `accessibilityLabel={t('defect.filter.taskKey.suggest.a11y', { key: item.key, title: item.title })}`, `onPress={() => onPick(item.key)}`, ditekan `c.surface2`, isi `Txt variant=\"mono\"` key dan `Txt variant=\"sub\" numberOfLines={1}` judul bila tidak kosong, pemisah `borderTopWidth: 1` `c.line`. Warna dari `useTheme`, gaya lewat `makeStyles`, tanpa hex. Tambahkan `defect.filter.taskKey.suggest` dan `defect.filter.taskKey.suggest.a11y` di id dan en `i18n/locales/defectFilterPanel.ts` sesuai tabel di `design.md`.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246164
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436325504
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436613492
+      }
+    ],
+    "67.7 Di `components/defect/DefectFilterSheet.tsx`, tambahkan prop opsional `pickIssues`, state `suggestFor` dan `remote`, ref `suggestToken` dan `suggestTimer`, `cancelSuggest`, `useEffect(() => cancelSuggest, [])`, `scheduleSuggest(text)`, `suggestions`, dan `pickSuggestion(key)` sesuai `design.md`; `onChangeText` Field_Key_Task memanggil `scheduleSuggest(text)` sesudah `update`; render `<TaskKeySuggestions items={suggestions} onPick={pickSuggestion} />` tepat di bawah `Input` key sebelum `ErrorText` galat key. `applyAndClose`, validasi, dan field lain tidak berubah. Perbarui komentar kepala. Di `screens/DefectTrackerScreen.tsx`, tambahkan `const pickIssues = useCallback((input: JiraPickInput) => client.pickIssues(input), [client]);` dan `pickIssues={pickIssues}` di `<DefectFilterSheet`.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246297
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437498076
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437819769
+      }
+    ],
+    "67.8 Tulis `components/defect/__tests__/taskKeySuggestions.test.ts` (Tes_Sumber): `items.slice(0, SUGGEST_LIMIT)`, `onPress={() => onPick(item.key)}`, `minHeight: 44`, `accessibilityRole=\"button\"`, label `defect.filter.taskKey.suggest.a11y` dengan `key` dan `title`, warna `c.line`, `c.surface`, `c.surface2`, tanpa `useState`, tanpa hex, tanpa `Alert.alert`; parity dan placeholder `{key}`/`{title}` kunci baru id dan en. Perbarui `components/defect/__tests__/defectFilterSheet.test.ts`: prop `pickIssues?`, `shouldSuggest(text)` lalu `setSuggestFor(null)`, `localSuggestions(projectOptions,`, `needsRemote(`, `setTimeout(` dengan `SUGGEST_DELAY_MS`, `mine !== suggestToken.current`, `r.ok ? r.value : []`, `clearTimeout(suggestTimer.current)`, `useEffect(() => cancelSuggest, [])`, `mergeSuggestions(`, urutan `Input` key, `<TaskKeySuggestions`, lalu galat key, dan `pickSuggestion` memanggil `setTaskKeyError(false)`, `update({ taskKey: key })`, dan `setSuggestFor(null)`; tidak ada `ErrorText` baru untuk saran; asersi Apply, Reset, dan urutan field yang ada tetap. Perbarui `screens/__tests__/defectTrackerScreen.test.ts`: `client.pickIssues(input)` di `useCallback` dengan `[client]` dan `pickIssues={pickIssues}` di `<DefectFilterSheet`.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246471
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437839654
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438085248
+      }
+    ],
+    "68.1 Buat `utils/defectRate.ts` (murni): `OPEN_DEFECT_JQL = 'statusCategory != Done'`, `RATE_EMPTY = '–'`, `ScenarioScope`, `OpenCount`, `DefectRateView`, `RATE_NOTE_KEY`, `ScopeScenarioInput` (dengan `projectId`), `scopeProjects`, `scopeScenarioCount`, `defectRate`, `formatRate`, dan `defectRateView` sesuai aturan di `design.md`. Tanpa React, import native, dan jaringan.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246638
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410293261
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412126116
+      }
+    ],
+    "68.2 Tulis `utils/__tests__/defectRate.test.ts`: tes properti Property 8 (model referensi ditulis ulang di tes) dan Property 9; tabel contoh `defectRateView` untuk semua kombinasi `ScenarioScope` dan `OpenCount`; contoh `formatRate(12.5, 'id') === '12,5%'`, `formatRate(12.5, 'en') === '12.5%'`, `formatRate(0, 'id') === '0,0%'`, `formatRate(150, 'en') === '150.0%'`, `formatRate(NaN, 'id') === '–'`; `defectRate` untuk `scenarios` 0, -1, 1.5, `NaN` dan `open` -1 atau 1.5 bernilai null; `scopeScenarioCount` sumber `key` tanpa project menjadi `unlinked`, sumber `default` tanpa project menjadi `noScenario`, sumber `project` memakai `projectId` saja walau project lain berbagi key; isi `RATE_NOTE_KEY` dan `OPEN_DEFECT_JQL`; Tes_Sumber kemurnian.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246761
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798412180641
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436049207
+      }
+    ],
+    "68.3 Di `screens/DefectTrackerScreen.tsx`, tambahkan state `openCount`, memo `scenarioScope` (`scopeScenarioCount` dengan `projectId: applied.projectId` dan `tcCountOf: (id) => scenarioTestCasesForProject(state, id).length`), `const rate = defectRateView(scenarioScope, openCount);`, pencarian kedua di efek grafik (`setOpenCount({ kind: 'loading' })`, `client.searchIssues({ jql: combineExtraJql(jql, OPEN_DEFECT_JQL), startAt: 0, maxResults: 1 })` dengan `tokens.isCurrent(mine)` untuk berhasil dan gagal), dan `rate={rate}` di `<DefectCharts`; `loadedKey` dan tarik untuk refresh tidak berubah. Di `components/defect/DefectCharts.tsx`, tambahkan prop `rate: DefectRateView` dan `RateCard` sesuai `design.md`, ganti section `defect.chart.reporter` dengan section `t('defect.rate.title')` berisi `<RateCard rate={rate} />` di posisi yang sama, hapus `byReporter` dan impor `countByReporter`, dan perbarui komentar kepala dan `CountBars`. Hapus `countByReporter` dari `utils/defectCharts.ts`. Di `i18n/locales/defect.ts`, tambahkan `defect.rate.title`, `defect.rate.caption`, `defect.rate.unlinked`, `defect.rate.noScenario`, `defect.rate.failed` id dan en sesuai tabel di `design.md` dan hapus `defect.chart.reporter` setelah dicari di `src`. Cari `DefectCharts` di `src` dan pastikan semua pemakai mengirim `rate`. Baca `coach.history.3.body` id dan en di `i18n/locales/coachmark.ts`; bila menyebut \"Dibuat oleh\" atau \"Created by\", ganti lewat `str_replace` dengan teks yang menyebut Defect Rate, selain itu biarkan.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410246888
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438111433
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438630774
+      }
+    ],
+    "68.4 Perbarui `utils/__tests__/defectCharts.test.ts`: hapus tes Property 17 Phase 12 Enhancement dan impor `countByReporter`; tes lain tetap. Perbarui `components/defect/__tests__/defectComponents.test.ts`: tes \"Dibuat oleh\" diganti Tes_Sumber Kartu_Defect_Rate (prop `rate: DefectRateView`, urutan `t('defect.chart.status')`, `t('defect.chart.priority')`, `t('defect.rate.title')`, `t('defect.chart.perDay')`, `<RateCard rate={rate} />`, `formatRate(rate.value, lang)`, `RATE_EMPTY`, `RATE_NOTE_KEY[rate.kind]`, `defect.rate.caption`, `<Skeleton` untuk `loading`, tanpa `countByReporter`, `byReporter`, dan `defect.chart.reporter`), nilai `defect.rate.*` id dan en, dan `defect.chart.reporter` tidak ada di id dan en; catatan batas 100 tiket dan `scopeTotal` tetap. Perbarui `i18n/__tests__/defectKeys.test.ts`: keluarkan `defect.chart.reporter` dari daftar dan tambahkan kelima kunci `defect.rate.*`. Perbarui `screens/__tests__/defectTrackerScreen.test.ts`: `combineExtraJql(jql, OPEN_DEFECT_JQL)`, `startAt: 0, maxResults: 1`, `tokens.isCurrent(mine)` muncul untuk respons Defect_Rate, `scenarioTestCasesForProject(state, id).length`, `projectId: applied.projectId`, `defectRateView(scenarioScope, openCount)`, dan `rate={rate}`. Perbarui `constants/__tests__/coachSteps.test.ts`: `coach.history.3.body` id dan en tidak memuat \"Dibuat oleh\" dan \"Created by\".": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410247172
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438656514
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438953917
+      }
+    ],
+    "69.1 Perbarui README root (`C:\\Project_Hackathon_Kiro\\README.md`, tabel fase dan catatan per fase) dan `QAvolution/README.md` (baris `DefectTrackerScreen.tsx`, `WorkspaceScreen.tsx`, `MainTabNavigator.tsx`, dan tabel komponen/utils/services): State_UI_Sesi (filter dan pencarian Defect, filter, pencarian, halaman, dan ukuran halaman Workspace bertahan selama sesi di memori, hilang saat logout atau aplikasi dimatikan), saran key Jira Task (Pola_Saran, Saran_Lokal dulu lalu issue picker, maksimal 3), Defect_Rate (rumus, Tanda_Kosong dan alasannya, rasio kasar), tata letak tabel tiket (pencarian di kiri tombol Filter, Teks_Rentang di bawah judul, TablePager), serta berkas baru `navigation/SessionUiState.tsx`, `utils/sessionUiState.ts`, `utils/taskKeySuggest.ts`, `utils/defectRate.ts`, `components/defect/DefectSearchField.tsx`, `components/defect/TaskKeySuggestions.tsx`, dan `pickIssues`. Tanpa data dummy dan tanpa kredensial.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410247337
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438975271
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798439328402
+      }
+    ],
+    "69.2 Jalankan `tsc --noEmit` dan jest penuh. Pastikan `preservation.test.ts` lulus, `STATE_VERSION` tetap 2, Berkas_Terkunci tidak diubah (`git -C C:\\Project_Hackathon_Kiro diff --stat` untuk keempat berkas kosong), `package.json` dan `package-lock.json` tanpa dependensi baru, tanpa `Alert.alert` di berkas yang dibuat atau diubah, kunci i18n id dan en identik, `countByReporter`, `defect.chart.reporter`, dan `ws.pager.` tidak ada lagi di `src`, kunci `defect.table.*` tanpa pemakai sudah dihapus, `pickIssues` hanya memakai `getJson` (host `JIRA_BASE_URL`), tidak ada berkas sementara di repo, dan tidak ada identifier rusak (`wieth`, `eashboare`, `voie`, `targetIe`). Perbaiki kegagalan seminimal mungkin.": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798410247463
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798439350615
+      },
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798440025452
+      }
+    ],
+    "65. Pager umum dan footer tabel tiket": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436042144
+      }
+    ],
+    "64. State UI sesi": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798436852176
+      }
+    ],
+    "66. Pencarian tiket di samping tombol Filter": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798437477447
+      }
+    ],
+    "67. Saran key Jira Task": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438085466
+      }
+    ],
+    "68. Defect Rate": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798438954060
+      }
+    ],
+    "69. README dan verifikasi akhir": [
+      {
+        "executionId": "3722f4e5-825a-4b18-b469-033e1c0e5cc7",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798440025615
+      }
+    ]
+  }
+}

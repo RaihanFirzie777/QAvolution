@@ -212,3 +212,69 @@ export function parseScPage(storageBody: string): ParsedScTc[] {
     return [];
   }
 }
+
+// ---------- Evidence (Phase 12 Requirement 33.3 dan 33.12) ----------
+
+export type ParsedScCaptureItem = { filename: string; kind: 'image' | 'video' };
+
+export type ParsedScCapture = { device: string; items: ParsedScCaptureItem[] };
+
+export type ParsedScEvidence = {
+  /** Sama dengan ParsedScTc.position untuk tabel TC yang sama (aturan tabel TC sama dengan parseScPage). */
+  position: number;
+  /** Satu entri per baris "Screen Capture (<device>)", berurutan sesuai tabel. */
+  captures: ParsedScCapture[];
+};
+
+const SCREEN_CAPTURE_LABEL = /^screen\s*capture\s*\(([\s\S]*)\)\s*:?$/i;
+// Gambar (<ac:image>) dan video (<ac:link>), berurutan sesuai dokumen.
+const EVIDENCE_MACRO = /<ac:(image|link)\b[^>]*>([\s\S]*?)<\/ac:\1\s*>/gi;
+const ATTACHMENT_FILENAME = /<ri:attachment\b[^>]*?\bri:filename\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
+function captureItems(html: string): ParsedScCaptureItem[] {
+  const out: ParsedScCaptureItem[] = [];
+  for (const m of html.matchAll(EVIDENCE_MACRO)) {
+    const att = ATTACHMENT_FILENAME.exec(m[2]);
+    if (!att) continue; // <ac:link> ke halaman atau gambar eksternal, bukan lampiran
+    const filename = decodeEntities(att[1] ?? att[2] ?? '').trim();
+    if (filename === '') continue;
+    out.push({ filename, kind: m[1].toLowerCase() === 'image' ? 'image' : 'video' });
+  }
+  return out;
+}
+
+function parseEvidenceTable(table: string): ParsedScCapture[] | null {
+  let isTc = false;
+  const captures: ParsedScCapture[] = [];
+  for (const row of table.matchAll(ROW)) {
+    const tds = [...row[1].matchAll(CELL)].map((m) => m[1]);
+    if (tds.length < 2) continue;
+    if (labelOf(tds[0]) === 'no') {
+      isTc = true;
+      continue;
+    }
+    const label = SCREEN_CAPTURE_LABEL.exec(cellText(tds[0]));
+    if (label) captures.push({ device: label[1].trim(), items: captureItems(tds[1]) });
+  }
+  return isTc ? captures : null;
+}
+
+/**
+ * Membaca lampiran evidence halaman SC per tabel TC: satu ParsedScCapture per baris "Screen Capture (<device>)",
+ * <ac:image> dengan ri:attachment menjadi image dan <ac:link> dengan ri:attachment menjadi video, berurutan.
+ * Label device dan nama berkas dibuka entitasnya. Tabel TC tanpa baris Screen Capture menghasilkan captures [].
+ * Tidak pernah throw; masukan bukan string menghasilkan [].
+ */
+export function parseScEvidence(storageBody: string): ParsedScEvidence[] {
+  try {
+    if (typeof storageBody !== 'string') return [];
+    const out: ParsedScEvidence[] = [];
+    for (const m of storageBody.matchAll(TABLE)) {
+      const captures = parseEvidenceTable(m[0]);
+      if (captures !== null) out.push({ position: out.length + 1, captures });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

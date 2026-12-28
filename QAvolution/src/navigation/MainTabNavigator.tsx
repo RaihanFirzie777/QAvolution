@@ -2,6 +2,9 @@
 // Main Menu: the selected tab content and the four-tab bottom bar (Req 1.1, 1.3, 1.5, 1.6).
 // Each tab screen draws its own AppBar. The whole menu runs inside StoreProvider;
 // a failed save is shown as a banner (Req 11.6).
+// SessionUiProvider (Phase 12 Enhancement 2, Requirement 66) membungkus isi menu di dalam CoachmarkProvider: filter,
+// pencarian, dan halaman Defect Tracker serta Workspace bertahan saat pindah tab, dan hilang saat logout karena
+// provider ikut dilepas bersama Main Menu.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
@@ -13,6 +16,7 @@ import MainTabBar, { type MainTab } from './MainTabBar';
 import { OverlayStackProvider, useBackClosable, useOverlayStackRef } from './OverlayStack';
 import { resolveBackAction } from './backAction';
 import { workspaceOpenTarget } from './scenarioBack';
+import { SessionUiProvider } from './SessionUiState';
 import { Session } from '../utils/tokenStorage';
 import { createWorkspaceStorage } from '../services/workspaceSecureStorage';
 import { StoreProvider, useStore } from '../store/StoreProvider';
@@ -45,7 +49,9 @@ export default function MainTabNavigator({ session, onLogout }: Props) {
     <OverlayStackProvider>
       <StoreProvider storage={workspaceStorage}>
         <CoachmarkProvider>
-          <MainTabContent session={session} onLogout={onLogout} />
+          <SessionUiProvider>
+            <MainTabContent session={session} onLogout={onLogout} />
+          </SessionUiProvider>
         </CoachmarkProvider>
       </StoreProvider>
     </OverlayStackProvider>

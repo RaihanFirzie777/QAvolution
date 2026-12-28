@@ -2,6 +2,7 @@
 // Phase 8: layar Tombol_Generate (Revisi R1, Requirement 1, 2, 3, 5, 19.2, 19.3).
 //
 // - Form project di atas: judul, produk BRImo atau Qita, dan folder Confluence (semuanya wajib, Requirement 43.3).
+// - Epic dan Jira Task (Phase 12, Requirement 49.7) diperiksa saat menyimpan, sebelum createProjectFromImport.
 // - Dua sumber impor (file CSV atau link Google Sheets) tersedia setelah form valid.
 // - Impor sukses hanya menampilkan Hasil_Impor. Store belum dipanggil pada tahap ini.
 // - "Lanjut ke review" memanggil createProjectFromImport: project Draft dan test case
@@ -13,6 +14,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import CoachTarget from '../../components/coach/CoachTarget';
 import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import FileReadyCard from '../../components/FileReadyCard';
+import JiraTaskField from '../../components/JiraTaskField';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Chip, Content, Field, Input, Notice, Screen, SectionLabel, Stats, Txt } from '../../components/ui';
 import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
@@ -29,6 +31,8 @@ import { haptic } from '../../utils/haptics';
 import { jiraCredentials } from '../../utils/jiraCredentials';
 import { browserJiraFetch, checkJiraEpicLink } from '../../utils/jiraEpicCheck';
 import { parseJiraEpicLink } from '../../utils/jiraEpicLink';
+import { parseJiraIssueKey } from '../../utils/jiraIssueLink';
+import { checkJiraTask, jiraTaskCheckDeps } from '../../utils/jiraTaskCheck';
 import type { FileReadySource } from '../../utils/fileReadyModel';
 import {
   importCsvText,
@@ -86,6 +90,17 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
   const [epicLink, setEpicLink] = useState('');
   // Error link epic tampil di field (Requirement 92.2, 92.3). Hanya diisi saat menyimpan.
   const [epicError, setEpicError] = useState<string | null>(null);
+  const [jiraTaskInput, setJiraTaskInput] = useState('');
+  // Galat Jira Task dari validasi form dan checkJiraTask berupa kunci i18n (t), sedangkan galat store
+  // `jiraTaskKey` berupa pesan (tm). Keduanya tampil di field Jira Task dan hanya diisi saat menyimpan.
+  const [jiraTaskErrorKey, setJiraTaskErrorKey] = useState<string | null>(null);
+  const [jiraTaskStoreError, setJiraTaskStoreError] = useState<string | null>(null);
+  const [checkingTask, setCheckingTask] = useState(false);
+  const jiraTaskError = jiraTaskErrorKey
+    ? t(jiraTaskErrorKey)
+    : jiraTaskStoreError
+      ? tm(jiraTaskStoreError)
+      : undefined;
   const [linkMode, setLinkMode] = useState(false);
   const [link, setLink] = useState('');
   const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
@@ -193,9 +208,18 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
       try {
         // Link epic wajib sebelum project dibuat (Requirement 92.4). Format dan tipe dicek sebelum store dipanggil.
         const epicFormat = parseJiraEpicLink(epicLink);
-        if (!epicFormat.ok) {
+        setEpicError(epicFormat.ok ? null : epicFormat.message);
+        // Jira Task wajib (Requirement 49.2, 49.7): kosong atau format salah berhenti tanpa request ke Jira.
+        const taskFormatKey =
+          jiraTaskInput.trim().length === 0
+            ? 'sc.new.jiraTaskRequired'
+            : parseJiraIssueKey(jiraTaskInput) === null
+              ? 'defect.sit.invalid'
+              : null;
+        setJiraTaskErrorKey(taskFormatKey);
+        setJiraTaskStoreError(null);
+        if (!epicFormat.ok || taskFormatKey !== null) {
           haptic.error();
-          setEpicError(epicFormat.message);
           return;
         }
         const check = await checkJiraEpicLink(epicLink, {
@@ -208,6 +232,14 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
           return;
         }
         setEpicError(null);
+        // Jira Task diperiksa sesudah Epic dan sebelum createProjectFromImport (Requirement 49.3, 49.4, 49.7).
+        setCheckingTask(true);
+        const task = await checkJiraTask(jiraTaskInput, jiraTaskCheckDeps(pn)).finally(() => setCheckingTask(false));
+        if (!task.ok) {
+          haptic.error();
+          setJiraTaskErrorKey(task.errorKey);
+          return;
+        }
 
         const saved = createProjectFromImport(
           {
@@ -215,11 +247,19 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
             productId: form.value.productId,
             confluenceFolderUrl: form.value.confluenceFolderUrl,
             jiraEpicKey: check.key,
+            jiraTaskKey: task.key,
+            jiraTaskTitle: task.title,
           },
           pending.drafts,
           kind === 'draft' ? 'draft' : 'create',
         );
         if (!saved.ok) {
+          // Galat store `jiraTaskKey` tampil di field Jira Task; galat lain tetap di Notice.
+          if (saved.errors.jiraTaskKey) {
+            haptic.error();
+            setJiraTaskStoreError(saved.errors.jiraTaskKey);
+            return;
+          }
           fail({ message: Object.values(saved.errors)[0] ?? SAVE_FAILED_MESSAGE });
           return;
         }
@@ -329,6 +369,17 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
                 invalid={epicError !== null}
               />
             </Field>
+
+            <JiraTaskField
+              value={jiraTaskInput}
+              onChangeText={(v) => {
+                setJiraTaskInput(v);
+                setJiraTaskErrorKey(null);
+                setJiraTaskStoreError(null);
+              }}
+              error={jiraTaskError}
+              editable={!busy}
+            />
           </Card>
           </CoachTarget>
 
@@ -411,7 +462,7 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
                 icon="save-outline"
                 variant="secondary"
                 loading={busyAction === 'draft'}
-                loadingLabel={t('common.saving')}
+                loadingLabel={checkingTask ? t('sc.new.jiraTaskChecking') : t('common.saving')}
                 disabled={busy}
                 onPress={() => handleSave('draft')}
               />
@@ -419,7 +470,7 @@ export default function ScenarioImportScreen({ session, onImported, onSavedDraft
                 label={t('sc.import.toReview')}
                 icon="arrow-forward"
                 loading={busyAction === 'save'}
-                loadingLabel={t('sc.import.saving')}
+                loadingLabel={checkingTask ? t('sc.new.jiraTaskChecking') : t('sc.import.saving')}
                 disabled={busy}
                 onPress={() => handleSave('save')}
               />

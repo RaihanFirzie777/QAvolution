@@ -12,7 +12,7 @@ import {
   filterEnabled,
   showChartLimitNote,
 } from '../defectTracker';
-import { buildGroupScopeJql, hasTicketedGroup } from '../defectGroupScope';
+import { buildDefectScopeJql, scopeKeysFor } from '../defectScope';
 
 // Phase 10 Part 3, task 6.1. **Validates: Requirements 1.4, 2.2, 7.1, 13.3**
 
@@ -25,8 +25,8 @@ describe('defectPageStatus', () => {
     expect(defectPageStatus(true, 'parent in (A-1)')).toBe('ready');
   });
 
-  it('tanpa SIT tersimpan Jira tidak dipanggil, aksi tetap aktif bila PAT ada', () => {
-    const status = defectPageStatus(true, buildGroupScopeJql([], 'all'));
+  it('tanpa key cakupan Jira tidak dipanggil, aksi tetap aktif bila PAT ada', () => {
+    const status = defectPageStatus(true, buildDefectScopeJql([], ''));
     expect(status).toBe('noSit');
     expect(canQueryJira(status)).toBe(false);
     expect(actionsEnabled(status)).toBe(true);
@@ -45,7 +45,7 @@ describe('defectPageStatus', () => {
 
 // Revisi, task 8.3. **Validates: Requirements 1.4, 1.5, 2.2, 13.3**
 describe('defectGroupPageStatus', () => {
-  it('memetakan PAT dan kelompok bertiket ke status halaman', () => {
+  it('memetakan PAT dan Cakupan_Aktif ke status halaman', () => {
     expect(defectGroupPageStatus(null, true)).toBe('checking');
     expect(defectGroupPageStatus(false, true)).toBe('noPat');
     expect(defectGroupPageStatus(false, false)).toBe('noPat');
@@ -53,18 +53,20 @@ describe('defectGroupPageStatus', () => {
     expect(defectGroupPageStatus(true, true)).toBe('ready');
   });
 
-  it('tanpa kelompok bertiket Jira tidak dipanggil, aksi tetap aktif bila PAT ada', () => {
-    const status = defectGroupPageStatus(true, hasTicketedGroup([]));
+  it('Cakupan_Aktif kosong: Jira tidak dipanggil, aksi tetap aktif bila PAT ada', () => {
+    const scope = scopeKeysFor([], 'prod-1', { projectId: null, taskKey: null });
+    expect(scope).toEqual({ keys: [], source: 'default' });
+    const status = defectGroupPageStatus(true, scope.keys.length > 0);
     expect(status).toBe('empty');
     expect(canQueryJira(status)).toBe(false);
     expect(actionsEnabled(status)).toBe(true);
   });
 
-  it('properti: Jira hanya dipanggil bila PAT ada dan ada kelompok bertiket; tanpa PAT aksi nonaktif', () => {
+  it('properti: Jira hanya dipanggil bila PAT ada dan Cakupan_Aktif terisi; tanpa PAT aksi nonaktif', () => {
     fc.assert(
-      fc.property(fc.constantFrom<boolean | null>(null, false, true), fc.boolean(), (pat, ticketed) => {
-        const status: DefectGroupPageStatus = defectGroupPageStatus(pat, ticketed);
-        expect(canQueryJira(status)).toBe(pat === true && ticketed);
+      fc.property(fc.constantFrom<boolean | null>(null, false, true), fc.boolean(), (pat, hasScope) => {
+        const status: DefectGroupPageStatus = defectGroupPageStatus(pat, hasScope);
+        expect(canQueryJira(status)).toBe(pat === true && hasScope);
         expect(actionsEnabled(status)).toBe(pat === true);
       }),
       { numRuns: 100 },
@@ -97,57 +99,25 @@ describe('showChartLimitNote', () => {
   });
 });
 
-// Requirement 55, A49. **Validates: Requirements 55**
+// Phase 12. **Validates: Requirements 52.9**
 describe('filterEnabled', () => {
-  const base = { querying: true, chartLoaded: true, chartError: false, total: 5, filterActive: false, searchActive: false };
-
-  it('contoh: nonaktif tanpa query, nonaktif saat sukses kosong, aktif selain itu', () => {
-    expect(filterEnabled({ ...base, querying: false })).toBe(false);
-    expect(filterEnabled({ ...base, total: 0 })).toBe(false);
-    expect(filterEnabled({ ...base, total: 0, filterActive: true })).toBe(true);
-    expect(filterEnabled({ ...base, total: 0, searchActive: true })).toBe(true);
-    expect(filterEnabled({ ...base, total: 0, chartError: true })).toBe(true);
-    expect(filterEnabled({ ...base, chartLoaded: false, total: 0 })).toBe(true);
-    expect(filterEnabled(base)).toBe(true);
+  it('contoh: aktif hanya bila PAT tersimpan, nonaktif saat dibaca atau tanpa PAT', () => {
+    expect(filterEnabled({ patSaved: true })).toBe(true);
+    expect(filterEnabled({ patSaved: false })).toBe(false);
+    expect(filterEnabled({ patSaved: null })).toBe(false);
   });
 
-  const inputArb = fc.record({
-    querying: fc.boolean(),
-    chartLoaded: fc.boolean(),
-    chartError: fc.boolean(),
-    total: fc.integer({ min: 0, max: 1000 }),
-    filterActive: fc.boolean(),
-    searchActive: fc.boolean(),
+  it('PAT tersimpan tetapi Cakupan_Aktif kosong: Add Filter tetap aktif', () => {
+    const status = defectGroupPageStatus(true, false);
+    expect(status).toBe('empty');
+    expect(canQueryJira(status)).toBe(false);
+    expect(filterEnabled({ patSaved: true })).toBe(true);
   });
 
-  it('properti: tanpa querying selalu false', () => {
-    fc.assert(fc.property(inputArb, (i) => expect(filterEnabled({ ...i, querying: false })).toBe(false)));
-  });
-
-  it('properti: querying dengan filter atau pencarian aktif selalu true', () => {
+  it('properti: benar tepat bila patSaved === true', () => {
     fc.assert(
-      fc.property(inputArb, fc.boolean(), (i, which) => {
-        const input = { ...i, querying: true, filterActive: which || i.filterActive, searchActive: !which || i.searchActive };
-        expect(filterEnabled(input)).toBe(true);
-      }),
-    );
-  });
-
-  it('properti: sukses dengan total 0 tanpa filter dan pencarian selalu false', () => {
-    fc.assert(
-      fc.property(inputArb, (i) => {
-        expect(
-          filterEnabled({ ...i, querying: true, chartLoaded: true, chartError: false, total: 0, filterActive: false, searchActive: false }),
-        ).toBe(false);
-      }),
-    );
-  });
-
-  it('properti: querying dengan total > 0 atau galat selalu true', () => {
-    fc.assert(
-      fc.property(inputArb, fc.integer({ min: 1, max: 1000 }), (i, total) => {
-        expect(filterEnabled({ ...i, querying: true, total })).toBe(true);
-        expect(filterEnabled({ ...i, querying: true, chartError: true })).toBe(true);
+      fc.property(fc.constantFrom<boolean | null>(null, false, true), (pat) => {
+        expect(filterEnabled({ patSaved: pat })).toBe(pat === true);
       }),
     );
   });

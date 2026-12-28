@@ -108,6 +108,9 @@ const EXACT: Record<string, string> = {
   'Link Jira harus di host jira.bri.co.id tanpa port': 'Jira link must use host jira.bri.co.id without a port',
   'Link Jira harus berbentuk https://jira.bri.co.id/browse/<KEY>': 'Jira link must look like https://jira.bri.co.id/browse/<KEY>',
   'Kunci Jira tidak valid, contoh SQABRIMO26-8976': 'Invalid Jira key, e.g. SQABRIMO26-8976',
+  // store/scenario.ts createProject jiraTaskKey (Phase 12 Requirement 48.9)
+  'Jira Task tidak valid, contoh SQABRIMO26-9000 atau https://jira.bri.co.id/browse/SQABRIMO26-9000':
+    'Invalid Jira Task, e.g. SQABRIMO26-9000 or https://jira.bri.co.id/browse/SQABRIMO26-9000',
   // utils/jiraEpicCheck.ts (Phase 9 task 128.1)
   'Link harus berupa Epic': 'Link must be an Epic',
   'PAT Jira belum diisi. Isi PAT Jira di Profil, lalu simpan ulang project ini.':

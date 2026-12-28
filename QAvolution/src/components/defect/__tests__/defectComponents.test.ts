@@ -65,6 +65,54 @@ describe('DefectCharts helpers', () => {
     }
   });
 
+  // Phase 12 Enhancement 2 (task 68.4): Kartu_Defect_Rate menggantikan grafik "Dibuat oleh".
+  // **Validates: Requirements 68.13, 68.14, 68.15, 68.16, 68.17, 68.18**
+  it('Kartu_Defect_Rate dari prop rate sesudah Priority, dan baris total memakai total Jira', () => {
+    const src = read('components/defect/DefectCharts.tsx');
+    expect(src).toContain('rate: DefectRateView;');
+    expect(src).toMatch(
+      /import \{[^}]*\bformatRate\b[^}]*\bRATE_EMPTY\b[^}]*\bRATE_NOTE_KEY\b[^}]*\btype DefectRateView\b[^}]*\} from '\.\.\/\.\.\/utils\/defectRate'/,
+    );
+    expect(src).toMatch(/export default function DefectCharts\(\{[^}]*\brate\b[^}]*\}: Props\)/);
+    // Section Defect Rate di posisi bekas grafik "Dibuat oleh": sesudah Priority, sebelum tiket per hari.
+    expect(src).toMatch(/\{t\('defect\.rate\.title'\)\}<\/Txt>\s*<RateCard rate=\{rate\} \/>/);
+    const order = ["t('defect.chart.status')", "t('defect.chart.priority')", "<RateCard rate={rate} />", "t('defect.chart.perDay')"].map(
+      (k) => src.indexOf(k),
+    );
+    for (const p of order) expect(p).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(src.indexOf("t('defect.chart.priority')")).toBeLessThan(src.lastIndexOf("t('defect.rate.title')"));
+    // RateCard: Skeleton saat loading, formatRate saat ok, selain itu Tanda_Kosong dengan keterangan alasannya.
+    const card = src.slice(src.indexOf('function RateCard('), src.indexOf('export default function DefectCharts'));
+    expect(card).toContain("if (rate.kind === 'loading') return <Skeleton");
+    expect(card).toContain("rate.kind === 'ok' ? formatRate(rate.value, lang) : RATE_EMPTY");
+    expect(card).toContain("t('defect.rate.caption', { open: rate.open, n: rate.scenarios })");
+    expect(card).toContain('t(RATE_NOTE_KEY[rate.kind])');
+    expect(card.indexOf('<Skeleton')).toBeLessThan(card.indexOf('formatRate(rate.value, lang)'));
+    // Grafik "Dibuat oleh" dihapus.
+    for (const gone of ['countByReporter', 'byReporter', 'defect.chart.reporter']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
+    expect(src).toContain("t('defect.chart.scopeTotal', { n: total })");
+    expect(src.indexOf("t('defect.chart.title')")).toBeLessThan(src.indexOf("t('defect.chart.scopeTotal'"));
+    // Catatan batas 100 tiket tetap ada.
+    expect(src).toContain("t('defect.chart.limit')");
+    expect(DICT.id['defect.rate.title']).toBe('Defect Rate');
+    expect(DICT.en['defect.rate.title']).toBe('Defect Rate');
+    expect(DICT.id['defect.rate.caption']).toBe('{open} defect terbuka dari {n} scenario');
+    expect(DICT.en['defect.rate.caption']).toBe('{open} open defects out of {n} scenarios');
+    expect(DICT.id['defect.rate.unlinked']).toBe('Key Jira Task tidak terhubung ke project di Workspace');
+    expect(DICT.en['defect.rate.unlinked']).toBe('The Jira Task key is not linked to a project in Workspace');
+    expect(DICT.id['defect.rate.noScenario']).toBe('Project dalam cakupan belum punya scenario');
+    expect(DICT.en['defect.rate.noScenario']).toBe('Projects in scope have no scenarios yet');
+    expect(DICT.id['defect.rate.failed']).toBe('Defect Rate gagal dimuat');
+    expect(DICT.en['defect.rate.failed']).toBe('Could not load the Defect Rate');
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['defect.chart.reporter']).toBeUndefined();
+      expect(DICT[lang]['defect.chart.scopeTotal']).toContain('{n}');
+    }
+  });
+
   it('shows the 100 ticket note only when more tickets match than the chart uses (Requirement 7.5)', () => {
     const src = read('components/defect/DefectCharts.tsx');
     expect(src).toContain("showChartLimitNote(total) ? <Txt variant=\"meta\">{t('defect.chart.limit')}</Txt> : null");
@@ -99,9 +147,9 @@ describe('DefectIssueTable', () => {
   });
 
   it('offers page sizes, resets to page 1, and scrolls only the table', () => {
-    expect(src).toMatch(/PAGE_SIZES\.map/);
-    expect(src).toMatch(/setPageSize\(n\);\s*setPage\(1\);/);
-    expect(src).toMatch(/<SelectField/);
+    expect(src).toMatch(/sizes=\{PAGE_SIZES\}/);
+    expect(src).toMatch(/useCallback\(\(n: number\) => \{\s*setPageSize\(parsePageSize\(n\)\);\s*setPage\(1\);\s*\}, \[\]\)/);
+    expect(src).not.toMatch(/<SelectField/);
     expect(src).not.toMatch(/Segmented/);
     expect(src.match(/ScrollView horizontal/g)).toHaveLength(1);
     expect(src).toMatch(/mine !== token\.current/);
@@ -110,21 +158,33 @@ describe('DefectIssueTable', () => {
     expect(src).toContain("'defect.table.footer.showing'");
   });
 
-  it('puts one pagination bar below the table (task 47.1, Requirement 46)', () => {
+  it('shows the range text under the title and the shared TablePager below the table (task 65.2)', () => {
     // Pemilih "Baris per halaman" di atas tabel dihapus: tidak ada label teks terpisah.
     expect(src).not.toMatch(/<Txt variant="label">\{t\('defect\.table\.rowsPerPage'\)\}/);
-    // Bar ada setelah isi tabel, memakai SelectField, dan dibungkus pada layar sempit.
-    expect(src.indexOf('{body}')).toBeLessThan(src.indexOf('<SelectField'));
-    expect(src.indexOf('{body}')).toBeLessThan(src.indexOf("'defect.table.footer.showing'"));
-    expect(src).toMatch(/bar: \{[^}]*flexWrap: 'wrap'/);
-    expect(src).toMatch(/pager: \{[^}]*flexWrap: 'wrap'/);
-    // Tampil walau satu halaman; nonaktif di batas; label aksesibilitas dan teks tombol.
-    expect(src).toMatch(/shouldShowPager\(total\)/);
-    expect(src).toMatch(/disabled=\{!hasPrevPage\(page\)\}/);
-    expect(src).toMatch(/disabled=\{!hasNextPage\(page, count\)\}/);
-    expect(src.match(/accessibilityLabel=\{t\('defect\.table\.footer\.(prev|next)'\)\}/g)).toHaveLength(2);
-    expect(src).toContain("'defect.table.footer.perPage'");
-    expect(src).toMatch(/parsePageSize\(v\)/);
+    // Urutan: judul, Teks_Rentang, isi tabel, Pager.
+    const title = src.indexOf('<Txt variant="title">');
+    const range = src.indexOf("'defect.table.footer.showing'");
+    const body = src.indexOf('{body}', range);
+    const pager = src.indexOf('<TablePager');
+    expect(title).toBeGreaterThan(-1);
+    expect(range).toBeGreaterThan(title);
+    expect(body).toBeGreaterThan(range);
+    expect(pager).toBeGreaterThan(body);
+    expect(src).toMatch(/<Txt variant="meta" accessibilityLiveRegion="polite">\s*\{t\('defect\.table\.footer\.showing', \{ from, to, total \}\)\}/);
+    expect(src).toContain(
+      '<TablePager page={page} total={total} pageSize={pageSize} sizes={PAGE_SIZES} onPage={setPage} onPageSize={onPageSize} />',
+    );
+    expect(src).toMatch(/import TablePager from '\.\.\/TablePager'/);
+    // Keduanya tampil hanya saat data siap; tampil walau satu halaman.
+    expect(src).toContain("const showPager = state.kind === 'ready' && shouldShowPager(total);");
+    expect(src.match(/\{showPager \? \(/g)).toHaveLength(2);
+    // Footer lama dihapus: tombol berlabel, nomor halaman, SelectField, dan gayanya.
+    for (const k of ["'defect.table.footer.prev'", "'defect.table.footer.next'", "'defect.table.footer.perPage'", "'defect.table.page'"]) {
+      expect(src).not.toContain(k);
+    }
+    expect(src).not.toMatch(/<SelectField|import SelectField/);
+    expect(src).not.toMatch(/\b(ELLIPSIS|hasNextPage|hasPrevPage|visiblePages)\b/);
+    expect(src).not.toMatch(/\b(bar|barText|sizeBox|pager|pageBtn|navBtn): \{/);
   });
 
   it('keeps DefectResultPage using the shared table', () => {

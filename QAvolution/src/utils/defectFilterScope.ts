@@ -1,5 +1,6 @@
 // Phase 10 Part 3 (task 26.3, 46.1): keputusan murni DefectTrackerScreen untuk filter Defect Tracker (Requirement 26, 45).
-// Cakupan tabel dan grafik selalu semua Defect_Group bertiket (ALL_GROUPS), jadi tidak ada lagi filter Jira Task.
+// Cakupan tabel dan grafik (Cakupan_Aktif) ditentukan utils/defectScope dari Jira_Task project serta filter
+// Project dan key Jira Task (Phase 12, Requirement 51, 52).
 // Tanpa React, tanpa import native, tanpa request jaringan.
 import { priorityChoices } from './defectChoices';
 import { isDefaultFilters, type DefectFilters } from './defectFilters';

@@ -67,7 +67,9 @@ describe('defectTicket locale', () => {
     expect(DICT.id['defect.ticket.assignee.min']).toBe('Ketik minimal 3 karakter');
     expect(DICT.id['defect.ticket.config.loading']).toBe('Memuat konfigurasi Jira...');
     expect(DICT.id['defect.ticket.sit.valid']).toBe('Jira Task: {key} · {title}');
-    expect(DICT.id['defect.page.create']).toBe('Buat Tiket Temuan');
-    expect(DICT.en['defect.page.create']).toBe('Create Defect Ticket');
+    // Phase 12 Part 2 (task 55.3): tombol halaman diganti item Manual di FAB Defect (defect.page.create dihapus).
+    expect(DICT.id['defect.fab.manual']).toBe('Manual');
+    expect(DICT.en['defect.fab.manual']).toBe('Manual');
+    expect(DICT.id['defect.page.create']).toBeUndefined();
   });
 });

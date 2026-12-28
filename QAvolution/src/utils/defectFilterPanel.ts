@@ -1,11 +1,13 @@
 // Phase 10 Part 3 (task 26.2): logika murni panel filter Defect Tracker (Requirement 26, 18).
 // Tanpa React, tanpa import native, tanpa request jaringan.
 import { validateFilters, type DefectFilters } from './defectFilters';
+import { parseJiraIssueKey } from './jiraIssueLink';
 
 export type FilterErrorKey =
   | 'defect.filter.error.dateOrder'
   | 'defect.filter.error.dateFormat'
-  | 'defect.filter.error.assignee';
+  | 'defect.filter.error.assignee'
+  | 'defect.filter.taskKey.invalid';
 
 /** Kunci i18n pesan validasi, atau null bila draft valid. */
 export function validationMessageKey(draft: DefectFilters): FilterErrorKey | null {
@@ -14,6 +16,7 @@ export function validationMessageKey(draft: DefectFilters): FilterErrorKey | nul
   // Demand tak valid tidak bisa dihasilkan UI (pilihan dari daftar tetap): tanpa pesan, tombol Terapkan tetap nonaktif.
   if (v.reason === 'demand') return null;
   if (v.reason === 'assignee') return 'defect.filter.error.assignee';
+  if (v.reason === 'taskKey') return 'defect.filter.taskKey.invalid';
   return v.reason === 'dateOrder' ? 'defect.filter.error.dateOrder' : 'defect.filter.error.dateFormat';
 }
 
@@ -25,13 +28,30 @@ export function isDraftDirty(draft: DefectFilters, applied: DefectFilters): bool
     draft.priority !== applied.priority ||
     draft.status !== applied.status ||
     draft.demand !== applied.demand ||
-    draft.assignee !== applied.assignee
+    draft.assignee !== applied.assignee ||
+    draft.projectId !== applied.projectId ||
+    draft.taskKey !== applied.taskKey
   );
 }
 
 /** Teks input Assignee ke nilai filter: kosong atau spasi saja berarti null (semua assignee). */
 export function assigneeFromInput(text: string): string | null {
   return text.trim() === '' ? null : text;
+}
+
+/** Teks input key Jira Task ke nilai draft: kosong atau spasi saja berarti null. Validasi tetap di validateFilters. */
+export function taskKeyFromInput(text: string): string | null {
+  return text.trim() === '' ? null : text;
+}
+
+/**
+ * Draft yang siap diterapkan: key Jira Task disimpan sebagai key hasil parse (huruf besar, link /browse/
+ * menjadi key), kosong menjadi null. Field lain tidak berubah. Dipanggil sesudah validateFilters lolos.
+ */
+export function normalizeDraft(draft: DefectFilters): DefectFilters {
+  const raw = draft.taskKey;
+  const taskKey = typeof raw === 'string' && raw.trim() !== '' ? parseJiraIssueKey(raw) : null;
+  return { ...draft, taskKey };
 }
 
 /** Tombol Terapkan hanya boleh aktif bila panel tidak nonaktif dan draft lolos validateFilters. */
@@ -62,19 +82,19 @@ export function nameOptions(names: readonly string[], selected: string | null, a
   return [{ value: ANY_OPTION, label: allLabel }, ...list.map((n) => ({ value: n, label: n }))];
 }
 
-/** Jumlah filter aktif: Dari, Sampai, Priority, Status, Demand, dan Assignee yang bukan nilai bawaan (0 sampai 6). */
+/**
+ * Jumlah filter aktif Defect_Tracker, satu per field: Project, key Jira Task, rentang Created
+ * (dateFrom atau dateTo terisi dihitung 1), Priority, Status, Demand, Assignee. Nilai 0 sampai 7.
+ * Phase 12 Enhancement Filter (task 59.1, Requirement 60.4, 60.5).
+ */
 export function activeFilterCount(applied: DefectFilters): number {
   return (
-    (applied.dateFrom !== null ? 1 : 0) +
-    (applied.dateTo !== null ? 1 : 0) +
+    (applied.projectId !== null ? 1 : 0) +
+    (applied.taskKey !== null ? 1 : 0) +
+    (applied.dateFrom !== null || applied.dateTo !== null ? 1 : 0) +
     (applied.priority !== null ? 1 : 0) +
     (applied.status !== null ? 1 : 0) +
     (applied.demand !== null ? 1 : 0) +
     (applied.assignee !== null ? 1 : 0)
   );
-}
-
-/** Label tombol filter: baseLabel bila tidak ada filter aktif, selain itu 'baseLabel · N'. */
-export function filterButtonLabel(count: number, baseLabel: string): string {
-  return count > 0 ? `${baseLabel} · ${count}` : baseLabel;
 }

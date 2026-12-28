@@ -12,6 +12,9 @@
 // Phase 11 Requirement 26: createEpic membaca field wajib Epic dari createmeta (endpoint 8.4+, cadangan
 // createmeta lama) sebelum POST /rest/api/2/issue. Field wajib yang tidak bisa diisi: gagal tanpa tulis.
 // Pesan gagal jalur tulis diawali `HTTP <status>:`; nama langkah ditambahkan store/scenarioJira.ts (98.7).
+// Phase 12 Requirement 67.4 sampai 67.10: pickIssues memakai issue picker Jira
+// (GET /rest/api/2/issue/picker, currentJQL bawaan `issuetype = Task`) lewat getJson. Query kosong: []
+// tanpa request. Key divalidasi ISSUE_KEY_PATTERN, key ganda dibuang, dan tag HTML judul dibuang.
 // PAT diambil lewat loadPat (penyimpanan jiraCredentials), lalu dikirim sebagai
 // `Authorization: Bearer`. PAT tidak pernah masuk ke body, pesan, hasil, atau log.
 // Tanpa throw: kegagalan dikembalikan sebagai ClientResult. Host tetap JIRA_BASE_URL (jira.bri.co.id).
@@ -162,6 +165,12 @@ export type JiraTestPage = { total: number; keys: string[]; startAt: number };
 export type JiraSearchUsersInput = { query: string };
 /** Hasil pencarian pengguna: name adalah nama pengguna Jira (PN). */
 export type JiraUserHit = { name: string; displayName: string };
+/** Input issue picker. currentJql kosong atau tidak diisi: JIRA_PICKER_TASK_JQL. */
+export type JiraPickInput = { query: string; currentJql?: string };
+/** Hasil issue picker: key cocok ISSUE_KEY_PATTERN, title tanpa tag HTML. */
+export type JiraPickedIssue = { key: string; title: string };
+/** currentJQL bawaan issue picker: hanya Task. */
+export const JIRA_PICKER_TASK_JQL = 'issuetype = Task';
 export type JiraAddAttachmentInput = { issueKey: string; fileUri: string; fileName: string; mimeType: string };
 /** Pengunggah berkas multipart yang disuntikkan (mis. expo-file-system uploadAsync). */
 export type AttachmentUploader = (req: {
@@ -272,6 +281,11 @@ export interface JiraClient extends JiraReadClient {
   countTestsInTestSet(testSetKey: string): Promise<ClientResult<number>>;
   /** Mencari pengguna Jira (GET /rest/api/2/user/search). Query kosong: hasil [] tanpa request. */
   searchUsers(input: JiraSearchUsersInput): Promise<ClientResult<JiraUserHit[]>>;
+  /**
+   * Issue picker Jira (GET /rest/api/2/issue/picker, currentJQL bawaan JIRA_PICKER_TASK_JQL).
+   * Query kosong setelah trim: [] tanpa request. Body bukan objek dengan larik sections: badResponse.
+   */
+  pickIssues(input: JiraPickInput): Promise<ClientResult<JiraPickedIssue[]>>;
   /** Membuat satu tiket defect sebagai sub-task di bawah SIT_Task. Mengembalikan key. */
   createDefectIssue(input: JiraCreateDefectInput): Promise<ClientResult<string>>;
   /** Mengunggah lampiran (multipart, X-Atlassian-Token: no-check). Gagal: pesan memuat `HTTP <status>`. */
@@ -335,6 +349,40 @@ function parseNamedList(v: unknown): JiraNamedItem[] | null {
     if (id !== null && name !== null) items.push({ id, name });
   }
   return items;
+}
+
+/** Membuang tag HTML (<...>), merapikan spasi, dan trim. Bukan string: ''. */
+export function stripHtmlTags(text: string): string {
+  if (typeof text !== 'string') return '';
+  return text.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * sections[].issues[] menjadi { key, title }. Key harus cocok ISSUE_KEY_PATTERN, ganda dibuang (kemunculan
+ * pertama dipertahankan). title dari summaryText bila string, selain itu summary, keduanya tanpa tag HTML;
+ * tidak ada keduanya: ''. Body bukan objek dengan larik sections: null.
+ */
+export function parsePickerIssues(body: unknown): JiraPickedIssue[] | null {
+  if (!isRecord(body) || !Array.isArray(body.sections)) return null;
+  const picked: JiraPickedIssue[] = [];
+  const seen = new Set<string>();
+  for (const section of body.sections) {
+    if (!isRecord(section) || !Array.isArray(section.issues)) continue;
+    for (const issue of section.issues) {
+      if (!isRecord(issue)) continue;
+      const key = nonEmptyString(issue.key);
+      if (key === null || !ISSUE_KEY_PATTERN.test(key) || seen.has(key)) continue;
+      seen.add(key);
+      const raw =
+        typeof issue.summaryText === 'string'
+          ? issue.summaryText
+          : typeof issue.summary === 'string'
+            ? issue.summary
+            : '';
+      picked.push({ key, title: stripHtmlTags(raw) });
+    }
+  }
+  return picked;
 }
 
 /**
@@ -1371,6 +1419,21 @@ export function createJiraClient(
         hits.push({ name, displayName: nonEmptyString(entry.displayName) ?? name });
       }
       return { ok: true, value: hits };
+    },
+    async pickIssues({ query, currentJql }) {
+      const q = typeof query === 'string' ? query.trim() : '';
+      if (q === '') return { ok: true, value: [] };
+      const jql =
+        typeof currentJql === 'string' && currentJql.trim() !== '' ? currentJql.trim() : JIRA_PICKER_TASK_JQL;
+      const r = await getJson(
+        loadPat,
+        fetchFn,
+        `/rest/api/2/issue/picker?query=${encodeURIComponent(q)}&currentJQL=${encodeURIComponent(jql)}` +
+          '&showSubTasks=false&showSubTaskParent=false',
+      );
+      if (!r.ok) return r;
+      const issues = parsePickerIssues(r.value);
+      return issues === null ? badResponse() : { ok: true, value: issues };
     },
     async createDefectIssue(input) {
       return createDefect(loadPat, fetchFn, input);

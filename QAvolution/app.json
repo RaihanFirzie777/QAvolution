@@ -28,7 +28,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 3,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0857C3"
@@ -73,7 +73,12 @@
       "expo-localization",
       "expo-status-bar",
       "./plugins/withPngLauncherIcons",
-      "./plugins/withSecureWindow",
+      [
+        "./plugins/withSecureWindow",
+        {
+          "enabled": false
+        }
+      ],
       "./plugins/withReleaseSigning",
       "./plugins/withBuildArchs"
     ]

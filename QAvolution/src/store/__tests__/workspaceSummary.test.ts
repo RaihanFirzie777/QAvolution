@@ -12,7 +12,7 @@ import {
   type WorkspaceRow,
   type WorkspaceFilter,
 } from '../workspaceSummary';
-import { projectsNewestFirst } from '../deletion';
+import { activityStampOf, compareProjectsByActivity } from '../scenario';
 import { createSeedData } from '../seed';
 import type { AppState } from '../../types/workspace';
 import type { Project, ProjectStatus, ScenarioTestCase } from '../../types/scenario';
@@ -119,23 +119,23 @@ describe('workspaceSummary: properti', () => {
   });
 
   // Feature: phase9-workspace-defect-tracker, Property 2: filter, urutan, tcCount
+  // Phase 12 (Requirement 45): urutan menjadi akses terakhir (compareProjectsByActivity).
   // **Validates: Requirements 2.3, 2.4, 2.6**
-  it('Property 2: only the product projects, newest first, tcCount equals its test cases', () => {
+  it('Property 2: only the product projects, most recently used first, tcCount equals its test cases', () => {
     fc.assert(
       fc.property(specsArb, fc.constantFrom(...PRODUCTS), (specs, productId) => {
         const state = buildState(specs);
         const out = workspaceSummary(state, productId);
 
-        const expectedIds = projectsNewestFirst(state)
+        const expectedIds = state.projects
           .filter((p) => p.productId === productId)
+          .sort(compareProjectsByActivity)
           .map((p) => p.id);
         expect(out.rows.map((r) => r.id)).toEqual(expectedIds);
 
-        const createdAtOf = new Map(state.projects.map((p) => [p.id, Date.parse(p.createdAt)]));
+        const stampOf = new Map(state.projects.map((p) => [p.id, Date.parse(activityStampOf(p))]));
         for (let i = 1; i < out.rows.length; i++) {
-          expect(createdAtOf.get(out.rows[i - 1].id)!).toBeGreaterThanOrEqual(
-            createdAtOf.get(out.rows[i].id)!,
-          );
+          expect(stampOf.get(out.rows[i - 1].id)!).toBeGreaterThanOrEqual(stampOf.get(out.rows[i].id)!);
         }
 
         for (const row of out.rows) {

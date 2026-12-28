@@ -187,6 +187,11 @@ export type ExistingFilenames = Readonly<Record<string, string>>;
 // Device dan PN hanya huruf/angka, sehingga garis bawah pertama setelah device memisahkan indeksnya.
 const EVIDENCE_NAME_PATTERN = /^(TC\d+_[A-Za-z0-9]+)_(\d+)(?:_[A-Za-z0-9]+)?\.[A-Za-z0-9]+$/;
 
+/** true bila `name` berbentuk nama berkas evidence `TCxx_<Device>_<n>[_<PN>].<ext>` (Pola_Nama_Evidence). */
+export function isEvidenceFilename(name: string): boolean {
+  return typeof name === 'string' && EVIDENCE_NAME_PATTERN.test(name);
+}
+
 function parseEvidenceName(name: string): { prefix: string; n: number } | null {
   const m = EVIDENCE_NAME_PATTERN.exec(name);
   return m ? { prefix: m[1], n: Number(m[2]) } : null;
@@ -356,7 +361,7 @@ export type BodyInput = {
   existingFilenames?: ExistingFilenames;
 };
 
-const MISSING_TEST_CASE = '(test case tidak ditemukan)';
+export const MISSING_TEST_CASE = '(test case tidak ditemukan)';
 const EXPAND_OPEN =
   '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Click here to expand...</ac:parameter><ac:rich-text-body>';
 export const EXPAND_CLOSE = '</ac:rich-text-body></ac:structured-macro>';

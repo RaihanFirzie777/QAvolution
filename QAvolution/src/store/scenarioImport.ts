@@ -21,6 +21,10 @@ export interface ImportProjectInput {
   confluenceFolderUrl?: string;
   /** Key epic Jira dari link yang sudah divalidasi layar (Phase 9 Requirement 92.4). */
   jiraEpicKey?: string;
+  /** Key Jira Task yang sudah diperiksa layar (Phase 12 Requirement 48). */
+  jiraTaskKey?: string;
+  /** Judul issue Jira Task hasil pemeriksaan. */
+  jiraTaskTitle?: string;
 }
 
 export interface ImportCreated {
@@ -59,6 +63,8 @@ export function createImportedProject(
       trdText: '',
       confluenceFolderUrl: input.confluenceFolderUrl ?? '',
       ...(input.jiraEpicKey !== undefined && { jiraEpicKey: input.jiraEpicKey }),
+      ...(input.jiraTaskKey !== undefined && { jiraTaskKey: input.jiraTaskKey }),
+      ...(input.jiraTaskTitle !== undefined && { jiraTaskTitle: input.jiraTaskTitle }),
     },
     new Date(seed.now),
     seed,

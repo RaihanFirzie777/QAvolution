@@ -5,9 +5,6 @@ export default {
   id: {
     'defect.table.rowsPerPage': 'Baris per halaman',
     'defect.table.footer.showing': 'Menampilkan {from}–{to} dari {total} data',
-    'defect.table.footer.perPage': '{n} / halaman',
-    'defect.table.footer.prev': 'Sebelumnya',
-    'defect.table.footer.next': 'Berikutnya',
     'defect.table.action.view': 'Lihat',
     'defect.table.action.update': 'Update',
     'defect.table.action.delete': 'Hapus',
@@ -32,9 +29,6 @@ export default {
   en: {
     'defect.table.rowsPerPage': 'Rows per page',
     'defect.table.footer.showing': 'Showing {from}–{to} of {total} data',
-    'defect.table.footer.perPage': '{n} / page',
-    'defect.table.footer.prev': 'Previous',
-    'defect.table.footer.next': 'Next',
     'defect.table.action.view': 'View',
     'defect.table.action.update': 'Update',
     'defect.table.action.delete': 'Delete',

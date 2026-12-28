@@ -1,4 +1,7 @@
-// Teks umum yang dipakai lintas layar. Key berawalan "common." / "tab." / "pref." / "splash.".
+// Teks umum yang dipakai lintas layar. Key berawalan "common." / "tab." / "pref." / "splash." / "filter." /
+// "pager.".
+// "filter." dipakai Tombol_Filter bersama (components/FilterButton.tsx) di Defect Tracker dan Workspace.
+// "pager." dipakai Pager bersama (components/TablePager.tsx) di Workspace dan Tabel_Tiket Defect Tracker.
 export default {
   id: {
     'common.save': 'Simpan',
@@ -36,6 +39,15 @@ export default {
     'pref.lang.en': 'English',
 
     'splash.label': 'QAvolution sedang dimuat',
+
+    'filter.button': 'Filter',
+    'filter.button.a11y': 'Filter, {n} aktif',
+
+    'pager.prev': 'Halaman sebelumnya',
+    'pager.next': 'Halaman berikutnya',
+    'pager.page': 'Halaman {n}',
+    'pager.rowsPerPage': 'Baris per halaman',
+    'pager.perPage': '{n} / halaman',
 
     'cal.dow.mon': 'Sen',
     'cal.dow.tue': 'Sel',
@@ -85,6 +97,15 @@ export default {
     'pref.lang.en': 'English',
 
     'splash.label': 'QAvolution is loading',
+
+    'filter.button': 'Filter',
+    'filter.button.a11y': 'Filter, {n} active',
+
+    'pager.prev': 'Previous page',
+    'pager.next': 'Next page',
+    'pager.page': 'Page {n}',
+    'pager.rowsPerPage': 'Rows per page',
+    'pager.perPage': '{n} / page',
 
     'cal.dow.mon': 'Mon',
     'cal.dow.tue': 'Tue',

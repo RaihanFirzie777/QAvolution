@@ -117,7 +117,9 @@ describe('Doc Trasher dibuka dari FAB Workspace, bukan Profile (Requirement 14.1
 
   it('item Doc Trasher di Menu_FAB ber-ikon trash-outline dengan label aksesibilitas trasher.menu.a11y', () => {
     expect(fab).toContain("trasher: 'trash-outline'");
-    expect(fab).toContain('accessibilityLabel={t(item.a11yKey)}');
+    // Item dirender ActionFab generik (Phase 12 Part 2 task 55.1) dari entri WorkspaceFab.
+    expect(fab).toContain('items={ENTRIES}');
+    expect(read('components/ActionFab.tsx')).toContain('accessibilityLabel={t(item.a11yKey)}');
   });
 
   it('Workspace membuka DocTrasherScreen dan back sistem menutupnya lewat OverlayStack', () => {

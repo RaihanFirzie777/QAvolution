@@ -31,7 +31,9 @@ afterEach(() => {
 describe('kunci dan penyimpanan', () => {
   it('menu dan kunci sesuai format', () => {
     expect([...COACH_MENUS]).toEqual(['dashboard', 'workspace', 'history', 'profil']);
-    expect(coachKey('history')).toBe('qavolution.coach.history.v1');
+    // Phase 12 Part 2 (Requirement 57.2): tur lengkap history naik ke versi 2 dengan bentuk .full.v2; menu lain tetap v1.
+    expect(coachKey('history')).toBe('qavolution.coach.history.full.v2');
+    expect(coachKey('workspace')).toBe('qavolution.coach.workspace.v1');
   });
 
   it('baca: true hanya bila nilai "true"; gagal baca dianggap sudah dilihat', async () => {

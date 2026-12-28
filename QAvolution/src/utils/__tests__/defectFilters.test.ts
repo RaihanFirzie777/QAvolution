@@ -11,9 +11,9 @@ import {
   type DefectFilters,
 } from '../defectFilters';
 import { DEMAND_FILTER_OPTIONS } from '../defectChoices';
-import { buildGroupScopeJql } from '../defectGroupScope';
+import { buildDefectScopeJql } from '../defectScope';
 
-const labels = { all: 'Semua', from: 'Dari', to: 'Sampai', assignee: 'Assignee' };
+const labels = { all: 'Semua', from: 'Dari', to: 'Sampai', assignee: 'Assignee', project: 'Project', task: 'Task' };
 
 const pnArb = fc.stringMatching(/^\d{5,12}$/);
 
@@ -36,10 +36,33 @@ describe('defectFilters examples', () => {
       status: 'Open',
       demand: null,
       assignee: null,
+      projectId: null,
+      taskKey: null,
     };
     expect(buildFilterJql(f)).toBe(
       'created >= "2025-12-01" AND created <= "2025-12-15 23:59" AND priority = "High" AND status = "Open"',
     );
+  });
+
+  it('Project and Jira Task key never appear in the filter JQL (scope is handled by defectScope)', () => {
+    expect(buildFilterJql({ ...defaultFilters(), projectId: 'p1', taskKey: 'BRIMO25-12345' })).toBe('');
+    const f = { ...defaultFilters(), priority: 'High', projectId: 'p1', taskKey: 'BRIMO25-12345' };
+    expect(buildFilterJql(f)).toBe('priority = "High"');
+  });
+
+  it('validates the Jira Task key with parseJiraIssueKey (reason taskKey)', () => {
+    expect(validateFilters({ ...defaultFilters(), taskKey: 'abc' })).toEqual({ ok: false, reason: 'taskKey' });
+    expect(validateFilters({ ...defaultFilters(), taskKey: 'SQA-' })).toEqual({ ok: false, reason: 'taskKey' });
+    for (const ok of ['BRIMO25-12345', 'brimo25-12345', ' SQA-7 ', 'https://jira.example.com/browse/SQA-7']) {
+      expect([ok, validateFilters({ ...defaultFilters(), taskKey: ok })]).toEqual([ok, { ok: true }]);
+    }
+    expect(validateFilters({ ...defaultFilters(), taskKey: null })).toEqual({ ok: true });
+    expect(validateFilters({ ...defaultFilters(), taskKey: '  ' })).toEqual({ ok: true });
+  });
+
+  it('isDefaultFilters checks Project and Jira Task key', () => {
+    expect(isDefaultFilters({ ...defaultFilters(), projectId: 'p1' })).toBe(false);
+    expect(isDefaultFilters({ ...defaultFilters(), taskKey: 'SQA-1' })).toBe(false);
   });
 
   it('skips invalid dates and escapes quotes/backslashes', () => {
@@ -65,28 +88,26 @@ describe('defectFilters examples', () => {
     );
   });
 
-  it('integrates with buildGroupScopeJql', () => {
-    const groups = [
-      {
-        id: 'g1',
-        title: 'T',
-        sitTaskKey: 'SQA-1',
-        createdAt: '2025-01-01',
-        defects: [{ jiraKey: 'SQA-2' }],
-      },
-    ] as unknown as Parameters<typeof buildGroupScopeJql>[0];
+  it('integrates with buildDefectScopeJql', () => {
     const extra = combineExtraJql('ORDER BY created DESC', 'priority = "High"');
-    expect(buildGroupScopeJql(groups, 'all', extra)).toBe(
-      'parent in (SQA-1) AND (priority = "High") ORDER BY created DESC',
-    );
+    expect(buildDefectScopeJql(['SQA-1'], extra)).toBe('parent = SQA-1 AND (priority = "High") ORDER BY created DESC');
     const extra2 = combineExtraJql('status != Cancelled ORDER BY created DESC', 'priority = "High"');
-    expect(buildGroupScopeJql(groups, 'all', extra2)).toBe(
-      'parent in (SQA-1) AND ((status != Cancelled) AND priority = "High") ORDER BY created DESC',
+    expect(buildDefectScopeJql(['SQA-1', 'QRIS-7'], extra2)).toBe(
+      'parent in (SQA-1, QRIS-7) AND ((status != Cancelled) AND priority = "High") ORDER BY created DESC',
     );
   });
 
   it('summarises filters', () => {
-    const f: DefectFilters = { dateFrom: '2025-12-01', dateTo: '2025-12-15', priority: 'High', status: 'Open', demand: null, assignee: null };
+    const f: DefectFilters = {
+      dateFrom: '2025-12-01',
+      dateTo: '2025-12-15',
+      priority: 'High',
+      status: 'Open',
+      demand: null,
+      assignee: null,
+      projectId: null,
+      taskKey: null,
+    };
     expect(filterSummary(f, labels)).toBe('01/12/2025 – 15/12/2025 · High · Open');
     expect(filterSummary({ ...f, demand: 'Agile' }, labels)).toBe('01/12/2025 – 15/12/2025 · High · Open · Agile');
     expect(filterSummary({ ...f, assignee: '90187245' }, labels)).toBe(
@@ -94,6 +115,23 @@ describe('defectFilters examples', () => {
     );
     expect(filterSummary({ ...defaultFilters(), dateTo: '2025-12-15' }, labels)).toBe('Sampai 15/12/2025');
     expect(filterSummary({ ...defaultFilters(), assignee: ' 90187245 ' }, labels)).toBe('Assignee 90187245');
+  });
+
+  it('summarises Project (by title) and Jira Task key first', () => {
+    const f = { ...defaultFilters(), projectId: 'p1', taskKey: 'brimo25-12345', priority: 'High' };
+    expect(filterSummary(f, labels, { projectTitle: 'Mobile Banking' })).toBe(
+      'Project Mobile Banking · Task BRIMO25-12345 · High',
+    );
+    expect(filterSummary({ ...defaultFilters(), taskKey: 'SQA-7' }, labels)).toBe('Task SQA-7');
+    expect(filterSummary({ ...defaultFilters(), projectId: 'p1' }, labels, { projectTitle: ' Mobile ' })).toBe(
+      'Project Mobile',
+    );
+    // Judul tidak diberikan: bagian Project dilewati.
+    expect(filterSummary({ ...defaultFilters(), projectId: 'p1', status: 'Open' }, labels)).toBe('Open');
+    // Judul diabaikan bila Project tidak dipilih.
+    expect(filterSummary({ ...defaultFilters(), status: 'Open' }, labels, { projectTitle: 'X' })).toBe('Open');
+    // Label kosong: nilai saja tanpa spasi di depan.
+    expect(filterSummary({ ...defaultFilters(), taskKey: 'SQA-7' }, { ...labels, task: '' })).toBe('SQA-7');
   });
 });
 
@@ -167,7 +205,16 @@ describe('defectFilters properties', () => {
 
 describe('defectFilters Assignee (Requirement 45.3, 45.4)', () => {
   it('has no taskId and defaults Assignee to null (semua assignee)', () => {
-    expect(defaultFilters()).toEqual({ dateFrom: null, dateTo: null, priority: null, status: null, demand: null, assignee: null });
+    expect(defaultFilters()).toEqual({
+      dateFrom: null,
+      dateTo: null,
+      priority: null,
+      status: null,
+      demand: null,
+      assignee: null,
+      projectId: null,
+      taskKey: null,
+    });
     expect(isDefaultFilters({ ...defaultFilters(), assignee: '90187245' })).toBe(false);
   });
 

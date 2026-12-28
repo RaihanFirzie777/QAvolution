@@ -242,8 +242,8 @@ function fail<T>(error: ConfluenceError, auth: ConfluenceAuth['kind']): ClientRe
   return { ok: false, error, message: mapConfluenceError(error, auth) };
 }
 
-/** Host dari baseUrl https; null bila bukan https atau berisi kredensial. */
-function hostOf(baseUrl: string): string | null {
+/** Host dari baseUrl https; null bila bukan https atau berisi kredensial. Dipakai juga confluenceAttachments. */
+export function hostOf(baseUrl: string): string | null {
   const trimmed = typeof baseUrl === 'string' ? baseUrl.trim() : '';
   if (!/^https:\/\//i.test(trimmed)) return null;
   const rest = trimmed.slice('https://'.length);

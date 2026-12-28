@@ -488,7 +488,7 @@ describe('resolveAuth (PAT first, Phase 5)', () => {
     const r = await resolveAuth(f.client, BASE, { tokenId: 'S' }, async () => ({ token: 'T' }), async () => {
       marks += 1;
     });
-    expect(r).toEqual({ ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected });
+    expect(r).toEqual({ ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected, status });
     expect(marks).toBe(1);
   });
 

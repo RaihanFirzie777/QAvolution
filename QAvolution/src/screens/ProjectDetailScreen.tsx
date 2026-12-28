@@ -4,7 +4,7 @@
 // di EvidenceViewer. Tombol Hapus memakai HapusDialog.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import Breadcrumb from '../components/Breadcrumb';
 import ChoiceDialog from '../components/ChoiceDialog';
@@ -13,8 +13,11 @@ import { useCoachScroller } from '../components/coach/useCoachScroller';
 import CollaboratorList from '../components/CollaboratorList';
 import DeleteFlowDialogs from '../components/DeleteFlowDialogs';
 import DeleteRequestCard, { showDeleteRequestCard } from '../components/DeleteRequestCard';
+import { jiraBrowseUrl } from '../components/defect/defectTone';
 import EvidenceViewer from '../components/EvidenceViewer';
 import HapusDialog from '../components/HapusDialog';
+import JiraTaskDialog from '../components/JiraTaskDialog';
+import ProjectJiraTaskRow from '../components/ProjectJiraTaskRow';
 import RunCard from '../components/RunCard';
 import ShareProjectButton from '../components/ShareProjectButton';
 import SharedSyncBar from '../components/SharedSyncBar';
@@ -39,7 +42,7 @@ import {
   savedResultOf,
   savedResultsOf,
 } from '../store/projectProgress';
-import { previewRunFor, scenarioTestCasesForProject } from '../store/scenario';
+import { previewRunFor, scenarioTestCasesForProject, type ProjectJiraTask } from '../store/scenario';
 import { jiraTestLabel } from '../store/scenarioJira';
 import { useStore } from '../store/StoreProvider';
 import type { EvidenceItem, ProjectRun, ProjectStatus, RunTester } from '../types/scenario';
@@ -50,6 +53,7 @@ import { showCollaborators } from '../utils/collaborators';
 import { requestStatus } from '../utils/deleteApproval';
 import { haptic } from '../utils/haptics';
 import { showSyncBar, tcSyncMarkers } from '../utils/sharedSyncView';
+import ScPreviewScreen from './ScPreviewScreen';
 
 export type ProjectDetailScreenProps = {
   projectId: string;
@@ -90,7 +94,7 @@ function newestFirst(runs: ProjectRun[]): ProjectRun[] {
 }
 
 export default function ProjectDetailScreen({ projectId, session, onBack, isLocked, onContinue }: ProjectDetailScreenProps) {
-  const { state, deleteScenarioProject, markProjectCompleted } = useStore();
+  const { state, deleteScenarioProject, markProjectCompleted, setProjectJiraTask } = useStore();
   const { t } = useI18n();
   const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
@@ -118,6 +122,14 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     if (!deleting) setPendingDelete(null);
   });
   useBackClosable(choiceOpen, () => setChoiceOpen(false));
+  // Phase 12 task 40.2 (Requirement 32.3, 32.9): Layar_Preview sebagai sub-layar penuh. Back sistem menutupnya
+  // (EvidenceViewer di dalam Layar_Preview didaftarkan sesudah entri ini, jadi tertutup lebih dulu).
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useBackClosable(previewOpen, () => setPreviewOpen(false));
+  // Phase 12 task 52.3 (Requirement 50.4, 50.7): dialog Jira Task. State dideklarasikan sebelum return bersyarat;
+  // JiraTaskDialog mendaftarkan entri OverlayStack-nya sendiri lewat useBackClosable(visible && !checking, onClose),
+  // sehingga back sistem tidak menutup dialog selama pemeriksaan berjalan.
+  const [jiraTaskOpen, setJiraTaskOpen] = useState(false);
   // Status permintaan hapus diperbarui saat layar dibuka (selanjutnya oleh pengecekan berkala di MainTabNavigator).
   useEffect(() => {
     void inbox.refresh();
@@ -187,6 +199,11 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     }
   };
 
+  // Semua hook sudah dipanggil di atas; Layar_Preview menggantikan isi Detail Project selama terbuka.
+  if (previewOpen) {
+    return <ScPreviewScreen projectId={projectId} session={session} onClose={() => setPreviewOpen(false)} />;
+  }
+
   if (!project) {
     return (
       <Screen>
@@ -236,6 +253,24 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
     );
   };
 
+  // Requirement 50.5: Jira Task yang lolos pemeriksaan disimpan, dialog ditutup, lalu snackbar sukses.
+  const saveJiraTask = (task: ProjectJiraTask) => {
+    setProjectJiraTask(projectId, task);
+    setJiraTaskOpen(false);
+    haptic.success();
+    snackbar.show(t('hist.project.jiraTask.saved'));
+  };
+
+  // Requirement 50.8: buka issue di Jira; gagal membuka menampilkan snackbar galat.
+  const openJiraTask = async (key: string) => {
+    try {
+      await Linking.openURL(jiraBrowseUrl(key));
+    } catch {
+      haptic.error();
+      snackbar.show(t('hist.project.jiraTask.openFailed'));
+    }
+  };
+
   return (
     <Screen>
       <AppBar title={project.title.trim()} wrapTitle onBack={onBack} />
@@ -252,6 +287,14 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           <Tag label={productName(project.productId)} tone="brand" />
           <Tag label={t(STATUS_KEY[project.status])} />
         </View>
+
+        {/* Requirement 50.1 sampai 50.3, 50.9: baris Jira Task untuk semua project, termasuk project tertaut. */}
+        <ProjectJiraTaskRow
+          taskKey={project.jiraTaskKey ?? null}
+          taskTitle={project.jiraTaskTitle ?? null}
+          onEdit={() => setJiraTaskOpen(true)}
+          onOpen={(key) => void openJiraTask(key)}
+        />
 
         {showSyncBar(project) ? (
           <SharedSyncBar
@@ -272,6 +315,19 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
 
         {project.status === 'Approved' ? (
           <Button variant="secondary" label={t('ws.complete.button')} onPress={completeProject} />
+        ) : null}
+
+        {/* Requirement 32.1, 32.2: tombol Preview SC Page di atas Share Project, hanya bila project punya test case. */}
+        {testCases.length > 0 ? (
+          <CoachTarget id="pd.preview">
+            <Button
+              variant="secondary"
+              icon="document-text-outline"
+              label={t('scp.open')}
+              accessibilityLabel={t('scp.open.a11y')}
+              onPress={() => setPreviewOpen(true)}
+            />
+          </CoachTarget>
         ) : null}
 
         <CoachTarget id="pd.share">
@@ -416,6 +472,14 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
 
       <DeleteFlowDialogs runner={runner} />
       {executeDialog}
+
+      <JiraTaskDialog
+        visible={jiraTaskOpen}
+        initialKey={project.jiraTaskKey ?? null}
+        personalNumber={personalNumber}
+        onClose={() => setJiraTaskOpen(false)}
+        onSaved={saveJiraTask}
+      />
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>

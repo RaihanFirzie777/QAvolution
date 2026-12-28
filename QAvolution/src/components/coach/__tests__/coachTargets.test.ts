@@ -8,11 +8,13 @@ import {
   COACH_STEPS_BY_MENU,
   COACH_WHATS_NEW_BY_MENU,
   DASHBOARD_MENU_TOUR,
+  DEFECT_FAB_TOUR,
   WORKSPACE_FAB_TOUR,
 } from '../../../constants/coachSteps';
 import { helpSections } from '../../../constants/help';
 import { MAIN_TABS } from '../../../navigation/MainTabBar';
 import { NEW_PROJECT_MENU_ITEMS } from '../../../utils/newProjectMenu';
+import { DEFECT_FAB_ITEMS, DEFECT_FAB_TARGET } from '../../../utils/defectFab';
 import { WORKSPACE_FAB_ITEMS, WORKSPACE_FAB_TARGET } from '../../../utils/workspaceFab';
 import { COACH_MENUS, SCREEN_TOUR_IDS, type CoachMenu, type ScreenTourId } from '../../../utils/coachmark';
 
@@ -54,9 +56,15 @@ describe('sasaran coachmark terpasang', () => {
           expect(tabBar).toContain('id={`tab.${tab.key}`}');
           expect(MAIN_TABS.map((t) => `tab.${t.key}`)).toContain(id);
         } else if (id === WORKSPACE_FAB_TARGET) {
-          // FAB Workspace dirender oleh WorkspaceFab (di dalam View root WorkspaceScreen).
-          expect(read('components/WorkspaceFab.tsx')).toContain('<CoachTarget id={WORKSPACE_FAB_TARGET}>');
+          // FAB Workspace dirender oleh WorkspaceFab (di dalam View root WorkspaceScreen) lewat ActionFab generik.
+          expect(read('components/WorkspaceFab.tsx')).toContain('fabTargetId={WORKSPACE_FAB_TARGET}');
+          expect(read('components/ActionFab.tsx')).toContain('<CoachTarget id={fabTargetId}>');
           expect(screen).toContain('<WorkspaceFab ');
+        } else if (id === DEFECT_FAB_TARGET) {
+          // FAB Defect dirender oleh DefectFab (di dalam Screen DefectTrackerScreen) lewat ActionFab generik.
+          expect(read('components/defect/DefectFab.tsx')).toContain('fabTargetId={DEFECT_FAB_TARGET}');
+          expect(read('components/ActionFab.tsx')).toContain('<CoachTarget id={fabTargetId}>');
+          expect(screen).toContain('<DefectFab ');
         } else if (id.startsWith('dash.menu')) {
           // Item Menu_New_Project dirender dari NEW_PROJECT_MENU_ITEMS dan hanya terpasang saat menu terbuka.
           expect(NEW_PROJECT_MENU_ITEMS.map((i) => i.targetId)).toContain(id);
@@ -150,12 +158,17 @@ describe('sasaran coachmark terpasang', () => {
 
   it('Workspace: FAB dan item Menu_FAB punya CoachTarget; Doc Trasher sub-layar Workspace (Requirement 25.1 sampai 25.3)', () => {
     const fab = read('components/WorkspaceFab.tsx');
-    expect(fab).toContain('<CoachTarget id={WORKSPACE_FAB_TARGET}>');
-    expect(fab).toContain('<CoachTarget key={item.key} id={item.targetId}>');
+    const actionFab = read('components/ActionFab.tsx');
+    expect(fab).toContain('<ActionFab');
+    expect(fab).toContain('fabTargetId={WORKSPACE_FAB_TARGET}');
+    expect(fab).toContain('items={ENTRIES}');
+    expect(fab).toContain('WORKSPACE_FAB_ITEMS.map');
+    expect(actionFab).toContain('<CoachTarget id={fabTargetId}>');
+    expect(actionFab).toContain('<CoachTarget key={item.key} id={item.targetId}>');
     expect(WORKSPACE_FAB_TARGET).toBe('ws.fab');
-    expect(WORKSPACE_FAB_ITEMS.map((i) => i.targetId)).toEqual(['ws.fabTrasher', 'ws.fabSqa']);
+    expect(WORKSPACE_FAB_ITEMS.map((i) => i.targetId)).toEqual(['ws.fabTrasher', 'ws.fabSqa', 'ws.fabExport']);
     const screen = read('screens/WorkspaceScreen.tsx');
-    expect(screen).toContain('<WorkspaceFab onTrasher={openTrasher} onSqa={openSqa} />');
+    expect(screen).toMatch(/<WorkspaceFab\s+onTrasher=\{openTrasher\}\s+onSqa=\{openSqa\}\s+onExport=\{openExport\}\s*\/>/);
     expect(screen).toContain('return <DocTrasherScreen session={session} onBack={() => setTrasherOpen(false)} />;');
   });
 
@@ -168,8 +181,12 @@ describe('sasaran coachmark terpasang', () => {
   });
 
   it('Workspace: WorkspaceFab mendaftarkan aksi openMenu dan closeMenu di lingkup tur mini, dilepas saat unmount (Requirement 29.2)', () => {
-    const fab = read('components/WorkspaceFab.tsx');
-    expect(fab).toContain('registerCoachActions(WORKSPACE_FAB_SCOPE, {');
+    // Penyambungan Workspace: lingkup dan tur mini diteruskan ke ActionFab; pendaftaran aksi ada di ActionFab.
+    const ws = read('components/WorkspaceFab.tsx');
+    expect(ws).toContain('tourScope={WORKSPACE_FAB_SCOPE}');
+    expect(ws).toContain('tour={WORKSPACE_FAB_TOUR}');
+    const fab = read('components/ActionFab.tsx');
+    expect(fab).toContain('registerCoachActions(tourScope, {');
     expect(fab).not.toContain("registerCoachActions('workspace', {");
     expect(fab).toContain('openMenu: () => setMenuOpen(true)');
     expect(fab).toContain('closeMenu: () => setMenuOpen(false)');
@@ -177,9 +194,12 @@ describe('sasaran coachmark terpasang', () => {
   });
 
   it('Workspace: tur mini Menu_FAB dimulai saat menu terbuka dan penanda belum ada, sekali per kemunculan FAB', () => {
-    const fab = read('components/WorkspaceFab.tsx');
-    expect(fab).toContain('loadCoachSeen(WORKSPACE_FAB_SCOPE)');
-    expect(fab).toContain("startTour(WORKSPACE_FAB_SCOPE, WORKSPACE_FAB_TOUR, 'screen')");
+    const ws = read('components/WorkspaceFab.tsx');
+    expect(ws).toContain('tourScope={WORKSPACE_FAB_SCOPE}');
+    expect(ws).toContain('tour={WORKSPACE_FAB_TOUR}');
+    const fab = read('components/ActionFab.tsx');
+    expect(fab).toContain('loadCoachSeen(tourScope)');
+    expect(fab).toContain("startTour(tourScope, tour, 'screen')");
     expect(fab).toMatch(/if \(!menuOpen \|\| fabTourStartedRef\.current \|\| coachBusy\) return undefined;/);
     expect(fab).toMatch(/fabTourStartedRef\.current = true;\s*startTour\(/);
     // Menunggu item terpasang; banner persetujuan dan overlay lain menahan tur (menu sendiri satu entri OverlayStack).
@@ -188,16 +208,70 @@ describe('sasaran coachmark terpasang', () => {
     expect(fab).toContain('shouldStartTour({ seen, ready: true, blocked })');
     // Tidak memakai startTour('workspace', ...): itu akan menyimpan penanda v1 Workspace.
     expect(fab).not.toMatch(/startTour\('workspace'/);
+    expect(ws).not.toMatch(/startTour\(/);
   });
 
   it('Workspace: selama tur berjalan FAB, penutup menu, dan item tidak merespons ketukan', () => {
-    const fab = read('components/WorkspaceFab.tsx');
+    const fab = read('components/ActionFab.tsx');
     expect(fab).toContain('const coachBusy = coachActive !== null;');
     expect(fab).toMatch(/const toggleMenu = \(\) => \{\s*if \(coachBusy\) return;/);
     expect(fab).toMatch(/const closeMenu = \(\) => \{\s*if \(coachBusyRef\.current\) return;/);
-    expect(fab).toMatch(/const pickItem = \(key: WorkspaceFabKey\) => \{\s*if \(coachBusyRef\.current\) return;/);
+    expect(fab).toMatch(
+      /const pickItem = \(key: K, disabled: boolean\) => \{\s*if \(!canPickFabItem\(\{ coachBusy: coachBusyRef\.current, disabled \}\)\) return;/,
+    );
     expect(fab).toContain('onPress={toggleMenu}');
     expect(fab).toContain('onPress={closeMenu}');
+    // WorkspaceFab tidak menjalankan handler sendiri: pilihan selalu lewat pickItem ActionFab (onPick).
+    expect(read('components/WorkspaceFab.tsx')).toContain('onPick={pickItem}');
+  });
+
+  it('Defect Tracker: hist.fab, hist.fabManual, dan hist.fabGenerate terpasang lewat DefectFab dan ActionFab (Requirement 54.1, 57.3)', () => {
+    const fab = read('components/defect/DefectFab.tsx');
+    const actionFab = read('components/ActionFab.tsx');
+    expect(DEFECT_FAB_TARGET).toBe('hist.fab');
+    expect(DEFECT_FAB_ITEMS.map((i) => i.targetId)).toEqual(['hist.fabManual', 'hist.fabGenerate']);
+    // Tombol: fabTargetId; item: DEFECT_FAB_ITEMS diteruskan sebagai items lalu dirender lewat items.map.
+    expect(fab).toContain('<ActionFab');
+    expect(fab).toContain('fabTargetId={DEFECT_FAB_TARGET}');
+    expect(fab).toContain('DEFECT_FAB_ITEMS.map');
+    expect(fab).toContain('items={entries}');
+    expect(actionFab).toContain('<CoachTarget id={fabTargetId}>');
+    expect(actionFab).toContain('items.map');
+    expect(actionFab).toContain('<CoachTarget key={item.key} id={item.targetId}>');
+    const itemIds = DEFECT_FAB_ITEMS.map((i) => i.targetId);
+    for (const step of DEFECT_FAB_TOUR) {
+      const id = step.targetId as string;
+      expect([id, id === DEFECT_FAB_TARGET || itemIds.includes(id)]).toEqual([id, true]);
+    }
+    // Aksi openMenu/closeMenu dan pemicu tur mini didaftarkan ActionFab di lingkup tur Defect.
+    expect(fab).toContain('tourScope={DEFECT_FAB_SCOPE}');
+    expect(fab).toContain('tour={DEFECT_FAB_TOUR}');
+    expect(fab).toContain('onPick={pickItem}');
+    const screen = read('screens/DefectTrackerScreen.tsx');
+    expect(screen).toContain('<DefectFab canAct={canAct} onOpen={setTicketModal} />');
+    expect(screen).not.toContain('hist.create');
+  });
+
+  it('Defect Tracker: semua sasaran Tur_History terpasang (FAB lewat DefectFab, Filter, grafik, tabel) (Requirement 57.1)', () => {
+    const screen = read('screens/DefectTrackerScreen.tsx');
+    expect(COACH_STEPS_BY_MENU.history.map((s) => s.targetId)).toEqual([
+      DEFECT_FAB_TARGET,
+      'hist.actions',
+      'hist.charts',
+      'hist.table',
+    ]);
+    // hist.fab: DefectFab dirender di dalam Screen sesudah Content (bukan di dalam ScrollView).
+    expect(read('components/defect/DefectFab.tsx')).toContain('fabTargetId={DEFECT_FAB_TARGET}');
+    expect(screen.indexOf('</Content>')).toBeLessThan(screen.indexOf('<DefectFab '));
+    // hist.actions membungkus pencarian tiket dan tombol Filter (Requirement 71.1); hist.charts dan hist.table membungkus grafik dan tabel tiket.
+    expect(screen).toMatch(/<CoachTarget id="hist\.actions">\s*<View style=\{ACTIONS_ROW\}>\s*<DefectSearchField[\s\S]*?<FilterButton/);
+    expect(screen).toMatch(/<CoachTarget id="hist\.charts">\s*<DefectCharts /);
+    expect(screen).toMatch(/<CoachTarget id="hist\.table">\s*<DefectIssueTable/);
+    // Grafik dan tabel ada di dalam ScrollView (langkah scroll), Filter di atasnya.
+    const content = screen.slice(screen.indexOf('<Content'), screen.indexOf('</Content>'));
+    expect(content).toContain('{...coachScroll}');
+    expect(content).toContain('<CoachTarget id="hist.actions">');
+    expect(content).toContain('{data}');
   });
 
   it('Content meneruskan scrollRef ke ScrollView tanpa mengubah perilaku lama', () => {
@@ -293,8 +367,12 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
     expect(src).toMatch(/<CoachTarget id="si\.read">\s*<Button/);
   });
 
-  it('Detail project: Bagikan project, dropdown Collaborator (hanya dengan SC Page), dan tombol Hapus', () => {
+  it('Detail project: Preview SC Page, Bagikan project, dropdown Collaborator (hanya dengan SC Page), dan tombol Hapus', () => {
     const src = read('screens/ProjectDetailScreen.tsx');
+    // Phase 12 (Requirement 39.1): tombol Preview SC Page (hanya bila ada test case) tepat sebelum pd.share.
+    expect(src).toMatch(/testCases\.length > 0 \? \(\s*<CoachTarget id="pd\.preview">\s*<Button/);
+    expect(src.indexOf('<CoachTarget id="pd.preview">')).toBeGreaterThan(-1);
+    expect(src.indexOf('<CoachTarget id="pd.preview">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.share">'));
     expect(src).toMatch(/<CoachTarget id="pd\.share">\s*<ShareProjectButton/);
     expect(src).toMatch(
       /showCollaborators\(project\) \? \(\s*<CoachTarget id="pd\.collab">\s*<CollaboratorList projectId=\{projectId\} \/>\s*<\/CoachTarget>/,
@@ -344,6 +422,10 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
     const np = read('screens/scenario/NewProjectScreen.tsx');
     expect(np).toMatch(/<CoachTarget id="np\.folder">\s*<Field/);
     expect(np).toMatch(/<CoachTarget id="np\.epic">\s*<Field/);
+    // Phase 12 Part 2 (Requirement 57.6): field Jira Task punya sasaran sendiri, di antara epic dan tombol.
+    expect(np).toMatch(/<CoachTarget id="np\.jiraTask">\s*<JiraTaskField/);
+    expect(np.indexOf('<CoachTarget id="np.epic">')).toBeLessThan(np.indexOf('<CoachTarget id="np.jiraTask">'));
+    expect(np.indexOf('<CoachTarget id="np.jiraTask">')).toBeLessThan(np.indexOf('<CoachTarget id="np.actions">'));
     expect(np).toMatch(/<CoachTarget id="np\.actions">\s*<View style=\{\{ gap: 10 \}\}>/);
     const imp = read('screens/scenario/ScenarioImportScreen.tsx');
     expect(imp).toMatch(/<CoachTarget id="imp\.form">\s*<Card/);

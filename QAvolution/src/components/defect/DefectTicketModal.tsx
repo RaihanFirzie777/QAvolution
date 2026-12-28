@@ -41,6 +41,7 @@ import { confirmSpec } from '../../utils/confirmDialog';
 import { screenshotAttachmentMeta } from '../../utils/defectForm';
 import { downloadMimeType, isDownloadableUrl, isUsableDownload, type ScreenshotDownloadPort } from '../../utils/defectImportFlow';
 import { configErrorKey, resolveTicketConfig } from '../../utils/defectJiraDiscovery';
+import type { ProjectTaskOption } from '../../utils/defectScope';
 import type { TicketAction } from '../../utils/defectTableActions';
 import {
   buildTicketRequest,
@@ -63,11 +64,11 @@ import {
   type TicketOutcome,
   type UploadResult,
 } from '../../utils/defectTicketFlow';
-import { decideSitLookup } from '../../utils/defectWizard';
 import { draftDeleteConfirmSpec } from '../../utils/draftDeleteDialog';
 import { nextId } from '../../utils/ids';
 import { jiraCredentials } from '../../utils/jiraCredentials';
 import { parseJiraIssueKey } from '../../utils/jiraIssueLink';
+import { checkJiraTask } from '../../utils/jiraTaskCheck';
 import { setOperationBusy } from '../../utils/operationBusy';
 import {
   addDraft,
@@ -95,6 +96,8 @@ export type DefectTicketModalProps = {
   initialDrafts?: TicketDraftItem[];
   /** Jumlah baris sumber yang dilewati (tanpa Descriptions); tampil sebagai Notice bila > 0. */
   initialSkipped?: number;
+  /** Pilihan_Jira_Task (Req 55): project Produk_Aktif yang punya Jira_Task (projectTaskOptions). */
+  taskOptions: readonly ProjectTaskOption[];
   /** created = true bila minimal satu tiket berhasil dibuat selama modal terbuka. */
   onClose: (created: boolean) => void;
   /** Hanya untuk tes: pengganti PAT, fetch Jira, pemilih gambar, dan unduhan gambar. */
@@ -180,6 +183,7 @@ export default function DefectTicketModal({
   initialTask,
   initialDrafts,
   initialSkipped,
+  taskOptions,
   onClose,
   loadPat,
   fetchFn,
@@ -475,26 +479,25 @@ export default function DefectTicketModal({
     const token = ++checkTokenRef.current;
     checkingRef.current = true;
     setCheck({ checking: true, errorKey: null });
-    let errorKey: string | null = null;
-    let found: { key: string; title: string } | null = null;
-    try {
-      const pat = await loadPatFn();
-      if (pat === null || pat.trim() === '') {
-        errorKey = 'defect.pat.missing';
-      } else {
-        const result = await makeClient().getIssue(key);
-        const decision = decideSitLookup(result, key);
-        if (decision.ok) found = { key: decision.key, title: decision.title };
-        else errorKey = decision.errorKey;
-      }
-    } catch {
-      errorKey = 'defect.error.generic';
-    }
+    // Urutan PAT, getIssue, decideSitLookup, dan galat lempar ada di utils/jiraTaskCheck (dipakai bersama).
+    const checked = await checkJiraTask(input, { loadPat: loadPatFn, client: makeClient });
+    const errorKey: string | null = checked.ok ? null : checked.errorKey;
+    const found: { key: string; title: string } | null = checked.ok ? { key: checked.key, title: checked.title } : null;
     if (token !== checkTokenRef.current) return; // teks berubah atau modal dibuka ulang
     checkingRef.current = false;
     if (!mountedRef.current) return;
     setCheck({ checking: false, errorKey });
     if (found !== null && taskInputRef.current === input) setTask({ key: found.key, title: found.title, input });
+  };
+
+  /** Pilihan_Jira_Task: isi field dengan key opsi lalu periksa seperti tombol Check (Req 55.3). */
+  const pickTask = (key: string) => {
+    if (busyRef.current) return;
+    changeTaskInput(key);
+    // State baru belum dirender: ref diisi sekarang agar checkTask membaca key terpilih, bukan isian lama.
+    taskInputRef.current = key;
+    taskRef.current = null;
+    void checkTask(true);
   };
 
   const onGenerateBusy = useCallback((b: boolean) => {
@@ -760,6 +763,7 @@ export default function DefectTicketModal({
                   personalNumber={personalNumber}
                   client={assigneeClient}
                   priorityNames={config?.priorityNames ?? []}
+                  taskOptions={taskOptions}
                   waitingConfig={discovery.loading}
                   onBusyChange={onGenerateBusy}
                   onDirtyChange={onGenerateDirty}
@@ -798,6 +802,8 @@ export default function DefectTicketModal({
                   taskInput={taskInput}
                   onTaskInputChange={changeTaskInput}
                   onCheck={() => void checkTask(true)}
+                  taskOptions={taskOptions}
+                  onPickTask={pickTask}
                   onTaskBlur={() => void checkTask(false)}
                   checking={check.checking}
                   taskErrorKey={check.errorKey}

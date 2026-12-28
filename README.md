@@ -1,6 +1,6 @@
 ﻿# QAvolution
 
-Aplikasi mobile untuk tim QA BRI: login BRIAM, dashboard produk, scenario testing, publikasi hasil ke Confluence, Defect Tracker berbasis Jira, dan alat bantu Jira (Doc Trasher, SQA Generate).
+Aplikasi mobile untuk tim QA BRI: login BRIAM, dashboard produk, scenario testing, publikasi hasil ke Confluence, Preview SC Page, Export PDF, Defect Tracker berbasis Jira, dan alat bantu Jira (Doc Trasher, SQA Generate).
 
 ## Isi repo
 
@@ -10,7 +10,7 @@ Aplikasi mobile untuk tim QA BRI: login BRIAM, dashboard produk, scenario testin
 | `backend/` | Backend Express + TypeScript + TypeORM (login BRIAM dan profil). Aplikasi mobile belum memakainya. Lihat `backend/README.md`. |
 | `briam-mcp/` | MCP server lokal untuk login BRIAM (ForgeRock OpenAM), dipakai dari Kiro. |
 | `scripts/` | Skrip PowerShell untuk setup, menjalankan di HP, dan build APK. |
-| `.kiro/specs/` | Spec fase yang masih aktif (Phase 10 dan 11). Spec fase lama ada di riwayat git. |
+| `.kiro/specs/` | Spec fase yang masih aktif (Phase 10, 11, dan 12). Spec fase lama ada di riwayat git. |
 | `docs/` | Dokumen pendukung, misalnya `release-signing.md`. |
 | `dist/` | Hasil build `QAvolution.apk` (tidak di-commit). |
 
@@ -43,6 +43,10 @@ Aplikasi mobile untuk tim QA BRI: login BRIAM, dashboard produk, scenario testin
 | 7 sampai 9 | Navigasi Workspace dan Defect, generator scenario, dan Defect Tracker awal. |
 | 10 | Defect Tracker berbasis Jira (grafik, tabel, filter, buat dan generate tiket) dan coachmark per menu. |
 | 11 | Project bersama (kode bagikan), kolaborasi page SC, tabel project terbaru, onboarding 5 slide, FAB Workspace (Doc Trasher, SQA Generate), dan Pusat Bantuan. |
+| 12 | Preview SC Page di Detail Project dengan pilihan Versi Lokal dan Versi Confluence. Export PDF dari FAB Workspace dengan Mode Project atau link SC Page. Aplikasi mencoba PDF dari Confluence dulu. Jika gagal, cadangan PDF dibuat di HP. Hasil bisa disimpan (tombol Simpan, hanya Android) atau dibuka (tombol Buka). Paket baru: `expo-print`. |
+| 12 (Enhancement) | Jira Task wajib di + New Project dan Generate Project. Project lama diberi Jira Task lewat Detail Project. Defect Tracker menampilkan tiket di bawah Jira Task project In Progress, dengan filter Project dan key Jira Task. Grafik baru "Dibuat oleh" dan baris total tiket dalam cakupan. FAB Defect dengan item Manual dan Generate. Tarik layar ke bawah untuk refresh, menggantikan tombol Refresh. Tabel Workspace urut akses terakhir dengan pagination 5/10/20/50/100 baris (bawaan 5). Export PDF: state dan cache per tab, Sampul PDF lokal mulai dari judul, dan gambar evidence tanpa nama berkas. Screenshot diizinkan. Coachmark History dan + New Project diperbarui. Tanpa paket baru. |
+| 12 (Enhancement Filter) | Tombol Filter bersama di Workspace dan Defect Tracker: pil dengan ikon corong, teks "Filter", dan lencana jumlah filter aktif. Workspace: tombol sebaris teks "Menampilkan x–y dari n project" di bawah pencarian. Filter Status dan Tanggal dibuat pindah ke sheet, pencarian nama tetap di halaman. Defect Tracker: tombol rata kanan di atas grafik, menggantikan tombol Tambah Filter selebar penuh. Kedua sheet memakai kerangka yang sama. Teks coachmark filter Workspace dan Defect Tracker diperbarui. Tanpa paket baru. |
+| 12 (Enhancement 2) | State UI sesi: filter dan pencarian Defect Tracker, serta filter, pencarian, halaman, dan ukuran halaman Workspace bertahan saat pindah menu. State hanya di memori dan hilang saat logout atau aplikasi dimatikan. Saran key Jira Task (maksimal 3) di sheet filter Defect, dari Jira Task project Workspace dulu lalu issue picker Jira. Kartu Defect Rate menggantikan grafik "Dibuat oleh". Tabel tiket Defect: pencarian pindah ke kiri tombol Filter di atas grafik, teks "Menampilkan x–y dari n data" di bawah judul tabel, dan footer memakai `TablePager` seperti Workspace. Teks coachmark filter Defect Tracker diperbarui. Tanpa paket baru. |
 
 Catatan per fase:
 
@@ -51,8 +55,19 @@ Catatan per fase:
 - **Fitur AI.** Tombol "Generate via AI" masih nonaktif sampai ada endpoint LLM, kunci, dan persetujuan kebijakan data.
 - **iOS.** URL scheme dan App Store untuk BRImo dan Qita belum dikonfirmasi di `src/constants/config.ts`.
 - **SQA Generate.** Kode produk QITA dan BRILINK untuk saran key `SQA<kode><tahun>` masih tebakan. Key tetap bisa diubah di layar.
-
-## 1. Setup (sekali)
+- **PDF Confluence.** Endpoint `/spaces/flyingpdf/pdfpageexport.action` belum diuji dengan PAT di Confluence BRI. Jika gagal (tanpa SC Page, tanpa PAT, galat HTTP, jaringan, timeout 60 detik, host ditolak, atau isi bukan PDF), aplikasi otomatis membuat PDF lokal dan menampilkan alasannya di layar hasil. Mode link SC Page tetap butuh PAT untuk membaca halaman, jadi tanpa PAT tidak ada cadangan.
+- **Screenshot diizinkan.** FLAG_SECURE tidak aktif: `QAvolution/app.json` mendaftarkan `["./plugins/withSecureWindow", { "enabled": false }]`, jadi screenshot dan rekam layar diizinkan di semua build. Risikonya: evidence, daftar project, dan kolom PAT bisa ikut tertangkap di screenshot, rekaman, atau thumbnail Recent Apps. PDF yang disimpan atau dibuka di aplikasi lain juga tidak terlindungi. Untuk mengaktifkan kembali, ganti entri itu menjadi `"./plugins/withSecureWindow"` (hapus opsi `enabled: false`). Build APK berikutnya setelah perubahan ini wajib memakai `build-apk.ps1 -Clean`.
+- **Jira Task wajib.** + New Project dan Generate Project memeriksa key Jira Task ke Jira sebelum menyimpan. Tanpa PAT Jira atau jaringan, project tidak bisa dibuat dari dua form itu. Project dari kode bagikan, SQA Generate, dan Restore tidak diperiksa. Jira Task bisa ditambah atau diubah di Detail Project.
+- **Cakupan Defect Tracker.** Cakupan bawaan adalah Jira Task semua project In Progress di produk aktif. Filter key Jira Task didahulukan, lalu filter Project. Tiket project lama tidak tampil sampai Jira Task ditambahkan di Detail Project, atau sampai key diisi di filter.
+- **Grafik Defect.** Grafik Status, Priority, dan tiket per hari memakai 100 tiket terbaru, sedangkan total tiket dalam cakupan berasal dari `total` respons Jira. Jumlah di grafik bisa lebih kecil dari total. Defect Rate memakai `total` Jira, jadi tidak terkena batas 100 tiket.
+- **Coachmark.** Penanda tur History dan + New Project naik versi, jadi tur tampil lagi sekali setelah update.
+- **Tombol Filter.** Lencana menghitung satu per field aktif. Rentang tanggal dihitung 1, walau Dari dan Sampai sama-sama diisi. Lencana tersembunyi saat hitungan 0. Pencarian nama di Workspace tidak dihitung. Hitungan Workspace 0 sampai 2 (Status, Tanggal dibuat). Hitungan Defect Tracker 0 sampai 7 (Project, key Jira Task, tanggal Created, Priority, Status, Demand, Assignee). Sebelumnya Defect Tracker menghitung Dari dan Sampai terpisah.
+- **Sheet filter.** Perubahan di sheet baru berlaku setelah Terapkan. Menutup sheet lewat tombol tutup, backdrop, atau back membuang perubahan. Rentang tanggal terbalik menampilkan galat dan Terapkan nonaktif. Reset di sheet Workspace mengosongkan Status dan Tanggal dibuat, pencarian nama tetap. Tombol "Reset filter" saat hasil kosong mengosongkan pencarian juga. Di Defect Tracker, tombol Filter nonaktif sampai PAT Jira tersimpan.
+- **Coachmark filter.** Teks langkah filter Workspace menyebut tombol Filter di kanan atas tabel. Sejak Phase 12 Enhancement 2, teks langkah filter Defect Tracker menyebut kolom pencarian tiket, tombol Filter di sebelahnya, angka jumlah filter aktif, dan tarik layar ke bawah untuk memuat ulang. Versi penanda tur tidak dinaikkan, jadi pengguna yang sudah melihat tur tidak melihat teks baru secara otomatis.
+- **State UI sesi.** `SessionUiProvider` di `MainTabNavigator` menyimpan filter dan pencarian Defect Tracker, serta filter (pencarian nama, Status, Tanggal dibuat), halaman, dan ukuran halaman Workspace. Saat user kembali ke menu itu dalam sesi yang sama, nilai terakhir tampil lagi. State hanya ada di memori, tanpa AsyncStorage atau SecureStore, jadi hilang saat logout atau aplikasi dimatikan, dan login berikutnya mulai dari bawaan. Filter Project Defect dikosongkan bila project itu tidak ada di produk aktif atau tidak punya Jira Task yang valid. Saat produk aktif berganti, Workspace kembali ke halaman 1. Key Jira Task yang diketik di filter tetap. Halaman dan ukuran halaman tabel tiket Defect tidak ikut disimpan, jadi tabel mulai dari halaman 1 setiap menu Defect Tracker dibuka.
+- **Saran key Jira Task.** Saran muncul di bawah field key Jira Task di sheet filter Defect bila input (setelah di-trim) berpola kode project, tanda `-`, lalu minimal 3 angka, misalnya pola `BRIMO25-XXX`. Link `/browse/` dan key dengan kurang dari 3 angka tidak memunculkan saran. Saran dari Jira Task project Workspace di produk aktif tampil langsung tanpa jaringan. Bila saran lokal kurang dari 3, aplikasi menunggu 400 ms tanpa ketikan baru, lalu memanggil issue picker Jira (`GET /rest/api/2/issue/picker` dengan `currentJQL` `issuetype = Task`). Hasil digabung tanpa key ganda, saran lokal lebih dulu, maksimal 3. Bila picker gagal, ditolak, atau PAT Jira belum tersimpan, hanya saran lokal yang tampil, tanpa pesan galat. Endpoint picker belum diuji di Jira BRI. Mengetuk saran mengisi key, dan key tetap diperiksa saat Terapkan.
+- **Defect Rate.** Defect Rate = jumlah tiket defect yang belum selesai (`statusCategory != Done`) dalam cakupan dan filter ÷ jumlah scenario (TC) project dalam cakupan × 100%, dengan satu angka desimal (`12,5%` di bahasa Indonesia, `12.5%` di bahasa Inggris). Project dalam cakupan: project In Progress dengan Jira Task di produk aktif (bawaan), project terpilih di filter Project, atau project di produk aktif yang Jira Task-nya sama dengan key filter. Kartu menampilkan "–" dengan keterangan alasannya bila key filter tidak cocok dengan project mana pun di Workspace produk aktif, project dalam cakupan belum punya TC, atau request Jira gagal. Nilai ini rasio kasar: pembilang dari Jira, penyebut dari TC lokal di HP. Nilainya bisa lebih dari 100% dan tidak dibatasi. Bila filter Status hanya berisi status Done, nilainya 0%. Pencarian tiket tidak memengaruhi Defect Rate maupun grafik. Setiap pemuatan grafik mengirim satu request tambahan (`maxResults: 1`) untuk jumlah defect terbuka. Kartu Defect Rate menggantikan grafik "Dibuat oleh" di posisi yang sama, sesudah Priority dan sebelum tiket per hari.
+- **Tabel tiket Defect.** Kolom pencarian tiket berada di kiri tombol Filter, dalam satu baris di atas grafik (target coachmark `hist.actions`). Pencarian dikirim 600 ms setelah berhenti mengetik atau saat tombol cari di keyboard ditekan, dan nonaktif bersama tombol Filter sampai PAT Jira tersimpan. Teks "Menampilkan x–y dari n data" berada tepat di bawah judul "Jira Defect Tickets". Footer tabel memakai `TablePager` yang sama dengan Workspace: tombol `<` dan `>`, nomor halaman, dan pilihan 10/20/50/100 baris. Teks pager memakai kunci umum `pager.*`, menggantikan kunci `ws.pager.*` dan tombol Sebelumnya dan Berikutnya yang lama. Halaman hasil modal tiket memakai tata letak tabel yang sama, tanpa kolom pencarian.
 
 Jalankan di PowerShell biasa (bukan admin):
 
@@ -78,7 +93,7 @@ cd C:\Project_Hackathon_Kiro\QAvolution
 npx expo start
 ```
 
-Scan QR dengan **Expo Go 58** dari HP yang terhubung ke jaringan atau VPN BRI. FLAG_SECURE dan tanda tangan rilis dari `plugins/` hanya berlaku di APK.
+Scan QR dengan **Expo Go 58** dari HP yang terhubung ke jaringan atau VPN BRI. Penyesuaian native dari `plugins/` (tanda tangan rilis, dan FLAG_SECURE bila diaktifkan kembali) hanya berlaku di APK. Saat ini FLAG_SECURE dimatikan, jadi screenshot dan rekam layar diizinkan di Expo Go maupun APK.
 
 ### Lewat kabel USB (Android)
 
@@ -129,6 +144,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Project_Hackathon_Kiro\sc
 ```
 
    Tambahkan `-Clean` setelah mengubah `app.json`, `package.json`, atau plugin native (folder `android/` dibuat ulang), dan `-Install` untuk langsung memasang ke HP. Setiap build menaikkan `versionCode` satu angka; pakai `-NoBump` untuk build ulang tanpa menaikkannya.
+
+   Phase 12 menambah paket native `expo-print`, jadi build berikutnya wajib memakai `-Clean`. APK yang dibangun tanpa `-Clean` tidak memuat modul cetak, sehingga PDF lokal tidak bisa dibuat dan layar Export menampilkan "Pembuat PDF belum tersedia di versi aplikasi ini".
+
+   Phase 12 Enhancement Filter dan Phase 12 Enhancement 2 hanya mengubah kode TypeScript, tanpa paket baru dan tanpa perubahan `app.json` atau plugin native. Build berikutnya untuk perubahan ini tidak memerlukan `-Clean`. Namun, bila APK belum dibangun ulang sejak Phase 12 Enhancement, `-Clean` tetap wajib, karena perubahan FLAG_SECURE (`withSecureWindow`) dan paket native `expo-print` hanya masuk lewat build bersih.
 
 3. Hasil: `dist\QAvolution.apk`. Log: `build-apk.log` dan `build-apk-gradle.log` di root repo.
 

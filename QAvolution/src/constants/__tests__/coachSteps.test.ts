@@ -17,10 +17,13 @@ import {
   COACH_WHATS_NEW_BY_MENU,
   DASHBOARD_MENU_SCOPE,
   DASHBOARD_MENU_TOUR,
+  DEFECT_FAB_SCOPE,
+  DEFECT_FAB_TOUR,
   WORKSPACE_FAB_SCOPE,
   WORKSPACE_FAB_TOUR,
   tourStepsFor,
 } from '../coachSteps';
+import { DEFECT_FAB_ITEMS, DEFECT_FAB_TARGET } from '../../utils/defectFab';
 import { WORKSPACE_FAB_ITEMS, WORKSPACE_FAB_TARGET } from '../../utils/workspaceFab';
 
 type Tour = { name: string; steps: CoachStep[]; keyPrefix: (n: number, step: CoachStep) => string[] };
@@ -39,7 +42,9 @@ const whatsNewTours: Tour[] = WHATS_NEW_MENUS.map((menu) => ({
 const screenTours: Tour[] = SCREEN_TOUR_IDS.map((id) => ({
   name: `layar ${id}`,
   steps: COACH_SCREEN_STEPS[id],
-  keyPrefix: (n) => [`coach.screen.${id}.${n}.`],
+  // Kunci per nomor urut, atau mengikuti id langkah bila langkah disisipkan tanpa menomori ulang langkah lama
+  // (Phase 12: screen.projectDetail.preview di depan screen.projectDetail.1 sampai .3).
+  keyPrefix: (n, step) => [`coach.screen.${id}.${n}.`, `coach.${step.id}.`],
 }));
 // Tur mini item menu "+ New Project" (Phase 11 Part 3 findings): kunci teks coach.dashboard.menu.<n>.
 const menuMiniTour: Tour = {
@@ -48,13 +53,20 @@ const menuMiniTour: Tour = {
   keyPrefix: (n) => [`coach.dashboard.menu.${n}.`],
 };
 // Tur mini Menu_FAB Workspace (Phase 11 Part 4, Requirement 29.2): kunci teks coach.workspace.fab.<n>. Aturan jumlah
-// langkah sama dengan tur lain (3 sampai 4): tombol FAB lalu kedua item menu.
+// langkah sama dengan tur lain (3 sampai 4): tombol FAB lalu ketiga item menu (Phase 12, Requirement 39.3).
 const fabMiniTour: Tour = {
   name: 'menu FAB Workspace',
   steps: WORKSPACE_FAB_TOUR,
   keyPrefix: (n) => [`coach.workspace.fab.${n}.`],
 };
-const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniTour, fabMiniTour];
+// Tur mini FAB Defect Tracker (Phase 12 Part 2, Requirement 57.3): kunci teks coach.history.fab.<n>, aturan jumlah
+// langkah 3 sampai 4 seperti tur lain.
+const defectFabMiniTour: Tour = {
+  name: 'menu FAB Defect',
+  steps: DEFECT_FAB_TOUR,
+  keyPrefix: (n) => [`coach.history.fab.${n}.`],
+};
+const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniTour, fabMiniTour, defectFabMiniTour];
 
 describe('jumlah langkah dan sasaran per tur (Requirement 17.3)', () => {
   // Requirement 24.2 dan 30.3: 3 sampai 4 langkah untuk tur lain, maksimum 6 untuk tur lengkap Dashboard, maksimum 5
@@ -163,6 +175,7 @@ describe('isi tur', () => {
     const inMenuTours = JSON.stringify([COACH_STEPS_BY_MENU, COACH_WHATS_NEW_BY_MENU]);
     for (const s of DASHBOARD_MENU_TOUR) expect(inMenuTours).not.toContain(s.id);
     for (const s of WORKSPACE_FAB_TOUR) expect(inMenuTours).not.toContain(`"${s.id}"`);
+    for (const s of DEFECT_FAB_TOUR) expect(inMenuTours).not.toContain(`"${s.id}"`);
   });
 
   it('Workspace: tur lengkap memuat FAB, 3 sampai 4 langkah, dan TIDAK membuka Menu_FAB (Requirement 29.1)', () => {
@@ -180,18 +193,22 @@ describe('isi tur', () => {
     expect(DICT.id['coach.workspace.3.body']).toMatch(/SQA Generate/);
     expect(DICT.en['coach.workspace.3.body']).toMatch(/Doc Trasher/);
     expect(DICT.en['coach.workspace.3.body']).toMatch(/SQA Generate/);
+    expect(DICT.id['coach.workspace.3.body']).toMatch(/Export PDF/);
+    expect(DICT.en['coach.workspace.3.body']).toMatch(/Export PDF/);
   });
 
-  it('tur mini Menu_FAB: tombol FAB, Doc Trasher, SQA Generate; menu dibuka di tiap langkah dan ditutup di akhir (Requirement 29.2)', () => {
+  it('tur mini Menu_FAB: tombol FAB, Doc Trasher, SQA Generate, Export PDF; menu dibuka di tiap langkah dan ditutup di akhir (Requirement 29.2, 39.3)', () => {
     expect(WORKSPACE_FAB_SCOPE).toBe('workspace.fab');
     expect(WORKSPACE_FAB_TOUR.map((s) => s.targetId)).toEqual([
       WORKSPACE_FAB_TARGET,
       ...WORKSPACE_FAB_ITEMS.map((i) => i.targetId),
     ]);
-    expect(WORKSPACE_FAB_TOUR.map((s) => s.targetId)).toEqual(['ws.fab', 'ws.fabTrasher', 'ws.fabSqa']);
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.targetId)).toEqual(['ws.fab', 'ws.fabTrasher', 'ws.fabSqa', 'ws.fabExport']);
+    expect(WORKSPACE_FAB_TOUR[3].id).toBe('workspace.fab.4');
     // Langkah tombol juga memakai openMenu, agar teardown menutup menu bila tur dilewati di langkah pertama.
-    expect(WORKSPACE_FAB_TOUR.map((s) => s.before)).toEqual(['openMenu', 'openMenu', 'openMenu']);
-    expect(WORKSPACE_FAB_TOUR.map((s) => s.after)).toEqual([undefined, undefined, 'closeMenu']);
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.before)).toEqual(['openMenu', 'openMenu', 'openMenu', 'openMenu']);
+    // closeMenu hanya di langkah terakhir (Export PDF).
+    expect(WORKSPACE_FAB_TOUR.map((s) => s.after)).toEqual([undefined, undefined, undefined, 'closeMenu']);
     expect(DICT.id['coach.workspace.fab.2.title']).toBe('Doc Trasher');
     expect(DICT.id['coach.workspace.fab.3.title']).toBe('SQA Generate');
     expect(DICT.en['coach.workspace.fab.2.title']).toBe('Doc Trasher');
@@ -199,6 +216,120 @@ describe('isi tur', () => {
     for (const lang of ['id', 'en'] as const) {
       expect(DICT[lang]['coach.workspace.fab.3.body']).toMatch(/Epic/);
       expect(DICT[lang]['coach.workspace.fab.3.body']).toMatch(/Test Set/);
+      expect(DICT[lang]['coach.workspace.fab.4.title']).toBe('Export PDF');
+      expect(DICT[lang]['coach.workspace.fab.4.body']).toMatch(/PDF/);
+      expect(DICT[lang]['coach.workspace.fab.4.body']).toMatch(/SC Page/);
+    }
+  });
+
+  it('Tur_FAB_Defect: tombol FAB, Manual, Generate; menu dibuka di tiap langkah dan ditutup hanya di akhir (Requirement 57.3)', () => {
+    expect(DEFECT_FAB_SCOPE).toBe('history.fab');
+    expect(DEFECT_FAB_TOUR).toHaveLength(3);
+    expect(DEFECT_FAB_TOUR.map((s) => s.id)).toEqual(['history.fab.1', 'history.fab.2', 'history.fab.3']);
+    expect(DEFECT_FAB_TOUR.map((s) => s.targetId)).toEqual([
+      DEFECT_FAB_TARGET,
+      ...DEFECT_FAB_ITEMS.map((i) => i.targetId),
+    ]);
+    expect(DEFECT_FAB_TOUR.map((s) => s.targetId)).toEqual(['hist.fab', 'hist.fabManual', 'hist.fabGenerate']);
+    // Langkah tombol juga memakai openMenu, agar teardown menutup menu bila tur dilewati di langkah pertama.
+    expect(DEFECT_FAB_TOUR.map((s) => s.before)).toEqual(['openMenu', 'openMenu', 'openMenu']);
+    expect(DEFECT_FAB_TOUR.map((s) => s.after)).toEqual([undefined, undefined, 'closeMenu']);
+    // Teks dua bahasa dengan kunci id dan en identik (Requirement 57.8).
+    for (const s of DEFECT_FAB_TOUR) {
+      for (const key of [s.titleKey, s.bodyKey]) {
+        expect([key, typeof DICT.id[key], typeof DICT.en[key]]).toEqual([key, 'string', 'string']);
+      }
+    }
+  });
+
+  it('Tur_History: FAB Defect, Filter, grafik (scroll), tabel (scroll); tanpa membuka menu FAB dan tanpa hist.create (Requirement 57.1)', () => {
+    const steps = COACH_STEPS_BY_MENU.history;
+    expect(steps).toHaveLength(4);
+    expect(steps.map((s) => s.id)).toEqual(['history.1', 'history.2', 'history.3', 'history.4']);
+    expect(steps.map((s) => s.targetId)).toEqual([DEFECT_FAB_TARGET, 'hist.actions', 'hist.charts', 'hist.table']);
+    expect(steps.map((s) => !!s.scroll)).toEqual([false, false, true, true]);
+    // Menu FAB tidak dibuka di tur lengkap: item hist.fabManual dan hist.fabGenerate hanya ada di Tur_FAB_Defect.
+    const itemIds = DEFECT_FAB_ITEMS.map((i) => i.targetId);
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+      expect(itemIds).not.toContain(s.targetId);
+    }
+    const allTargets = tours.flatMap((t) => t.steps.map((s) => s.targetId));
+    expect(allTargets).not.toContain('hist.create');
+    // Teks diperbarui (Requirement 57.8): history.1 menyebut Manual dan Generate, history.2 hanya Filter dan tarik
+    // untuk refresh.
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.history.1.body']).toMatch(/Manual/);
+      expect(DICT[lang]['coach.history.1.body']).toMatch(/Generate/);
+      expect(DICT[lang]['coach.history.2.title']).toBe('Filter');
+    }
+    expect(DICT.id['coach.history.2.body']).toMatch(/Tarik layar ke bawah/);
+    expect(DICT.en['coach.history.2.body']).toMatch(/Pull the screen down/);
+  });
+
+  it('teks langkah tabel Workspace menyebut tombol Filter di kanan atas tabel (Requirement 64)', () => {
+    const key = 'coach.workspace.2.body';
+    expect(DICT.id[key]).toMatch(/tombol Filter/);
+    expect(DICT.id[key]).toMatch(/kanan atas/);
+    expect(DICT.en[key]).toMatch(/Filter button/);
+    expect(DICT.en[key]).toMatch(/top right/);
+  });
+
+  it('teks Filter Defect Tracker menyebut kolom pencarian, tombol Filter di sebelahnya, dan tarik untuk refresh; id, target, dan urutan langkah history tetap (Requirement 71.2, 71.4)', () => {
+    const id = DICT.id['coach.history.2.body'];
+    const en = DICT.en['coach.history.2.body'];
+    expect(id).toMatch(/kolom pencarian/);
+    expect(id).toMatch(/tombol Filter/);
+    expect(id).toMatch(/Tarik layar ke bawah/);
+    expect(id).not.toMatch(/kanan atas/);
+    expect(en).toMatch(/search box/);
+    expect(en).toMatch(/Filter button/);
+    expect(en).toMatch(/Pull the screen down/);
+    expect(en).not.toMatch(/top right/);
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.history.2.title']).toBe('Filter');
+    }
+    const steps = COACH_STEPS_BY_MENU.history;
+    expect(steps.map((s) => s.id)).toEqual(['history.1', 'history.2', 'history.3', 'history.4']);
+    expect(steps[1].targetId).toBe('hist.actions');
+    expect(steps[1].titleKey).toBe('coach.history.2.title');
+    expect(steps[1].bodyKey).toBe('coach.history.2.body');
+  });
+
+  it('teks grafik Defect Tracker tidak lagi menyebut grafik "Dibuat oleh" (Requirement 71.3, 71.4)', () => {
+    for (const lang of ['id', 'en'] as const) {
+      const body = DICT[lang]['coach.history.3.body'];
+      expect(typeof body).toBe('string');
+      expect(body).not.toMatch(/Dibuat oleh/i);
+      expect(body).not.toMatch(/Created by/i);
+    }
+    const step = COACH_STEPS_BY_MENU.history[2];
+    expect(step.id).toBe('history.3');
+    expect(step.targetId).toBe('hist.charts');
+    expect(step.bodyKey).toBe('coach.history.3.body');
+  });
+
+  it('New Project: folder, epic, Jira Task, lalu tombol; screen.newProject.4 disisipkan tanpa menomori ulang (Requirement 57.6)', () => {
+    const steps = COACH_SCREEN_STEPS.newProject;
+    expect(steps).toHaveLength(4);
+    expect(steps.map((s) => s.targetId)).toEqual(['np.folder', 'np.epic', 'np.jiraTask', 'np.actions']);
+    expect(steps.map((s) => s.id)).toEqual([
+      'screen.newProject.1',
+      'screen.newProject.2',
+      'screen.newProject.4',
+      'screen.newProject.3',
+    ]);
+    expect(steps[2].titleKey).toBe('coach.screen.newProject.4.title');
+    expect(steps[2].bodyKey).toBe('coach.screen.newProject.4.body');
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+    }
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.screen.newProject.4.title']).toBe('Jira Task');
+      expect(DICT[lang]['coach.screen.newProject.4.body']).toMatch(/Jira Task/);
+      expect(DICT[lang]['coach.screen.newProject.4.body']).toMatch(/Defect Tracker/);
     }
   });
 
@@ -238,6 +369,37 @@ describe('isi tur', () => {
       expect(DICT[lang]['coach.screen.helpMore.3.body']).toMatch(/Workspace/);
       expect(DICT[lang]['coach.screen.helpMore.2.body']).toMatch(/FAB/);
     }
+  });
+
+  it('Detail project: Preview SC Page, Bagikan, Collaborator, Hapus; 3 sampai 4 langkah, kunci lama tidak dinomori ulang (Requirement 39.1)', () => {
+    const steps = COACH_SCREEN_STEPS.projectDetail;
+    expect(steps.map((s) => s.targetId)).toEqual(['pd.preview', 'pd.share', 'pd.collab', 'pd.delete']);
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    expect(steps.length).toBeLessThanOrEqual(4);
+    expect(steps.map((s) => s.id)).toEqual([
+      'screen.projectDetail.preview',
+      'screen.projectDetail.1',
+      'screen.projectDetail.2',
+      'screen.projectDetail.3',
+    ]);
+    expect(steps[0].titleKey).toBe('coach.screen.projectDetail.preview.title');
+    expect(steps[0].bodyKey).toBe('coach.screen.projectDetail.preview.body');
+    expect(steps.slice(1).map((s) => s.titleKey)).toEqual([
+      'coach.screen.projectDetail.1.title',
+      'coach.screen.projectDetail.2.title',
+      'coach.screen.projectDetail.3.title',
+    ]);
+    for (const s of steps) {
+      expect(s.before).toBeUndefined();
+      expect(s.after).toBeUndefined();
+    }
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.screen.projectDetail.preview.title']).toBe('Preview SC Page');
+      expect(DICT[lang]['coach.screen.projectDetail.preview.body']).toMatch(/SC Page/);
+      expect(DICT[lang]['coach.screen.projectDetail.preview.body']).toMatch(/Confluence/);
+    }
+    expect(DICT.id['coach.screen.projectDetail.preview.body']).toMatch(/data di HP/);
+    expect(DICT.en['coach.screen.projectDetail.preview.body']).toMatch(/data on your phone/);
   });
 
   it('tidak ada rujukan ke target Dashboard lama (Requirement 24.4)', () => {
@@ -302,8 +464,8 @@ describe('isi tur', () => {
     expect(targets('trasher')).toEqual(['trasher.intro', 'trasher.epic', 'trasher.search']);
     expect(targets('shareImport')).toEqual(['si.link', 'si.paste', 'si.read']);
     expect(targets('restoreImport')).toEqual(['si.link', 'si.paste', 'si.read']);
-    expect(targets('projectDetail')).toEqual(['pd.share', 'pd.collab', 'pd.delete']);
-    expect(targets('newProject')).toEqual(['np.folder', 'np.epic', 'np.actions']);
+    expect(targets('projectDetail')).toEqual(['pd.preview', 'pd.share', 'pd.collab', 'pd.delete']);
+    expect(targets('newProject')).toEqual(['np.folder', 'np.epic', 'np.jiraTask', 'np.actions']);
     expect(targets('projectImport')).toEqual(['imp.form', 'imp.file', 'imp.link']);
     expect(targets('editor')).toEqual(['ed.list', 'ed.add', 'ed.review']);
     expect(targets('review')).toEqual(['rv.name', 'rv.approve', 'rv.back']);

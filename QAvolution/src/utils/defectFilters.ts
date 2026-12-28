@@ -1,8 +1,11 @@
 // Phase 10 Part 3 (task 26.1): filter Defect Tracker (Requirement 26).
+// Phase 12 (task 53.3): field Project dan key Jira Task (Requirement 52.3, 52.8). Keduanya menentukan cakupan
+// lewat utils/defectScope.ts, jadi tidak masuk buildFilterJql.
 // Fungsi murni: tanpa React, tanpa import native, tanpa request jaringan.
 
 import { DEMAND_FILTER_OPTIONS } from './defectChoices';
 import { isValidPn } from './defectGroup';
+import { parseJiraIssueKey } from './jiraIssueLink';
 
 export type DefectFilters = {
   /** YYYY-MM-DD atau null. */
@@ -16,14 +19,27 @@ export type DefectFilters = {
   demand: string | null;
   /** PN assignee (angka saja, 5 sampai 12 digit) atau null (semua assignee). */
   assignee: string | null;
+  /** id project Produk_Aktif yang punya Jira_Task, atau null (Cakupan_Bawaan). */
+  projectId: string | null;
+  /** Key_Jira_Task hasil parse, atau null. Lebih diutamakan daripada projectId. */
+  taskKey: string | null;
 };
 
 export type FilterValidation =
   | { ok: true }
-  | { ok: false; reason: 'dateOrder' | 'dateFormat' | 'demand' | 'assignee' };
+  | { ok: false; reason: 'dateOrder' | 'dateFormat' | 'demand' | 'assignee' | 'taskKey' };
 
 export function defaultFilters(): DefectFilters {
-  return { dateFrom: null, dateTo: null, priority: null, status: null, demand: null, assignee: null };
+  return {
+    dateFrom: null,
+    dateTo: null,
+    priority: null,
+    status: null,
+    demand: null,
+    assignee: null,
+    projectId: null,
+    taskKey: null,
+  };
 }
 
 export function isDefaultFilters(f: DefectFilters): boolean {
@@ -33,8 +49,17 @@ export function isDefaultFilters(f: DefectFilters): boolean {
     f.priority === null &&
     f.status === null &&
     f.demand === null &&
-    f.assignee === null
+    f.assignee === null &&
+    f.projectId === null &&
+    f.taskKey === null
   );
+}
+
+/** True bila key Jira Task kosong (null atau spasi saja) atau lolos parseJiraIssueKey (key, link /browse/, ?selectedIssue=). */
+export function isTaskKeyValid(taskKey: string | null): boolean {
+  if (taskKey === null) return true;
+  if (typeof taskKey !== 'string') return false;
+  return taskKey.trim() === '' || parseJiraIssueKey(taskKey) !== null;
 }
 
 /** True bila Assignee kosong (null, semua assignee) atau PN valid (angka saja, 5 sampai 12 digit, spasi tepi diabaikan). */
@@ -65,6 +90,7 @@ export function validateFilters(f: DefectFilters): FilterValidation {
     return { ok: false, reason: 'demand' };
   }
   if (!isAssigneeValid(f.assignee)) return { ok: false, reason: 'assignee' };
+  if (!isTaskKeyValid(f.taskKey)) return { ok: false, reason: 'taskKey' };
   return { ok: true };
 }
 
@@ -98,13 +124,17 @@ function demandClause(demand: string, fieldId: string): string | null {
   return demand === 'None' ? `${cf} is EMPTY` : `${cf} = "${escapeJqlString(demand)}"`;
 }
 
+/** Field yang dibaca buildFilterJql. projectId dan taskKey boleh ada tetapi diabaikan. */
+export type JqlFilterFields = Omit<DefectFilters, 'projectId' | 'taskKey'> &
+  Partial<Pick<DefectFilters, 'projectId' | 'taskKey'>>;
+
 /**
  * Klausa JQL dari filter, digabung ' AND ' dengan urutan tetap: created >=, created <=, priority, status,
  * demand, assignee. Kosong ('') bila tidak ada filter. Tanggal dan Assignee tidak valid dilewati. Demand hanya
  * ikut bila terpilih dan `opts.demandFieldId` (mis. 'customfield_12345') tersedia. Assignee valid menjadi
- * `assignee = "<PN>"`.
+ * `assignee = "<PN>"`. Project dan key Jira Task tidak dibaca: cakupan diurus utils/defectScope.ts.
  */
-export function buildFilterJql(f: DefectFilters, opts?: { demandFieldId?: string | null }): string {
+export function buildFilterJql(f: JqlFilterFields, opts?: { demandFieldId?: string | null }): string {
   const clauses: string[] = [];
   if (f.dateFrom !== null && isRealDate(f.dateFrom)) clauses.push(`created >= "${f.dateFrom}"`);
   if (f.dateTo !== null && isRealDate(f.dateTo)) clauses.push(`created <= "${f.dateTo} 23:59"`);
@@ -125,7 +155,7 @@ export function buildFilterJql(f: DefectFilters, opts?: { demandFieldId?: string
 
 /**
  * Menggabungkan listJql (boleh memuat ORDER BY) dengan filterJql memakai AND. ORDER BY listJql
- * dipertahankan di akhir, sama seperti buildGroupScopeJql. Salah satu kosong: yang lain dipakai apa adanya.
+ * dipertahankan di akhir, sama seperti buildDefectScopeJql (utils/defectScope). Salah satu kosong: yang lain dipakai apa adanya.
  */
 export function combineExtraJql(listJql: string, filterJql: string): string {
   const list = (listJql ?? '').trim();
@@ -138,16 +168,41 @@ export function combineExtraJql(listJql: string, filterJql: string): string {
   return order === '' ? where : `${where} ${order}`;
 }
 
-export type FilterSummaryLabels = { all: string; from: string; to: string; assignee: string };
+export type FilterSummaryLabels = {
+  all: string;
+  from: string;
+  to: string;
+  assignee: string;
+  project: string;
+  task: string;
+};
 
 function displayDate(iso: string): string {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 }
 
-/** Ringkasan filter (tanpa Jira Task), bagian null dilewati, dipisah ' · '. Semua default: labels.all. */
-export function filterSummary(f: DefectFilters, labels: FilterSummaryLabels): string {
+/** `label value`, atau value saja bila label kosong. */
+function labelled(label: string, value: string): string {
+  return label.trim() === '' ? value : `${label} ${value}`;
+}
+
+/**
+ * Ringkasan filter, bagian null dilewati, dipisah ' · '. Urutan: Project, key Jira Task, tanggal, Priority,
+ * Status, Demand, Assignee. Project tampil sebagai `labels.project <opts.projectTitle>` dan dilewati bila judul
+ * tidak diberikan; key tampil sebagai `labels.task <key hasil parse>` dan dilewati bila tidak valid.
+ * Semua default: labels.all.
+ */
+export function filterSummary(
+  f: DefectFilters,
+  labels: FilterSummaryLabels,
+  opts?: { projectTitle?: string | null },
+): string {
   if (isDefaultFilters(f)) return labels.all;
   const parts: string[] = [];
+  const projectTitle = f.projectId !== null ? nonBlank(opts?.projectTitle ?? null) : null;
+  if (projectTitle !== null) parts.push(labelled(labels.project, projectTitle));
+  const taskKey = typeof f.taskKey === 'string' ? parseJiraIssueKey(f.taskKey) : null;
+  if (taskKey !== null) parts.push(labelled(labels.task, taskKey));
   const from = f.dateFrom !== null && isRealDate(f.dateFrom) ? displayDate(f.dateFrom) : null;
   const to = f.dateTo !== null && isRealDate(f.dateTo) ? displayDate(f.dateTo) : null;
   if (from !== null && to !== null) parts.push(`${from} – ${to}`);

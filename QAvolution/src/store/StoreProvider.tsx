@@ -82,14 +82,17 @@ import {
   setProjectJiraTestKey,
   setProjectJiraTestSet,
   setProjectJiraTestSetLinked,
+  setProjectJiraTask as setProjectJiraTaskCommand,
+  type ProjectJiraTask,
   setProjectCollaborators as setProjectCollaboratorsCommand,
   setProjectShareCode as setProjectShareCodeCommand,
   setProjectStatus,
   setRunConfluence,
+  previewRunFor,
   updateScenarioTestCase as updateScenarioTestCaseCommand,
   validateReadyForApproval,
 } from './scenario';
-import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS } from '../constants/config';
+import { CONFLUENCE_ALLOWED_HOST_SUFFIXES, DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
 import { confluenceClient } from '../services/confluence';
 import {
   createScSkeleton,
@@ -136,11 +139,35 @@ import {
 } from '../services/sqaGenerate';
 import type { JiraFetchFn } from '../services/jira';
 import { existingNamesOf } from '../utils/confluenceBody';
+import {
+  scDocumentFromPage,
+  scDocumentFromProject,
+  scTitleFromPageTitle,
+  type ScDocument,
+} from '../utils/scDocument';
+import { savedResultsOf } from './projectProgress';
 import { jiraCredentials } from '../utils/jiraCredentials';
 import { evidenceExists, evidenceFileSize } from '../services/evidenceFiles';
 import { createEvidenceStorage } from '../services/evidenceStorage';
-import { expoEvidenceFs } from '../services/expoAdapters';
+import { expoCacheDownloadPort, expoEvidenceFs, removeInCache, scPreviewDir } from '../services/expoAdapters';
+import {
+  createConfluenceAttachmentFetcher,
+  type ConfluenceAttachmentFetcher,
+} from '../services/confluenceAttachments';
+import { readScPageWithEvidence } from '../services/confluenceSync';
+import { expoPdfPort } from '../services/pdfAdapters';
+import {
+  SCX_ERROR_BUILD,
+  exportFromLink,
+  exportFromProject,
+  type ExportOutcome,
+  type ExportStep,
+  type ScExportDeps,
+} from '../services/scPdfExport';
+import type { ScPdfLabels } from '../utils/scPdfHtml';
+import { useI18n } from '../i18n/I18nProvider';
 import { confluenceCredentials } from '../utils/confluenceCredentials';
+import type { ConfluenceAuth } from '../types/confluence';
 import type { Session } from '../types/session';
 import { loadState, saveState, STATE_VERSION, type StorageLike } from '../services/workspaceStorage';
 import type { AppState, Evidence, EvidenceInput, TestCase, TestCaseInput } from '../types/workspace';
@@ -308,6 +335,11 @@ export type StoreContextValue = {
   /** Menyimpan (atau membuang bila null) kode bagikan 6 digit di project. Hanya di HP Pembuat. */
   setProjectShareCode: (projectId: string, code: string | null) => void;
   /**
+   * Phase 12 (Requirement 48): menyimpan Jira Task project yang sudah diperiksa (key huruf besar, judul dipangkas),
+   * atau membuangnya bila null. Key tidak valid atau nilai yang sama tidak mengubah state.
+   */
+  setProjectJiraTask: (projectId: string, task: ProjectJiraTask | null) => void;
+  /**
    * Menyiapkan link bagikan berkode `<link SC>#QAV<kode>.<PN>`. Kode dibuat sekali lalu dipakai ulang; hash
    * berbumbu dan info Pembuat ditulis ke properti `qav.share`, key Test Set dan Test ke `qav.meta`. `displayName`
    * (opsional) adalah nama Pembuat; bila undefined dan project belum punya kode, nama diambil dari BRIAM, dan bila
@@ -350,7 +382,223 @@ export type StoreContextValue = {
    * saat proses berjalan menghasilkan reason 'busy' tanpa request. Tidak pernah melempar.
    */
   generateSqaFromScPage: (input: SqaGenerateInput, session: Session) => Promise<SqaGenerateResult>;
+  // Phase 12 task 40.1 (Requirement 31, 32): Versi_Lokal Preview SC Page.
+  /**
+   * ScDocument Versi_Lokal dari data lokal (lihat localScDocumentOf). Hanya membaca state. `sessionPn` adalah
+   * session.personalNumber pemanggil, dipakai bila project belum punya run tersimpan. null bila project tidak ada
+   * atau tanpa test case.
+   */
+  localScDocument: (projectId: string, sessionPn?: string | null) => ScDocument | null;
+  // Phase 12 task 41.5 (Requirement 33.3, 33.10, 33.11): Versi_Confluence Preview SC Page.
+  /**
+   * Membaca SC_Page project (`scPage.pageId`, host dan PAT dari `scPage.pageUrl`) lalu membangun ScDocument
+   * Versi_Confluence (lihat loadScPagePreviewOf). Hanya membaca; tidak menyimpan apa pun. Tanpa PAT tidak ada request.
+   * Pemanggil wajib memanggil `fetcher.cleanup()` saat Layar_Preview ditutup. Tidak pernah melempar.
+   */
+  loadScPagePreview: (projectId: string, session: Session) => Promise<ScPagePreviewOutcome>;
+  // Phase 12 task 44.9 (Requirement 38): Export PDF Mode_Project.
+  /**
+   * PDF SC Page project ke Cache_Export (lihat exportFromProject di services/scPdfExport.ts). ScDocument dari
+   * localScDocument (PN cadangan `session.personalNumber`), deps ScExportDeps dengan expoPdfPort, label PDF dari i18n
+   * (scPdfLabelsOf). Sesi dari pemanggil, dipakai deps publikasi (makePublishDeps) untuk percobaan PDF Confluence
+   * dengan `project.scPage` (task 45.1). Hanya membaca state; tidak menyimpan apa pun. Project tidak ada atau tanpa test case menjadi
+   * `scx.error.noProject`. Pemanggil membersihkan Cache_Export (clearExportCache). Tidak pernah melempar.
+   */
+  exportScPdfFromProject: (
+    projectId: string,
+    session: Session,
+    onStep: (s: ExportStep) => void,
+  ) => Promise<ExportOutcome>;
+  // Phase 12 task 46.1 (Requirement 37): Export PDF Mode_Link.
+  /**
+   * PDF SC Page dari link halaman SC ke Cache_Export (lihat exportFromLink di services/scPdfExport.ts). Deps
+   * ScExportDeps sama dengan exportScPdfFromProject; sesi dari pemanggil untuk deps publikasi (makePublishDeps).
+   * Link sudah divalidasi pemanggil. Hanya membaca; tidak menyimpan apa pun. PAT kosong atau ditolak menjadi
+   * `scx.error.pat`, galat baca `scx.error.read`, halaman tanpa TC `scx.error.notSc`. Pemanggil membersihkan
+   * Cache_Export (clearExportCache). Tidak pernah melempar.
+   */
+  exportScPdfFromLink: (
+    url: string,
+    session: Session,
+    onStep: (s: ExportStep) => void,
+  ) => Promise<ExportOutcome>;
 };
+
+/** Kunci galat export bila project tidak ada atau tanpa test case (i18n/locales/scExport.ts). */
+export const SCX_ERROR_NO_PROJECT = 'scx.error.noProject';
+
+/** Label PDF_Lokal (ScPdfLabels) dari kunci i18n `scx.pdf.*`. Murni; `t` dari useI18n. */
+export function scPdfLabelsOf(t: (key: string) => string): ScPdfLabels {
+  return {
+    product: t('scx.pdf.product'),
+    status: t('scx.pdf.status'),
+    tester: t('scx.pdf.tester'),
+    exportedAt: t('scx.pdf.exportedAt'),
+    summary: t('scx.pdf.summary'),
+    pass: t('scx.pdf.pass'),
+    fail: t('scx.pdf.fail'),
+    blocked: t('scx.pdf.blocked'),
+    notYet: t('scx.pdf.notYet'),
+    total: t('scx.pdf.total'),
+    no: t('scx.pdf.no'),
+    functionName: t('scx.pdf.functionName'),
+    scenario: t('scx.pdf.scenario'),
+    testData: t('scx.pdf.testData'),
+    steps: t('scx.pdf.steps'),
+    expectedResult: t('scx.pdf.expectedResult'),
+    result: t('scx.pdf.result'),
+    screenCapture: t('scx.pdf.screenCapture'),
+    imageFailed: t('scx.pdf.imageFailed'),
+  };
+}
+
+/**
+ * Inti exportScPdfFromProject: doc null (project tidak ada atau tanpa TC) menjadi `scx.error.noProject` tanpa
+ * memanggil service; selain itu exportFromProject dengan Mode_Project (`linkUrl: null`) dan `scPage` project
+ * (percobaan PDF Confluence; tanpa scPage menjadi PDF_Lokal `no_sc_page`). Galat tak terduga menjadi
+ * `scx.error.build`. Tidak pernah melempar.
+ */
+export async function exportScPdfFromProjectOf(
+  doc: ScDocument | null,
+  deps: ScExportDeps,
+  onStep: (s: ExportStep) => void,
+  scPage?: Project['scPage'],
+): Promise<ExportOutcome> {
+  if (doc === null) return { ok: false, messageKey: SCX_ERROR_NO_PROJECT, retryable: false };
+  try {
+    // Task 45.1: project.scPage diteruskan untuk percobaan PDF Confluence; tanpa scPage menjadi no_sc_page.
+    return await exportFromProject(
+      scPage ? { doc, scPage: { pageId: scPage.pageId, pageUrl: scPage.pageUrl }, linkUrl: null } : { doc, linkUrl: null },
+      deps,
+      onStep,
+    );
+  } catch {
+    return { ok: false, messageKey: SCX_ERROR_BUILD, retryable: true };
+  }
+}
+
+/** Nama produk dari PRODUCT_APPS; id produk bila tidak ada di katalog; null bila id kosong. */
+function productNameOf(productId: string): string | null {
+  return PRODUCT_APPS.find((p) => p.id === productId)?.name ?? (productId || null);
+}
+
+export type ScPagePreviewFailReason = 'pat' | 'notSc' | 'read';
+
+/**
+ * Hasil loadScPagePreview. `message` adalah kunci i18n: `scp.noPat.body` (PAT belum tersimpan, tanpa request),
+ * `scp.error.pat` (PAT ditolak), `scp.error.notSc`, atau `scp.error.read`.
+ */
+export type ScPagePreviewOutcome =
+  | { ok: true; doc: ScDocument; fetcher: ConfluenceAttachmentFetcher }
+  | { ok: false; reason: ScPagePreviewFailReason; message: string };
+
+export type ScPagePreviewDeps = {
+  publish: PublishDeps;
+  /** Pengunduh lampiran untuk halaman yang terbaca. `auth` hanya diteruskan di memori. */
+  makeFetcher: (a: { base: string; pageId: string; auth: ConfluenceAuth }) => ConfluenceAttachmentFetcher;
+  now: Date;
+};
+
+/**
+ * Inti loadScPagePreview (Requirement 33.3, 33.10, 33.11). readScPageWithEvidence dengan pageId project dan link
+ * `scPage.pageUrl` (host dan autentikasi saja), lalu scDocumentFromPage dengan judul halaman tanpa "SC - " (cadangan
+ * judul project), nama produk dan status project, dan PN null (tidak tercatat di halaman). Galat: PAT belum ada atau
+ * ditolak menjadi `pat`; halaman tanpa TC menjadi `notSc`; project tanpa SC_Page dan galat baca lain menjadi `read`.
+ * Tidak mengubah project. Tidak pernah melempar.
+ */
+export async function loadScPagePreviewOf(
+  project: Project | undefined,
+  deps: ScPagePreviewDeps,
+): Promise<ScPagePreviewOutcome> {
+  const fail = (reason: ScPagePreviewFailReason, message = `scp.error.${reason}`): ScPagePreviewOutcome => ({
+    ok: false,
+    reason,
+    message,
+  });
+  try {
+    const scPage = project?.scPage;
+    const pageId = (scPage?.pageId ?? '').trim();
+    if (!project || !scPage || pageId === '') return fail('read');
+    const res = await readScPageWithEvidence({ link: scPage.pageUrl, pageId }, deps.publish);
+    if (!res.ok) {
+      if (res.reason === 'pat') {
+        return fail('pat', res.message === PUBLISH_MESSAGES.patMissing ? 'scp.noPat.body' : 'scp.error.pat');
+      }
+      return fail('read');
+    }
+    if (res.tcs.length === 0) return fail('notSc');
+    const doc = scDocumentFromPage(res.tcs, res.evidence, {
+      title: scTitleFromPageTitle(res.title) || project.title,
+      productName: productNameOf(project.productId),
+      status: project.status,
+      testerPn: null,
+      exportedAt: deps.now.toISOString(),
+    });
+    return { ok: true, doc, fetcher: deps.makeFetcher({ base: res.base, pageId: res.pageId, auth: res.auth }) };
+  } catch {
+    return fail('read');
+  }
+}
+
+/** Fetcher tanpa folder cache (pageId bukan angka atau cacheDirectory tidak ada): setiap gambar gagal dimuat. */
+const NO_CACHE_FETCHER: ConfluenceAttachmentFetcher = {
+  fetch: async () => ({ ok: false, kind: 'network' }),
+  cleanup: async () => undefined,
+};
+
+/** Fetcher produksi Versi_Confluence: unduh ke Cache_Preview `cache/sc-preview/<pageId>/`, hapus hanya di dalam cache. */
+function previewFetcherOf(a: { base: string; pageId: string; auth: ConfluenceAuth }): ConfluenceAttachmentFetcher {
+  const dir = scPreviewDir(a.pageId);
+  if (dir === null) return NO_CACHE_FETCHER;
+  return createConfluenceAttachmentFetcher({
+    base: a.base,
+    pageId: a.pageId,
+    auth: a.auth,
+    allowedHostSuffixes: CONFLUENCE_ALLOWED_HOST_SUFFIXES,
+    dir,
+    port: expoCacheDownloadPort,
+    removeDir: removeInCache,
+  });
+}
+
+/**
+ * Selector murni Versi_Lokal: test case project (scenarioTestCasesForProject), hasil tersimpan (savedResultsOf),
+ * dan run pratinjau di memori (previewRunFor), seperti Detail Project. PN tester dari run tersimpan terbaru project,
+ * dengan cadangan `sessionPn` (session.personalNumber); kosong menjadi null. Nama produk dari PRODUCT_APPS (id produk
+ * bila tidak ada di katalog). null bila project tidak ada atau tanpa test case. Tidak mengubah state.
+ */
+export function localScDocumentOf(
+  state: AppState,
+  projectId: string,
+  sessionPn: string | null | undefined,
+  now: Date,
+): ScDocument | null {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return null;
+  const testCases = scenarioTestCasesForProject(state, projectId);
+  if (testCases.length === 0) return null;
+
+  let latest: ProjectRun | undefined;
+  for (const run of state.projectRuns) if (run.projectId === projectId) latest = run;
+  const runPn = (latest?.testerPersonalNumber ?? '').trim();
+  const tester: RunTester = {
+    personalNumber: runPn !== '' ? runPn : (sessionPn ?? '').trim(),
+    displayName: runPn !== '' ? latest?.testerDisplayName ?? null : null,
+  };
+  const run = previewRunFor(project, testCases, savedResultsOf(state, projectId), tester, now);
+  const testerPn = run.testerPersonalNumber.trim();
+  const productName = productNameOf(project.productId);
+
+  return scDocumentFromProject({
+    project,
+    testCases,
+    run,
+    productName,
+    testerPn: testerPn !== '' ? testerPn : null,
+    deviceLabels: DEVICE_LABELS,
+    now,
+  });
+}
 
 export type SendTcArgs = {
   projectId: string;
@@ -428,6 +676,10 @@ export function StoreProvider({
   const [state, setState] = useState<AppState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Phase 12 task 44.9: label PDF_Lokal mengikuti bahasa aktif saat export dimulai (StoreProvider di dalam I18nProvider).
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const stateRef = useRef<AppState>(EMPTY_STATE);
   const loadingRef = useRef(true);
@@ -1186,6 +1438,11 @@ export function StoreProvider({
     [dispatch],
   );
 
+  const setProjectJiraTask = useCallback(
+    (projectId: string, task: ProjectJiraTask | null) => dispatch((s) => setProjectJiraTaskCommand(s, projectId, task)),
+    [dispatch],
+  );
+
   // Satu penyiapan link per project sekaligus: tekan ganda tidak membuat dua kode.
   const runShare = useCallback(
     async (
@@ -1262,6 +1519,57 @@ export function StoreProvider({
     [runPublish],
   );
 
+  // Phase 12 task 40.1: hanya membaca state terbaru; tidak menyimpan apa pun.
+  const localScDocument = useCallback(
+    (projectId: string, sessionPn?: string | null): ScDocument | null =>
+      localScDocumentOf(stateRef.current, projectId, sessionPn, new Date()),
+    [],
+  );
+
+  // Phase 12 task 41.5: hanya membaca dari Confluence; save tidak dipanggil.
+  const loadScPagePreview = useCallback(
+    (projectId: string, session: Session): Promise<ScPagePreviewOutcome> =>
+      loadScPagePreviewOf(
+        stateRef.current.projects.find((p) => p.id === projectId),
+        { publish: makePublishDeps(session, () => undefined), makeFetcher: previewFetcherOf, now: new Date() },
+      ),
+    [],
+  );
+
+  // Phase 12 task 44.9: hanya membaca state; save tidak dipanggil.
+  const exportScPdfFromProject = useCallback(
+    (projectId: string, session: Session, onStep: (s: ExportStep) => void): Promise<ExportOutcome> => {
+      const deps: ScExportDeps = {
+        publish: makePublishDeps(session, () => undefined),
+        pdf: expoPdfPort,
+        attachmentPort: expoCacheDownloadPort,
+        labels: scPdfLabelsOf((key) => tRef.current(key)),
+        now: () => new Date(),
+        tab: 'project',
+      };
+      const doc = localScDocumentOf(stateRef.current, projectId, session.personalNumber, new Date());
+      const scPage = stateRef.current.projects.find((p) => p.id === projectId)?.scPage;
+      return exportScPdfFromProjectOf(doc, deps, onStep, scPage);
+    },
+    [],
+  );
+
+  // Phase 12 task 46.1: hanya membaca dari Confluence; save tidak dipanggil.
+  const exportScPdfFromLink = useCallback(
+    (url: string, session: Session, onStep: (s: ExportStep) => void): Promise<ExportOutcome> => {
+      const deps: ScExportDeps = {
+        publish: makePublishDeps(session, () => undefined),
+        pdf: expoPdfPort,
+        attachmentPort: expoCacheDownloadPort,
+        labels: scPdfLabelsOf((key) => tRef.current(key)),
+        now: () => new Date(),
+        tab: 'link',
+      };
+      return exportFromLink(url, deps, onStep);
+    },
+    [],
+  );
+
   const value = useMemo<StoreContextValue>(
     () => ({
       state,
@@ -1310,12 +1618,17 @@ export function StoreProvider({
       setSyncMarkers,
       syncSharedProject,
       setProjectShareCode,
+      setProjectJiraTask,
       prepareShareLink,
       rotateShareLink,
       setProjectCollaborators,
       registerSelfCollaborator,
       refreshCollaborators,
       generateSqaFromScPage,
+      localScDocument,
+      loadScPagePreview,
+      exportScPdfFromProject,
+      exportScPdfFromLink,
     }),
     [
       state,
@@ -1364,12 +1677,17 @@ export function StoreProvider({
       setSyncMarkers,
       syncSharedProject,
       setProjectShareCode,
+      setProjectJiraTask,
       prepareShareLink,
       rotateShareLink,
       setProjectCollaborators,
       registerSelfCollaborator,
       refreshCollaborators,
       generateSqaFromScPage,
+      localScDocument,
+      loadScPagePreview,
+      exportScPdfFromProject,
+      exportScPdfFromLink,
     ],
   );
 

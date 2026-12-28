@@ -1,8 +1,8 @@
-// Teks untuk components/defect/DefectFilterSheet.tsx dan tombol filter di DefectTrackerScreen. Prefix key: "defect.filter."
+// Teks untuk components/defect/DefectFilterSheet.tsx dan ringkasan filter di DefectTrackerScreen. Prefix key: "defect.filter."
+// Tombol filter di DefectTrackerScreen memakai FilterButton dengan kunci `filter.button` di common.ts.
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
-    'defect.filter.add': 'Tambah Filter',
     'defect.filter.sheetTitle': 'Filter',
     'defect.filter.close': 'Tutup',
     'defect.filter.created': 'Tanggal dibuat',
@@ -16,6 +16,16 @@ export default {
     'defect.filter.assignee': 'Assignee (PN)',
     'defect.filter.assigneePlaceholder': 'Kosongkan untuk semua assignee',
     'defect.filter.summary.assignee': 'Assignee',
+    'defect.filter.project': 'Project',
+    'defect.filter.project.all': 'Semua (bawaan)',
+    'defect.filter.taskKey': 'Key Jira Task',
+    'defect.filter.taskKey.ph': 'Contoh: BRIMO25-12345',
+    'defect.filter.taskKey.invalid': 'Key Jira Task tidak valid. Contoh: BRIMO25-12345',
+    'defect.filter.taskKey.hint': 'Bila key Jira Task diisi, key ini dipakai dan pilihan Project diabaikan.',
+    'defect.filter.taskKey.suggest': 'Saran Jira Task',
+    'defect.filter.taskKey.suggest.a11y': 'Pilih {key} {title}',
+    'defect.filter.summary.project': 'Project',
+    'defect.filter.summary.task': 'Jira Task',
     'defect.filter.all': 'Semua',
     'defect.filter.apply': 'Terapkan',
     'defect.filter.reset': 'Reset',
@@ -25,7 +35,6 @@ export default {
     'defect.filter.emptyMatch': 'Tidak ada tiket yang cocok dengan filter',
   },
   en: {
-    'defect.filter.add': 'Add Filter',
     'defect.filter.sheetTitle': 'Filter',
     'defect.filter.close': 'Close',
     'defect.filter.created': 'Created date',
@@ -39,6 +48,16 @@ export default {
     'defect.filter.assignee': 'Assignee (PN)',
     'defect.filter.assigneePlaceholder': 'Leave empty for all assignees',
     'defect.filter.summary.assignee': 'Assignee',
+    'defect.filter.project': 'Project',
+    'defect.filter.project.all': 'All (default)',
+    'defect.filter.taskKey': 'Jira Task key',
+    'defect.filter.taskKey.ph': 'Example: BRIMO25-12345',
+    'defect.filter.taskKey.invalid': 'Invalid Jira Task key. Example: BRIMO25-12345',
+    'defect.filter.taskKey.hint': 'When a Jira Task key is filled in, it is used and the Project choice is ignored.',
+    'defect.filter.taskKey.suggest': 'Jira Task suggestions',
+    'defect.filter.taskKey.suggest.a11y': 'Choose {key} {title}',
+    'defect.filter.summary.project': 'Project',
+    'defect.filter.summary.task': 'Jira Task',
     'defect.filter.all': 'All',
     'defect.filter.apply': 'Apply',
     'defect.filter.reset': 'Reset',

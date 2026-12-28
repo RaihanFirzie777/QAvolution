@@ -9,7 +9,8 @@
 // - COACH_WHATS_NEW_BY_MENU: hanya langkah fitur baru, untuk pengguna yang sudah menyelesaikan tur lama (v1).
 // - COACH_SCREEN_STEPS: tur mini per layar baru (penanda per layar).
 // - DASHBOARD_MENU_TOUR: tur mini item menu "+ New Project", berjalan saat tombol pertama kali diketuk (4 langkah).
-// - WORKSPACE_FAB_TOUR: tur mini Menu_FAB Workspace, berjalan saat FAB pertama kali diketuk (3 langkah).
+// - WORKSPACE_FAB_TOUR: tur mini Menu_FAB Workspace, berjalan saat FAB pertama kali diketuk (4 langkah).
+// - DEFECT_FAB_TOUR: tur mini FAB Defect Tracker, berjalan saat FAB pertama kali diketuk (3 langkah).
 import {
   hasWhatsNew,
   type CoachMenu,
@@ -57,7 +58,8 @@ export const DASHBOARD_MENU_TOUR: CoachStep[] = [
 export const WORKSPACE_FAB_SCOPE = 'workspace.fab';
 
 /**
- * Tur mini Menu_FAB (kunci coach.workspace.fab.<n>): tombol FAB, Doc Trasher, lalu SQA Generate. Menu terbuka karena
+ * Tur mini Menu_FAB (kunci coach.workspace.fab.<n>): tombol FAB, Doc Trasher, SQA Generate, lalu Export PDF (Phase 12,
+ * Requirement 39.3). Menu terbuka karena
  * user mengetuk FAB. Semua langkah memakai `before` openMenu (termasuk langkah tombol, saat menu sudah terbuka) agar
  * teardown menutup menu bila tur dilewati atau ditutup dengan back di langkah mana pun. Langkah terakhir menutup menu
  * lewat `after` closeMenu.
@@ -65,7 +67,26 @@ export const WORKSPACE_FAB_SCOPE = 'workspace.fab';
 export const WORKSPACE_FAB_TOUR: CoachStep[] = [
   { id: 'workspace.fab.1', targetId: 'ws.fab', titleKey: 'coach.workspace.fab.1.title', bodyKey: 'coach.workspace.fab.1.body', before: 'openMenu' },
   { id: 'workspace.fab.2', targetId: 'ws.fabTrasher', titleKey: 'coach.workspace.fab.2.title', bodyKey: 'coach.workspace.fab.2.body', before: 'openMenu' },
-  { id: 'workspace.fab.3', targetId: 'ws.fabSqa', titleKey: 'coach.workspace.fab.3.title', bodyKey: 'coach.workspace.fab.3.body', before: 'openMenu', after: 'closeMenu' },
+  { id: 'workspace.fab.3', targetId: 'ws.fabSqa', titleKey: 'coach.workspace.fab.3.title', bodyKey: 'coach.workspace.fab.3.body', before: 'openMenu' },
+  { id: 'workspace.fab.4', targetId: 'ws.fabExport', titleKey: 'coach.workspace.fab.4.title', bodyKey: 'coach.workspace.fab.4.body', before: 'openMenu', after: 'closeMenu' },
+];
+
+/**
+ * Lingkup tur mini FAB Defect Tracker (Phase 12 Part 2, Requirement 57.3 sampai 57.5). Penanda
+ * `coachKey(DEFECT_FAB_SCOPE)` = qavolution.coach.history.fab.v1, terpisah dari penanda tur lengkap history. Aksi
+ * openMenu/closeMenu didaftarkan di lingkup yang sama oleh ActionFab (lewat DefectFab).
+ */
+export const DEFECT_FAB_SCOPE = 'history.fab';
+
+/**
+ * Tur mini FAB Defect (kunci coach.history.fab.<n>): tombol FAB, Manual, lalu Generate. Pola sama dengan
+ * WORKSPACE_FAB_TOUR: semua langkah memakai `before` openMenu agar teardown menutup menu di langkah mana pun, dan
+ * langkah terakhir menutup menu lewat `after` closeMenu.
+ */
+export const DEFECT_FAB_TOUR: CoachStep[] = [
+  { id: 'history.fab.1', targetId: 'hist.fab', titleKey: 'coach.history.fab.1.title', bodyKey: 'coach.history.fab.1.body', before: 'openMenu' },
+  { id: 'history.fab.2', targetId: 'hist.fabManual', titleKey: 'coach.history.fab.2.title', bodyKey: 'coach.history.fab.2.body', before: 'openMenu' },
+  { id: 'history.fab.3', targetId: 'hist.fabGenerate', titleKey: 'coach.history.fab.3.title', bodyKey: 'coach.history.fab.3.body', before: 'openMenu', after: 'closeMenu' },
 ];
 /**
  * Fitur baru Profile (kunci coach.profil.new.<n>): Pusat Bantuan, PAT Confluence, dan PAT Jira. Doc Trasher dipindah
@@ -114,7 +135,7 @@ export const COACH_STEPS_BY_MENU: Record<CoachMenu, CoachStep[]> = {
     { id: 'workspace.4', targetId: 'tab.dashboard', titleKey: 'coach.workspace.4.title', bodyKey: 'coach.workspace.4.body' },
   ],
   history: [
-    { id: 'history.1', targetId: 'hist.create', titleKey: 'coach.history.1.title', bodyKey: 'coach.history.1.body' },
+    { id: 'history.1', targetId: 'hist.fab', titleKey: 'coach.history.1.title', bodyKey: 'coach.history.1.body' },
     { id: 'history.2', targetId: 'hist.actions', titleKey: 'coach.history.2.title', bodyKey: 'coach.history.2.body' },
     { id: 'history.3', targetId: 'hist.charts', titleKey: 'coach.history.3.title', bodyKey: 'coach.history.3.body', scroll: true },
     { id: 'history.4', targetId: 'hist.table', titleKey: 'coach.history.4.title', bodyKey: 'coach.history.4.body', scroll: true },
@@ -170,16 +191,22 @@ export const COACH_SCREEN_STEPS: Record<ScreenTourId, CoachStep[]> = {
     { id: 'screen.restoreImport.2', targetId: 'si.paste', titleKey: 'coach.screen.restoreImport.2.title', bodyKey: 'coach.screen.restoreImport.2.body' },
     { id: 'screen.restoreImport.3', targetId: 'si.read', titleKey: 'coach.screen.restoreImport.3.title', bodyKey: 'coach.screen.restoreImport.3.body' },
   ],
-  // Hanya untuk project yang punya SC Page (layar memberi `ready` false untuk project lain).
+  // Hanya untuk project yang punya SC Page (layar memberi `ready` false untuk project lain). Phase 12 (Requirement 39.1,
+  // 39.2): langkah Preview SC Page di depan, penanda naik ke v2 (SCREEN_TOUR_VERSIONS). Kunci langkah lama tidak
+  // dinomori ulang; langkah baru memakai kunci coach.screen.projectDetail.preview.*.
   projectDetail: [
+    { id: 'screen.projectDetail.preview', targetId: 'pd.preview', titleKey: 'coach.screen.projectDetail.preview.title', bodyKey: 'coach.screen.projectDetail.preview.body' },
     { id: 'screen.projectDetail.1', targetId: 'pd.share', titleKey: 'coach.screen.projectDetail.1.title', bodyKey: 'coach.screen.projectDetail.1.body' },
     { id: 'screen.projectDetail.2', targetId: 'pd.collab', titleKey: 'coach.screen.projectDetail.2.title', bodyKey: 'coach.screen.projectDetail.2.body', scroll: true },
     { id: 'screen.projectDetail.3', targetId: 'pd.delete', titleKey: 'coach.screen.projectDetail.3.title', bodyKey: 'coach.screen.projectDetail.3.body', scroll: true },
   ],
-  // Form project Manual (+ New Project > Manual): link folder Confluence, Jira Xray Epic, lalu cara menyimpan.
+  // Form project Manual (+ New Project > Manual): link folder Confluence, Jira Xray Epic, Jira Task, lalu cara
+  // menyimpan. Phase 12 Part 2 (Requirement 57.6, 57.7): langkah Jira Task disisipkan dengan id baru
+  // screen.newProject.4 tanpa menomori ulang id lama, penanda naik ke v2 (SCREEN_TOUR_VERSIONS).
   newProject: [
     { id: 'screen.newProject.1', targetId: 'np.folder', titleKey: 'coach.screen.newProject.1.title', bodyKey: 'coach.screen.newProject.1.body' },
     { id: 'screen.newProject.2', targetId: 'np.epic', titleKey: 'coach.screen.newProject.2.title', bodyKey: 'coach.screen.newProject.2.body' },
+    { id: 'screen.newProject.4', targetId: 'np.jiraTask', titleKey: 'coach.screen.newProject.4.title', bodyKey: 'coach.screen.newProject.4.body', scroll: true },
     { id: 'screen.newProject.3', targetId: 'np.actions', titleKey: 'coach.screen.newProject.3.title', bodyKey: 'coach.screen.newProject.3.body', scroll: true },
   ],
   // Generate Project: data project, lalu dua sumber test case (file CSV atau link spreadsheet).

@@ -1,24 +1,23 @@
 // src/utils/workspaceFab.ts
 // Logika murni FAB Workspace dan Menu_FAB (Phase 11 Part 4, Requirement 25).
+// Phase 12 (Requirement 34.1 sampai 34.3): item ketiga Export PDF (ws.fabExport).
+// Phase 12 Part 2 (Requirement 54): tipe item, z-index, dan toggleFabMenu berasal dari utils/actionFab (FAB generik).
 
-export type WorkspaceFabKey = 'trasher' | 'sqa';
+import { ACTION_FAB_Z, type ActionFabItem } from './actionFab';
 
-export type WorkspaceFabItem = {
-  key: WorkspaceFabKey;
-  /** Id CoachTarget item. */
-  targetId: string;
-  /** Kunci i18n label item. */
-  labelKey: string;
-  /** Kunci i18n keterangan singkat di bawah label. */
-  subtitleKey: string;
-  /** Kunci i18n label aksesibilitas item. */
-  a11yKey: string;
-};
+export { toggleFabMenu } from './actionFab';
+
+export type WorkspaceFabKey = 'trasher' | 'sqa' | 'export';
+
+export type WorkspaceFabItem = ActionFabItem<WorkspaceFabKey>;
 
 /** Id CoachTarget tombol FAB. */
 export const WORKSPACE_FAB_TARGET = 'ws.fab';
 
-/** Urutan item Menu_FAB: Doc Trasher, lalu SQA Generate. Teks keterangan Doc Trasher memakai kunci trasher.menu.*. */
+/**
+ * Urutan item Menu_FAB: Doc Trasher, SQA Generate, lalu Export PDF. Teks keterangan Doc Trasher memakai kunci
+ * trasher.menu.*.
+ */
 export const WORKSPACE_FAB_ITEMS: readonly WorkspaceFabItem[] = [
   {
     key: 'trasher',
@@ -34,31 +33,43 @@ export const WORKSPACE_FAB_ITEMS: readonly WorkspaceFabItem[] = [
     subtitleKey: 'ws.fab.sqa.subtitle',
     a11yKey: 'ws.fab.sqa.a11y',
   },
+  {
+    key: 'export',
+    targetId: 'ws.fabExport',
+    labelKey: 'ws.fab.export',
+    subtitleKey: 'ws.fab.export.subtitle',
+    a11yKey: 'ws.fab.export.a11y',
+  },
 ];
 
 /**
  * Urutan lapisan di dalam layar Workspace: penutup transparan, menu, lalu tombol FAB di paling atas (agar ketukan
  * FAB saat menu terbuka menutup menu). Semuanya di bawah overlay coachmark (zIndex 9999).
  */
-export const WORKSPACE_FAB_Z = { backdrop: 40, menu: 50, fab: 60 } as const;
+export const WORKSPACE_FAB_Z = ACTION_FAB_Z;
 
 export type WorkspaceFabHandlers = {
   onTrasher: () => void;
   onSqa: () => void;
+  onExport: () => void;
 };
 
 /** Menjalankan aksi item yang dipilih; pemanggil menutup menu lebih dulu. */
 export function runWorkspaceFabItem(key: WorkspaceFabKey, h: WorkspaceFabHandlers): void {
-  if (key === 'trasher') h.onTrasher();
-  else h.onSqa();
+  switch (key) {
+    case 'trasher':
+      h.onTrasher();
+      return;
+    case 'sqa':
+      h.onSqa();
+      return;
+    case 'export':
+      h.onExport();
+      return;
+  }
 }
 
-/** Buka/tutup Menu_FAB: ketukan FAB membalik status. */
-export function toggleFabMenu(open: boolean): boolean {
-  return !open;
-}
-
-/** FAB tampil hanya bila tidak ada sub-layar Workspace (Doc Trasher atau SQA Generate) yang terbuka. */
-export function isFabVisible(sub: { trasherOpen: boolean; sqaOpen: boolean }): boolean {
-  return !sub.trasherOpen && !sub.sqaOpen;
+/** FAB tampil hanya bila tidak ada sub-layar Workspace (Doc Trasher, SQA Generate, atau Export PDF) yang terbuka. */
+export function isFabVisible(sub: { trasherOpen: boolean; sqaOpen: boolean; exportOpen: boolean }): boolean {
+  return !sub.trasherOpen && !sub.sqaOpen && !sub.exportOpen;
 }

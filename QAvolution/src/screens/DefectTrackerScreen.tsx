@@ -1,29 +1,48 @@
 // src/screens/DefectTrackerScreen.tsx
 // Tab Defect Tracker (id tab `history`). Phase 10 Part 3 revisi, task 12.1.
 // Requirement 1.1, 1.2, 1.4, 1.5, 2.2, 7.1, 7.5, 8.3, 9.2, 9.3, 12.1 sampai 12.4, 13.1 sampai 13.6.
-// Urutan (Req 1.1, 33, 38.1): tombol Buat Tiket Temuan, tombol Generate Tiket Defect, baris Refresh + Add Filter (sheet DefectFilterSheet), grafik, lalu tabel. Keputusan
+// Urutan (Req 1.1, 33, 54.1, 56.6, 62.1, 69.3): pencarian tiket dan Tombol Filter (DefectSearchField, FilterButton, sheet DefectFilterSheet), grafik, lalu tabel. Muat ulang
+// lewat tarik untuk refresh (RefreshControl pada Content, utils/defectPull, Requirement 56). Tiket dibuat
+// lewat FAB Defect (DefectFab, item Manual dan Generate) di kanan bawah, dirender di dalam Screen sesudah Content
+// (Screen adalah View flex 1, jadi posisi absolut FAB mengacu ke layar). Keputusan
 // murni (status halaman, pencarian grafik, token permintaan, JQL cakupan) ada di utils/defectTracker dan
-// utils/defectGroupScope. Tanpa PAT atau tanpa Defect_Group bertiket, Jira tidak dipanggil.
+// utils/defectScope. Tanpa PAT atau dengan Cakupan_Aktif kosong, Jira tidak dipanggil.
+// Phase 12 (task 54.1): Cakupan_Aktif dari Jira_Task project (utils/defectScope: scopeKeysFor, buildDefectScopeJql),
+// filter Project dan key Jira Task di sheet, Tombol Filter aktif selama PAT tersimpan (Requirement 51, 52).
+// Phase 12 Enhancement Filter (task 61.1): Tombol Filter rata kanan dengan lencana jumlah filter aktif menggantikan
+// Add Filter selebar penuh (Requirement 62).
+// Phase 12 Enhancement 2 (task 66.1): Baris_Aksi_Defect berisi DefectSearchField (flex 1) di kiri Tombol Filter;
+// tabel hanya menerima `searching` (Requirement 69.3, 69.4, 69.7, 71.1).
+// Phase 12 Enhancement 2 (task 67.7): sheet filter menerima pickIssues dari Klien_Jira untuk saran key Jira Task
+// (Requirement 67.21).
+// Phase 12 Enhancement 2 (task 68.3): Defect_Rate. Pencarian kedua di efek grafik (statusCategory != Done,
+// maxResults 1) memberi Jumlah_Defect_Terbuka, Jumlah_Scenario dari TC Project_Cakupan (utils/defectRate,
+// Requirement 68.9 sampai 68.12).
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshControl, View } from 'react-native';
 
 import CoachTarget from '../components/coach/CoachTarget';
 import { useCoachScroller } from '../components/coach/useCoachScroller';
 import DefectCharts from '../components/defect/DefectCharts';
+import DefectFab from '../components/defect/DefectFab';
 import DefectFilterSheet from '../components/defect/DefectFilterSheet';
 import DefectIssueTable, { type DefectIssueLoader } from '../components/defect/DefectIssueTable';
+import DefectSearchField from '../components/defect/DefectSearchField';
 import DefectTicketModal from '../components/defect/DefectTicketModal';
 import TicketActionHost from '../components/defect/TicketActionHost';
+import FilterButton from '../components/FilterButton';
 import { useSnackbar } from '../components/SnackbarProvider';
-import { AppBar, Button, Card, Content, EmptyState, Notice, Screen, Skeleton, Txt } from '../components/ui';
+import { AppBar, Card, Content, EmptyState, Notice, Screen, Skeleton, Txt } from '../components/ui';
 import { DEFECT_DEMAND_FIELD_ID, DEFECT_LIST_JQL } from '../constants/defectJira';
 import { useI18n } from '../i18n/I18nProvider';
+import { useSessionUiState } from '../navigation/SessionUiState';
 import type { JiraFetchFn } from '../services/jira';
-import { createJiraClient, type JiraLoadPat } from '../services/jiraClient';
-import { defectGroupsOf } from '../store/defectGroups';
+import { createJiraClient, type JiraLoadPat, type JiraPickInput } from '../services/jiraClient';
+import { scenarioTestCasesForProject } from '../store/scenario';
 import { useStore } from '../store/StoreProvider';
-import { activeFilterCount, filterButtonLabel } from '../utils/defectFilterPanel';
+import { useTheme } from '../theme/ThemeProvider';
+import { activeFilterCount } from '../utils/defectFilterPanel';
 import { priorityChoices } from '../utils/defectChoices';
 import { findDemandFieldId } from '../utils/defectJiraDiscovery';
 import { buildSearchClause, isTicketKeyTerm, normalizeSearchTerm } from '../utils/defectSearch';
@@ -31,13 +50,13 @@ import { emptyTextKey, fallbackPriorityNames } from '../utils/defectFilterScope'
 import {
   buildFilterJql,
   combineExtraJql,
-  defaultFilters,
   filterSummary,
   isDefaultFilters,
-  type DefectFilters,
 } from '../utils/defectFilters';
 import type { IssueRow } from '../utils/defectIssueRow';
-import { ALL_GROUPS, buildGroupScopeJql, hasTicketedGroup } from '../utils/defectGroupScope';
+import { isPullDone, shouldStartPull } from '../utils/defectPull';
+import { defectRateView, OPEN_DEFECT_JQL, scopeScenarioCount, type OpenCount } from '../utils/defectRate';
+import { buildDefectScopeJql, projectTaskOptions, scopeKeysFor } from '../utils/defectScope';
 import {
   actionsEnabled,
   canQueryJira,
@@ -61,10 +80,21 @@ export type DefectTrackerScreenProps = {
 
 const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
 
-type ChartState = { loading: boolean; issues: IssueRow[]; total: number; error: string | null };
+/**
+ * `loadedKey`: refreshKey pemuatan grafik terakhir yang selesai (berhasil atau gagal) dengan token terbaru; -1 bila belum
+ * ada. Dipakai indikator tarik untuk refresh (Requirement 56.4, 56.9).
+ */
+type ChartState = { loading: boolean; issues: IssueRow[]; total: number; error: string | null; loadedKey: number };
+
+/** Ruang bawah konten agar baris terakhir tabel tidak tertutup FAB Defect (Requirement 54.7), sama dengan Workspace. */
+const FAB_SPACE = { paddingBottom: 120 } as const;
+
+/** Baris aksi di atas grafik: pencarian tiket (flex 1) lalu Tombol Filter (Requirement 69.3). */
+const ACTIONS_ROW = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
 
 export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn }: DefectTrackerScreenProps) {
   const { t } = useI18n();
+  const { c } = useTheme();
   const { state, applyJiraStatusesToGroups } = useStore();
   const snackbar = useSnackbar();
   const coachScroll = useCoachScroller('history');
@@ -72,6 +102,8 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
 
   const load = useMemo<JiraLoadPat>(() => loadPat ?? (() => jiraCredentials.load(pn)), [loadPat, pn]);
   const client = useMemo(() => createJiraClient(load, fetchFn ?? globalFetch), [load, fetchFn]);
+  // Issue picker untuk saran key Jira Task di sheet filter (Requirement 67.21).
+  const pickIssues = useCallback((input: JiraPickInput) => client.pickIssues(input), [client]);
 
   // PAT Jira tersimpan? null = masih dibaca (Requirement 1.4).
   const [patSaved, setPatSaved] = useState<boolean | null>(null);
@@ -93,10 +125,20 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
     };
   }, [load]);
 
-  // Filter yang diterapkan (draft ada di dalam DefectFilterSheet). Layar dipasang ulang tiap tab dibuka,
-  // jadi selalu mulai dari bawaan. Cakupan selalu semua Defect_Group bertiket (Requirement 45.2).
-  const groups = useMemo(() => defectGroupsOf(state), [state]);
-  const [applied, setApplied] = useState<DefectFilters>(defaultFilters);
+  // Filter yang diterapkan (draft ada di dalam DefectFilterSheet) dan teks pencarian tabel dari State_UI_Sesi
+  // (Requirement 66.7, 66.9): disimpan di memori SessionUiProvider, jadi bertahan saat pindah tab selama sesi dan
+  // hilang saat logout atau aplikasi dimatikan. Cakupan_Aktif: key Jira Task valid > Project terpilih > Cakupan_Bawaan
+  // (Requirement 51.2, 52.4 sampai 52.6). defectGroups lokal tidak menentukan cakupan (51.5).
+  const { defectFilters: applied, setDefectFilters: setApplied, defectSearch: searchTerm, setDefectSearch: setSearchTerm } = useSessionUiState();
+  const scope = useMemo(
+    () => scopeKeysFor(state.projects, state.activeProductId, applied),
+    [state.projects, state.activeProductId, applied],
+  );
+  // Pilihan Project di sheet: project Produk_Aktif yang punya Jira_Task, status apa pun (Requirement 52.1).
+  const taskOptions = useMemo(
+    () => projectTaskOptions(state.projects, state.activeProductId),
+    [state.projects, state.activeProductId],
+  );
   const { dateFrom, dateTo, priority, status: statusFilter, demand, assignee } = applied;
   // ID field Demand dari Jira (listFields + findDemandFieldId); null bila belum dimuat, gagal, atau tidak ada.
   const [demandFieldId, setDemandFieldId] = useState<string | null>(null);
@@ -105,19 +147,21 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
     [dateFrom, dateTo, priority, statusFilter, demand, assignee, demandFieldId],
   );
   const jql = useMemo(
-    () => buildGroupScopeJql(groups, ALL_GROUPS, combineExtraJql(DEFECT_LIST_JQL, filterJql)),
-    [groups, filterJql],
+    () => buildDefectScopeJql(scope.keys, combineExtraJql(DEFECT_LIST_JQL, filterJql)),
+    [scope.keys, filterJql],
   );
   const filterActive = !isDefaultFilters(applied);
-  const summary = filterActive
-    ? filterSummary(applied, {
-        all: t('defect.filter.all'),
-        from: t('defect.filter.from'),
-        to: t('defect.filter.to'),
-        assignee: t('defect.filter.summary.assignee'),
-      })
-    : '';
-  const status = defectGroupPageStatus(patSaved, hasTicketedGroup(groups));
+  const projectTitle = taskOptions.find((o) => o.projectId === applied.projectId)?.projectTitle ?? null;
+  const summaryLabels = {
+    all: t('defect.filter.all'),
+    from: t('defect.filter.from'),
+    to: t('defect.filter.to'),
+    assignee: t('defect.filter.summary.assignee'),
+    project: t('defect.filter.summary.project'),
+    task: t('defect.filter.summary.task'),
+  };
+  const summary = filterActive ? filterSummary(applied, summaryLabels, { projectTitle }) : '';
+  const status = defectGroupPageStatus(patSaved, scope.keys.length > 0);
   const querying = canQueryJira(status) && jql !== null;
   const canAct = actionsEnabled(status);
 
@@ -152,7 +196,8 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   const priorityOptions = jiraOptions?.priorities ?? fallbackPriorityNames();
   const statusOptions = jiraOptions?.statuses ?? [];
 
-  // Dinaikkan oleh tombol segarkan dan setelah modal tiket ditutup dengan perubahan (Requirement 8.10).
+  // Dinaikkan oleh tarik untuk refresh, setelah modal tiket ditutup dengan perubahan, dan setelah aksi tiket
+  // (Requirement 8.10, 56.3, 56.7).
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = () => setRefreshKey((k) => k + 1);
 
@@ -160,7 +205,7 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   // Pencarian hanya untuk tabel (Requirement 47.2): klausa digabung AND ke JQL cakupan+filter. Grafik memakai
   // `jql` tanpa pencarian. Nama assignee dicari lewat searchUsers sekali per loader; gagal atau kosong diabaikan
   // dan pencarian tetap jalan dengan klausa lain (47.4). Teks berubah = loader baru = halaman kembali ke 1.
-  const [searchTerm, setSearchTerm] = useState('');
+  // searchTerm berasal dari State_UI_Sesi (lihat di atas).
   const tableLoad = useMemo<DefectIssueLoader | null>(() => {
     if (jql === null) return null;
     const term = normalizeSearchTerm(searchTerm);
@@ -191,29 +236,59 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
 
   // Grafik: satu pencarian 100 tiket terbaru, hasilnya juga memperbarui status defect di Defect_Group
   // (Requirement 7.1, 9.2, 9.3).
-  const [chart, setChart] = useState<ChartState>({ loading: true, issues: [], total: 0, error: null });
+  const [chart, setChart] = useState<ChartState>({ loading: true, issues: [], total: 0, error: null, loadedKey: -1 });
   const tokens = useRef(createRequestToken()).current;
   const applyRef = useRef(applyJiraStatusesToGroups);
   applyRef.current = applyJiraStatusesToGroups;
+  // Defect_Rate (Requirement 68.9 sampai 68.12): Jumlah_Defect_Terbuka dari pencarian kedua di efek grafik,
+  // Jumlah_Scenario dari TC Project_Cakupan.
+  const [openCount, setOpenCount] = useState<OpenCount>({ kind: 'loading' });
+  const scenarioScope = useMemo(
+    () =>
+      scopeScenarioCount({
+        projects: state.projects,
+        productId: state.activeProductId,
+        scope,
+        projectId: applied.projectId,
+        tcCountOf: (id) => scenarioTestCasesForProject(state, id).length,
+      }),
+    [state, scope, applied.projectId],
+  );
+  const rate = defectRateView(scenarioScope, openCount);
   useEffect(() => {
     if (!querying || jql === null) {
       tokens.next(); // respons yang masih berjalan diabaikan
       return;
     }
     const mine = tokens.next();
-    setChart((c) => ({ ...c, loading: true, error: null }));
+    // refreshKey saat pemuatan ini dimulai; dicatat sebagai loadedKey ketika responsnya (berhasil atau gagal) dipakai.
+    const key = refreshKey;
+    setChart((prev) => ({ ...prev, loading: true, error: null }));
+    // Jumlah_Defect_Terbuka: token sama dengan grafik; tidak memengaruhi loadedKey (Requirement 68.9 sampai 68.11).
+    setOpenCount({ kind: 'loading' });
+    client.searchIssues({ jql: combineExtraJql(jql, OPEN_DEFECT_JQL), startAt: 0, maxResults: 1 }).then(
+      (r) => {
+        if (!tokens.isCurrent(mine)) return; // respons usang
+        setOpenCount(r.ok ? { kind: 'ok', count: r.value.total } : { kind: 'error' });
+      },
+      () => {
+        if (tokens.isCurrent(mine)) setOpenCount({ kind: 'error' });
+      },
+    );
     client.searchIssues(chartSearchInput(jql)).then(
       (r) => {
         if (!tokens.isCurrent(mine)) return; // respons usang
         if (!r.ok) {
-          setChart({ loading: false, issues: [], total: 0, error: r.message });
+          setChart({ loading: false, issues: [], total: 0, error: r.message, loadedKey: key });
           return;
         }
-        setChart({ loading: false, issues: r.value.issues, total: r.value.total, error: null });
+        setChart({ loading: false, issues: r.value.issues, total: r.value.total, error: null, loadedKey: key });
         applyRef.current(r.value.issues);
       },
       () => {
-        if (tokens.isCurrent(mine)) setChart({ loading: false, issues: [], total: 0, error: t('defect.error.generic') });
+        if (tokens.isCurrent(mine)) {
+          setChart({ loading: false, issues: [], total: 0, error: t('defect.error.generic'), loadedKey: key });
+        }
       },
     );
     return () => {
@@ -221,16 +296,22 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
     };
   }, [querying, jql, client, refreshKey, tokens, t]);
 
+  // Tarik untuk refresh (Requirement 56.3 sampai 56.5, 56.9): pullKey = refreshKey yang dimuat oleh tarikan; indikator
+  // aktif sampai grafik selesai memuat kunci itu atau sesudahnya, atau Jira tidak boleh dipanggil lagi.
+  const [pullKey, setPullKey] = useState<number | null>(null);
+  const onPull = () => {
+    if (!shouldStartPull(querying, pullKey)) return;
+    setPullKey(refreshKey + 1);
+    refresh();
+  };
+  useEffect(() => {
+    if (pullKey !== null && (isPullDone(pullKey, chart.loadedKey) || !querying)) setPullKey(null);
+  }, [pullKey, chart.loadedKey, querying]);
+
   const [filterOpen, setFilterOpen] = useState(false);
-  // Add Filter nonaktif bila tidak ada yang bisa difilter (Requirement 55, A49). filterOpen hanya diset dari tombol ini.
-  const addFilterEnabled = filterEnabled({
-    querying,
-    chartLoaded: !chart.loading,
-    chartError: chart.error !== null,
-    total: chart.total,
-    filterActive,
-    searchActive: normalizeSearchTerm(searchTerm) !== '',
-  });
+  // Tombol Filter rata kanan aktif selama PAT tersimpan, termasuk saat Cakupan_Aktif kosong atau hasil 0 tiket
+  // (Requirement 52.9, 62.6). filterOpen hanya diset dari tombol ini (Requirement 62.5).
+  const addFilterEnabled = filterEnabled({ patSaved });
   // Satu DefectTicketModal untuk dua pintu masuk; modal mereset state sendiri tiap visible berubah.
   const [ticketModal, setTicketModal] = useState<null | 'manual' | 'generate'>(null);
   const closeTicket = (created: boolean) => {
@@ -249,10 +330,11 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   } else if (status === 'noPat') {
     data = null;
   } else if (status === 'empty' || tableLoad === null) {
-    // Requirement 2.2, 13.3: tanpa Defect_Group bertiket, Jira tidak dipanggil.
+    // Requirement 51.6 sampai 51.8: Cakupan_Aktif kosong, Jira tidak dipanggil. Cakupan_Bawaan kosong mengarahkan
+    // ke Detail Project; filter Project tanpa Jira_Task mengarahkan ke filter. Key valid selalu memberi satu key.
     data = (
       <Card>
-        <EmptyState body={t('defect.page.empty')} />
+        <EmptyState body={t(scope.source === 'default' ? 'defect.page.noTask' : 'defect.page.noScope')} />
       </Card>
     );
   } else {
@@ -261,7 +343,7 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
         {filterActive ? <Txt variant="small">{summary}</Txt> : null}
         {chart.error !== null ? <Notice text={t('defect.chart.loadFailed', { message: chart.error })} /> : null}
         <CoachTarget id="hist.charts">
-          <DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} />
+          <DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} />
         </CoachTarget>
         <TicketActionHost
           personalNumber={pn}
@@ -283,9 +365,7 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
                   emptyText={t(emptyTextKey(applied))}
                   onAction={api.onAction}
                   actionsDisabled={api.actionsDisabled}
-                  searchable
-                  searchTerm={searchTerm}
-                  onSearch={setSearchTerm}
+                  searching={normalizeSearchTerm(searchTerm) !== ''}
                 />
               </CoachTarget>
             </>
@@ -298,47 +378,36 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   return (
     <Screen>
       <AppBar title={t('hist.defect.title')} onBack={onBack} backLabel={t('common.back')} />
-      <Content {...coachScroll}>
+      <Content
+        contentContainerStyle={FAB_SPACE}
+        {...coachScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={pullKey !== null}
+            onRefresh={onPull}
+            enabled={querying}
+            tintColor={c.brand}
+            colors={[c.brand]}
+          />
+        }
+      >
         {status === 'noPat' ? <Notice text={t('defect.pat.missing')} tone="warn" icon="key-outline" /> : null}
 
-        <CoachTarget id="hist.create" style={{ gap: 12 }}>
-        <Button
-          label={t('defect.page.create')}
-          icon="add-circle-outline"
-          disabled={!canAct}
-          onPress={() => setTicketModal('manual')}
-        />
-
-        <Button
-          label={t('defect.page.generate')}
-          icon="document-text-outline"
-          variant="secondary"
-          disabled={!canAct}
-          onPress={() => setTicketModal('generate')}
-        />
-        </CoachTarget>
-
-        <CoachTarget id="hist.actions" style={{ flexDirection: 'row', gap: 12 }}>
-          <Button
-            label={t('defect.actions.refresh')}
-            icon="refresh"
-            variant="secondary"
-            disabled={!querying}
-            onPress={refresh}
-            style={{ flex: 1 }}
-          />
-          <Button
-            label={filterButtonLabel(activeFilterCount(applied), t('defect.filter.add'))}
-            icon="funnel-outline"
-            variant="secondary"
-            disabled={!addFilterEnabled}
-            onPress={() => setFilterOpen(true)}
-            style={{ flex: 1 }}
-          />
+        <CoachTarget id="hist.actions">
+          <View style={ACTIONS_ROW}>
+            <DefectSearchField value={searchTerm} onSearch={setSearchTerm} disabled={!addFilterEnabled} />
+            <FilterButton
+              count={activeFilterCount(applied)}
+              disabled={!addFilterEnabled}
+              onPress={() => setFilterOpen(true)}
+            />
+          </View>
         </CoachTarget>
 
         {data}
       </Content>
+
+      <DefectFab canAct={canAct} onOpen={setTicketModal} />
 
       <DefectFilterSheet
         visible={filterOpen}
@@ -348,12 +417,15 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
         priorityOptions={priorityOptions}
         statusOptions={statusOptions}
         demandDisabled={fieldsLoaded && demandFieldId === null}
+        projectOptions={taskOptions}
+        pickIssues={pickIssues}
       />
 
       <DefectTicketModal
         visible={ticketModal !== null}
         entry={ticketModal ?? 'manual'}
         personalNumber={pn}
+        taskOptions={taskOptions}
         onClose={closeTicket}
       />
     </Screen>

@@ -1,4 +1,4 @@
-// Adapter Expo untuk port EvidenceFs, PickerPort, dan CsvPickerPort. Tipis, tanpa logika, tidak diuji unit.
+// Adapter Expo untuk port EvidenceFs, PickerPort, CsvPickerPort, dan operasi berkas PDF. Tipis, tidak diuji unit.
 // Satu-satunya modul yang mengimpor expo-file-system/legacy, expo-image-picker, dan expo-document-picker.
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -6,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import type { ScreenshotDownloadPort } from '../utils/defectImportFlow';
 import type { UploadLike } from './confluence';
+import type { CacheDownloadPort } from './confluenceAttachments';
 import type { CsvPickerPort } from './csvFilePicker';
 import { isCachePath, type EvidenceFs } from './evidenceStorage';
 import type { AttachmentCleanup, AttachmentDownloadPort } from './attachmentDownload';
@@ -190,3 +191,121 @@ export const expoAttachmentCleanup: AttachmentCleanup = async () => {
   if (!cacheDir) return;
   await FileSystem.deleteAsync(`${cacheDir}${JIRA_ATTACHMENT_DIR}`, { idempotent: true });
 };
+
+// Operasi berkas untuk PDF (Phase 12). Dipakai services/pdfAdapters.ts, sehingga expo-file-system/legacy
+// tetap hanya diimpor modul ini. Hapus dan target unduhan dibatasi ke dalam cacheDirectory.
+export type PdfDownloadRequest = { url: string; target: string; headers: Record<string, string>; timeoutMs: number };
+export type PdfDownloadResult = { status: number; uri: string | null } | { timedOut: true };
+export type SafSaveResult = 'saved' | 'cancelled' | 'failed';
+
+/** Hasil `p`, atau 'timeout' bila `p` belum selesai setelah `ms` milidetik. Galat `p` diteruskan. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | 'timeout'> {
+  return new Promise<T | 'timeout'>((resolve, reject) => {
+    const timer = setTimeout(() => resolve('timeout'), ms);
+    p.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** Hapus idempotent; jalur di luar cacheDirectory (atau folder cache itu sendiri) diabaikan. */
+export async function removeInCache(uri: string): Promise<void> {
+  if (!isCachePath(uri, FileSystem.cacheDirectory)) return;
+  await FileSystem.deleteAsync(uri, { idempotent: true });
+}
+
+/**
+ * Port unduh lampiran Confluence (services/confluenceAttachments.ts) ke target di dalam cacheDirectory, dengan
+ * header dari fetcher. Folder induk target dibuat dulu. Status bukan 200: berkas dihapus, uri null.
+ * Galat jaringan dilempar ke pemanggil (fetcher memetakannya ke 'network').
+ */
+export const expoCacheDownloadPort: CacheDownloadPort = async (req) => {
+  if (!isCachePath(req.target, FileSystem.cacheDirectory)) throw new Error('target outside cache');
+  const parent = req.target.slice(0, req.target.lastIndexOf('/') + 1);
+  await FileSystem.makeDirectoryAsync(parent, { intermediates: true });
+  const res = await FileSystem.downloadAsync(req.url, req.target, { headers: req.headers });
+  if (res.status !== 200) {
+    await removeInCache(res.uri).catch(() => undefined);
+    return { status: res.status, uri: null };
+  }
+  return { status: res.status, uri: res.uri };
+};
+
+/** Folder Cache_Preview `<cacheDirectory>sc-preview/<pageId>/`; null bila pageId bukan angka atau tanpa cache. */
+export function scPreviewDir(pageId: string): string | null {
+  const cacheDir = FileSystem.cacheDirectory;
+  if (!cacheDir || typeof pageId !== 'string' || !/^\d+$/.test(pageId)) return null;
+  const root = cacheDir.endsWith('/') ? cacheDir : `${cacheDir}/`;
+  return `${root}sc-preview/${pageId}/`;
+}
+
+export const expoPdfFs = {
+  cacheDirectory(): string | null {
+    return FileSystem.cacheDirectory;
+  },
+  /** Isi berkas sebagai base64. `position` dan `length` membaca sebagian (mis. 8 byte pertama). */
+  async readBase64(uri: string, opts?: { position: number; length: number }): Promise<string> {
+    return FileSystem.readAsStringAsync(
+      uri,
+      opts ? { encoding: 'base64', position: opts.position, length: opts.length } : { encoding: 'base64' },
+    );
+  },
+  async move(from: string, to: string): Promise<void> {
+    await FileSystem.moveAsync({ from, to });
+  },
+  async ensureDir(uri: string): Promise<void> {
+    await FileSystem.makeDirectoryAsync(uri, { intermediates: true });
+  },
+  /** Hapus idempotent; jalur di luar cacheDirectory (atau folder cache itu sendiri) diabaikan. */
+  removeInCache,
+  /**
+   * Unduh dengan batas waktu lewat createDownloadResumable. Lewat batas: cancelAsync, berkas sebagian dihapus,
+   * hasil { timedOut: true }. Status bukan 200: berkas dihapus, uri null. Galat jaringan dilempar ke pemanggil.
+   */
+  async downloadWithTimeout(req: PdfDownloadRequest): Promise<PdfDownloadResult> {
+    if (!isCachePath(req.target, FileSystem.cacheDirectory)) throw new Error('target outside cache');
+    const task = FileSystem.createDownloadResumable(req.url, req.target, { headers: req.headers });
+    const res = await withTimeout(task.downloadAsync(), req.timeoutMs);
+    if (res === 'timeout') {
+      await task.cancelAsync().catch(() => undefined);
+      await removeInCache(req.target).catch(() => undefined);
+      return { timedOut: true };
+    }
+    if (!res) throw new Error('download cancelled');
+    if (res.status !== 200) {
+      await removeInCache(res.uri).catch(() => undefined);
+      return { status: res.status, uri: null };
+    }
+    return { status: res.status, uri: res.uri };
+  },
+  /**
+   * Simpan lewat Storage Access Framework (Android). User memilih folder; ditolak menjadi 'cancelled'.
+   * `fileName` tanpa ekstensi (ekstensi dari mimeType). Isi base64 baru dibaca setelah izin diberikan.
+   */
+  async safCreateAndWrite(fileName: string, mimeType: string, readData: () => Promise<string>): Promise<SafSaveResult> {
+    try {
+      const saf = FileSystem.StorageAccessFramework;
+      const perm = await saf.requestDirectoryPermissionsAsync();
+      if (!perm.granted) return 'cancelled';
+      const data = await readData();
+      const fileUri = await saf.createFileAsync(perm.directoryUri, fileName, mimeType);
+      await saf.writeAsStringAsync(fileUri, data, { encoding: 'base64' });
+      return 'saved';
+    } catch {
+      return 'failed';
+    }
+  },
+  /** content:// uri agar aplikasi lain dapat membaca berkas lokal (intent VIEW). */
+  async contentUriOf(uri: string): Promise<string> {
+    return FileSystem.getContentUriAsync(uri);
+  },
+};
+
+export type ExpoPdfFs = typeof expoPdfFs;

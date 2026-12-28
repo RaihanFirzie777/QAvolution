@@ -84,6 +84,8 @@ export type AuthResult =
       message: string;
       /** Galat klien di balik reason 'error' (mis. jaringan), untuk pemanggil yang perlu membedakannya. */
       error?: ConfluenceError;
+      /** Hanya untuk reason 'pat_rejected': status HTTP penolakan dari Confluence. */
+      status?: 401 | 403;
     };
 
 export const PUBLISH_MESSAGES = {
@@ -211,7 +213,7 @@ export async function resolveAuth(
           // penandaan gagal tidak boleh mengubah hasil; PAT tetap tersimpan
         }
       }
-      return { ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected };
+      return { ok: false, reason: 'pat_rejected', message: PUBLISH_MESSAGES.patRejected, status: r.error.status };
     }
     return { ok: false, reason: 'error', message: r.message, error: r.error };
   } catch {
@@ -219,10 +221,14 @@ export async function resolveAuth(
   }
 }
 
-/** Sebab kegagalan persiapan link: PAT belum ada atau ditolak, atau galat klien (jaringan, HTTP). */
-export type PrepFailure = { kind: 'pat' } | { kind: 'client'; error: ConfluenceError };
+/**
+ * Sebab kegagalan persiapan link: PAT belum ada atau ditolak, atau galat klien (jaringan, HTTP).
+ * `status` hanya terisi saat PAT ditolak Confluence (401 atau 403).
+ */
+export type PrepFailure = { kind: 'pat'; status?: 401 | 403 } | { kind: 'client'; error: ConfluenceError };
 
 function authFailureOf(r: Extract<AuthResult, { ok: false }>): PrepFailure | undefined {
+  if (r.reason === 'pat_rejected' && r.status !== undefined) return { kind: 'pat', status: r.status };
   if (r.reason === 'pat_missing' || r.reason === 'pat_rejected' || r.reason === 'sso_rejected') return { kind: 'pat' };
   return r.error ? { kind: 'client', error: r.error } : undefined;
 }

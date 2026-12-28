@@ -35,8 +35,9 @@ describe('kamus grup status Workspace (Phase 9)', () => {
     const en = DICT.en as Record<string, string>;
     const id = DICT.id as Record<string, string>;
     expect([en['ws.status.done'], en['ws.status.inProgress'], en['ws.status.draft']]).toEqual(['Done', 'In Progress', 'Draft']);
-    expect(en['ws.showing']).toBe('Showing {n} of {total} projects');
-    expect(id['ws.showing']).toBe('Menampilkan {n} dari {total} project');
+    // Phase 12 task 50.3 (Requirement 47.7): rentang dari pageRange dan jumlah hasil filter.
+    expect(en['ws.showing']).toBe('Showing {from}–{to} of {n} projects');
+    expect(id['ws.showing']).toBe('Menampilkan {from}–{to} dari {n} project');
     expect(id['ws.noMatch']).toBe('Tidak ada project yang cocok');
     expect(id['ws.resetFilters']).toBe('Reset filter');
     expect(en['ws.noMatch']).toBe('No projects match');

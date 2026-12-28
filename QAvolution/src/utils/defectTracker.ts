@@ -22,20 +22,20 @@ export function defectPageStatus(patSaved: boolean | null, jql: string | null): 
 }
 
 /**
- * Status halaman versi Defect_Group (revisi, task 8.3):
+ * Status halaman Defect Tracker (revisi task 8.3, Phase 12 task 54.1):
  * - `checking`: PAT Jira sedang dibaca dari penyimpanan.
  * - `noPat`: PAT Jira belum tersimpan (Requirement 1.4).
- * - `empty`: belum ada Defect_Group bertiket; grafik dan tabel menampilkan pesan Requirement 2.2
- *   tanpa memanggil Jira (Requirement 13.3).
+ * - `empty`: Cakupan_Aktif kosong (`scopeKeysFor(...).keys` tanpa key, utils/defectScope); grafik dan
+ *   tabel menampilkan keadaan kosong tanpa memanggil Jira (Requirement 51.6, 51.7, 51.8).
  * - `ready`: grafik dan tabel boleh memanggil Jira.
  */
 export type DefectGroupPageStatus = 'checking' | 'noPat' | 'empty' | 'ready';
 
 /** `patSaved` null berarti masih dibaca. PAT diperiksa lebih dulu karena tanpa PAT Jira tidak dipanggil. */
-export function defectGroupPageStatus(patSaved: boolean | null, hasTicketedGroup: boolean): DefectGroupPageStatus {
+export function defectGroupPageStatus(patSaved: boolean | null, hasScope: boolean): DefectGroupPageStatus {
   if (patSaved === null) return 'checking';
   if (!patSaved) return 'noPat';
-  if (!hasTicketedGroup) return 'empty';
+  if (!hasScope) return 'empty';
   return 'ready';
 }
 
@@ -52,33 +52,12 @@ export function actionsEnabled(status: DefectPageStatus | DefectGroupPageStatus)
   return status === 'ready' || status === 'noSit' || status === 'empty';
 }
 
-/** Masukan keputusan tombol Add Filter (Requirement 55, A49). */
-export type FilterEnabledInput = {
-  /** Grafik dan tabel boleh memanggil Jira (PAT ada dan ada Defect_Group bertiket). */
-  querying: boolean;
-  /** Pemuatan grafik sudah selesai (berhasil atau gagal). */
-  chartLoaded: boolean;
-  /** Pemuatan grafik gagal. */
-  chartError: boolean;
-  /** Jumlah tiket yang cocok dari pencarian grafik. */
-  total: number;
-  /** Ada filter yang diterapkan. */
-  filterActive: boolean;
-  /** Ada teks pencarian tabel yang aktif. */
-  searchActive: boolean;
-};
-
 /**
- * Tombol Add Filter aktif hanya bila ada yang bisa difilter: false tanpa query Jira; false bila pemuatan
- * sukses dengan 0 tiket tanpa filter dan tanpa pencarian; selain itu true (termasuk galat, serta saat
- * filter atau pencarian aktif agar user bisa mengubah atau mereset walau hasil kosong).
+ * Tombol Add Filter aktif tepat saat PAT Jira tersimpan (Phase 12 Requirement 52.9), termasuk saat
+ * Cakupan_Aktif kosong atau hasil 0 tiket, agar user bisa memilih Project atau key Jira Task lain.
  */
-export function filterEnabled(input: FilterEnabledInput): boolean {
-  if (!input.querying) return false;
-  if (input.filterActive || input.searchActive) return true;
-  if (input.chartError) return true;
-  if (input.chartLoaded && input.total === 0) return false;
-  return true;
+export function filterEnabled(input: { patSaved: boolean | null }): boolean {
+  return input.patSaved === true;
 }
 
 /** Masukan pencarian grafik: satu halaman 100 tiket terbaru. */

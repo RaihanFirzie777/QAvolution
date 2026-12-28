@@ -1,9 +1,25 @@
 // Phase 10 Part 3 (revisi, task 12.1): pemeriksaan sumber ringan halaman Defect Tracker, mengikuti pola tes
 // komponen yang ada (tanpa react-native-testing-library).
 // **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 2.2, 7.5, 9.2, 12.1, 12.2, 13.1, 13.2, 13.3, 13.5**
+// Phase 12 Enhancement (task 54.4): cakupan dari Jira_Task project, keadaan kosong baru, filter Project dan key.
+// **Validates: Requirements 51.5, 51.7, 51.8, 52.1, 52.9**
+// Phase 12 Part 2 (task 56.2): tarik untuk refresh menggantikan tombol Refresh.
+// **Validates: Requirements 56.1, 56.2, 56.5, 56.6, 56.7, 56.8**
+// Phase 12 Enhancement Filter (task 61.2): Tombol Filter rata kanan (FilterButton di ACTIONS_ROW) menggantikan Add Filter.
+// **Validates: Requirements 62.1, 62.2, 62.3, 62.4, 62.5, 62.8, 64.2**
+// Phase 12 Enhancement 2 (task 64.6): applied dan searchTerm dari useSessionUiState, bukan useState lokal.
+// **Validates: Requirements 66.7, 66.9, 66.10**
+// Phase 12 Enhancement 2 (task 66.3): Baris_Aksi_Defect berisi DefectSearchField lalu FilterButton; tabel menerima `searching`.
+// **Validates: Requirements 69.3, 69.4, 69.5, 69.6, 69.7**
+// Phase 12 Enhancement 2 (task 67.8): pickIssues dari Klien_Jira diteruskan ke sheet filter.
+// **Validates: Requirements 67.21**
+// Phase 12 Enhancement 2 (task 68.4): Defect_Rate dari pencarian kedua di efek grafik dan TC Project_Cakupan.
+// **Validates: Requirements 68.9, 68.10, 68.11, 68.12, 68.13**
 import * as fs from 'fs';
 import * as path from 'path';
 import { DICT } from '../../i18n/locales';
+import { defaultFilters } from '../../utils/defectFilters';
+import { INITIAL_SESSION_UI } from '../../utils/sessionUiState';
 
 const SRC = path.resolve(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
@@ -20,42 +36,83 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
     }
   });
 
-  it('pesan kosong Requirement 2.2', () => {
-    expect(src).toContain("t('defect.page.empty')");
-    expect(DICT.id['defect.page.empty']).toBe('Belum ada tiket temuan. Tekan Buat Tiket Temuan untuk mulai.');
-    expect(DICT.en['defect.page.empty']).toBe('No defect tickets yet. Tap Create Defect Ticket to get started.');
-    expect(DICT.id['defect.page.create']).toBe('Buat Tiket Temuan');
+  it('keadaan kosong Cakupan_Aktif: noTask untuk sumber bawaan, noScope selain itu (Requirement 51.7, 51.8)', () => {
+    expect(src).toContain("t(scope.source === 'default' ? 'defect.page.noTask' : 'defect.page.noScope')");
+    expect(src).not.toContain('defect.page.empty');
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['defect.page.empty']).toBeUndefined();
+      expect(typeof DICT[lang]['defect.page.noTask']).toBe('string');
+      expect(typeof DICT[lang]['defect.page.noScope']).toBe('string');
+    }
+    expect(DICT.id['defect.page.noTask']).toBe(
+      'Belum ada project In Progress dengan Jira Task. Tambahkan Jira Task di Detail Project.',
+    );
+    expect(DICT.id['defect.page.noScope']).toBe('Project yang dipilih belum punya Jira Task. Ubah filter.');
+    // Phase 12 Part 2 (task 55.3): tombol Buat Tiket Temuan diganti item Manual di FAB Defect.
+    expect(DICT.id['defect.fab.manual']).toBe('Manual');
+    expect(DICT.en['defect.fab.manual']).toBe('Manual');
   });
 
-  it('memakai AppBar Defect Tracker, komponen alur Defect_Group, dan JQL cakupan kelompok', () => {
+  it('memakai AppBar Defect Tracker, komponen alur Defect_Group, dan JQL Cakupan_Aktif dari Jira_Task', () => {
     expect(src).toContain("t('hist.defect.title')");
     expect(src).not.toContain('DefectPlaceholder');
     for (const name of ['DefectTicketModal', 'DefectFilterSheet', 'DefectCharts', 'DefectIssueTable']) {
       expect(src).toContain(`<${name}`);
     }
     expect(src).not.toContain('DefectGroupFilter');
-    expect(src).toContain('buildGroupScopeJql(groups, ALL_GROUPS, combineExtraJql(DEFECT_LIST_JQL, filterJql))');
+    expect(src).toContain('scopeKeysFor(state.projects, state.activeProductId, applied)');
+    expect(src).toContain('buildDefectScopeJql(scope.keys, combineExtraJql(DEFECT_LIST_JQL, filterJql))');
+    expect(src).toContain('projectTaskOptions(state.projects, state.activeProductId)');
     expect(src).toContain(
       'buildFilterJql({ dateFrom, dateTo, priority, status: statusFilter, demand, assignee }, { demandFieldId })',
     );
-    expect(src).toContain('defectGroupPageStatus(patSaved, hasTicketedGroup(groups))');
+    expect(src).toContain('defectGroupPageStatus(patSaved, scope.keys.length > 0)');
+    for (const gone of ['buildGroupScopeJql', 'hasTicketedGroup', 'ALL_GROUPS', 'defectGroupsOf']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
     expect(src).toContain('applyJiraStatusesToGroups');
     expect(src).toContain('applyRef.current(r.value.issues)');
     expect(src).toMatch(/<DefectIssueTable[^>]*\bshowProject\b(?!=)/);
   });
 
-  it('cakupan selalu semua Defect_Group bertiket, tanpa filter Jira Task (Requirement 45.2)', () => {
+  it('applyJiraStatusesToGroups tetap dipanggil dari hasil grafik; Cakupan_Aktif kosong tidak memanggil Jira (Requirement 51.5, 51.6)', () => {
+    expect(src).toContain('const { state, applyJiraStatusesToGroups } = useStore();');
+    expect(src).toContain('applyRef.current = applyJiraStatusesToGroups;');
+    // Dipanggil sesudah grafik berhasil dimuat, dengan tiket hasil pencarian yang sama.
+    expect(src).toMatch(
+      /setChart\(\{ loading: false, issues: r\.value\.issues, total: r\.value\.total, error: null, loadedKey: key \}\);\s*applyRef\.current\(r\.value\.issues\);/,
+    );
+    expect(src).toContain('if (!querying || jql === null) {');
+    expect(src.indexOf('if (!querying || jql === null) {')).toBeLessThan(src.indexOf('client.searchIssues(chartSearchInput(jql))'));
+  });
+
+  it('filter Project dan key Jira Task lewat sheet; ringkasan memuat label dan judul project (Requirement 52.1, 52.8)', () => {
     for (const gone of ['taskId', 'taskLabel', 'groupFilterOptions', 'effectiveApplied', 'resolveGroupFilter', 'setAppliedFilters']) {
       expect([gone, src.includes(gone)]).toEqual([gone, false]);
     }
-    expect(src).toContain('const [applied, setApplied] = useState<DefectFilters>(defaultFilters);');
+    // Phase 12 Enhancement 2 (task 64.6, Requirement 66.7): applied dari State_UI_Sesi, bukan useState lokal.
+    expect(src).toContain(
+      'const { defectFilters: applied, setDefectFilters: setApplied, defectSearch: searchTerm, setDefectSearch: setSearchTerm } = useSessionUiState();',
+    );
+    expect(src).not.toContain('useState<DefectFilters>(');
+    expect(src).not.toMatch(/\[searchTerm, setSearchTerm\] = useState/);
     expect(src).toContain('onApply={(f) => setApplied(f)}');
     expect(src).not.toMatch(/<DefectFilterSheet[^>]*\bgroups=/);
+    const sheetAt = src.indexOf('<DefectFilterSheet');
+    expect(src.slice(sheetAt, src.indexOf('/>', sheetAt))).toContain('projectOptions={taskOptions}');
+    // Phase 12 Enhancement 2 (task 67.8, Requirement 67.21): saran key memakai issue picker dari Klien_Jira yang sama.
+    expect(src).toContain('const pickIssues = useCallback((input: JiraPickInput) => client.pickIssues(input), [client]);');
+    expect(src.slice(sheetAt, src.indexOf('/>', sheetAt))).toContain('pickIssues={pickIssues}');
     expect(src).toContain('assignee: t(\'defect.filter.summary.assignee\')');
+    expect(src).toContain("project: t('defect.filter.summary.project')");
+    expect(src).toContain("task: t('defect.filter.summary.task')");
+    expect(src).toContain('taskOptions.find((o) => o.projectId === applied.projectId)?.projectTitle ?? null');
+    expect(src).toContain('filterSummary(applied, summaryLabels, { projectTitle })');
   });
 
   it('tidak lagi memakai alur lama', () => {
-    for (const name of ['DefectFormModal', 'DefectImportModal', 'ProjectFilter', 'buildScopeJql', 'defectScope']) {
+    // `defectScope` lama (buildScopeJql) sudah dihapus; nama modul itu kini dipakai utils/defectScope Phase 12.
+    for (const name of ['DefectFormModal', 'DefectImportModal', 'ProjectFilter', 'buildScopeJql']) {
       expect([name, src.includes(name)]).toEqual([name, false]);
     }
     expect(src).not.toMatch(/\bapplyJiraStatuses\b/);
@@ -63,74 +120,131 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
     expect(src).not.toContain('DefectDraftList');
   });
 
-  it('urutan tampilan: Buat Tiket Temuan, baris Refresh + Add Filter, grafik, tabel (Requirement 1.1, 33)', () => {
+  it('urutan tampilan: RefreshControl pada Content, Field_Cari_Tiket, Tombol Filter, grafik, tabel, lalu FAB Defect sesudah Content (Requirement 1.1, 33, 54.1, 56.2, 62.4, 69.5)', () => {
     const ret = src.search(/return \(\s*<Screen>/);
     expect(ret).toBeGreaterThan(0);
     const body = src.slice(ret);
-    // Grafik dan tabel dirender lewat {data} yang ditempatkan setelah baris tombol.
+    // Grafik dan tabel dirender lewat {data} yang ditempatkan setelah baris tombol. FAB Defect di dalam Screen,
+    // di luar ScrollView Content, agar tetap di kanan bawah saat konten digulir.
     const pos = [
-      "t('defect.page.create')",
-      "t('defect.page.generate')",
-      "t('defect.actions.refresh')",
-      "t('defect.filter.add')",
+      '<Content',
+      'refreshControl={',
+      '<CoachTarget id="hist.actions"',
+      '<DefectSearchField',
+      '<FilterButton',
       '{data}',
+      '</Content>',
+      '<DefectFab canAct={canAct} onOpen={setTicketModal} />',
+      '</Screen>',
     ].map((s) => body.indexOf(s));
     for (const p of pos) expect(p).toBeGreaterThan(0);
     expect(pos).toEqual([...pos].sort((a, b) => a - b));
     expect(src.indexOf('<DefectCharts')).toBeLessThan(src.indexOf('<DefectIssueTable'));
   });
 
-  it('Refresh kiri dan Add Filter kanan dalam satu baris selebar sama, tanpa panel filter permanen (Requirement 33)', () => {
-    const row = src.slice(src.indexOf('<CoachTarget id="hist.actions" style={{ flexDirection: \'row\', gap: 12 }}>'));
-    expect(row.indexOf('onPress={refresh}')).toBeGreaterThan(0);
-    expect(row.indexOf('onPress={refresh}')).toBeLessThan(row.indexOf('setFilterOpen(true)'));
-    expect(row.slice(0, row.indexOf('{data}')).match(/style=\{\{ flex: 1 \}\}/g)).toHaveLength(2);
-    expect(row).toContain('variant="secondary"');
-    expect(row).toContain('icon="refresh"');
-    expect(row).toContain('icon="funnel-outline"');
+  it('hist.actions berisi Field_Cari_Tiket lalu Tombol Filter; tombol Refresh diganti RefreshControl pada Content, tanpa panel filter permanen (Requirement 33, 56.1, 56.2, 56.6, 62.2, 62.3, 69.3, 69.4, 69.7)', () => {
+    const start = src.indexOf('<CoachTarget id="hist.actions">');
+    expect(start).toBeGreaterThan(0);
+    const row = src.slice(start, src.indexOf('</CoachTarget>', start));
+    expect(row.match(/<DefectSearchField/g)).toHaveLength(1);
+    expect(row.match(/<FilterButton/g)).toHaveLength(1);
+    // Satu View baris: Field_Cari_Tiket di kiri, Tombol Filter di kanan (Requirement 69.3).
+    const rowView = row.indexOf('<View style={ACTIONS_ROW}>');
+    expect(rowView).toBeGreaterThan(-1);
+    expect(row.indexOf('<DefectSearchField')).toBeGreaterThan(rowView);
+    expect(row.indexOf('<FilterButton')).toBeGreaterThan(row.indexOf('<DefectSearchField'));
+    expect(row.indexOf('</View>')).toBeGreaterThan(row.indexOf('<FilterButton'));
+    // Props Field_Cari_Tiket (Requirement 69.4).
+    const fieldAt = row.indexOf('<DefectSearchField');
+    const field = row.slice(fieldAt, row.indexOf('/>', fieldAt));
+    expect(field).toContain('value={searchTerm}');
+    expect(field).toContain('onSearch={setSearchTerm}');
+    expect(field).toContain('disabled={!addFilterEnabled}');
+    expect(src).toContain("import DefectSearchField from '../components/defect/DefectSearchField';");
+    expect(src).toContain("const ACTIONS_ROW = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;");
+    // Isi ACTIONS_ROW: baris dengan jarak 8, tidak lagi rata kanan dan tidak selebar penuh (Requirement 69.3).
+    const actionsRow = src.match(/const ACTIONS_ROW = (\{[^}]*\}) as const;/);
+    expect(actionsRow).not.toBeNull();
+    expect(actionsRow![1]).toContain("flexDirection: 'row'");
+    expect(actionsRow![1]).toContain("alignItems: 'center'");
+    expect(actionsRow![1]).toContain('gap: 8');
+    expect(actionsRow![1]).not.toContain("justifyContent: 'flex-end'");
+    expect(actionsRow![1]).not.toContain("width: '100%'");
+    // Tabel tiket hanya menerima `searching`; pencarian tidak lagi dirender di tabel (Requirement 69.6, 69.7).
+    const tableAt = src.indexOf('<DefectIssueTable');
+    expect(tableAt).toBeGreaterThan(0);
+    const table = src.slice(tableAt, src.indexOf('/>', tableAt));
+    expect(table).toContain("searching={normalizeSearchTerm(searchTerm) !== ''}");
+    expect(table).not.toMatch(/\bsearchable\b/);
+    expect(table).not.toContain('searchTerm=');
+    expect(table).not.toContain('onSearch=');
+    expect(row).toContain('count={activeFilterCount(applied)}');
+    expect(row).toContain('disabled={!addFilterEnabled}');
+    expect(row).toContain('onPress={() => setFilterOpen(true)}');
+    for (const gone of ['<Button', "width: '100%'", 'filterButtonLabel', 'defect.filter.add', 'onPress={refresh}', 'icon="refresh"', 'flex: 1']) {
+      expect([gone, row.includes(gone)]).toEqual([gone, false]);
+    }
+    // Tombol Add Filter selebar penuh dan label lamanya hilang dari seluruh layar (Requirement 62.3).
+    expect(src).not.toContain('filterButtonLabel');
+    expect(src).not.toContain('defect.filter.add');
+    // Content tetap menerima props useCoachScroller; refreshControl ditambahkan sesudahnya tanpa menimpa.
+    expect(src).toMatch(/<Content\s+contentContainerStyle=\{FAB_SPACE\}\s+\{\.\.\.coachScroll\}\s+refreshControl=\{/);
+    expect(src).toContain('refreshing={pullKey !== null}');
+    expect(src).toContain('onRefresh={onPull}');
+    expect(src).toContain('if (!shouldStartPull(querying, pullKey)) return;');
+    expect(src).toContain('setPullKey(refreshKey + 1);');
+    // Kunci tombol Refresh lama dihapus dari layar dan kamus (Requirement 56.6).
+    expect(src).not.toContain('defect.actions.refresh');
+    for (const lang of ['id', 'en'] as const) expect(DICT[lang]['defect.actions.refresh']).toBeUndefined();
     expect(src).not.toContain('DefectFilterPanel');
     expect(src).not.toContain('headerAction');
-    expect(src).toContain('filterButtonLabel(activeFilterCount(applied), t(\'defect.filter.add\'))');
+    expect(src).toContain('activeFilterCount(applied)');
     expect(src).toContain('const [filterOpen, setFilterOpen] = useState(false);');
     expect(src).toContain('visible={filterOpen}');
-    expect(src).toContain('disabled={!canAct}');
-    expect(src).toContain('disabled={!querying}');
+    expect(src).toContain('<DefectFab canAct={canAct}');
+    expect(src).toContain('enabled={querying}');
   });
 
-  it('Add Filter memakai filterEnabled; Create, Generate, dan Refresh tidak berubah (Requirement 55)', () => {
+  it('Tombol Filter memakai filterEnabled({ patSaved }); Manual dan Generate memakai canAct, tarik refresh memakai querying (Requirement 52.9, 56.5, 62.2, 62.5)', () => {
     expect(src).toContain('filterEnabled,');
-    expect(src).toContain('const addFilterEnabled = filterEnabled({');
-    expect(src).toContain('searchActive: normalizeSearchTerm(searchTerm) !== \'\'');
-    const startAt = src.indexOf('label={filterButtonLabel(');
+    expect(src).toContain('const addFilterEnabled = filterEnabled({ patSaved });');
+    const startAt = src.indexOf('<FilterButton');
     expect(startAt).toBeGreaterThan(0);
-    const btn = src.slice(src.lastIndexOf('<Button', startAt), src.indexOf('/>', startAt));
+    const btn = src.slice(startAt, src.indexOf('/>', startAt));
     expect(btn).toContain('disabled={!addFilterEnabled}');
     expect(btn).not.toContain('canAct');
-    // Sheet filter hanya dibuka dari tombol Add Filter.
+    // Sheet filter hanya dibuka dari Tombol Filter.
     expect(src.match(/setFilterOpen\(true\)/g)).toHaveLength(1);
     expect(btn).toContain('setFilterOpen(true)');
-    // Create dan Generate tetap memakai canAct, Refresh tetap memakai querying.
-    expect(src.match(/disabled=\{!canAct\}/g)).toHaveLength(2);
-    expect(src.match(/disabled=\{!querying\}/g)).toHaveLength(1);
+    // Manual dan Generate (FAB Defect) tetap memakai canAct; tarik untuk refresh hanya aktif saat querying.
+    expect(src.match(/disabled=\{!canAct\}/g)).toBeNull();
+    expect(src.match(/<DefectFab canAct=\{canAct\}/g)).toHaveLength(1);
+    expect(read('components/defect/DefectFab.tsx').match(/disabled: !canAct/g)).toHaveLength(1);
+    expect(src).not.toContain('disabled={!querying}');
+    expect(src.match(/enabled=\{querying\}/g)).toHaveLength(1);
   });
 
-  it('tombol Generate Tiket Defect: sekunder, selebar penuh, nonaktif tanpa PAT, buka modal entry generate (Requirement 38.1)', () => {
-    const start = src.indexOf("label={t('defect.page.generate')}");
-    expect(start).toBeGreaterThan(0);
-    const btn = src.slice(src.lastIndexOf('<Button', start), src.indexOf('/>', start));
-    expect(btn).toContain('variant="secondary"');
-    expect(btn).toContain('icon="document-text-outline"');
-    expect(btn).toContain('disabled={!canAct}');
-    expect(btn).toContain("setTicketModal('generate')");
-    expect(btn).not.toContain('flex: 1');
-    expect(src).toContain("setTicketModal('manual')");
+  it('FAB Defect menggantikan tombol Buat Tiket Temuan dan Generate Tiket Defect; item membuka modal entry manual atau generate, nonaktif tanpa izin (Requirement 38.1, 54.1 sampai 54.4)', () => {
+    for (const gone of ['hist.create', "t('defect.page.create')", "t('defect.page.generate')", 'setTicketModal(\'manual\')', 'setTicketModal(\'generate\')']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
+    const fab = read('components/defect/DefectFab.tsx');
+    expect(fab).toContain("manual: 'create-outline'");
+    expect(fab).toContain("generate: 'document-text-outline'");
+    expect(fab).toContain('disabled: !canAct');
+    expect(fab).toContain('runDefectFabItem(key, canAct, onOpen)');
+    expect(fab).toContain('<ActionFab');
+    expect(src).toContain('onOpen={setTicketModal}');
     expect(src).toContain("useState<null | 'manual' | 'generate'>(null)");
     expect(src).toContain('visible={ticketModal !== null}');
     expect(src).toContain("entry={ticketModal ?? 'manual'}");
     expect(src.match(/<DefectTicketModal/g)).toHaveLength(1);
-    expect(DICT.id['defect.page.generate']).toBe('Generate Tiket Defect');
-    expect(DICT.en['defect.page.generate']).toBe('Generate Defect Ticket');
-    for (const lang of ['id', 'en'] as const) expect(DICT[lang]['defect.page.generate']).not.toMatch(/SIT/);
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['defect.page.create']).toBeUndefined();
+      expect(DICT[lang]['defect.page.generate']).toBeUndefined();
+      expect(DICT[lang]['defect.fab.generate']).toBe('Generate');
+      expect(DICT[lang]['defect.fab.generate.subtitle']).not.toMatch(/SIT/);
+    }
   });
 
   it('refreshKey naik saat modal tiket ditutup dengan created true', () => {
@@ -142,6 +256,42 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
     expect(src).toContain('total: r.value.total');
     expect(src).toContain('total={chart.total}');
     expect(src).toContain('chartSearchInput(jql)');
+  });
+
+  // Phase 12 Enhancement 2 (task 68.4). **Validates: Requirements 68.9, 68.10, 68.11, 68.12, 68.13**
+  it('Defect_Rate: pencarian kedua di efek grafik dengan token yang sama, Jumlah_Scenario dari TC project, rate ke grafik', () => {
+    expect(src).toContain(
+      "import { defectRateView, OPEN_DEFECT_JQL, scopeScenarioCount, type OpenCount } from '../utils/defectRate';",
+    );
+    expect(src).toContain("const [openCount, setOpenCount] = useState<OpenCount>({ kind: 'loading' });");
+    // Jumlah_Scenario (Requirement 68.12) dengan project terpilih di filter.
+    const memoAt = src.indexOf('const scenarioScope = useMemo(');
+    expect(memoAt).toBeGreaterThan(0);
+    const memo = src.slice(memoAt, src.indexOf('const rate =', memoAt));
+    expect(memo).toContain('scopeScenarioCount({');
+    expect(memo).toContain('projectId: applied.projectId,');
+    expect(memo).toContain('tcCountOf: (id) => scenarioTestCasesForProject(state, id).length,');
+    expect(memo).toContain('[state, scope, applied.projectId]');
+    expect(src).toContain('const rate = defectRateView(scenarioScope, openCount);');
+    // Pencarian Jumlah_Defect_Terbuka di efek grafik, sesudah token diambil dan sebelum pencarian grafik (Requirement 68.9).
+    const effectAt = src.indexOf('const mine = tokens.next();');
+    const openAt = src.indexOf('client.searchIssues({ jql: combineExtraJql(jql, OPEN_DEFECT_JQL), startAt: 0, maxResults: 1 })');
+    const chartAt = src.indexOf('client.searchIssues(chartSearchInput(jql))');
+    expect(effectAt).toBeGreaterThan(0);
+    expect(openAt).toBeGreaterThan(effectAt);
+    expect(chartAt).toBeGreaterThan(openAt);
+    expect(src.indexOf("setOpenCount({ kind: 'loading' });")).toBeGreaterThan(effectAt);
+    expect(src.indexOf("setOpenCount({ kind: 'loading' });")).toBeLessThan(openAt);
+    // Respons berhasil dan gagal hanya dipakai bila token masih terbaru (Requirement 68.10, 68.11).
+    const openBlock = src.slice(openAt, chartAt);
+    expect(openBlock.match(/tokens\.isCurrent\(mine\)/g)).toHaveLength(2);
+    expect(openBlock).toMatch(
+      /if \(!tokens\.isCurrent\(mine\)\) return;[^\n]*\n\s*setOpenCount\(r\.ok \? \{ kind: 'ok', count: r\.value\.total \} : \{ kind: 'error' \}\);/,
+    );
+    expect(openBlock).toContain("if (tokens.isCurrent(mine)) setOpenCount({ kind: 'error' });");
+    // loadedKey tetap mengikuti respons grafik saja.
+    expect(openBlock).not.toContain('loadedKey');
+    expect(src).toContain('<DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} />');
   });
 
   it('placeholder lama dan kunci cmp.defect.* sudah dihapus (Requirement 1.3)', () => {
@@ -189,7 +339,12 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
   });
 
   it('filter diterapkan terpisah dari draft, opsi Priority dan Status dari Jira (Requirement 26.2, 26.3)', () => {
-    expect(src).toContain('useState<DefectFilters>(defaultFilters)');
+    // Phase 12 Enhancement 2 (task 64.6, Requirement 66.7): nilai awal applied kini INITIAL_SESSION_UI.defectFilters
+    // (defaultFilters()), dipegang SessionUiProvider; layar hanya membaca lewat useSessionUiState.
+    expect(src).toContain("import { useSessionUiState } from '../navigation/SessionUiState';");
+    expect(src).toMatch(/const \{ defectFilters: applied, setDefectFilters: setApplied,[^}]*\} = useSessionUiState\(\);/);
+    expect(src).not.toContain('useState<DefectFilters>(');
+    expect(INITIAL_SESSION_UI.defectFilters).toEqual(defaultFilters());
     expect(src).toContain('onApply={(f) => setApplied(f)}');
     expect(src).toContain('Promise.all([client.listPriorities(), client.listStatuses(), client.listFields()])');
     expect(src).toContain('if (patSaved !== true) return;');

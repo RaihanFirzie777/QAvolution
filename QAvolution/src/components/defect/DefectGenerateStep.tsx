@@ -3,10 +3,12 @@
 // Jira Task (getIssue + decideSitLookup), membaca sumber (services/defectSourceReader, dipakai bersama
 // DefectInfoStep), memetakan baris menjadi draft (utils/ticketDraftImport), lalu memanggil onImported hanya bila
 // ada minimal satu draft. Galat tampil di halaman ini dan tidak berpindah halaman. Tanpa store.
+// Phase 12 (task 55.5, Requirement 55): Pilihan_Jira_Task di atas field Jira Task Link hanya mengisi field.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Field, Input, Notice, Txt, type IconName } from '../ui';
+import JiraTaskPicker from './JiraTaskPicker';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { CsvPickerPort } from '../../services/csvFilePicker';
 import { fetchLinkText, pickCsvFile, readImportedDefects } from '../../services/defectSourceReader';
@@ -16,6 +18,7 @@ import { createJiraClient, type JiraClient, type JiraLoadPat } from '../../servi
 import type { FetchLike } from '../../services/spreadsheetFetch';
 import { useTheme } from '../../theme/ThemeProvider';
 import { defectImportMessageKey } from '../../utils/defectImportFlow';
+import type { ProjectTaskOption } from '../../utils/defectScope';
 import { decideSitLookup } from '../../utils/defectWizard';
 import { haptic } from '../../utils/haptics';
 import { nextId } from '../../utils/ids';
@@ -33,6 +36,8 @@ export type DefectGenerateStepProps = {
   client: Pick<JiraClient, 'getIssue'> | null;
   /** Nama Priority Jira untuk mencocokkan Priority draft; kosong berarti label pemetaan dipakai apa adanya. */
   priorityNames: string[];
+  /** Pilihan_Jira_Task (Req 55): project Produk_Aktif yang punya Jira_Task; kosong berarti picker disembunyikan. */
+  taskOptions?: readonly ProjectTaskOption[];
   /** true selama config Jira (Priority) masih dimuat: Import menunggu agar Priority draft tepat. */
   waitingConfig?: boolean;
   /** true selama memilih berkas atau Import berjalan. */
@@ -55,6 +60,8 @@ type CsvFile = { name: string | null; text: string };
 
 const globalFetch: JiraFetchFn = (url, init) => fetch(url, init);
 
+const NO_TASK_OPTIONS: readonly ProjectTaskOption[] = [];
+
 // Penghitung id draft untuk seluruh sesi, sehingga dua draft di milidetik yang sama tetap berbeda.
 let draftCounter = 0;
 function newDraftId(): string {
@@ -72,6 +79,7 @@ export default function DefectGenerateStep({
   personalNumber,
   client,
   priorityNames,
+  taskOptions = NO_TASK_OPTIONS,
   waitingConfig = false,
   onBusyChange,
   onDirtyChange,
@@ -135,6 +143,13 @@ export default function DefectGenerateStep({
       setBusyAction(null);
       setPhase(null);
     }
+  };
+
+  /** Pilihan_Jira_Task: hanya mengisi field dan menghapus galatnya; getIssue tetap dijalankan saat Import (Req 55.4). */
+  const pickTask = (key: string) => {
+    if (busy) return;
+    setTaskInput(key);
+    setTaskError(null);
   };
 
   const chooseSource = (value: GenerateSource) => {
@@ -271,6 +286,7 @@ export default function DefectGenerateStep({
   return (
     <View style={{ gap: 16 }}>
       <Card style={{ gap: 12 }}>
+        <JiraTaskPicker options={taskOptions} disabled={busy} onPick={pickTask} />
         <Field label={t('defect.ticket.sit.label')} error={taskError}>
           <Input
             value={taskInput}

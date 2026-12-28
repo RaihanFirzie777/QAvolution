@@ -1,13 +1,16 @@
 // Phase 10 (task 35.3, Requirement 36, 37): isi halaman draft pada DefectTicketModal.
 // Tampilan saja: field Jira Task Link + Check, Add Defect Ticket, DraftTicketTable, Create Ticket Jira dengan
 // progres, dan Cancel. State, validasi Jira Task, dan pembuatan batch dimiliki DefectTicketModal.
+// Phase 12 (task 55.5, Requirement 55): Pilihan_Jira_Task tepat di atas field Jira Task Link.
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, Field, Input, Notice, Txt } from '../ui';
 import CopyLinkButton from '../CopyLinkButton';
 import DraftTicketTable from './DraftTicketTable';
+import JiraTaskPicker from './JiraTaskPicker';
 import { useI18n } from '../../i18n/I18nProvider';
 import { canShowCopyIcon } from '../../store/scenarioJira';
+import type { ProjectTaskOption } from '../../utils/defectScope';
 import type { TicketConfigState } from '../../utils/defectTicket';
 import type { TicketAction } from '../../utils/defectTableActions';
 import type { TicketDraftItem } from '../../utils/ticketDraft';
@@ -17,6 +20,10 @@ export type DefectDraftPageProps = {
   taskInput: string;
   onTaskInputChange: (value: string) => void;
   onCheck: () => void;
+  /** Pilihan_Jira_Task (Req 55): project Produk_Aktif yang punya Jira_Task; kosong berarti picker disembunyikan. */
+  taskOptions: readonly ProjectTaskOption[];
+  /** Opsi dipilih: modal mengisi field Jira Task Link dengan key itu lalu menjalankan pemeriksaan seperti Check. */
+  onPickTask: (key: string) => void;
   onTaskBlur: () => void;
   checking: boolean;
   taskErrorKey: string | null;
@@ -53,6 +60,7 @@ export default function DefectDraftPage(p: DefectDraftPageProps) {
   return (
     <View style={{ gap: 16 }}>
       <Card style={{ gap: 12 }}>
+        <JiraTaskPicker options={p.taskOptions} disabled={p.task !== null || p.busy} onPick={p.onPickTask} />
         <Field label={t('defect.ticket.sit.label')} error={p.taskErrorKey !== null ? t(p.taskErrorKey) : null}>
           {p.locked && p.task !== null ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

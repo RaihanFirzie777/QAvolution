@@ -1,5 +1,7 @@
 // Phase 10 Part 3 (task 31.1): tes sumber ringan untuk DefectFilterSheet (Requirement 32, 26.4 sampai 26.7).
 // **Validates: Requirements 32.1, 32.2, 32.3, 32.4, 32.5**
+// Phase 12 Enhancement (task 54.4): filter Project dan key Jira Task menggantikan asersi Phase 10 Requirement 45.1.
+// **Validates: Requirements 52.1, 52.2, 52.3, 52.7, 52.10**
 import * as fs from 'fs';
 import * as path from 'path';
 import { DICT } from '../../../i18n/locales';
@@ -11,6 +13,7 @@ const keysIn = (text: string) => [...text.matchAll(/t\('(defect\.filter\.[^']+)'
 
 describe('DefectFilterSheet', () => {
   const src = read('components/defect/DefectFilterSheet.tsx');
+  const frame = read('components/FilterSheetFrame.tsx');
   const logic = read('utils/defectFilterPanel.ts');
 
   it('panel lama sudah diganti sheet', () => {
@@ -23,14 +26,24 @@ describe('DefectFilterSheet', () => {
     expect(logic).toMatch(/validateFilters\(/);
   });
 
-  it('tanpa dropdown Jira Task: isi sheet From/To, Priority, Status, Demand, lalu Assignee (Requirement 45.1)', () => {
-    for (const gone of ['taskId', 'groupFilterOptions', 'resolveGroupFilter', 'ALL_GROUPS', 'defect.filter.task', 'groups']) {
+  it('isi sheet: Project, key Jira Task, From/To, Priority, Status, Demand, lalu Assignee (Phase 12 Requirement 52.1, 52.2, 52.10)', () => {
+    for (const gone of ['taskId', 'groupFilterOptions', 'resolveGroupFilter', 'ALL_GROUPS', "'defect.filter.task'", 'groups']) {
       expect([gone, src.includes(gone)]).toEqual([gone, false]);
     }
     expect(Object.keys(locale.id)).not.toContain('defect.filter.task');
     expect(Object.keys(locale.en)).not.toContain('defect.filter.task');
-    expect(src.match(/<SelectField/g)).toHaveLength(3); // Priority, Status, Demand
+    expect(src.match(/<SelectField/g)).toHaveLength(4); // Project, Priority, Status, Demand
+    expect(src).toContain('projectOptions: readonly ProjectTaskOption[];');
+    expect(src).toContain("{ value: ANY_OPTION, label: t('defect.filter.project.all') }");
+    expect(src).toContain('label: `${o.projectTitle} · ${o.taskKey}`');
+    expect(src).toContain('onChange={(v) => update({ projectId: fromSelectValue(v) })}');
+    expect(src).toContain("placeholder={t('defect.filter.taskKey.ph')}");
+    expect(DICT.id['defect.filter.taskKey.ph']).toContain('BRIMO25-12345');
+    expect(DICT.en['defect.filter.taskKey.ph']).toContain('BRIMO25-12345');
     const order = [
+      "t('defect.filter.project')",
+      "t('defect.filter.taskKey')",
+      "t('defect.filter.taskKey.hint')",
       "t('defect.filter.created')",
       "t('defect.filter.priority')",
       "t('defect.filter.status')",
@@ -49,31 +62,37 @@ describe('DefectFilterSheet', () => {
     expect(src).toContain('invalid={!isAssigneeValid(draft.assignee)}');
     expect(src).toContain('keyboardType="number-pad"');
     expect(src).toContain('disabled={!applyEnabled}');
-    expect(src).toContain('const applyEnabled = canApply(draft);');
+    // Hanya key Jira Task yang diperiksa saat Apply; galat lain tetap menonaktifkan Apply.
+    expect(src).toContain('const applyEnabled = canApply(draft) || onlyTaskKeyInvalid;');
+    expect(src).toContain("const onlyTaskKeyInvalid = validationKey === 'defect.filter.taskKey.invalid';");
     expect(src).toContain('{errorKey !== null ? <ErrorText text={t(errorKey)} /> : null}');
-    expect(src.indexOf("t('defect.filter.assignee')")).toBeLessThan(src.indexOf('<ErrorText'));
+    expect(src.indexOf("t('defect.filter.assignee')")).toBeLessThan(src.indexOf('{errorKey !== null ? <ErrorText'));
     expect(DICT.id['defect.filter.error.assignee']).toBe('PN harus berupa angka 5 sampai 12 digit');
     expect(DICT.en['defect.filter.error.assignee']).toBe('PN must be digits only, 5 to 12 digits');
     expect(DICT.id['defect.filter.assignee']).toBe('Assignee (PN)');
     expect(DICT.en['defect.filter.assignee']).toBe('Assignee (PN)');
   });
 
-  it('is a transparent edge-to-edge bottom sheet with scrollable content capped at 85% height', () => {
-    expect(src).toMatch(/<Modal[\s\S]*?transparent[\s\S]*?statusBarTranslucent[\s\S]*?navigationBarTranslucent/);
-    expect(src).toContain('<SafeAreaProvider>');
-    expect(src).toContain('justifyContent: \'flex-end\'');
-    expect(src).toContain('borderTopLeftRadius');
-    expect(src).toContain('<ScrollView');
-    expect(src).toContain('SHEET_MAX_RATIO = 0.85');
-    expect(src).toContain('maxHeight: windowHeight * SHEET_MAX_RATIO');
+  // Phase 12 Enhancement Filter (task 60.1, 60.2): kerangka sheet pindah ke components/FilterSheetFrame.tsx.
+  // **Validates: Requirements 61.9, 61.10, 61.11**
+  it('memakai FilterSheetFrame dengan judul, label tutup, dan onClose sheet Defect', () => {
+    expect(src).toContain('<FilterSheetFrame');
+    expect(src).toContain("title={t('defect.filter.sheetTitle')}");
+    expect(src).toContain("closeA11y={t('defect.filter.close')}");
+    expect(src).toContain('onClose={rest.onClose}');
+    expect(src).toContain('<SheetContent {...rest} />');
+    for (const gone of ['<Modal', 'BackGuard', '<ScrollView', 'SHEET_MAX_RATIO', 'useBackClosable', 'SafeAreaProvider']) {
+      expect([gone, src.includes(gone)]).toEqual([gone, false]);
+    }
+    // CalendarPicker tetap di SheetContent dengan batas tanggal yang sama.
+    expect(src.indexOf('<CalendarPicker')).toBeGreaterThan(src.indexOf('function SheetContent('));
+    expect(src.indexOf('<CalendarPicker')).toBeLessThan(src.indexOf('export default function DefectFilterSheet('));
+    expect(src).toContain('minDate={minDate}');
+    expect(src).toContain('maxDate={maxDate}');
   });
 
-  it('closes via close button, backdrop tap, and system back (BackGuard + useBackClosable)', () => {
-    expect(src).toContain('useBackClosable(true, onBack)');
-    expect(src).toContain('<BackGuard onBack={onClose} />');
-    expect(src).toContain('onRequestClose={rest.onClose}');
-    expect(src.match(/onPress=\{onClose\}/g)?.length).toBe(2); // backdrop dan tombol X
-  });
+  // Asersi kerangka (Modal, SafeAreaProvider, tinggi 85%, backdrop, tombol tutup, BackGuard) ada di
+  // components/__tests__/filterSheetFrame.test.ts (task 60.2).
 
   it('calls onApply only from Apply and Reset, and closes afterwards', () => {
     const code = src
@@ -81,14 +100,21 @@ describe('DefectFilterSheet', () => {
       .filter((l) => !l.trim().startsWith('//'))
       .join('\n');
     expect(code.match(/onApply\(/g)?.length).toBe(2);
-    expect(src).toMatch(/applyAndClose = \(\) => \{\s*onApply\(draft\);\s*onClose\(\);\s*\}/);
+    // Apply lewat validateFilters: key tidak valid memberi galat di field dan sheet tetap terbuka (Requirement 52.3).
+    expect(src).toMatch(
+      /applyAndClose = \(\) => \{\s*const v = validateFilters\(draft\);\s*if \(!v\.ok\) \{\s*if \(v\.reason === 'taskKey'\) setTaskKeyError\(true\);\s*return;[^\n]*\s*\}\s*onApply\(normalizeDraft\(draft\)\);\s*onClose\(\);\s*\}/,
+    );
+    expect(src).toContain("{taskKeyError ? <ErrorText text={t('defect.filter.taskKey.invalid')} /> : null}");
+    expect(src).toContain('invalid={taskKeyError}');
+    expect(src.indexOf("t('defect.filter.taskKey.invalid')")).toBeLessThan(src.indexOf("t('defect.filter.created')"));
+    // Reset mengosongkan Project dan key bersama filter lain (Requirement 52.7).
     expect(src).toMatch(/resetAndClose = \(\) => \{\s*onApply\(defaultFilters\(\)\);\s*onClose\(\);\s*\}/);
     expect(src).toContain('onPress={applyAndClose}');
     expect(src).toContain('onPress={resetAndClose}');
   });
 
   it('draft dibuang saat ditutup: isi hanya dipasang saat terlihat dan draft mulai dari applied', () => {
-    expect(src).toContain('{visible ? (');
+    expect(frame).toContain('{visible ? (');
     expect(src).toContain('useState<DefectFilters>(applied)');
   });
 
@@ -102,6 +128,70 @@ describe('DefectFilterSheet', () => {
   });
 });
 
+// Phase 12 Enhancement 2 (task 67.8): saran key Jira Task di bawah Field_Key_Task.
+// **Validates: Requirements 67.13, 67.14, 67.15, 67.16, 67.17, 67.18, 67.19, 67.20, 67.21, 67.22**
+describe('DefectFilterSheet saran key Jira Task (Requirement 67)', () => {
+  const src = read('components/defect/DefectFilterSheet.tsx');
+
+  it('menerima prop pickIssues opsional (Requirement 67.21)', () => {
+    expect(src).toContain('pickIssues?: (input: JiraPickInput) => Promise<ClientResult<JiraPickedIssue[]>>;');
+    expect(src).toMatch(/function SheetContent\(\{[\s\S]*?\bpickIssues,\s*\}: BodyProps\)/);
+  });
+
+  it('bukan Pola_Saran menyembunyikan daftar; Saran_Lokal langsung pada render yang sama (Requirement 67.13, 67.18)', () => {
+    expect(src).toMatch(/if \(!shouldSuggest\(text\)\) \{\s*setSuggestFor\(null\);\s*return;\s*\}/);
+    expect(src).toContain('setSuggestFor(query);');
+    expect(src).toContain('localSuggestions(projectOptions, suggestFor)');
+    expect(src).toMatch(/suggestFor === null\s*\?\s*\[\]\s*:\s*mergeSuggestions\(/);
+    expect(src).toContain('remote.input === suggestFor ? remote.items : []');
+    expect(src).toMatch(
+      /onChangeText=\{\(text\) => \{\s*setTaskKeyError\(false\);\s*update\(\{ taskKey: taskKeyFromInput\(text\) \}\);\s*scheduleSuggest\(text\);\s*\}\}/,
+    );
+  });
+
+  it('picker dipanggil sesudah Jeda_Saran hanya bila Saran_Lokal kurang (Requirement 67.14)', () => {
+    expect(src).toContain(
+      'if (pickIssues === undefined || !needsRemote(query, localSuggestions(projectOptions, query))) return;',
+    );
+    expect(src).toMatch(/suggestTimer\.current = setTimeout\([\s\S]*?pickIssues\(\{ query \}\)[\s\S]*?\}, SUGGEST_DELAY_MS\);/);
+  });
+
+  it('teks berubah atau sheet ditutup membatalkan jeda dan respons usang diabaikan (Requirement 67.15, 67.16, 67.22)', () => {
+    expect(src).toMatch(/const scheduleSuggest = \(text: string\) => \{\s*cancelSuggest\(\);\s*const mine = suggestToken\.current;/);
+    expect(src).toContain('clearTimeout(suggestTimer.current)');
+    expect(src).toContain('suggestToken.current += 1;');
+    expect(src).toContain('if (mine !== suggestToken.current) return;');
+    expect(src).toContain('useEffect(() => cancelSuggest, [])');
+  });
+
+  it('picker gagal atau melempar: hanya Saran_Lokal, tanpa pesan galat (Requirement 67.17)', () => {
+    expect(src).toContain('setRemote({ input: query, items: r.ok ? r.value : [] });');
+    expect(src).toContain('if (mine === suggestToken.current) setRemote({ input: query, items: [] });');
+    // Tidak ada ErrorText baru untuk saran: hanya galat key dan galat validasi lain.
+    expect(src.match(/<ErrorText/g)).toHaveLength(2);
+  });
+
+  it('daftar di bawah Input key, sebelum galat key dan petunjuk (Requirement 67.13)', () => {
+    const order = [
+      "placeholder={t('defect.filter.taskKey.ph')}",
+      '<TaskKeySuggestions items={suggestions} onPick={pickSuggestion} />',
+      "{taskKeyError ? <ErrorText text={t('defect.filter.taskKey.invalid')} /> : null}",
+      "t('defect.filter.taskKey.hint')",
+    ].map((k) => src.indexOf(k));
+    for (const p of order) expect(p).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    expect(src.match(/<TaskKeySuggestions/g)).toHaveLength(1);
+  });
+
+  it('memilih saran mengisi field, menghapus galat, dan menyembunyikan daftar (Requirement 67.19, 67.20)', () => {
+    expect(src).toMatch(
+      /const pickSuggestion = \(key: string\) => \{\s*cancelSuggest\(\);\s*setTaskKeyError\(false\);\s*update\(\{ taskKey: key \}\);\s*setSuggestFor\(null\);\s*\};/,
+    );
+    // Validasi key tetap hanya di applyAndClose (asersi Apply di atas).
+    expect(src.match(/setTaskKeyError\(true\)/g)).toHaveLength(1);
+  });
+});
+
 describe('DefectFilterSheet Demand dan Priority (Requirement 34)', () => {
   const src = read('components/defect/DefectFilterSheet.tsx');
   const ticket = read('i18n/locales/defectTicket.ts');
@@ -110,7 +200,7 @@ describe('DefectFilterSheet Demand dan Priority (Requirement 34)', () => {
     expect(src).toContain('nameOptions(DEMAND_FILTER_OPTIONS, draft.demand, t(\'defect.filter.all\'))');
     expect(src).toContain('update({ demand: fromSelectValue(v) })');
     expect(src.indexOf("t('defect.filter.status')")).toBeLessThan(src.indexOf("t('defect.filter.demand')"));
-    expect(src).toContain('onApply(draft)');
+    expect(src).toContain('onApply(normalizeDraft(draft))');
   });
 
   it('demandDisabled menonaktifkan dropdown dengan catatan field tidak ditemukan', () => {
@@ -140,7 +230,14 @@ describe('defect.filter i18n keys', () => {
       'defect.filter.error.dateFormat',
       'defect.filter.error.assignee',
       'defect.filter.summary.assignee',
-      'defect.filter.add',
+      'defect.filter.summary.project',
+      'defect.filter.summary.task',
+      'defect.filter.project',
+      'defect.filter.project.all',
+      'defect.filter.taskKey',
+      'defect.filter.taskKey.ph',
+      'defect.filter.taskKey.invalid',
+      'defect.filter.taskKey.hint',
       'defect.filter.sheetTitle',
       'defect.filter.close',
       'defect.filter.apply',
@@ -149,8 +246,9 @@ describe('defect.filter i18n keys', () => {
       expect(DICT.id[k]).toBeTruthy();
       expect(DICT.en[k]).toBeTruthy();
     }
-    expect(DICT.id['defect.filter.add']).toBe('Tambah Filter');
-    expect(DICT.en['defect.filter.add']).toBe('Add Filter');
+    // Tombol Add Filter diganti FilterButton (`filter.button`), kunci lama dihapus (Requirement 62.7).
+    expect(DICT.id['defect.filter.add']).toBeUndefined();
+    expect(DICT.en['defect.filter.add']).toBeUndefined();
     expect(DICT.id['defect.filter.sheetTitle']).toBe('Filter');
     expect(DICT.id['defect.filter.close']).toBe('Tutup');
     expect(DICT.en['defect.filter.close']).toBe('Close');

@@ -6,6 +6,7 @@ import * as fc from 'fast-check';
 import {
   COACH_MENUS,
   SCREEN_TOUR_IDS,
+  SCREEN_TOUR_VERSIONS,
   WHATS_NEW_MENUS,
   coachKey,
   coachKeyV2,
@@ -24,7 +25,7 @@ import {
   tourSaveKeys,
   type TourKind,
 } from '../coachmark';
-import { DASHBOARD_MENU_SCOPE, WORKSPACE_FAB_SCOPE } from '../../constants/coachSteps';
+import { DASHBOARD_MENU_SCOPE, DEFECT_FAB_SCOPE, WORKSPACE_FAB_SCOPE } from '../../constants/coachSteps';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -49,8 +50,22 @@ describe('kunci penanda', () => {
       'sqaGenerate',
       'helpMore',
     ]);
-    for (const id of SCREEN_TOUR_IDS) expect(screenCoachKey(id)).toBe(`qavolution.coach.screen.${id}.v1`);
+    // Phase 12 (Requirement 39.2, 57.7): tur projectDetail dan newProject naik ke v2; layar lain tetap v1.
+    expect(SCREEN_TOUR_VERSIONS).toEqual({ projectDetail: 2, newProject: 2 });
+    expect(screenCoachKey('projectDetail')).toBe('qavolution.coach.screen.projectDetail.v2');
+    expect(screenCoachKey('newProject')).toBe('qavolution.coach.screen.newProject.v2');
+    for (const id of SCREEN_TOUR_IDS) {
+      if (id === 'projectDetail' || id === 'newProject') continue;
+      expect(screenCoachKey(id)).toBe(`qavolution.coach.screen.${id}.v1`);
+    }
     expect(screenScope('help')).toBe('screen.help');
+  });
+
+  it('tur projectDetail: penanda v2 disimpan untuk lingkup screen.projectDetail, bukan v1 (Requirement 39.2)', () => {
+    expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).toEqual(['qavolution.coach.screen.projectDetail.v2']);
+    expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).not.toContain('qavolution.coach.screen.projectDetail.v1');
+    // Setiap tur layar menyimpan penanda yang sama dengan yang dibaca loadScreenSeen.
+    for (const id of SCREEN_TOUR_IDS) expect(tourSaveKeys(screenScope(id), 'screen')).toEqual([screenCoachKey(id)]);
   });
 
   it('kunci v1, v2, dan layar tidak pernah sama (termasuk penanda tur mini menu)', () => {
@@ -59,8 +74,39 @@ describe('kunci penanda', () => {
       ...SCREEN_TOUR_IDS.map((id) => screenCoachKey(id)),
       coachKey(DASHBOARD_MENU_SCOPE),
       coachKey(WORKSPACE_FAB_SCOPE),
+      coachKey(DEFECT_FAB_SCOPE),
+      // Penanda versi lama tur lengkap history tetap tidak boleh sama dengan penanda versi baru.
+      'qavolution.coach.history.v1',
     ];
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('Tur_History versi 2: penanda qavolution.coach.history.full.v2, bukan .v1 dan bukan penanda "Fitur baru" .v2 (Requirement 57.2)', () => {
+    expect(coachKey('history')).toBe('qavolution.coach.history.full.v2');
+    expect(coachKey('history')).not.toBe('qavolution.coach.history.v1');
+    expect(coachKey('history')).not.toBe(coachKeyV2('history'));
+    // Menu lain dan tur mini FAB Defect tetap v1.
+    for (const menu of COACH_MENUS) {
+      if (menu === 'history') continue;
+      expect(coachKey(menu)).toBe(`qavolution.coach.${menu}.v1`);
+    }
+    expect(DEFECT_FAB_SCOPE).toBe('history.fab');
+    expect(coachKey(DEFECT_FAB_SCOPE)).toBe('qavolution.coach.history.fab.v1');
+    // Tur lengkap menyimpan penanda baru saja; tur mini FAB Defect menyimpan penandanya sendiri.
+    expect(tourSaveKeys('history', 'full')).toEqual(['qavolution.coach.history.full.v2']);
+    expect(tourSaveKeys(DEFECT_FAB_SCOPE, 'screen')).toEqual(['qavolution.coach.history.fab.v1']);
+    expect(tourSaveKeys(DEFECT_FAB_SCOPE, 'screen')).not.toContain(coachKey('history'));
+  });
+
+  it('Tur_History: pengguna yang hanya punya penanda v1 lama mendapat tur lengkap sekali lagi (Requirement 57.2)', async () => {
+    const store = new Map<string, string>([['qavolution.coach.history.v1', 'true']]);
+    const get = jest.spyOn(AsyncStorage, 'getItem').mockImplementation(async (k: string) => store.get(k) ?? null);
+    jest.spyOn(AsyncStorage, 'setItem').mockImplementation(async (k: string, v: string) => void store.set(k, v));
+    const seenV1 = await loadCoachSeen('history');
+    expect(get).toHaveBeenLastCalledWith('qavolution.coach.history.full.v2');
+    expect(planTour({ menu: 'history', seenV1, seenV2: false })).toBe('full');
+    await saveTourSeen('history', 'full');
+    expect(planTour({ menu: 'history', seenV1: await loadCoachSeen('history'), seenV2: false })).toBe('none');
   });
 
   it('tur mini Menu_FAB: penanda sendiri qavolution.coach.workspace.fab.v1, tanpa penanda v1 Workspace (Requirement 29.2)', () => {
@@ -288,7 +334,7 @@ describe('membaca penanda', () => {
     expect(get.mock.calls.map((c) => c[0])).toEqual([
       'qavolution.coach.profil.v2',
       'qavolution.coach.dashboard.v3',
-      'qavolution.coach.screen.projectDetail.v1',
+      'qavolution.coach.screen.projectDetail.v2',
     ]);
   });
 });

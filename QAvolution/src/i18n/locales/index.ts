@@ -24,6 +24,8 @@ import history from './history';
 import onboarding from './onboarding';
 import profile from './profile';
 import scenario from './scenario';
+import scExport from './scExport';
+import scPreview from './scPreview';
 import shell from './shell';
 import sqa from './sqa';
 import workspace from './workspace';
@@ -57,6 +59,8 @@ export const MODULES: Record<string, Table> = {
   onboarding,
   profile,
   scenario,
+  scExport,
+  scPreview,
   shell,
   sqa,
   workspace,

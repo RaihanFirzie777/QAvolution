@@ -8,6 +8,7 @@
 import { DEVICE_LABELS, PRODUCT_APPS } from '../constants/config';
 import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
 import { JIRA_EPIC_KEY_PATTERN } from '../utils/jiraEpicLink';
+import { parseJiraIssueKey } from '../utils/jiraIssueLink';
 import type { ConfluenceState } from '../types/confluence';
 import type { TcSendOutcome } from '../services/confluencePublish';
 import type {
@@ -52,6 +53,7 @@ export const SCENARIO_MESSAGES = {
   notApproved: 'Project belum disetujui',
   testCaseNotFound: 'Test case tidak ditemukan',
   jiraInvalid: 'Link Jira tidak valid, contoh https://jira.bri.co.id/browse/SQABRIMO26-8934',
+  jiraTaskInvalid: 'Jira Task tidak valid, contoh SQABRIMO26-9000 atau https://jira.bri.co.id/browse/SQABRIMO26-9000',
 } as const;
 
 export type Out<T> = { state: AppState; result: Validated<T> };
@@ -139,6 +141,15 @@ export function createProject(
     errors.jiraEpicKey = SCENARIO_MESSAGES.jiraInvalid;
   }
 
+  // Jira Task opsional di sini (Phase 12 Requirement 48); layar mewajibkannya dan memeriksanya ke Jira lebih dulu.
+  // Key tidak kosong yang tidak valid adalah galat; key valid disimpan dalam bentuk huruf besar bersama judulnya.
+  const taskInput = typeof input.jiraTaskKey === 'string' ? input.jiraTaskKey.trim() : '';
+  const taskKey = taskInput.length > 0 ? parseJiraIssueKey(taskInput) : null;
+  if (taskInput.length > 0 && taskKey === null) {
+    errors.jiraTaskKey = SCENARIO_MESSAGES.jiraTaskInvalid;
+  }
+  const taskTitle = typeof input.jiraTaskTitle === 'string' ? input.jiraTaskTitle.trim() : null;
+
   if (Object.keys(errors).length > 0 || (input.mode !== 'manual' && input.mode !== 'ai')) {
     return { state, result: { ok: false, errors } };
   }
@@ -159,6 +170,8 @@ export function createProject(
     createdAt: now.toISOString(),
     lastActivityAt: now.toISOString(),
     ...(epicKey.length > 0 && { jiraEpicKey: epicKey }),
+    ...(taskKey !== null && { jiraTaskKey: taskKey }),
+    ...(taskKey !== null && taskTitle !== null && { jiraTaskTitle: taskTitle }),
   };
 
   return {
@@ -270,6 +283,32 @@ export function setProjectShareCode(state: AppState, projectId: string, code: st
     ...state,
     projects: state.projects.map((p) => (p.id === projectId ? { ...p, shareCode: code } : p)),
   };
+}
+
+/** Phase 12 (Requirement 48): Jira Task project. `key` boleh link atau key huruf kecil; disimpan huruf besar. */
+export type ProjectJiraTask = { key: string; title: string };
+
+/**
+ * Menyimpan Jira Task project (key lewat `parseJiraIssueKey`, judul dipangkas), atau membuang kedua field bila
+ * `task` null. Field lain project dan project lain tidak berubah. Murni. State yang sama dikembalikan bila project
+ * tidak ada, key tidak valid, atau nilai sudah sama dengan yang tersimpan.
+ */
+export function setProjectJiraTask(state: AppState, projectId: string, task: ProjectJiraTask | null): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return state;
+  if (task === null) {
+    if (!('jiraTaskKey' in project) && !('jiraTaskTitle' in project)) return state;
+    const { jiraTaskKey: _key, jiraTaskTitle: _title, ...rest } = project;
+    void _key;
+    void _title;
+    return { ...state, projects: state.projects.map((p) => (p.id === projectId ? (rest as Project) : p)) };
+  }
+  const key = parseJiraIssueKey(task.key);
+  if (key === null) return state;
+  const title = typeof task.title === 'string' ? task.title.trim() : '';
+  if (project.jiraTaskKey === key && project.jiraTaskTitle === title) return state;
+  const updated: Project = { ...project, jiraTaskKey: key, jiraTaskTitle: title };
+  return { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) };
 }
 
 /** Bagian cache collaborator selain daftar. undefined: tidak diubah. null: dibuang. */

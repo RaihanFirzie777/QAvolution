@@ -2,7 +2,6 @@
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
-    'defect.actions.refresh': 'Segarkan',
     'defect.actions.retry': 'Coba lagi',
     'defect.actions.cancel': 'Batal',
     'defect.pat.missing': 'PAT Jira belum tersimpan. Simpan PAT Jira di Profil untuk memakai fitur ini.',
@@ -36,6 +35,12 @@ export default {
     'defect.chart.loading': 'Memuat grafik',
     'defect.chart.limit': 'Grafik memakai 100 tiket terbaru',
     'defect.chart.total': 'Total {n} tiket',
+    'defect.rate.title': 'Defect Rate',
+    'defect.rate.caption': '{open} defect terbuka dari {n} scenario',
+    'defect.rate.unlinked': 'Key Jira Task tidak terhubung ke project di Workspace',
+    'defect.rate.noScenario': 'Project dalam cakupan belum punya scenario',
+    'defect.rate.failed': 'Defect Rate gagal dimuat',
+    'defect.chart.scopeTotal': '{n} tiket dalam cakupan',
     'defect.chart.loadFailed': 'Gagal memuat grafik: {message}',
     'defect.table.title': 'Jira Defect Tickets',
     'defect.table.col.key': 'Jira Key',
@@ -68,7 +73,6 @@ export default {
     'defect.error.requiredField': 'Field wajib Jira kurang. Lengkapi extraFields di constants/defectJira.ts.',
   },
   en: {
-    'defect.actions.refresh': 'Refresh',
     'defect.actions.retry': 'Try again',
     'defect.actions.cancel': 'Cancel',
     'defect.pat.missing': 'Jira PAT is not saved yet. Save your Jira PAT in Profile to use this feature.',
@@ -102,6 +106,12 @@ export default {
     'defect.chart.loading': 'Loading charts',
     'defect.chart.limit': 'Charts use the 100 latest tickets',
     'defect.chart.total': 'Total {n} tickets',
+    'defect.rate.title': 'Defect Rate',
+    'defect.rate.caption': '{open} open defects out of {n} scenarios',
+    'defect.rate.unlinked': 'The Jira Task key is not linked to a project in Workspace',
+    'defect.rate.noScenario': 'Projects in scope have no scenarios yet',
+    'defect.rate.failed': 'Could not load the Defect Rate',
+    'defect.chart.scopeTotal': '{n} tickets in scope',
     'defect.chart.loadFailed': 'Failed to load charts: {message}',
     'defect.table.title': 'Jira Defect Tickets',
     'defect.table.col.key': 'Jira Key',

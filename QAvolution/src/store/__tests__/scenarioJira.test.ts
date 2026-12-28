@@ -102,6 +102,9 @@ function fakeJira(options: FakeOptions = {}) {
     async searchUsers() {
       return { ok: true, value: [] };
     },
+    async pickIssues() {
+      return { ok: true, value: [] };
+    },
     async createDefectIssue() {
       return { ok: true, value: 'SQA-1' };
     },

@@ -111,6 +111,13 @@ export type Project = {
    * untuk membuat Test Set saat SC Page dibuat (Phase 9 Requirement 92, 93). Data lama tidak memilikinya.
    */
   jiraEpicKey?: string;
+  /**
+   * Opsional (Phase 12 Requirement 48). Key_Jira_Task huruf besar (lolos `parseJiraIssueKey(key) === key`) yang
+   * menjadi cakupan defect project. Data lama tidak memilikinya; nilai rusak dibuang saat dimuat tanpa menolak state.
+   */
+  jiraTaskKey?: string;
+  /** Opsional. Judul issue Jira Task saat diperiksa, dipangkas. Tidak pernah ada tanpa `jiraTaskKey`. */
+  jiraTaskTitle?: string;
   /** Opsional. Key Test Set Jira yang sudah dibuat untuk project ini (Requirement 93.7, 95.1). */
   jiraTestSetKey?: string;
   /**
@@ -229,6 +236,10 @@ export type ProjectInput = {
   confluenceFolderUrl: string;
   /** Opsional. Key epic Jira (contoh SQABRIMO26-8976), sudah diambil dari link. Data lama tidak memakainya. */
   jiraEpicKey?: string;
+  /** Opsional (Phase 12). Key Jira Task; key tidak kosong yang tidak valid menjadi galat `jiraTaskKey`. */
+  jiraTaskKey?: string;
+  /** Opsional (Phase 12). Judul issue Jira Task; dipangkas dan hanya disimpan bersama key yang valid. */
+  jiraTaskTitle?: string;
 };
 
 export type ScenarioTestCaseInput = {

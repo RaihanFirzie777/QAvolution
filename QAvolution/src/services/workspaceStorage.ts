@@ -12,6 +12,7 @@ import { createSeedData, STATE_VERSION } from '../store/seed';
 import { sanitizeSprintRanges } from '../store/sprintRange';
 import { dropLegacyDefects, normalizeDefectGroups } from '../store/defectGroups';
 import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
+import { parseJiraIssueKey } from '../utils/jiraIssueLink';
 import { sanitizeCollaborators, sanitizeLastEditor, sanitizeOtherEdits } from '../utils/collaborators';
 import { isValidShareCode } from '../utils/shareCode';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
@@ -297,6 +298,33 @@ export function sanitizeProjectActivity(state: AppState): AppState {
   return changed ? { ...state, projects } : state;
 }
 
+/**
+ * Phase 12 (Requirement 48): `jiraTaskKey` dan `jiraTaskTitle` opsional. Key yang bukan string atau bukan key huruf
+ * besar yang valid (`parseJiraIssueKey(key) !== key`) membuang key dan judul. Judul yang bukan string, atau judul
+ * tanpa key, dibuang. State tidak pernah ditolak. Mengembalikan objek yang sama bila tidak ada yang dibuang.
+ */
+export function sanitizeProjectJiraTask(state: AppState): AppState {
+  let changed = false;
+  const projects = state.projects.map((project) => {
+    const rec = project as unknown as Rec;
+    const hasKey = 'jiraTaskKey' in rec;
+    const hasTitle = 'jiraTaskTitle' in rec;
+    if (!hasKey && !hasTitle) return project;
+    const key = rec.jiraTaskKey;
+    const keyValid = hasKey && isString(key) && parseJiraIssueKey(key) === key;
+    const titleValid = hasTitle && keyValid && isString(rec.jiraTaskTitle);
+    const dropKey = hasKey && !keyValid;
+    const dropTitle = hasTitle && !titleValid;
+    if (!dropKey && !dropTitle) return project;
+    const next: Rec = { ...rec };
+    if (dropKey) delete next.jiraTaskKey;
+    if (dropTitle) delete next.jiraTaskTitle;
+    changed = true;
+    return next as unknown as Project;
+  });
+  return changed ? { ...state, projects } : state;
+}
+
 function isProject(value: unknown): value is Project {
   if (
     !isRecord(value) ||
@@ -468,9 +496,12 @@ export function deserialize(raw: string | null): AppState | null {
   // and the state is never rejected because of it. The legacy `defects` key from
   // earlier builds is dropped without error (Phase 10 Part 3 Req 10.5).
   // scShared dan scSync (Phase 11) yang rusak dibuang dari project yang bersangkutan, bukan state-nya.
+  // jiraTaskKey dan jiraTaskTitle (Phase 12) yang rusak juga dibuang per project, paling awal di rantai.
   const clean = (s: AppState) =>
     normalizeDefectGroups(
-      dropLegacyDefects(sanitizeSprintRanges(sanitizeProjectActivity(sanitizeProjectSharing(s)))),
+      dropLegacyDefects(
+        sanitizeSprintRanges(sanitizeProjectActivity(sanitizeProjectSharing(sanitizeProjectJiraTask(s)))),
+      ),
     );
   if (validateState(parsed)) return clean(parsed);
   const migrated = migrateState(parsed);

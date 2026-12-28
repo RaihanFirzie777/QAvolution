@@ -28,8 +28,23 @@ export type CardPlacement = { top: number; left: number; placement: 'above' | 'b
 
 export const COACH_CARD_MARGIN = 16;
 
+/**
+ * Versi penanda tur lengkap menu yang langkahnya berubah (Phase 12 Part 2, Requirement 57.2). Menu yang tidak
+ * tercantum memakai versi 1. Menaikkan versi membuat pengguna lama melihat tur lengkap menu itu sekali lagi; penanda
+ * versi lama dibiarkan.
+ */
+export const MENU_TOUR_VERSIONS: Partial<Record<CoachMenu, number>> = {
+  history: 2,
+};
+
+/**
+ * Penanda tur lengkap menu (dan tur mini lingkup lain, mis. `history.fab`): `qavolution.coach.<menu>.v1`. Menu dengan
+ * versi lebih dari 1 memakai `qavolution.coach.<menu>.full.v<versi>` agar tidak bertabrakan dengan penanda
+ * "Fitur baru" `coachKeyV2(menu)` (`.v2`).
+ */
 export function coachKey(menu: string): string {
-  return `qavolution.coach.${menu}.v1`;
+  const version = MENU_TOUR_VERSIONS[menu as CoachMenu] ?? 1;
+  return version > 1 ? `qavolution.coach.${menu}.full.v${version}` : `qavolution.coach.${menu}.v1`;
 }
 
 // ---------- Phase 11 Part 2 task 25.1 (Requirement 17): tur "Fitur baru" dan tur layar ----------
@@ -76,10 +91,23 @@ export function screenScope(id: string): string {
   return `screen.${id}`;
 }
 
-/** Penanda per layar: `qavolution.coach.screen.<id>.v1` (Requirement 17.2). */
+/**
+ * Versi penanda tur layar yang langkahnya berubah (Phase 12, Requirement 39.2). Layar yang tidak tercantum memakai
+ * versi 1. Menaikkan versi membuat pengguna lama melihat tur layar itu sekali lagi; penanda versi lama dibiarkan.
+ */
+export const SCREEN_TOUR_VERSIONS: Partial<Record<ScreenTourId, number>> = {
+  projectDetail: 2,
+  // Phase 12 Part 2 (Requirement 57.7): langkah Jira Task (np.jiraTask) ditambahkan di form New Project.
+  newProject: 2,
+};
+
+/** Penanda per layar: `qavolution.coach.screen.<id>.v<versi>` (Requirement 17.2, 39.2), versi bawaan 1. */
 export function screenCoachKey(id: string): string {
-  return coachKey(screenScope(id));
+  const version = SCREEN_TOUR_VERSIONS[id as ScreenTourId] ?? 1;
+  return `qavolution.coach.${screenScope(id)}.v${version}`;
 }
+
+const SCREEN_SCOPE_PREFIX = 'screen.';
 
 /** full = tur lengkap, whatsNew = hanya langkah fitur baru, screen = tur mini satu layar. */
 export type TourKind = 'full' | 'whatsNew' | 'screen';
@@ -105,7 +133,11 @@ export function planTour(p: {
 
 /** Kunci penanda yang disimpan saat tur selesai atau dilewati. Tur lengkap menyimpan v1, v2 (dan v3 untuk Dashboard). */
 export function tourSaveKeys(menu: string, kind: TourKind): string[] {
-  if (kind === 'screen') return [coachKey(menu)];
+  if (kind === 'screen') {
+    // Lingkup tur layar (`screen.<id>`) memakai penanda berversi; tur mini lain (dashboard.menu, workspace.fab) tetap v1.
+    if (menu.startsWith(SCREEN_SCOPE_PREFIX)) return [screenCoachKey(menu.slice(SCREEN_SCOPE_PREFIX.length))];
+    return [coachKey(menu)];
+  }
   if (!hasWhatsNew(menu)) return [coachKey(menu)];
   const extra = menu === 'dashboard' ? [coachKeyV2(menu), coachKeyV3(menu)] : [coachKeyV2(menu)];
   return kind === 'whatsNew' ? extra : [coachKey(menu), ...extra];

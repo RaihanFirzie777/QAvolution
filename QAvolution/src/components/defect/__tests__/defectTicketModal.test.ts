@@ -80,8 +80,11 @@ describe('DefectTicketModal (draft flow)', () => {
 
   it('validates the Jira Task with getIssue and decideSitLookup, and a change cancels the verification', () => {
     expect(src).toMatch(/parseJiraIssueKey\(input\)/);
-    expect(src).toMatch(/makeClient\(\)\.getIssue\(key\)/);
-    expect(src).toMatch(/decideSitLookup\(result, key\)/);
+    // Phase 12 (task 51.3): PAT, getIssue, dan decideSitLookup dipindah ke utils/jiraTaskCheck (dipakai bersama).
+    expect(src).toMatch(/checkJiraTask\(input, \{ loadPat: loadPatFn, client: makeClient \}\)/);
+    const taskCheck = read('utils/jiraTaskCheck.ts');
+    expect(taskCheck).toMatch(/deps\.client\(\)\.getIssue\(key\)/);
+    expect(taskCheck).toMatch(/decideSitLookup\(result, key\)/);
     const change = src.slice(src.indexOf('const changeTaskInput'), src.indexOf('/** Verifikasi Jira Task'));
     expect(change).toMatch(/checkTokenRef\.current \+= 1/);
     expect(change).toMatch(/setTask\(null\)/);

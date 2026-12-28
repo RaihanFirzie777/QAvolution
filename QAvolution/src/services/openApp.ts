@@ -16,6 +16,45 @@ export function loadIntentLauncher(): LauncherLike | null {
   }
 }
 
+type ViewIntentParams = { data: string; type: string; flags: number };
+type ViewLauncherLike = { startActivityAsync(action: string, params: ViewIntentParams): Promise<unknown> };
+
+/** Muat expo-intent-launcher untuk intent VIEW secara defensif (modul native tidak ada di Expo Go). */
+export function loadViewIntentLauncher(): ViewLauncherLike | null {
+  try {
+    const mod = require('expo-intent-launcher');
+    return mod && typeof mod.startActivityAsync === 'function' ? (mod as ViewLauncherLike) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Intent.FLAG_GRANT_READ_URI_PERMISSION: aplikasi PDF boleh membaca content uri milik aplikasi ini. */
+export const FLAG_GRANT_READ_URI_PERMISSION = 1;
+
+/**
+ * Buka PDF di aplikasi lain lewat intent VIEW (Android). Mengembalikan false bila uri kosong, modul tidak ada,
+ * tidak ada aplikasi PDF, atau galat lain. Tidak pernah melempar.
+ */
+export async function openPdfIntent(
+  contentUri: string,
+  getLauncher: () => ViewLauncherLike | null = loadViewIntentLauncher,
+): Promise<boolean> {
+  if (typeof contentUri !== 'string' || contentUri === '') return false;
+  try {
+    const launcher = getLauncher();
+    if (!launcher) return false;
+    await launcher.startActivityAsync('android.intent.action.VIEW', {
+      data: contentUri,
+      type: 'application/pdf',
+      flags: FLAG_GRANT_READ_URI_PERMISSION,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 type Target = { kind: 'launch'; pkg: string } | { kind: 'url'; url: string };
 
 /**

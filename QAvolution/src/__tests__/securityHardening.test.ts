@@ -75,10 +75,12 @@ describe('app.json: konfigurasi Android', () => {
     expect(blocked).not.toContain('android.permission.CAMERA');
   });
 
-  it('plugin FLAG_SECURE dan tanda tangan rilis terdaftar, versionCode tidak diubah manual', () => {
-    expect(appJson.expo.plugins).toEqual(
-      expect.arrayContaining(['./plugins/withSecureWindow', './plugins/withReleaseSigning']),
+  it('plugin FLAG_SECURE terdaftar dengan enabled false (screenshot diizinkan), tanda tangan rilis tetap terdaftar', () => {
+    const secure = appJson.expo.plugins.filter(
+      (p) => p === './plugins/withSecureWindow' || (Array.isArray(p) && p[0] === './plugins/withSecureWindow'),
     );
+    expect(secure).toEqual([['./plugins/withSecureWindow', { enabled: false }]]);
+    expect(appJson.expo.plugins).toContain('./plugins/withReleaseSigning');
     expect(Number.isInteger(appJson.expo.android.versionCode)).toBe(true);
   });
 });
@@ -114,9 +116,11 @@ describe('withSecureWindow: FLAG_SECURE', () => {
     expect(out.indexOf('window.setFlags(')).toBeGreaterThan(out.indexOf('super.onCreate(savedInstanceState)'));
   });
 
-  it('plugin dapat dimatikan lewat opsi enabled false', () => {
+  it('plugin dapat dimatikan lewat opsi enabled false: objek config yang sama dikembalikan tanpa mod', () => {
     const config = { name: 'x' };
-    expect(secureWindow(config, { enabled: false })).toBe(config);
+    const out = secureWindow(config, { enabled: false });
+    expect(out).toBe(config);
+    expect(out).toEqual({ name: 'x' });
   });
 });
 

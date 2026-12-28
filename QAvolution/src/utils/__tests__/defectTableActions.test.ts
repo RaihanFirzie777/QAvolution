@@ -64,14 +64,15 @@ describe('defectTableActions i18n', () => {
     expect(DICT.en['defect.table.rowsPerPage']).toBe('Rows per page');
   });
 
-  it('has the pagination footer texts (task 47.1)', () => {
+  it('has the range text; old footer pager keys are gone (task 47.1, task 65.2)', () => {
     expect(DICT.id['defect.table.footer.showing']).toBe('Menampilkan {from}–{to} dari {total} data');
     expect(DICT.en['defect.table.footer.showing']).toBe('Showing {from}–{to} of {total} data');
-    expect(DICT.id['defect.table.footer.perPage']).toBe('{n} / halaman');
-    expect(DICT.en['defect.table.footer.perPage']).toBe('{n} / page');
-    expect(DICT.id['defect.table.footer.prev']).toBe('Sebelumnya');
-    expect(DICT.id['defect.table.footer.next']).toBe('Berikutnya');
-    expect(DICT.en['defect.table.footer.prev']).toBe('Previous');
-    expect(DICT.en['defect.table.footer.next']).toBe('Next');
+    // Tombol dan ukuran halaman sekarang memakai kunci umum `pager.*` lewat TablePager.
+    for (const k of ['defect.table.footer.prev', 'defect.table.footer.next', 'defect.table.footer.perPage']) {
+      expect(DICT.id[k]).toBeUndefined();
+      expect(DICT.en[k]).toBeUndefined();
+      expect(k in defectTableActions.id).toBe(false);
+      expect(k in defectTableActions.en).toBe(false);
+    }
   });
 });

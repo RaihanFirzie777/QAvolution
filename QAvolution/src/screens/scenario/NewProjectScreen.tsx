@@ -10,6 +10,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import CoachTarget from '../../components/coach/CoachTarget';
 import { useCoachScroller } from '../../components/coach/useCoachScroller';
+import JiraTaskField from '../../components/JiraTaskField';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import { AppBar, Button, Card, Content, Field, Input, Notice, Screen } from '../../components/ui';
 import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
@@ -25,6 +26,8 @@ import { haptic } from '../../utils/haptics';
 import { jiraCredentials } from '../../utils/jiraCredentials';
 import { browserJiraFetch, checkJiraEpicLink } from '../../utils/jiraEpicCheck';
 import { parseJiraEpicLink } from '../../utils/jiraEpicLink';
+import { parseJiraIssueKey } from '../../utils/jiraIssueLink';
+import { checkJiraTask, jiraTaskCheckDeps } from '../../utils/jiraTaskCheck';
 import { runOnce } from '../../utils/singleFlight';
 export type NewProjectScreenProps = {
   /** Sesi aktif. Dipakai untuk membaca PAT Jira saat memeriksa link epic dan PAT Confluence saat menautkan SC. */
@@ -38,10 +41,13 @@ export type NewProjectScreenProps = {
   /** Opsional: menutup form tanpa menyimpan. */
   onCancel?: () => void;
 };
-type FieldKey = 'title' | 'mode' | 'frdText' | 'confluenceFolderUrl' | 'jiraEpicLink' | 'productId' | 'form';
+type FieldKey = 'title' | 'mode' | 'frdText' | 'confluenceFolderUrl' | 'jiraEpicLink' | 'jiraTaskKey' | 'productId' | 'form';
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type SubmitKind = 'continue' | 'draft';
-/** Error dari store memakai nama field store. Field epic di layar bernama jiraEpicLink. */
+/**
+ * Error dari store memakai nama field store. Field epic di layar bernama jiraEpicLink.
+ * Galat store `jiraTaskKey` (pesan SCENARIO_MESSAGES) langsung tampil di field Jira Task.
+ */
 function mapStoreErrors(errors: Record<string, string>): FieldErrors {
   const out: FieldErrors = {};
   for (const [field, message] of Object.entries(errors)) {
@@ -63,10 +69,16 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
   const [title, setTitle] = useState('');
   const [folderUrl, setFolderUrl] = useState('');
   const [epicLink, setEpicLink] = useState('');
+  const [jiraTaskInput, setJiraTaskInput] = useState('');
+  // Galat Jira Task dari validasi form dan checkJiraTask berupa kunci i18n (t), sedangkan galat store
+  // `jiraTaskKey` berupa pesan (tm) di `errors`. Keduanya tampil di field Jira Task.
+  const [jiraTaskErrorKey, setJiraTaskErrorKey] = useState<string | null>(null);
+  const [checkingTask, setCheckingTask] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState<SubmitKind | null>(null);
   const savingRef = useRef(false);
   const err = (field: FieldKey): string | undefined => (errors[field] ? tm(errors[field]) : undefined);
+  const jiraTaskError = jiraTaskErrorKey ? t(jiraTaskErrorKey) : err('jiraTaskKey');
   const clearError = (field: FieldKey) => {
     setErrors((prev) => {
       if (!prev[field] && !prev.form) return prev;
@@ -110,7 +122,15 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
     // Link epic wajib sebelum project dibuat (Requirement 92.4). Format dicek di sini, lalu tipe di Jira.
     const epicFormat = parseJiraEpicLink(epicLink);
     if (!epicFormat.ok) pre.jiraEpicLink = epicFormat.message;
-    if (Object.keys(pre).length > 0) {
+    // Jira Task wajib (Requirement 49.2): kosong atau format salah berhenti tanpa request ke Jira.
+    const taskFormatKey =
+      jiraTaskInput.trim().length === 0
+        ? 'sc.new.jiraTaskRequired'
+        : parseJiraIssueKey(jiraTaskInput) === null
+          ? 'defect.sit.invalid'
+          : null;
+    setJiraTaskErrorKey(taskFormatKey);
+    if (Object.keys(pre).length > 0 || taskFormatKey !== null) {
       haptic.error();
       setErrors(pre);
       return;
@@ -124,6 +144,15 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
       setErrors({ jiraEpicLink: check.message });
       return;
     }
+    // Jira Task diperiksa sesudah Epic dan sebelum createProject (Requirement 49.3 dan 49.4).
+    setCheckingTask(true);
+    const task = await checkJiraTask(jiraTaskInput, jiraTaskCheckDeps(pn)).finally(() => setCheckingTask(false));
+    if (!task.ok) {
+      haptic.error();
+      setErrors({});
+      setJiraTaskErrorKey(task.errorKey);
+      return;
+    }
     const result = createProject(
       {
         title,
@@ -133,6 +162,8 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
         trdText: '',
         confluenceFolderUrl: folderUrl,
         jiraEpicKey: check.key,
+        jiraTaskKey: task.key,
+        jiraTaskTitle: task.title,
       },
       kind === 'draft' ? 'draft' : 'create',
     );
@@ -214,6 +245,18 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
                 />
               </Field>
             </CoachTarget>
+            <CoachTarget id="np.jiraTask">
+              <JiraTaskField
+                value={jiraTaskInput}
+                onChangeText={(v) => {
+                  setJiraTaskInput(v);
+                  setJiraTaskErrorKey(null);
+                  clearError('jiraTaskKey');
+                }}
+                error={jiraTaskError}
+                editable={saving === null}
+              />
+            </CoachTarget>
             {errors.form ? <Notice text={tm(errors.form)} tone="danger" icon="alert-circle-outline" /> : null}
             {/* Tombol disusun satu kolom lebar penuh supaya label tidak terpotong pada layar kecil
                 dan skala font besar (Requirement 51.2). */}
@@ -224,7 +267,7 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
                   label={t('sc.draft.save')}
                   variant="secondary"
                   loading={saving === 'draft'}
-                  loadingLabel={t('common.saving')}
+                  loadingLabel={checkingTask ? t('sc.new.jiraTaskChecking') : t('common.saving')}
                   disabled={saving !== null}
                   onPress={() => submit('draft')}
                 />
@@ -232,7 +275,7 @@ export function NewProjectScreen({ session, productId, onCreated, onSavedDraft, 
                   block
                   label={t('common.save')}
                   loading={saving === 'continue'}
-                  loadingLabel={t('common.saving')}
+                  loadingLabel={checkingTask ? t('sc.new.jiraTaskChecking') : t('common.saving')}
                   disabled={saving !== null}
                   onPress={() => submit('continue')}
                 />

@@ -2,11 +2,14 @@
 // Phase 11 Part 3 findings: aksi hanya dipakai tur mini item menu (DASHBOARD_MENU_TOUR); tur Dashboard dan "Fitur baru"
 // berhenti di tombol dan tidak membuka menu.
 // Phase 11 Part 4 task 37.1: tur mini Menu_FAB Workspace (WORKSPACE_FAB_TOUR) memakai aksi yang sama.
-// **Validates: Requirements 24.1, 24.2, 24.3, 29.1, 29.2**
+// Phase 12 Part 2 task 57.2: Tur_FAB_Defect (DEFECT_FAB_TOUR, lingkup history.fab) memakai aksi yang sama.
+// **Validates: Requirements 24.1, 24.2, 24.3, 29.1, 29.2, 57.1, 57.3**
 import {
   COACH_STEPS_BY_MENU,
   COACH_WHATS_NEW_BY_MENU,
   DASHBOARD_MENU_TOUR,
+  DEFECT_FAB_SCOPE,
+  DEFECT_FAB_TOUR,
   WORKSPACE_FAB_TOUR,
 } from '../../constants/coachSteps';
 import { createActionTracker, pollUntil, type CoachAction } from '../coachActions';
@@ -75,13 +78,49 @@ describe('createActionTracker', () => {
     }
   });
 
-  it('tur mini Menu_FAB: membuka menu sekali, menunggu FAB dan kedua item, menutup setelah langkah terakhir (Requirement 29.2)', async () => {
+  it('tur mini Menu_FAB: membuka menu sekali, menunggu FAB dan ketiga item, menutup setelah langkah terakhir (Requirement 29.2, 39.3)', async () => {
     const log = await runTour(WORKSPACE_FAB_TOUR, 'end');
-    expect(log).toEqual(['run:openMenu', 'wait:ws.fab', 'wait:ws.fabTrasher', 'wait:ws.fabSqa', 'run:closeMenu']);
+    expect(log).toEqual([
+      'run:openMenu',
+      'wait:ws.fab',
+      'wait:ws.fabTrasher',
+      'wait:ws.fabSqa',
+      'wait:ws.fabExport',
+      'run:closeMenu',
+    ]);
   });
 
   it('tur mini Menu_FAB dilewati atau ditutup dengan back di langkah mana pun: menu ditutup tepat sekali', async () => {
     const steps = WORKSPACE_FAB_TOUR;
+    for (const stopAt of [0, 1, 2, 3]) {
+      const { log, tracker } = setup();
+      for (let i = 0; i <= stopAt; i += 1) {
+        await tracker.enter(steps[i]);
+        if (i < stopAt) tracker.leave(steps[i]);
+      }
+      tracker.leave(steps[stopAt]);
+      tracker.teardown();
+      tracker.teardown();
+      expect(log.filter((l) => l === 'run:openMenu')).toHaveLength(1);
+      expect(log.filter((l) => l === 'run:closeMenu')).toHaveLength(1);
+      expect(log[log.length - 1]).toBe('run:closeMenu');
+    }
+  });
+
+  it('Tur_FAB_Defect (lingkup history.fab): membuka menu sekali, menunggu FAB dan kedua item, menutup setelah langkah terakhir (Requirement 57.3)', async () => {
+    expect(DEFECT_FAB_SCOPE).toBe('history.fab');
+    const log = await runTour(DEFECT_FAB_TOUR, 'end');
+    expect(log).toEqual([
+      'run:openMenu',
+      'wait:hist.fab',
+      'wait:hist.fabManual',
+      'wait:hist.fabGenerate',
+      'run:closeMenu',
+    ]);
+  });
+
+  it('Tur_FAB_Defect dilewati atau ditutup dengan back di langkah mana pun: menu ditutup tepat sekali', async () => {
+    const steps = DEFECT_FAB_TOUR;
     for (const stopAt of [0, 1, 2]) {
       const { log, tracker } = setup();
       for (let i = 0; i <= stopAt; i += 1) {
@@ -95,6 +134,11 @@ describe('createActionTracker', () => {
       expect(log.filter((l) => l === 'run:closeMenu')).toHaveLength(1);
       expect(log[log.length - 1]).toBe('run:closeMenu');
     }
+  });
+
+  it('Tur_History lengkap tidak menjalankan aksi apa pun: menu FAB Defect tidak dibuka otomatis (Requirement 57.1)', async () => {
+    const log = await runTour(COACH_STEPS_BY_MENU.history, 'end');
+    expect(log.filter((l) => l.startsWith('run:'))).toEqual([]);
   });
 
   it('tur lengkap Workspace tidak menjalankan aksi apa pun: Menu_FAB tidak dibuka otomatis (Requirement 29.1)', async () => {

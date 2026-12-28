@@ -6,8 +6,7 @@
 import type { AppState } from '../types/workspace';
 import type { ProjectStatus } from '../types/scenario';
 import { toIsoDate } from '../utils/calendarGrid';
-import { projectsNewestFirst } from './deletion';
-import { scenarioTestCasesForProject } from './scenario';
+import { compareProjectsByActivity, scenarioTestCasesForProject } from './scenario';
 
 export type WorkspaceGroupKey = 'done' | 'inProgress' | 'draft';
 
@@ -34,13 +33,16 @@ export interface WorkspaceSummary {
 }
 
 /**
- * Projects of `productId`, newest first (same order as projectsNewestFirst),
- * with their test case counts. A null or empty productId gives total 0 and no rows.
+ * Projects of `productId`, most recently used first (compareProjectsByActivity,
+ * Phase 12 Requirement 45), with their test case counts. The filter makes a copy,
+ * so the state array is never sorted in place. A null or empty productId gives
+ * total 0 and no rows.
  */
 export function workspaceSummary(state: AppState, productId: string | null): WorkspaceSummary {
   if (!productId) return { total: 0, rows: [] };
-  const rows: WorkspaceRow[] = projectsNewestFirst(state)
+  const rows: WorkspaceRow[] = state.projects
     .filter((project) => project.productId === productId)
+    .sort(compareProjectsByActivity)
     .map((project) => ({
       id: project.id,
       title: project.title,
@@ -59,7 +61,7 @@ export interface WorkspaceGroup {
 
 /**
  * Always three groups in order done, inProgress, draft. Rows come from
- * workspaceSummary (same filter and newest-first order). A null or empty
+ * workspaceSummary (same filter and last-activity order). A null or empty
  * productId gives three empty groups.
  */
 export function workspaceGroups(state: AppState, productId: string | null): WorkspaceGroup[] {
