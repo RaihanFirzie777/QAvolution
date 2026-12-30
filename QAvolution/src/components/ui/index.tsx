@@ -18,7 +18,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, radius, type Palette } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -28,7 +28,7 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /* ================= Teks ================= */
 
-export type TxtVariant = 'h1' | 'h2' | 'title' | 'rowTitle' | 'body' | 'sub' | 'small' | 'label' | 'meta' | 'mono' | 'id';
+export type TxtVariant = 'h1' | 'h2' | 'title' | 'rowTitle' | 'body' | 'sub' | 'small' | 'label' | 'meta' | 'subtitle' | 'mono' | 'id';
 
 export function Txt({ variant = 'body', style, color, ...rest }: TextProps & { variant?: TxtVariant; color?: string }) {
   const { c } = useTheme();
@@ -55,6 +55,8 @@ export function txtStyle(v: TxtVariant, c: Palette): TextStyle {
       return { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.4, color: c.ink3, textTransform: 'uppercase' };
     case 'meta':
       return { fontFamily: font.mono, fontSize: 12, lineHeight: 17, color: c.ink3 };
+    case 'subtitle':
+      return { fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: c.ink3 };
     case 'mono':
       return { fontFamily: font.mono, fontSize: 14, lineHeight: 20, color: c.ink };
     case 'id':
@@ -488,11 +490,14 @@ type AppBarProps = {
   safeTop?: boolean;
   /** Judul dan subtitle dibungkus ke baris berikutnya, tidak dipotong. Default: dipotong satu baris. */
   wrapTitle?: boolean;
+  /** Opsional. Elemen kecil (mis. Tag status) sebaris di depan subtitle. */
+  badge?: React.ReactNode;
 };
 
 export function AppBar({
   title,
   subtitle,
+  badge,
   onBack,
   backLabel,
   right,
@@ -526,8 +531,17 @@ export function AppBar({
         <Txt variant="title" numberOfLines={wrapTitle ? undefined : 1} accessibilityRole="header">
           {title}
         </Txt>
-        {subtitle ? (
-          <Txt variant="meta" numberOfLines={wrapTitle ? undefined : 1}>
+        {badge ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            {badge}
+            {subtitle ? (
+              <Txt variant="subtitle" numberOfLines={wrapTitle ? undefined : 1} style={{ flexShrink: 1 }}>
+                {subtitle}
+              </Txt>
+            ) : null}
+          </View>
+        ) : subtitle ? (
+          <Txt variant="subtitle" numberOfLines={wrapTitle ? undefined : 1}>
             {subtitle}
           </Txt>
         ) : null}

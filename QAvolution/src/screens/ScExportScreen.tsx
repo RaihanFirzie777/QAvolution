@@ -26,7 +26,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getStringAsync } from 'expo-clipboard';
 
 import { useSnackbar } from '../components/SnackbarProvider';

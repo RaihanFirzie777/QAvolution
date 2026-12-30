@@ -13,6 +13,7 @@ import {
   showChartLimitNote,
 } from '../defectTracker';
 import { buildDefectScopeJql, scopeKeysFor } from '../defectScope';
+import { computeSprintWindow } from '../sprint';
 
 // Phase 10 Part 3, task 6.1. **Validates: Requirements 1.4, 2.2, 7.1, 13.3**
 
@@ -54,7 +55,7 @@ describe('defectGroupPageStatus', () => {
   });
 
   it('Cakupan_Aktif kosong: Jira tidak dipanggil, aksi tetap aktif bila PAT ada', () => {
-    const scope = scopeKeysFor([], 'prod-1', { projectId: null, taskKey: null });
+    const scope = scopeKeysFor([], 'prod-1', { projectId: null, taskKey: null }, computeSprintWindow(new Date()));
     expect(scope).toEqual({ keys: [], source: 'default' });
     const status = defectGroupPageStatus(true, scope.keys.length > 0);
     expect(status).toBe('empty');

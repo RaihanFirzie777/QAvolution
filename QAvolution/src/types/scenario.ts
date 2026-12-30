@@ -206,6 +206,13 @@ export type RunTestCaseResult = {
   scenarioTestCaseId: string;
   result: RunResult | null;
   evidence: EvidenceItem[];
+  /**
+   * Opsional (Phase 13 Part 2, Requirement 85.1). ISO 8601, kapan status atau evidence TC ini terakhir diubah di HP
+   * ini. Data lama tidak memilikinya; nilai rusak dibuang saat dimuat tanpa menolak state (STATE_VERSION tetap 2).
+   */
+  updatedAt?: string;
+  /** Opsional. Siapa yang terakhir mengubah (PN dan nama tampilan bila diketahui). */
+  updatedBy?: { pn: string; name: string | null };
 };
 
 export type RunTester = { personalNumber: string; displayName: string | null };

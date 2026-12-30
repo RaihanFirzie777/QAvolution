@@ -104,9 +104,16 @@ describe('tanpa penguncian status atau penambahan evidence (Requirement 9.1)', (
   it('addEvidence dan onSetResult di layar tidak menolak TC yang sudah terkirim', () => {
     const add = run.slice(run.indexOf('async function addEvidence('), run.indexOf('async function removeEvidence('));
     expect(add).not.toMatch(/sentIds|sentEvidenceIds/);
-    expect(run).toMatch(/onSetResult=\{\(value: RunResult \| null\) => commitEntry\(tc\.id, \{ \.\.\.entry, result: value \}\)\}/);
-    const commit = run.slice(run.indexOf('function commitEntry('), run.indexOf('function setMessage('));
+    // Phase 13 Part 2 (Requirement 85.9, 86.2): status lewat setResult yang menstempel aktivitas; hanya Mode_Baca
+    // yang menolak, bukan status kirim.
+    expect(run).toMatch(/onSetResult=\{\(value: RunResult \| null\) => setResult\(tc\.id, value\)\}/);
+    const start = run.indexOf('function commitEntry(');
+    const commit = (run.slice(start).match(/^[\s\S]*?\r?\n {2}\}\r?\n/) ?? [''])[0];
+    expect(commit).toContain('onResultsChange(next);');
     expect(commit).not.toMatch(/sentIds|sentEvidenceIds|status/);
+    const setResult = run.slice(run.indexOf('function setResult('), run.indexOf('function setMessage('));
+    expect(setResult).toMatch(/if \(readOnlyRef\.current\) return;\s*commitEntry\(tcId, stamp\(\{ \.\.\.entryFor\(tcId\), result: value \}\)\);/);
+    expect(setResult).not.toMatch(/sentIds|sentEvidenceIds/);
   });
 
   it('project Completed tidak punya tombol Done dan needsSend memberi false', () => {

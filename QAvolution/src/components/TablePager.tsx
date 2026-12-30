@@ -6,7 +6,7 @@
 // bukan kunci khusus layar.
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { ELLIPSIS, hasNextPage, hasPrevPage, pageCount, visiblePages } from '../utils/pagination';

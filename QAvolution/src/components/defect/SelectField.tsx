@@ -4,7 +4,7 @@
 // dan back sistem (useBackClosable). Dipakai ulang oleh form tiket, rows per page, dan filter.
 import React, { useCallback, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useBackClosable } from '../../navigation/OverlayStack';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { radius } from '../../theme/palette';

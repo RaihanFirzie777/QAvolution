@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Switch, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import CoachTarget from '../components/coach/CoachTarget';
 import { useCoachScroller } from '../components/coach/useCoachScroller';
 import { AppBar, Button, Card, Content, Divider, Screen, Txt } from '../components/ui';

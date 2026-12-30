@@ -4,12 +4,12 @@
 
 const EXACT: Record<string, string> = {
   // services/briam.ts
-  'Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.': 'Cannot reach BRIAM. Check your connection/VPN.',
+  'Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.': 'Cannot reach BRIlian ID. Check your connection/VPN.',
   'Personal Number, Password, atau OTP salah.': 'Personal Number, password, or OTP is incorrect.',
-  'Respons BRIAM tidak dikenali.': 'Unrecognised BRIAM response.',
+  'Respons BRIAM tidak dikenali.': 'Unrecognised BRIlian ID response.',
   'Personal Number atau Password salah.': 'Personal Number or password is incorrect.',
   'Kode OTP salah.': 'Incorrect OTP code.',
-  'Sesi BRIAM sebelumnya masih aktif. Silakan coba lagi.': 'A previous BRIAM session is still active. Please try again.',
+  'Sesi BRIAM sebelumnya masih aktif. Silakan coba lagi.': 'A previous BRIlian ID session is still active. Please try again.',
   'OTP tidak valid atau diminta ulang.': 'OTP is invalid or was requested again.',
   // services/briamVerify.ts, utils/verifyAttempts.ts
   'Password salah': 'Incorrect password',
@@ -17,7 +17,7 @@ const EXACT: Record<string, string> = {
   'Verifikasi gagal, coba lagi': 'Verification failed, try again',
   'Terlalu banyak percobaan, coba lagi nanti': 'Too many attempts, try again later',
   // services/confluence.ts
-  'SSO BRIAM tidak diterima Confluence': 'Confluence did not accept BRIAM SSO',
+  'SSO BRIlian ID tidak diterima Confluence': 'Confluence did not accept BRIlian ID SSO',
   'Token Confluence tidak valid atau kedaluwarsa': 'Confluence token is invalid or expired',
   'Tidak punya izin menulis di space Confluence ini': 'No write permission in this Confluence space',
   'Space atau parent page tidak ditemukan': 'Space or parent page not found',
@@ -27,8 +27,8 @@ const EXACT: Record<string, string> = {
   'Link Confluence harus di domain BRI (*.bri.co.id)': 'Confluence link must be on a BRI domain (*.bri.co.id)',
   'Terhubung ke Confluence': 'Connected to Confluence',
   // services/confluencePublish.ts
-  'SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.':
-    'Confluence did not accept BRIAM SSO. Set a backup token in Profile.',
+  'SSO BRIlian ID tidak diterima Confluence. Atur token cadangan di menu Profil.':
+    'Confluence did not accept BRIlian ID SSO. Set a backup token in Profile.',
   'PAT Confluence belum ada. Tambahkan di halaman Profil.': 'No Confluence PAT yet. Add one in Profile.',
   'PAT Confluence ditolak atau kedaluwarsa. Ganti di halaman Profil.': 'Confluence PAT was rejected or expired. Replace it in Profile.',
   'Link folder Confluence belum diisi': 'Confluence folder link is empty',
@@ -159,6 +159,19 @@ const PATTERNS: [RegExp, (...g: string[]) => string][] = [
   // Deskripsi entri Create defect ticket massal: `<n> tiket · <KEY Jira Task>` (Requirement 44.1).
   [/^(\d+) tiket(?: · (.+))?$/, (n, key) => `${n} ${n === '1' ? 'ticket' : 'tickets'}${key ? ` · ${key}` : ''}`],
 ];
+
+// Nama produk login sekarang "BRIlian ID". services/briam.ts terkunci (hash di tes preservation),
+// jadi tiga pesannya tetap menyebut BRIAM di sumber dan diganti nama saat tampil dalam Bahasa Indonesia.
+const ID_EXACT: Record<string, string> = {
+  'Tidak dapat terhubung ke BRIAM. Periksa koneksi/VPN Anda.': 'Tidak dapat terhubung ke BRIlian ID. Periksa koneksi/VPN Anda.',
+  'Respons BRIAM tidak dikenali.': 'Respons BRIlian ID tidak dikenali.',
+  'Sesi BRIAM sebelumnya masih aktif. Silakan coba lagi.': 'Sesi BRIlian ID sebelumnya masih aktif. Silakan coba lagi.',
+};
+
+/** Teks tampil Bahasa Indonesia untuk pesan service. Teks yang tidak dikenal dikembalikan persis. */
+export function localizeId(message: string): string {
+  return Object.prototype.hasOwnProperty.call(ID_EXACT, message) ? ID_EXACT[message] : message;
+}
 
 export function translateMessage(message: string): string {
   if (message in EXACT) return EXACT[message];

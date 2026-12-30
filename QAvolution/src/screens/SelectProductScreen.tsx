@@ -3,7 +3,7 @@
 // pemanggil menutup layar ini setelah onSelect. Tombol kembali menutup tanpa mengubah pilihan.
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppBar, Content, Screen, Tile, Txt } from '../components/ui';
 import { PRODUCT_APPS } from '../constants/config';
 import { getProductLogo } from '../constants/productLogos';
@@ -83,7 +83,7 @@ export default function SelectProductScreen({ activeProductId, onSelect, onBack 
                 <Txt variant="title" numberOfLines={2}>
                   {app.name}
                 </Txt>
-                {selected ? <Txt variant="sub">{t('dash.activeProduct')}</Txt> : null}
+                {selected ? <Txt variant="sub">{t('dash.selectedProduct')}</Txt> : null}
               </View>
               {selected ? <Ionicons name="checkmark-circle" size={26} color={c.brand} /> : null}
             </Pressable>

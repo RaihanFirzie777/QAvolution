@@ -5,7 +5,7 @@
 // Komponen tidak memanggil store dan tidak membuka picker. Semua perubahan lewat callback.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { evidenceExists } from '../services/evidenceFiles';
 import type { EvidenceItem, RunResult, ScenarioTestCase } from '../types/scenario';
@@ -70,6 +70,11 @@ type Props = {
   jiraTestKey?: string | null;
   /** Opsional. Penanda sinkronisasi project bersama ("Bentrok", "Tidak ada di halaman", "Berbeda dari halaman"). */
   syncMarkers?: readonly TcSyncMarker[];
+  /**
+   * Phase 13 Part 2 (Requirement 86.2, 86.4): Mode_Baca (project Completed). Pilihan status, tambah dan hapus
+   * evidence, serta Kirim disembunyikan; evidence tetap bisa dibuka.
+   */
+  readOnly?: boolean;
 };
 
 const RESULT_OPTIONS: readonly RunResult[] = ['Pass', 'Fail', 'Blocked'];
@@ -85,6 +90,8 @@ const useStyles = makeStyles((c) => ({
     overflow: 'hidden',
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
+  // Phase 13 Part 2 (Requirement 87.5): titik status 8x8 di kiri label TC.
+  dot: { width: 8, height: 8, borderRadius: 4 },
   detail: { borderTopColor: c.line, borderTopWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
   fieldRow: { marginBottom: 10, gap: 4 },
   chipRow: { flexDirection: 'row', gap: 8 },
@@ -126,6 +133,7 @@ export default function RunTestCaseDropdown({
   removing = false,
   jiraTestKey,
   syncMarkers,
+  readOnly = false,
 }: Props) {
   const { t } = useI18n();
   const { c } = useTheme();
@@ -135,6 +143,7 @@ export default function RunTestCaseDropdown({
   const [needDevice, setNeedDevice] = useState(false);
 
   const rows = detailFields(testCase);
+  const dotColor = result === 'Pass' ? c.ok : result === 'Fail' ? c.danger : result === 'Blocked' ? c.warn : c.ink3;
 
   const handleAdd = (source: EvidenceSource) => {
     if (addDevice === null) {
@@ -153,6 +162,7 @@ export default function RunTestCaseDropdown({
         accessibilityState={{ expanded }}
         style={({ pressed }) => [s.header, pressed && { backgroundColor: c.surface2 }]}
       >
+        <View style={[s.dot, { backgroundColor: dotColor }]} />
         <View style={{ flex: 1, flexShrink: 1 }}>
           <Txt variant="rowTitle">{formatTcLabel(index + 1, testCase.name)}</Txt>
           <TcSyncTags markers={syncMarkers} />
@@ -179,35 +189,40 @@ export default function RunTestCaseDropdown({
             );
           })}
 
-          <View style={s.fieldRow}>
-            <Txt variant="label">{t('ws.tc.status')}</Txt>
-            <View style={s.chipRow}>
-              {RESULT_OPTIONS.map((opt) => (
-                <ResultChip
-                  key={opt}
-                  result={opt}
-                  selected={result === opt}
-                  onPress={() => onSetResult(result === opt ? null : opt)}
-                  flex
-                />
-              ))}
+          {/* Mode_Baca: status hanya dari chip di header (Requirement 86.2). */}
+          {readOnly ? null : (
+            <View style={s.fieldRow}>
+              <Txt variant="label">{t('ws.tc.status')}</Txt>
+              <View style={s.chipRow}>
+                {RESULT_OPTIONS.map((opt) => (
+                  <ResultChip
+                    key={opt}
+                    result={opt}
+                    selected={result === opt}
+                    onPress={() => onSetResult(result === opt ? null : opt)}
+                    flex
+                  />
+                ))}
+              </View>
+              {result === null ? <Txt variant="small">{t('sc.confirm.notRun')}</Txt> : null}
             </View>
-            {result === null ? <Txt variant="small">{t('sc.confirm.notRun')}</Txt> : null}
-          </View>
+          )}
 
           <View style={s.fieldRow}>
             <Txt variant="label">{t('cmp.tc.evidence')}</Txt>
-            <View style={s.buttonRow}>
-              <Button
-                label="Tambah evidence"
-                icon="add-circle-outline"
-                variant="secondary"
-                size="sm"
-                onPress={() => setAddOpen((open) => !open)}
-              />
-            </View>
+            {readOnly ? null : (
+              <View style={s.buttonRow}>
+                <Button
+                  label="Tambah evidence"
+                  icon="add-circle-outline"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => setAddOpen((open) => !open)}
+                />
+              </View>
+            )}
 
-            {addOpen ? (
+            {addOpen && !readOnly ? (
               <View style={s.panel}>
                 <Txt variant="label">{t('sc.run.device')}</Txt>
                 <DeviceChips
@@ -258,7 +273,9 @@ export default function RunTestCaseDropdown({
                           exists={evidenceExists}
                           onPress={onOpenEvidence ? () => onOpenEvidence(item) : undefined}
                           onRemove={
-                            sentEvidenceIds.has(item.id) || removeDisabled ? undefined : () => onRemoveEvidence(item.id)
+                            readOnly || sentEvidenceIds.has(item.id) || removeDisabled
+                              ? undefined
+                              : () => onRemoveEvidence(item.id)
                           }
                         />
                       ))}
@@ -270,7 +287,7 @@ export default function RunTestCaseDropdown({
             {removing ? <Txt variant="small">{t('sc.evdel.deleting')}</Txt> : null}
           </View>
 
-          {onSend ? (
+          {onSend && !readOnly ? (
             <View style={s.fieldRow}>
               <View style={s.buttonRow}>
                 <Button

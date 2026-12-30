@@ -18,6 +18,9 @@
 // Phase 12 Enhancement 2 (task 68.3): Defect_Rate. Pencarian kedua di efek grafik (statusCategory != Done,
 // maxResults 1) memberi Jumlah_Defect_Terbuka, Jumlah_Scenario dari TC Project_Cakupan (utils/defectRate,
 // Requirement 68.9 sampai 68.12).
+// Phase 13 (task 98.2): Total_Defect dari Pencarian_Grafik, dua Pencarian_Kategori (statusCategory Done dan
+// In Progress, maxResults 1) menggantikan pencarian terbuka; categoryView memberi hitungan ke defectRateView dan
+// DefectCharts, chartScopeLabel memberi Label_Cakupan (Requirement 100.1 sampai 100.8, 101.1).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
@@ -40,6 +43,7 @@ import { useSessionUiState } from '../navigation/SessionUiState';
 import type { JiraFetchFn } from '../services/jira';
 import { createJiraClient, type JiraLoadPat, type JiraPickInput } from '../services/jiraClient';
 import { scenarioTestCasesForProject } from '../store/scenario';
+import { sprintWindowFor } from '../store/sprintRange';
 import { useStore } from '../store/StoreProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { activeFilterCount } from '../utils/defectFilterPanel';
@@ -55,8 +59,15 @@ import {
 } from '../utils/defectFilters';
 import type { IssueRow } from '../utils/defectIssueRow';
 import { isPullDone, shouldStartPull } from '../utils/defectPull';
-import { defectRateView, OPEN_DEFECT_JQL, scopeScenarioCount, type OpenCount } from '../utils/defectRate';
-import { buildDefectScopeJql, projectTaskOptions, scopeKeysFor } from '../utils/defectScope';
+import {
+  categoryView,
+  defectRateView,
+  DONE_DEFECT_JQL,
+  IN_PROGRESS_DEFECT_JQL,
+  scopeScenarioCount,
+  type CountResult,
+} from '../utils/defectRate';
+import { buildDefectScopeJql, chartScopeLabel, projectTaskOptions, scopeKeysFor } from '../utils/defectScope';
 import {
   actionsEnabled,
   canQueryJira,
@@ -130,9 +141,14 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   // hilang saat logout atau aplikasi dimatikan. Cakupan_Aktif: key Jira Task valid > Project terpilih > Cakupan_Bawaan
   // (Requirement 51.2, 52.4 sampai 52.6). defectGroups lokal tidak menentukan cakupan (51.5).
   const { defectFilters: applied, setDefectFilters: setApplied, defectSearch: searchTerm, setDefectSearch: setSearchTerm } = useSessionUiState();
+  // Phase 13 (Requirement 98.7): Cakupan_Bawaan memakai jendela sprint Produk_Aktif yang sama dengan Dashboard.
+  // Jendela dihitung per render; memo bergantung pada windowKey (string stabil) agar tidak dihitung ulang tiap render.
+  const sprintWindow = sprintWindowFor(state, state.activeProductId, new Date());
+  const windowKey = `${sprintWindow.startDate.getTime()}-${sprintWindow.endDate.getTime()}`;
   const scope = useMemo(
-    () => scopeKeysFor(state.projects, state.activeProductId, applied),
-    [state.projects, state.activeProductId, applied],
+    () => scopeKeysFor(state.projects, state.activeProductId, applied, sprintWindow),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.projects, state.activeProductId, applied, windowKey],
   );
   // Pilihan Project di sheet: project Produk_Aktif yang punya Jira_Task, status apa pun (Requirement 52.1).
   const taskOptions = useMemo(
@@ -240,9 +256,10 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
   const tokens = useRef(createRequestToken()).current;
   const applyRef = useRef(applyJiraStatusesToGroups);
   applyRef.current = applyJiraStatusesToGroups;
-  // Defect_Rate (Requirement 68.9 sampai 68.12): Jumlah_Defect_Terbuka dari pencarian kedua di efek grafik,
-  // Jumlah_Scenario dari TC Project_Cakupan.
-  const [openCount, setOpenCount] = useState<OpenCount>({ kind: 'loading' });
+  // Defect_Rate (Requirement 100.1 sampai 100.8): Total_Defect dari Pencarian_Grafik, jumlah Done dan In Progress dari
+  // dua Pencarian_Kategori di efek grafik, Jumlah_Scenario dari TC Project_Cakupan.
+  const [doneCount, setDoneCount] = useState<CountResult>({ kind: 'loading' });
+  const [inProgressCount, setInProgressCount] = useState<CountResult>({ kind: 'loading' });
   const scenarioScope = useMemo(
     () =>
       scopeScenarioCount({
@@ -250,11 +267,21 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
         productId: state.activeProductId,
         scope,
         projectId: applied.projectId,
+        window: sprintWindow,
         tcCountOf: (id) => scenarioTestCasesForProject(state, id).length,
       }),
-    [state, scope, applied.projectId],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, scope, applied.projectId, windowKey],
   );
-  const rate = defectRateView(scenarioScope, openCount);
+  const chartTotal: CountResult = chart.loading
+    ? { kind: 'loading' }
+    : chart.error !== null
+      ? { kind: 'error' }
+      : { kind: 'ok', count: chart.total };
+  const categories = categoryView(chartTotal, doneCount, inProgressCount);
+  const rate = defectRateView(scenarioScope, categories);
+  // Label_Cakupan di subtitle Kartu_Grafik (Requirement 101.1).
+  const scopeLabel = chartScopeLabel(scope, projectTitle, t('defect.chart.scope.all'));
   useEffect(() => {
     if (!querying || jql === null) {
       tokens.next(); // respons yang masih berjalan diabaikan
@@ -264,15 +291,26 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
     // refreshKey saat pemuatan ini dimulai; dicatat sebagai loadedKey ketika responsnya (berhasil atau gagal) dipakai.
     const key = refreshKey;
     setChart((prev) => ({ ...prev, loading: true, error: null }));
-    // Jumlah_Defect_Terbuka: token sama dengan grafik; tidak memengaruhi loadedKey (Requirement 68.9 sampai 68.11).
-    setOpenCount({ kind: 'loading' });
-    client.searchIssues({ jql: combineExtraJql(jql, OPEN_DEFECT_JQL), startAt: 0, maxResults: 1 }).then(
+    // Pencarian_Kategori Done dan In Progress: token sama dengan grafik; tidak memengaruhi loadedKey
+    // (Requirement 100.2, 100.3).
+    setDoneCount({ kind: 'loading' });
+    setInProgressCount({ kind: 'loading' });
+    client.searchIssues({ jql: combineExtraJql(jql, DONE_DEFECT_JQL), startAt: 0, maxResults: 1 }).then(
       (r) => {
         if (!tokens.isCurrent(mine)) return; // respons usang
-        setOpenCount(r.ok ? { kind: 'ok', count: r.value.total } : { kind: 'error' });
+        setDoneCount(r.ok ? { kind: 'ok', count: r.value.total } : { kind: 'error' });
       },
       () => {
-        if (tokens.isCurrent(mine)) setOpenCount({ kind: 'error' });
+        if (tokens.isCurrent(mine)) setDoneCount({ kind: 'error' });
+      },
+    );
+    client.searchIssues({ jql: combineExtraJql(jql, IN_PROGRESS_DEFECT_JQL), startAt: 0, maxResults: 1 }).then(
+      (r) => {
+        if (!tokens.isCurrent(mine)) return; // respons usang
+        setInProgressCount(r.ok ? { kind: 'ok', count: r.value.total } : { kind: 'error' });
+      },
+      () => {
+        if (tokens.isCurrent(mine)) setInProgressCount({ kind: 'error' });
       },
     );
     client.searchIssues(chartSearchInput(jql)).then(
@@ -343,7 +381,7 @@ export default function DefectTrackerScreen({ session, onBack, loadPat, fetchFn 
         {filterActive ? <Txt variant="small">{summary}</Txt> : null}
         {chart.error !== null ? <Notice text={t('defect.chart.loadFailed', { message: chart.error })} /> : null}
         <CoachTarget id="hist.charts">
-          <DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} />
+          <DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} categories={categories} scopeLabel={scopeLabel} />
         </CoachTarget>
         <TicketActionHost
           personalNumber={pn}

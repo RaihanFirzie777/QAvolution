@@ -32,7 +32,7 @@ import { sanitizeCollaborators, sanitizeLastEditor, sanitizeOtherEdits } from '.
 import type { ContentPatch } from '../utils/sharedSync';
 import { attachmentPlan, existingNamesOf } from '../utils/confluenceBody';
 import type { ExistingFilenames } from '../utils/confluenceBody';
-import { parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
+import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
 import { isValidShareCode } from '../utils/shareCode';
 import type { Validated } from './mutations';
@@ -221,6 +221,70 @@ export function renameProject(state: AppState, projectId: string, title: string)
   const next = title.trim();
   if (next === project.title) return { state, result: { ok: true, value: project } };
   const updated: Project = { ...project, title: next };
+  return {
+    state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
+    result: { ok: true, value: updated },
+  };
+}
+
+export type DraftInfoInput = {
+  title: string;
+  confluenceFolderUrl: string;
+  /** Key Epic (sudah diambil dari link), contoh SQABRIMO26-8976. */
+  jiraEpicKey: string;
+  /** Key atau link Jira Task; disimpan dalam bentuk key huruf besar. */
+  jiraTaskKey: string;
+  /** Judul issue Jira Task; kosong atau null tidak disimpan. */
+  jiraTaskTitle: string | null;
+};
+
+/**
+ * Phase 13 Draft Redesign (Requirement 90): menyimpan nama, link folder Confluence, Epic, dan Jira Task project
+ * Draft dalam satu perubahan. Semua field wajib. Hanya field info yang berubah. Tanpa perubahan: state yang sama.
+ * Pemeriksaan ke Jira dilakukan layar sebelum memanggil fungsi ini.
+ */
+export function updateDraftInfo(state: AppState, projectId: string, input: DraftInfoInput): Out<Project> {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) {
+    return { state, result: { ok: false, errors: { projectId: SCENARIO_MESSAGES.projectNotFound } } };
+  }
+  if (project.status !== 'Draft') {
+    return { state, result: { ok: false, errors: { status: SCENARIO_MESSAGES.titleLocked } } };
+  }
+  const errors: Record<string, string> = {};
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  if (title === '') errors.title = SCENARIO_MESSAGES.titleBlank;
+  const folder = typeof input.confluenceFolderUrl === 'string' ? input.confluenceFolderUrl.trim() : '';
+  if (folder === '') errors.confluenceFolderUrl = FOLDER_URL_MESSAGES.blank;
+  else {
+    const parsed = parseConfluenceFolderUrl(folder);
+    if (!parsed.ok) errors.confluenceFolderUrl = parsed.message;
+  }
+  const epicKey = typeof input.jiraEpicKey === 'string' ? input.jiraEpicKey.trim() : '';
+  if (!JIRA_EPIC_KEY_PATTERN.test(epicKey)) errors.jiraEpicKey = SCENARIO_MESSAGES.jiraInvalid;
+  const taskInput = typeof input.jiraTaskKey === 'string' ? input.jiraTaskKey.trim() : '';
+  const taskKey = taskInput === '' ? null : parseJiraIssueKey(taskInput);
+  if (taskKey === null) errors.jiraTaskKey = SCENARIO_MESSAGES.jiraTaskInvalid;
+  if (Object.keys(errors).length > 0 || taskKey === null) return { state, result: { ok: false, errors } };
+
+  const taskTitle = typeof input.jiraTaskTitle === 'string' ? input.jiraTaskTitle.trim() : '';
+  const unchanged =
+    project.title === title &&
+    project.confluenceFolderUrl === folder &&
+    project.jiraEpicKey === epicKey &&
+    project.jiraTaskKey === taskKey &&
+    (project.jiraTaskTitle ?? '') === taskTitle;
+  if (unchanged) return { state, result: { ok: true, value: project } };
+
+  const { jiraTaskTitle: _oldTitle, ...rest } = project;
+  const updated: Project = {
+    ...rest,
+    title,
+    confluenceFolderUrl: folder,
+    jiraEpicKey: epicKey,
+    jiraTaskKey: taskKey,
+    ...(taskTitle !== '' && { jiraTaskTitle: taskTitle }),
+  };
   return {
     state: { ...state, projects: state.projects.map((p) => (p.id === projectId ? updated : p)) },
     result: { ok: true, value: updated },
@@ -965,7 +1029,8 @@ export function saveProjectDraft(state: AppState, projectId: string, results: Ru
     if (!found) continue;
     const result = found.result ?? null;
     if (result === null && found.evidence.length === 0) continue;
-    draftResults.push({ scenarioTestCaseId: t.id, result, evidence: [...found.evidence] });
+    // Phase 13 Part 2 (Requirement 85.2): field tambahan (updatedAt, updatedBy) ikut tersimpan.
+    draftResults.push({ ...found, scenarioTestCaseId: t.id, result, evidence: [...found.evidence] });
   }
   return {
     ...state,

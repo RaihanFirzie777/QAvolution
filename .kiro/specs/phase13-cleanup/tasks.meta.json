@@ -1,0 +1,208 @@
+{
+  "pbtResults": {
+    "111.1 Buat `__tests__/bundleImports.test.ts` (tes dulu, boleh gagal sampai 111.3): kumpulkan semua `.ts`/`.tsx` di `src` (produksi dan tes, rekursif) ditambah `App.tsx`, kecuali berkas tes ini; pola dibangun dari potongan string agar tidak cocok dengan dirinya sendiri. Tes contoh: daftar berkas tidak kosong dan memuat `screens/LoginScreen.tsx` serta `App.tsx`; tidak ada berkas yang memuat `from '@expo/vector-icons'` persis, `from '@expo-google-fonts/ibm-plex-sans'`, atau `from '@expo-google-fonts/ibm-plex-mono'` tanpa subpath; setiap impor `@expo/vector-icons/<Keluarga>` memakai `Ionicons`; `App.tsx` memuat tepat enam impor subpath bobot (`IBMPlexSans_400Regular` dari `@expo-google-fonts/ibm-plex-sans/400Regular`, `IBMPlexSans_500Medium` dari `/500Medium`, `IBMPlexSans_600SemiBold` dari `/600SemiBold`, `IBMPlexSans_700Bold` dari `/700Bold`, `IBMPlexMono_400Regular` dari `@expo-google-fonts/ibm-plex-mono/400Regular`, `IBMPlexMono_500Medium` dari `/500Medium`) dan keenam nama ada di objek `useFonts({`. Tes properti fast-check (`numRuns` ≥ 100, `fc.constantFrom(...files)`, tag `// Feature: phase13-cleanup, Property 1: tidak ada impor barrel ikon atau font`): untuk berkas acak, pola Impor_Barrel tidak cocok dan semua impor keluarga `@expo/vector-icons/<Keluarga>` adalah `Ionicons`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798615878378
+    }
+  },
+  "executionHistory": {
+    "110.1 Grep tiap Modul_Mati (`components/defect/DefectWizard.tsx`, `DefectInfoStep.tsx`, `DefectReviewStep.tsx`, `DefectSendStep.tsx`, `DefectDraftList.tsx`, `components/JiraDiscoveryCard.tsx`, `utils/defectReview.ts`, `utils/defectSend.ts`, `utils/jiraFieldFilter.ts`, `services/gateway.ts`, `store/testCaseStatus.ts`, `utils/csvWriter.ts`, `types/index.ts`) di `src`, `App.tsx`, dan `index.ts`; catat pengimpor. Modul dengan pengimpor di Kode_Hidup (selain sesama Modul_Mati dan Tes_Eksklusif) dipertahankan dan dilaporkan. Grep juga tes lain yang mengimpor `utils/defectReview`, `utils/defectSend`, `utils/jiraFieldFilter`, `services/gateway`, `store/testCaseStatus`, `utils/csvWriter`, atau `types` (index) untuk melengkapi daftar Tes_Eksklusif. Siapkan tes yang tetap ada sebelum penghapusan: buat helper `utils/__tests__/csvTestWriter.ts` (salinan `writeCsv` dengan aturan sama, komentar bahwa modul produksinya dihapus) dan ganti impor `writeCsv` di `utils/__tests__/csvParser.roundtrip.test.ts` dan `utils/__tests__/defectImport.test.ts` ke `./csvTestWriter`; buat `i18n/__tests__/jiraMessagesI18n.test.ts` berisi asersi terjemahan `JIRA_CLIENT_MESSAGES` dan `JIRA_EPIC_LINK_MESSAGES` yang dipindah persis dari `i18n/__tests__/jiraDiscoveryI18n.test.ts`, beserta asersi Modul_Hidup lain yang ditemukan di Tes_Eksklusif; ubah loop di `components/defect/__tests__/defectTicketModal.test.ts` menjadi `['DefectTicketModal.tsx']` dan pertahankan pemeriksaan \"does not import the old wizard\". Jalankan tes yang disentuh dan pastikan lulus.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611522717
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611550545
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798612230137
+      }
+    ],
+    "110.2 Hapus Modul_Mati yang lolos grep 110.1, Tes_Eksklusif, dan Locale_Wizard (`i18n/locales/defectWizardInfo.ts`, `defectWizardList.ts`, `defectWizardReview.ts`, `defectWizardSend.ts`, `defectWizardShell.ts`) beserta impor dan entri `MODULES` di `i18n/locales/index.ts`. Grep `prof.disc.` di Kode_Hidup; bila hanya tersisa di locale dan tes, hapus semua kunci `prof.disc.*` di `i18n/locales/profile.ts` (id dan en) dan ganti asersi `prof.disc.epicLabel` di `screens/scenario/__tests__/projectFormPhase10.test.ts` dengan asersi setara bahwa tidak ada kunci `prof.disc.` di `DICT.id` dan `DICT.en`. Ganti asersi lain di tes yang tetap ada yang merujuk berkas atau kunci yang dihapus dengan asersi setara. Perbarui komentar yang menyebut berkas yang dihapus di `services/defectSourceReader.ts`, `utils/defectForm.ts`, `components/defect/DefectGenerateStep.tsx`, `components/defect/DefectTicketModal.tsx`, dan berkas lain hasil grep (hanya teks komentar). Pertahankan `constants/theme.ts`, `utils/defectWizard.ts`, `utils/defectGroup.ts`, `utils/defectForm.ts`, `services/defectSourceReader.ts`, tipe kelompok defect di store, dan `STATE_VERSION` 2. Laporkan modul yang menjadi yatim tanpa menghapusnya.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611523030
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798612255885
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613363595
+      }
+    ],
+    "110.3 Buat `__tests__/deadCode.test.ts`: setiap path Modul_Mati yang dihapus dan Locale_Wizard tidak ada di disk; tidak ada berkas `.ts`/`.tsx` di `src` (rekursif, kecuali berkas tes ini) dan `App.tsx` yang mengimpor salah satunya (spesifier relatif di-resolve ke path tanpa ekstensi lalu dibandingkan); `Object.keys(MODULES)` tidak memuat `defectWizardInfo`, `defectWizardList`, `defectWizardReview`, `defectWizardSend`, `defectWizardShell`; tidak ada kunci `DICT.id` atau `DICT.en` yang diawali `defect.wiz.`. Jalankan `npx tsc --noEmit` dan tes ini di `QAvolution`; pastikan lulus.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611523396
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613379768
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613606890
+      }
+    ],
+    "111.1 Buat `__tests__/bundleImports.test.ts` (tes dulu, boleh gagal sampai 111.3): kumpulkan semua `.ts`/`.tsx` di `src` (produksi dan tes, rekursif) ditambah `App.tsx`, kecuali berkas tes ini; pola dibangun dari potongan string agar tidak cocok dengan dirinya sendiri. Tes contoh: daftar berkas tidak kosong dan memuat `screens/LoginScreen.tsx` serta `App.tsx`; tidak ada berkas yang memuat `from '@expo/vector-icons'` persis, `from '@expo-google-fonts/ibm-plex-sans'`, atau `from '@expo-google-fonts/ibm-plex-mono'` tanpa subpath; setiap impor `@expo/vector-icons/<Keluarga>` memakai `Ionicons`; `App.tsx` memuat tepat enam impor subpath bobot (`IBMPlexSans_400Regular` dari `@expo-google-fonts/ibm-plex-sans/400Regular`, `IBMPlexSans_500Medium` dari `/500Medium`, `IBMPlexSans_600SemiBold` dari `/600SemiBold`, `IBMPlexSans_700Bold` dari `/700Bold`, `IBMPlexMono_400Regular` dari `@expo-google-fonts/ibm-plex-mono/400Regular`, `IBMPlexMono_500Medium` dari `/500Medium`) dan keenam nama ada di objek `useFonts({`. Tes properti fast-check (`numRuns` ≥ 100, `fc.constantFrom(...files)`, tag `// Feature: phase13-cleanup, Property 1: tidak ada impor barrel ikon atau font`): untuk berkas acak, pola Impor_Barrel tidak cocok dan semua impor keluarga `@expo/vector-icons/<Keluarga>` adalah `Ionicons`.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611523816
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613630281
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613928264
+      }
+    ],
+    "111.2 Ganti `import { Ionicons } from '@expo/vector-icons';` dengan `import Ionicons from '@expo/vector-icons/Ionicons';` di semua berkas `src` (sekitar 40 berkas) kecuali `screens/LoginScreen.tsx`; hanya baris impor yang berubah, berkas coach lewat `str_replace` satu baris. Di `App.tsx` ganti dua impor barrel font dengan enam Impor_Per_Bobot sesuai design; objek `useFonts` tetap. Tidak ada perubahan nama ikon, nama font, atau logika.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611524217
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613946665
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798614650519
+      }
+    ],
+    "111.3 `screens/LoginScreen.tsx`: ganti hanya baris `import { Ionicons } from '@expo/vector-icons';` dengan `import Ionicons from '@expo/vector-icons/Ionicons';` lewat `str_replace`. Hitung SHA-256 baru dengan aturan `sha256` di `__tests__/preservation.test.ts` (byte latin1, CRLF → LF) dan ganti nilai `'screens/LoginScreen.tsx'`; tambah komentar di atasnya: `// Intentional change requested by the user: impor Ionicons per keluarga untuk memperkecil APK; logika login tidak berubah.` Komentar lama tetap. Pastikan `git diff` `src/screens/LoginScreen.tsx` hanya satu baris impor, lalu jalankan Tes_Preservation dan `__tests__/bundleImports.test.ts`.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611524540
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798614671624
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615017228
+      }
+    ],
+    "111.4 Checkpoint: jalankan `npx tsc --noEmit` dan `npx jest --watchAll=false` di `QAvolution`; pastikan lulus, tanyakan user bila ada pertanyaan.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611524916
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615029616
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615446362
+      }
+    ],
+    "112.1 Pastikan lewat `git ls-files` bahwa `build-apk.log`, `build-apk-clean.log`, `build-apk-gradle.log` di `c:\\Project_Hackathon_Kiro` tidak dilacak git (bila dilacak, pertahankan dan laporkan), lalu hapus ketiganya. Hapus di `C:\\Users\\90187245\\AppData\\Local\\Temp\\`: `k954wait.txt`, `k954wait2.txt`, `w986.txt`, `ls986.txt`, `j692.err`, `j692.out`, `tsc692.txt`, `t371dir.txt`, `t371g.txt`; dan `C:\\Users\\90187245\\k_grep2.txt`. Lewati berkas yang tidak ada. Jangan menyentuh berkas lain, termasuk `dist/QAvolution.apk`, `QAvolution/android/`, `QAvolution/.expo/`, dan `backend/data`. Laporkan berkas yang dihapus dan yang dilewati.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611527451
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615460987
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615557618
+      }
+    ],
+    "113.1 README root (`c:\\Project_Hackathon_Kiro\\README.md`): tambah baris \"13 (Cleanup)\" sesudah \"13 (BRIlian ID)\" (kode mati dan tesnya dihapus; impor Ionicons per keluarga dan font per bobot sehingga TTF yang dibundel tinggal yang dipakai, font mentah turun sekitar 7,7 MB; tanpa paket baru dan tanpa perubahan native). `QAvolution/README.md`: hapus baris untuk berkas yang dihapus, dan tambah catatan aturan impor (Ionicons lewat `import Ionicons from '@expo/vector-icons/Ionicons'`, font lewat subpath per bobot seperti `@expo-google-fonts/ibm-plex-sans/400Regular`; barrel dilarang dan dijaga `__tests__/bundleImports.test.ts`) serta bahwa fase ini tanpa perubahan native sehingga build tidak memerlukan `-Clean`.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611528054
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615573570
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615648623
+      }
+    ],
+    "113.2 Verifikasi akhir di `QAvolution`: `npx tsc --noEmit`; `npx jest --watchAll=false`; `git diff --stat` kosong untuk `src/services/briam.ts`, `src/constants/theme.ts`, `src/utils/tokenStorage.ts`, dan `package*.json`; `app.json` hanya berbeda di `versionCode` yang sudah ada sebelumnya; diff `src/screens/LoginScreen.tsx` hanya baris impor; Tes_Preservation lulus; `STATE_VERSION` tetap 2; grep tidak ada impor yang menunjuk berkas yang dihapus; grep kunci i18n yatim baru (tidak ada kunci baru, kunci id dan en identik); grep hex/rgba dan `Alert.alert` baru di berkas yang diubah; berkas coach hanya berubah di baris impor; grep salah ketik `wieth|eashboare|voie|targetIe` di berkas yang diubah; hapus berkas TEMP yang dibuat run ini.": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798611528502
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615668778
+      },
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615974204
+      }
+    ],
+    "110. Hapus Modul_Mati, Tes_Eksklusif, dan kunci i18n yang tidak terpakai": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798613607044
+      }
+    ],
+    "111. Impor ikon dan font per keluarga dan per bobot": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615446475
+      }
+    ],
+    "112. Pembersihan Berkas_Lokal_Sisa": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615557792
+      }
+    ],
+    "113. README dan verifikasi akhir": [
+      {
+        "executionId": "99e816d6-50db-4b70-bdb1-0af0ee76a57b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798615974404
+      }
+    ]
+  }
+}

@@ -6,7 +6,6 @@ import {
   attributeVersions,
   collaboratorRows,
   collaboratorSummary,
-  editCountKey,
   formatCollabTime,
   historyKnown,
   mergeCachedEdits,
@@ -321,10 +320,10 @@ describe('tampilan: collaboratorRows dan collaboratorSummary', () => {
     expect(formatCollabTime('bukan tanggal')).toBe('');
   });
 
-  it('editCountKey memisahkan tunggal dan jamak', () => {
-    expect(editCountKey(1)).toBe('collab.edits.one');
-    expect(editCountKey(0)).toBe('collab.edits.many');
-    expect(editCountKey(5)).toBe('collab.edits.many');
+  // Phase 13 (Requirement 77.7): kunci tunggal/jamak diganti satu kunci collab.editedLine "({n}x)".
+  it('editCountKey dihapus; jumlah perubahan memakai collab.editedLine', () => {
+    const mod = jest.requireActual('../collaborators') as Record<string, unknown>;
+    expect(mod.editCountKey).toBeUndefined();
   });
 });
 

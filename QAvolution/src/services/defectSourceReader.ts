@@ -1,4 +1,4 @@
-// Logika baca sumber defect yang dipakai bersama oleh DefectInfoStep (wizard lama) dan DefectGenerateStep
+// Logika baca sumber defect yang dipakai oleh DefectGenerateStep
 // (Requirement 38): memilih berkas CSV (dengan nama berkas), mengambil teks dari link spreadsheet, dan
 // mengubah teks CSV menjadi baris impor. Modul murni: port diberikan dari luar, tanpa import expo.
 import { detectDelimiter, parseCsv } from '../utils/csvParser';

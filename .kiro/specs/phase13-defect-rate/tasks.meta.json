@@ -1,0 +1,397 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "96.1 Tambah `isoToLocalDate(iso)` dan `sprintWindowFor(state, productId, now)` di `store/sprintRange.ts` (impor `computeSprintWindow`, `windowFromRange`, `SprintWindow` dari `utils/sprint`). `DashboardScreen.tsx`: `sprintWindow = sprintWindowFor(state, productId, new Date())`, `isoToDate` lokal diganti impor `isoToLocalDate`; `customStart`, `customEnd`, dan `workingDayCount` tetap.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591304724
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591330169
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591681663
+      }
+    ],
+    "96.4 `utils/defectScope.ts`: tambah `defaultScopeProjects(projects, productId, window)` (Approved berapa pun tanggalnya, atau Completed dengan `isInSprintWindow(p.createdAt, window)`, key valid, Produk_Aktif, urutan dipertahankan). `defaultScopeKeys(projects, productId, window)` = key unik hasilnya urut naik. `scopeKeysFor(projects, productId, f, window)` memakai `window` hanya di cabang `default`. Perbarui komentar kepala berkas.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591304893
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591701112
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592074755
+      }
+    ],
+    "96.5 `utils/defectRate.ts`: tambah `window: SprintWindow` di `ScopeScenarioInput`; cabang `default` `scopeProjects` = `defaultScopeProjects(projects, productId, window)`; hapus konstanta `IN_PROGRESS` lokal yang tidak terpakai.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591304963
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592089537
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592194649
+      }
+    ],
+    "96.6 `screens/DefectTrackerScreen.tsx`: hitung `sprintWindow` dan `windowKey`, teruskan ke `scopeKeysFor(state.projects, state.activeProductId, applied, sprintWindow)` dan `scopeScenarioCount({ ..., window: sprintWindow })` dengan dependensi memo `windowKey`. Grep pemanggil lain (mis. `SessionUiState`, `sanitizeForProduct`, `DefectFilterSheet`) dan sesuaikan bila ada. Ganti asersi `scopeKeysFor(...)` dan memo `scopeScenarioCount` di `screens/__tests__/defectTrackerScreen.test.ts` dengan asersi setara.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305049
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592217812
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592531091
+      }
+    ],
+    "96.7 Sesuaikan pemanggilan `defaultScopeKeys`, `scopeKeysFor`, `scopeProjects`, dan `scopeScenarioCount` di `utils/__tests__/defectScope.test.ts` dan `utils/__tests__/defectRate.test.ts` ke tanda tangan baru; asersi yang hanya berlaku untuk cakupan lama (hanya Approved) diganti asersi setara.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305157
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592230986
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592532294
+      }
+    ],
+    "97.1 Tambah `DONE_DEFECT_JQL`, `IN_PROGRESS_DEFECT_JQL`, tipe `StatusCategoryCounts`, `CountResult`, `CategoryView`, fungsi `statusCategoryCounts(total, done, inProgress)` dan `categoryView(total, done, inProgress)`. Ubah `defectRate(total, scenarios)` (total semua status) dan `defectRateView(scenario, categories)` dengan kind `ok` memuat `total`, `open`, `inProgress`, `done`, `unresolved`, `scenarios`, `value`. `OPEN_DEFECT_JQL` dan `OpenCount` dibiarkan sampai 98.3. Perbarui komentar kepala berkas (rumus baru).": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305264
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591342681
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591683987
+      }
+    ],
+    "97.2 Ganti asersi `defectRate`/`defectRateView` lama di `utils/__tests__/defectRate.test.ts` (open ÷ scenario, `OpenCount`) dengan asersi setara untuk tanda tangan baru.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305410
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591712132
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592075694
+      }
+    ],
+    "97.6 Checkpoint 96–97: jalankan `npx jest --watchAll=false` untuk tes `defectScope`, `defectRate`, `sprintRange`, dan `defectTrackerScreen`; pastikan lulus, tanyakan user bila ada pertanyaan.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305506
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592546862
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592617778
+      }
+    ],
+    "98.1 Tambah `chartScopeLabel(scope, projectTitle, allLabel)` di `utils/defectScope.ts` (`default` → `allLabel`, `key` → key, `project` → judul project atau key).": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305713
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592631662
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592748440
+      }
+    ],
+    "98.2 `screens/DefectTrackerScreen.tsx`: ganti state `openCount` dengan `doneCount` dan `inProgressCount` (`CountResult`); di efek grafik setelah `const mine = tokens.next();` jalankan `combineExtraJql(jql, DONE_DEFECT_JQL)` dan `combineExtraJql(jql, IN_PROGRESS_DEFECT_JQL)` (`startAt: 0`, `maxResults: 1`) sebelum `chartSearchInput(jql)`, tiap respons diperiksa `tokens.isCurrent(mine)`, galat → `error`, `loadedKey` hanya dari Pencarian_Grafik. Turunkan `chartTotal` dari `chart`, `categories = categoryView(...)`, `rate = defectRateView(scenarioScope, categories)`, `scopeLabel = chartScopeLabel(scope, projectTitle, t('defect.chart.scope.all'))`. Tambah prop `categories` dan `scopeLabel` di `Props` `components/defect/DefectCharts.tsx` dan tampilkan `scopeLabel` menggantikan baris `defect.chart.scopeTotal` (perombakan penuh di 99.2). Tambah kunci `defect.chart.scope.all` id dan en di `i18n/locales/defect.ts` bila belum ada.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591305914
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592772750
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593048852
+      }
+    ],
+    "98.3 Hapus `OPEN_DEFECT_JQL` dan `OpenCount` dari `utils/defectRate.ts` dan asersinya di `utils/__tests__/defectRate.test.ts` (diganti asersi konstanta baru bila belum ada).": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591306090
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593066014
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593245587
+      }
+    ],
+    "98.4 Ganti asersi Defect_Rate di `screens/__tests__/defectTrackerScreen.test.ts` dengan asersi setara: impor baru, dua pencarian `maxResults: 1` berurutan sesudah `tokens.next()` dan sebelum `chartSearchInput(jql)`, `tokens.isCurrent(mine)` di tiap respons, tanpa `OPEN_DEFECT_JQL` dan `statusCategory != Done`, `categoryView`/`defectRateView`, props `categories` dan `scopeLabel`.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591306303
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593078799
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593247299
+      }
+    ],
+    "98.6 Checkpoint: `npx tsc --noEmit` dan `npx jest --watchAll=false` lulus; tanyakan user bila ada pertanyaan.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591306956
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593271428
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593600939
+      }
+    ],
+    "99.1 `i18n/locales/defect.ts` id dan en: `defect.chart.title` \"Defect charts\", `defect.chart.donutTotal`, `defect.chart.cat.open`, `defect.chart.cat.inProgress`, `defect.chart.cat.done`, `defect.chart.statusFailed`, `defect.rate.caption` baru (\"{total} total defect / {n} scenario\" dan \"{total} total defects / {n} scenarios\"), `defect.rate.unresolved`, `defect.rate.breakdown`, `defect.rate.done`; hapus `defect.chart.scopeTotal`. Set kunci id dan en identik.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307207
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593624789
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593973360
+      }
+    ],
+    "99.2 Rombak `components/defect/DefectCharts.tsx` sesuai tabel di design: header dengan `scopeLabel`, `CategoryDonut` (warna `c.warn`/`c.brand`/`c.ok`, total dan \"Total\" di tengah, legenda titik + label + angka tebal, cabang kosong/loading/gagal), `PriorityBars` (label dan angka di atas batang selebar kartu, track `c.neutralTile`, warna `priorityTone`), `RateCard` dengan caption `{ total, n }` dan `RateSummary` (`c.surface2`, garis `c.line`, `c.danger` dan `c.ok` tebal, Tanda_Kosong saat gagal, Skeleton saat loading), `PerDayLine` tetap di bawah, catatan batas 100 tiket tetap. Hapus `EmptyState` seluruh kartu, `StatusDonut`, dan impor `countByStatus`/`statusTone` yang tidak terpakai. Tanpa hex. Perbarui komentar kepala berkas.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307325
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594004905
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594298865
+      }
+    ],
+    "99.3 `utils/defectCharts.ts`: hapus `countByStatus` bila grep tidak menemukan pemakai lain, beserta tesnya di `utils/__tests__/defectCharts.test.ts`; tambah contoh `countPerDay` 0 tiket menghasilkan 14 hari bernilai 0.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307475
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594318965
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594644935
+      }
+    ],
+    "99.4 Ganti asersi lama di `components/defect/__tests__/defectComponents.test.ts` (impor, `defect.chart.scopeTotal`, donat per nama status, label Priority di kiri) dan `i18n/__tests__/defectKeys.test.ts` dengan asersi setara: warna tema per bagian, `scopeLabel`, cabang `defect.chart.empty` dan `defect.chart.statusFailed`, kunci baru ada di id dan en, `defect.chart.scopeTotal` tidak ada, tanpa hex.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307580
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594335198
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594646664
+      }
+    ],
+    "99.5 Checkpoint: `npx tsc --noEmit` dan `npx jest --watchAll=false` lulus; tanyakan user bila ada pertanyaan.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307685
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594658958
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594800209
+      }
+    ],
+    "100.1 Grep \"defect terbuka\", \"open defect\", dan cakupan \"project In Progress\" di `i18n/locales/*.ts`, `constants/coachSteps.ts`, dan `components/coach/*`; perbarui teks yang menyangkut Defect Tracker ke cakupan dan rumus baru, termasuk `defect.page.noTask` di `i18n/locales/defectTrackerPage.ts`. Berkas coach hanya dengan `str_replace`, `SCREEN_TOUR_VERSIONS` tidak naik. Sesuaikan asersi teks terkait dengan asersi setara.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307792
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594826605
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798595698537
+      }
+    ],
+    "100.2 README root (`c:\\Project_Hackathon_Kiro\\README.md`): baris tabel \"13 (Defect Rate)\", catatan \"Cakupan Defect Tracker\" (In Progress + Done di jendela sprint Dashboard) dan \"Grafik Defect\" (Status dari hitungan kategori Jira, rumus total ÷ scenario × 100, tiga permintaan Jira per muat). `QAvolution/README.md`: baris modul `defectScope`, `defectRate`, `sprintRange`, dan `DefectCharts`.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591307907
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594842877
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798595700002
+      }
+    ],
+    "100.3 Verifikasi akhir di `QAvolution`: `npx tsc --noEmit`, `npx jest --watchAll=false`, `git diff --stat` kosong untuk `constants/theme.ts`, `services/briam.ts`, `utils/tokenStorage.ts`, `screens/LoginScreen.tsx`, `package*.json`, dan `versionCode` di `app.json`; `STATE_VERSION` tetap 2; grep hex dan `Alert.alert` baru di berkas yang diubah; grep kunci i18n yatim; hapus berkas TEMP.": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798591308021
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798595724635
+      },
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798596075385
+      }
+    ],
+    "96. Jendela sprint bersama dan Cakupan_Bawaan baru": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592532642
+      }
+    ],
+    "97. Hitungan Kategori_Status dan rumus Defect Rate (murni, `utils/defectRate.ts`)": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798592617896
+      }
+    ],
+    "98. Pencarian Jira di Defect Tracker": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798593601135
+      }
+    ],
+    "99. Tampilan Kartu_Grafik sesuai mockup": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798594800362
+      }
+    ],
+    "100. Teks bantuan, README, dan verifikasi": [
+      {
+        "executionId": "7498e04e-9343-43a3-a15c-0d1172b74c01",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798596075517
+      }
+    ]
+  }
+}

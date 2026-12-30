@@ -10,8 +10,8 @@ export default {
     'help.intro': 'Ketuk satu bagian untuk membaca panduannya. Hanya satu bagian terbuka dalam satu waktu.',
 
     'help.start.title': 'Memulai',
-    'help.start.1.h': 'Login BRIAM',
-    'help.start.1.b': 'Masuk dengan Personal Number (PN) dan kata sandi BRIAM. Sesi login dipakai untuk semua fitur di aplikasi.',
+    'help.start.1.h': 'Login BRIlian ID',
+    'help.start.1.b': 'Masuk dengan Personal Number (PN) dan kata sandi BRIlian ID. Sesi login dipakai untuk semua fitur di aplikasi.',
     'help.start.2.h': 'Simpan PAT Jira dan Confluence',
     'help.start.2.b':
       'Buka Profile, isi Personal Access Token Jira dan Confluence, lalu tekan Simpan. Token diuji dulu ke server sebelum disimpan, supaya token yang salah atau kedaluwarsa tidak tersimpan dan membuat pengiriman gagal nanti.',
@@ -29,9 +29,9 @@ export default {
     'help.project.3.h': 'Simpan ke Draft',
     'help.project.3.b':
       'Simpan ke Draft menyimpan project di HP tanpa mengirim apa pun ke Jira atau Confluence. Draft dapat dilanjutkan dan diubah kapan saja dari Workspace.',
-    'help.project.4.h': 'Setuju & Lanjutkan',
+    'help.project.4.h': 'Approve & Continue',
     'help.project.4.b':
-      'Setuju & Lanjutkan mengunci test case, lalu membuat SC Page di Confluence dan Test di Jira. Setelah disetujui, test case tidak dapat diubah lagi.',
+      'Approve & Continue di halaman Draft membuka konfirmasi. Approve & Start mengunci test case, lalu membuat SC Page di Confluence dan Test di Jira. Setelah disetujui, test case tidak dapat diubah lagi.',
 
     'help.template.title': 'Template spreadsheet',
     'help.template.1.h': 'Pakai template ini',
@@ -76,7 +76,7 @@ export default {
       'Susun beberapa tiket temuan sekaligus sebagai draft, periksa satu per satu, lalu kirim bersama.',
     'help.defect.3.h': 'Filter, pencarian, dan menu',
     'help.defect.3.b':
-      'Gunakan filter dan kolom pencarian untuk menyempitkan daftar tiket. Menu ⋮ di tiap baris berisi aksi untuk tiket itu.',
+      'Tanpa filter, grafik dan daftar tiket memuat project In Progress dan project Done yang dibuat di sprint Dashboard, yang punya Jira Task. Filter Project atau Jira Task menggantikan cakupan itu. Defect Rate = semua defect (semua status) ÷ jumlah scenario project dalam cakupan × 100. Gunakan filter dan kolom pencarian untuk menyempitkan daftar tiket. Menu ⋮ di tiap baris berisi aksi untuk tiket itu.',
 
     'help.evidence.title': 'Evidence dan pengiriman',
     'help.evidence.1.h': 'Menambah evidence',
@@ -140,8 +140,8 @@ export default {
     'help.intro': 'Tap a section to read its guide. Only one section is open at a time.',
 
     'help.start.title': 'Getting started',
-    'help.start.1.h': 'BRIAM login',
-    'help.start.1.b': 'Sign in with your Personal Number (PN) and BRIAM password. The login session is used by every feature in the app.',
+    'help.start.1.h': 'BRIlian ID login',
+    'help.start.1.b': 'Sign in with your Personal Number (PN) and password. The login session is used by every feature in the app.',
     'help.start.2.h': 'Save Jira and Confluence PATs',
     'help.start.2.b':
       'Open Profile, enter your Jira and Confluence Personal Access Tokens, then tap Save. Each token is tested against the server before it is saved, so a wrong or expired token is never stored and does not make sending fail later.',
@@ -161,7 +161,7 @@ export default {
       'Save to Draft keeps the project on this phone without sending anything to Jira or Confluence. You can continue and edit a draft any time from Workspace.',
     'help.project.4.h': 'Approve & Continue',
     'help.project.4.b':
-      'Approve & Continue locks the test cases, then creates the SC Page in Confluence and the Tests in Jira. After approval, test cases can no longer be edited.',
+      'Approve & Continue on the Draft page opens a confirmation. Approve & Start locks the test cases, then creates the SC Page in Confluence and the Tests in Jira. After approval, test cases can no longer be edited.',
 
     'help.template.title': 'Spreadsheet template',
     'help.template.1.h': 'Use this template',
@@ -205,7 +205,7 @@ export default {
     'help.defect.2.b': 'Prepare several defect tickets at once as drafts, review them one by one, then send them together.',
     'help.defect.3.h': 'Filter, search, and menu',
     'help.defect.3.b':
-      'Use the filter and the search box to narrow the ticket list. The ⋮ menu on each row holds the actions for that ticket.',
+      'Without a filter, the charts and the ticket list cover In Progress projects and Done projects created in the Dashboard sprint that have a Jira Task. A Project or Jira Task filter replaces that scope. Defect Rate = all defects (any status) ÷ scenarios of the projects in scope × 100. Use the filter and the search box to narrow the ticket list. The ⋮ menu on each row holds the actions for that ticket.',
 
     'help.evidence.title': 'Evidence and sending',
     'help.evidence.1.h': 'Adding evidence',

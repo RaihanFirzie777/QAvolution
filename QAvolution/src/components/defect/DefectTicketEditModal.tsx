@@ -5,7 +5,7 @@
 // lewat buildUpdateFields + updateIssue. Tanpa PAT, Jira tidak dipanggil.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppBar, Button, Card, Content, Field, LoadingSkeleton, Notice, Txt } from '../ui';
 import AttachmentGallery from './AttachmentGallery';
 import AttachmentViewer from './AttachmentViewer';
@@ -621,7 +621,7 @@ export default function DefectTicketEditModal({
     <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={handleBack}>
       {visible ? <BackGuard key={guardKey} onBack={handleBack} /> : null}
       <ModalFrame>
-        <AppBar title={t('defect.edit.title')} onBack={locked ? undefined : handleBack} backLabel={t('defect.wiz.shell.back')} />
+        <AppBar title={t('defect.edit.title')} onBack={locked ? undefined : handleBack} backLabel={t('common.back')} />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           {visible ? (
             <Content keyboardShouldPersistTaps="handled">

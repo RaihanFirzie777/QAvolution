@@ -3,7 +3,7 @@
 // SafeAreaProvider). Container memakai pointerEvents="box-none" agar konten di bawahnya tetap bisa disentuh.
 import React, { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '../../i18n/I18nProvider';

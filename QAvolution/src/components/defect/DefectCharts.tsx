@@ -1,22 +1,30 @@
-// Phase 10 Part 3 (task 4.1): grafik defect (Requirement 7.1, 7.2, 7.4, 7.5, 7.6).
-// Donat per Status, batang per Priority, Kartu_Defect_Rate (Phase 12 Enhancement 2, Requirement 68.13 sampai 68.16;
-// menggantikan grafik "Dibuat oleh"), dan garis tiket dibuat per hari (14 hari terakhir), dengan legenda berupa
-// baris teks dan angka. Defect_Rate dihitung pemanggil (prop `rate`, utils/defectRate). Data grafik
-// dari satu pencarian 100 tiket terbaru (pemanggil); baris total memakai `total` respons Jira, dan
-// catatan batas 100 tiket hanya tampil bila total tiket yang cocok lebih dari 100.
-// Lebar mengikuti kontainer lewat onLayout, jadi tidak ada gulir horizontal di HP kecil.
+// Phase 10 Part 3 (task 4.1), dirombak Phase 13 Defect Rate (task 99.2, Requirement 101.1 sampai 101.11):
+// Kartu_Grafik "Defect charts" dengan Label_Cakupan (`scopeLabel`) sebagai subtitle, lalu berurutan:
+// - BY STATUS (`CategoryDonut`): donat tiga Kategori_Status dari prop `categories` (Open `c.warn`,
+//   In Progress `c.brand`, Done `c.ok`), Total_Defect dan "Total" di tengah, legenda titik + label + angka tebal.
+//   Skeleton saat loading, `defect.chart.statusFailed` saat gagal, `defect.chart.empty` bila total 0.
+// - BY PRIORITY (`PriorityBars`): label dan angka di atas batang selebar kartu, track `c.neutralTile`,
+//   warna dari `priorityTone`. `defect.chart.empty` bila tidak ada tiket.
+// - DEFECT RATE (`RateCard` + `RateSummary`): angka `formatRate` dengan keterangan "N total defects / M scenarios",
+//   atau Tanda_Kosong dengan alasannya; kotak ringkasan (`c.surface2`, garis `c.line`) berisi unresolved
+//   (`c.danger`, tebal), rincian Open/In Progress, dan Done (`c.ok`, tebal) dari `categories`.
+// - Dibuat per hari (14 hari terakhir) dari 100 tiket terbaru (prop `issues`).
+// Defect_Rate dihitung pemanggil (prop `rate`, utils/defectRate). Catatan batas 100 tiket hanya tampil bila
+// total tiket yang cocok lebih dari 100. Saat Pencarian_Grafik dimuat seluruh isi berupa Skeleton; setelah itu
+// keempat bagian selalu tampil. Semua warna dari tema. Lebar mengikuti kontainer lewat onLayout, jadi tidak
+// ada gulir horizontal di HP kecil.
 import React, { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
-import type { Palette } from '../../theme/palette';
-import { countByPriority, countByStatus, countPerDay, type CountItem } from '../../utils/defectCharts';
+import { font, radius, type Palette } from '../../theme/palette';
+import { countByPriority, countPerDay, type CountItem } from '../../utils/defectCharts';
 import type { IssueRow } from '../../utils/defectIssueRow';
-import { formatRate, RATE_EMPTY, RATE_NOTE_KEY, type DefectRateView } from '../../utils/defectRate';
+import { formatRate, RATE_EMPTY, RATE_NOTE_KEY, type CategoryView, type DefectRateView } from '../../utils/defectRate';
 import { showChartLimitNote } from '../../utils/defectTracker';
-import { Card, EmptyState, Skeleton, toneColors, Txt } from '../ui';
-import { priorityTone, statusTone } from './defectTone';
+import { Card, Skeleton, toneColors, Txt } from '../ui';
+import { priorityTone } from './defectTone';
 
 export const CHART_DAYS = 14;
 
@@ -25,8 +33,12 @@ type Props = {
   loading: boolean;
   /** Jumlah tiket yang cocok (total dari searchIssues). Catatan batas tampil bila lebih dari 100. */
   total: number;
-  /** Tampilan Defect_Rate dari defectRateView (Requirement 68.13). */
+  /** Tampilan Defect_Rate dari defectRateView (Requirement 68.13, 101.4). */
   rate: DefectRateView;
+  /** Hitungan Kategori_Status dari categoryView untuk donat dan kotak ringkasan (Requirement 101.2, 101.5). */
+  categories: CategoryView;
+  /** Label_Cakupan dari chartScopeLabel, subtitle di bawah judul (Requirement 101.1). */
+  scopeLabel: string;
   /** Hari ini YYYY-MM-DD. Default: tanggal lokal perangkat. */
   today?: string;
 };
@@ -56,20 +68,25 @@ export function donutSegments(items: readonly CountItem[], circumference: number
 const useStyles = makeStyles((c) => ({
   section: { gap: 8 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  swatch: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   donutWrap: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
-  legend: { flex: 1, minWidth: 120, gap: 6 },
+  donutCenter: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  legend: { flex: 1, minWidth: 120, gap: 8 },
+  num: { fontFamily: font.bold, color: c.ink, fontVariant: ['tabular-nums'] },
+  barHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rateRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 },
+  summary: { backgroundColor: c.surface2, borderColor: c.line, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   divider: { height: 1, backgroundColor: c.line },
 }));
 
-function toneFill(tone: ReturnType<typeof statusTone>, c: Palette): string {
+function toneFill(tone: ReturnType<typeof priorityTone>, c: Palette): string {
   return toneColors(tone, c).fg;
 }
 
 /**
  * Warna per label: warna tone bila belum dipakai label sebelumnya, selain itu warna tema berikutnya
- * yang belum dipakai, agar legenda tetap bisa dibedakan.
+ * yang belum dipakai, agar batang tetap bisa dibedakan.
  */
 export function distinctColors(labels: readonly string[], preferred: (label: string) => string, pool: readonly string[]): Map<string, string> {
   const used = new Set<string>();
@@ -87,95 +104,101 @@ function colorPool(c: Palette): string[] {
   return [c.brand, c.ok, c.warn, c.danger, c.ink3, c.brandTintLine, c.okLine, c.warnLine, c.dangerLine, c.lineStrong];
 }
 
-function Legend({ items, color }: { items: CountItem[]; color: (label: string) => string }) {
-  const s = useStyles();
-  return (
-    <View style={s.legend}>
-      {items.map((i) => (
-        <View key={i.label} style={s.legendRow}>
-          <View style={[s.swatch, { backgroundColor: color(i.label) }]} />
-          <Txt variant="sub" style={{ flex: 1 }} numberOfLines={1}>
-            {i.label}
-          </Txt>
-          <Txt variant="sub" style={{ fontVariant: ['tabular-nums'] }}>
-            {i.count}
-          </Txt>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function StatusDonut({ items }: { items: CountItem[] }) {
+/**
+ * BY STATUS: donat tiga Kategori_Status. Skeleton saat loading, teks gagal saat error,
+ * `defect.chart.empty` bila Total_Defect 0 (Requirement 101.2, 101.7, 101.9, 101.10).
+ */
+function CategoryDonut({ categories }: { categories: CategoryView }) {
+  const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
+  if (categories.kind === 'loading') return <Skeleton height={120} />;
+  if (categories.kind === 'error') return <Txt variant="sub">{t('defect.chart.statusFailed')}</Txt>;
+  const { counts } = categories;
+  if (counts.total === 0) return <Txt variant="sub">{t('defect.chart.empty')}</Txt>;
+  const items = [
+    { key: 'open', label: t('defect.chart.cat.open'), count: counts.open, color: c.warn },
+    { key: 'inProgress', label: t('defect.chart.cat.inProgress'), count: counts.inProgress, color: c.brand },
+    { key: 'done', label: t('defect.chart.cat.done'), count: counts.done, color: c.ok },
+  ];
   const size = 120;
-  const stroke = 18;
+  const stroke = 20;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const segs = donutSegments(items, circ);
-  const map = distinctColors(items.map((i) => i.label), (l) => toneFill(statusTone(l), c), colorPool(c));
-  const color = (label: string) => map.get(label) ?? c.ink3;
-  const total = items.reduce((n, i) => n + i.count, 0);
   return (
     <View style={s.donutWrap}>
       <View accessible accessibilityLabel={items.map((i) => `${i.label} ${i.count}`).join(', ')}>
         <Svg width={size} height={size}>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.line} strokeWidth={stroke} fill="none" />
-          {items.map((i, idx) => (
-            <Circle
-              key={i.label}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              stroke={color(i.label)}
-              strokeWidth={stroke}
-              fill="none"
-              strokeDasharray={`${segs[idx].length} ${circ}`}
-              strokeDashoffset={segs[idx].offset}
-              rotation={-90}
-              origin={`${size / 2}, ${size / 2}`}
-            />
-          ))}
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.neutralTile} strokeWidth={stroke} fill="none" />
+          {items.map((i, idx) =>
+            i.count > 0 ? (
+              <Circle
+                key={i.key}
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                stroke={i.color}
+                strokeWidth={stroke}
+                fill="none"
+                strokeDasharray={`${segs[idx].length} ${circ}`}
+                strokeDashoffset={segs[idx].offset}
+                rotation={-90}
+                origin={`${size / 2}, ${size / 2}`}
+              />
+            ) : null,
+          )}
         </Svg>
-        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt variant="title">{total}</Txt>
+        <View style={s.donutCenter}>
+          <Txt variant="h2" style={{ fontVariant: ['tabular-nums'] }}>{counts.total}</Txt>
+          <Txt variant="small">{t('defect.chart.donutTotal')}</Txt>
         </View>
       </View>
-      <Legend items={items} color={color} />
+      <View style={s.legend}>
+        {items.map((i) => (
+          <View key={i.key} style={s.legendRow}>
+            <View style={[s.dot, { backgroundColor: i.color }]} />
+            <Txt variant="body" style={{ flex: 1 }} numberOfLines={1}>
+              {i.label}
+            </Txt>
+            <Txt variant="body" style={[s.num, { textAlign: 'right' }]}>
+              {i.count}
+            </Txt>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 /**
- * Grafik batang horizontal per label. `preferred` memberi warna utama per label (warna tone Priority);
- * tanpa `preferred`, warna diambil berurutan dari warna tema.
+ * BY PRIORITY: per baris label kiri dan angka tebal kanan, lalu batang selebar kartu dengan track
+ * `c.neutralTile` dan warna `priorityTone` (Requirement 101.3).
  */
-function CountBars({ items, width, preferred }: { items: CountItem[]; width: number; preferred?: (label: string) => string }) {
+function PriorityBars({ items, width }: { items: CountItem[]; width: number }) {
   const { c } = useTheme();
+  const s = useStyles();
   const max = Math.max(1, ...items.map((i) => i.count));
-  const pool = colorPool(c);
-  const map = distinctColors(items.map((i) => i.label), preferred ?? (() => pool[0]), pool);
-  const rowH = 22;
-  const labelW = Math.min(110, Math.max(70, width * 0.3));
-  const numW = 32;
-  const barMax = Math.max(10, width - labelW - numW);
+  const map = distinctColors(items.map((i) => i.label), (l) => toneFill(priorityTone(l), c), colorPool(c));
+  const barH = 10;
   return (
-    <View style={{ gap: 6 }} accessible accessibilityLabel={items.map((i) => `${i.label} ${i.count}`).join(', ')}>
+    <View style={{ gap: 10 }} accessible accessibilityLabel={items.map((i) => `${i.label} ${i.count}`).join(', ')}>
       {items.map((i) => {
         const fill = map.get(i.label) ?? c.ink3;
         return (
-          <View key={i.label} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Txt variant="sub" numberOfLines={1} style={{ width: labelW }}>
-              {i.label}
-            </Txt>
-            <Svg width={barMax} height={rowH}>
-              <Rect x={0} y={4} width={barMax} height={rowH - 8} rx={4} fill={c.neutralTile} />
-              <Rect x={0} y={4} width={Math.max(2, (i.count / max) * barMax)} height={rowH - 8} rx={4} fill={fill} />
+          <View key={i.label} style={{ gap: 4 }}>
+            <View style={s.barHead}>
+              <Txt variant="body" numberOfLines={1} style={{ flex: 1 }}>
+                {i.label}
+              </Txt>
+              <Txt variant="body" style={[s.num, { textAlign: 'right' }]}>
+                {i.count}
+              </Txt>
+            </View>
+            <Svg width={width} height={barH}>
+              <Rect x={0} y={0} width={width} height={barH} rx={barH / 2} fill={c.neutralTile} />
+              <Rect x={0} y={0} width={Math.max(2, (i.count / max) * width)} height={barH} rx={barH / 2} fill={fill} />
             </Svg>
-            <Txt variant="sub" style={{ width: numW, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
-              {i.count}
-            </Txt>
           </View>
         );
       })}
@@ -218,34 +241,69 @@ function PerDayLine({ issues, width, today }: { issues: readonly IssueRow[]; wid
 
 /**
  * Kartu_Defect_Rate: Skeleton saat `loading`, nilai `formatRate` dan keterangan jumlah saat `ok`, selain itu
- * Tanda_Kosong dengan alasannya (Requirement 68.14 sampai 68.16).
+ * Tanda_Kosong dengan alasannya (Requirement 68.14 sampai 68.16, 101.4, 101.8, 101.9).
  */
 function RateCard({ rate }: { rate: DefectRateView }) {
   const { t, lang } = useI18n();
+  const s = useStyles();
   if (rate.kind === 'loading') return <Skeleton height={48} />;
   const big = rate.kind === 'ok' ? formatRate(rate.value, lang) : RATE_EMPTY;
   const note =
     rate.kind === 'ok'
-      ? t('defect.rate.caption', { open: rate.open, n: rate.scenarios })
+      ? t('defect.rate.caption', { total: rate.total, n: rate.scenarios })
       : t(RATE_NOTE_KEY[rate.kind]);
   return (
-    <View accessible accessibilityLabel={`${t('defect.rate.title')}: ${big}, ${note}`} style={{ gap: 2 }}>
-      <Txt variant="h2" style={{ fontVariant: ['tabular-nums'] }}>{big}</Txt>
-      <Txt variant="sub">{note}</Txt>
+    <View accessible accessibilityLabel={`${t('defect.rate.title')}: ${big}, ${note}`} style={s.rateRow}>
+      <Txt variant="h1" style={{ fontVariant: ['tabular-nums'] }}>{big}</Txt>
+      <Txt variant="sub" style={{ flexShrink: 1 }}>{note}</Txt>
     </View>
   );
 }
 
-export default function DefectCharts({ issues, loading, total, rate, today }: Props) {
+/**
+ * Kotak ringkasan Defect Rate dari `categories`, tidak bergantung pada scenario: Skeleton saat loading,
+ * Tanda_Kosong saat error, selain itu unresolved (`c.danger`), rincian, dan Done (`c.ok`)
+ * (Requirement 101.5, 101.7, 101.9, 101.10).
+ */
+function RateSummary({ categories }: { categories: CategoryView }) {
   const { t } = useI18n();
   const { c } = useTheme();
+  const s = useStyles();
+  if (categories.kind === 'loading') return <Skeleton height={40} />;
+  if (categories.kind === 'error') {
+    return (
+      <View style={s.summary} accessible accessibilityLabel={t('defect.rate.failed')}>
+        <Txt variant="body">{RATE_EMPTY}</Txt>
+      </View>
+    );
+  }
+  const { counts } = categories;
+  const unresolved = t('defect.rate.unresolved', { n: counts.unresolved });
+  const breakdown = t('defect.rate.breakdown', { open: counts.open, inProgress: counts.inProgress });
+  const done = t('defect.rate.done', { n: counts.done });
+  return (
+    <View style={s.summary} accessible accessibilityLabel={`${unresolved} ${breakdown}, ${done}`}>
+      <Txt variant="body">
+        <Txt variant="body" color={c.danger} style={{ fontFamily: font.bold }}>
+          {unresolved}
+        </Txt>
+        {` ${breakdown} • `}
+        <Txt variant="body" color={c.ok} style={{ fontFamily: font.bold }}>
+          {done}
+        </Txt>
+      </Txt>
+    </View>
+  );
+}
+
+export default function DefectCharts({ issues, loading, total, rate, categories, scopeLabel, today }: Props) {
+  const { t } = useI18n();
   const s = useStyles();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.floor(e.nativeEvent.layout.width);
     if (w !== width) setWidth(w);
   };
-  const byStatus = useMemo(() => countByStatus(issues), [issues]);
   const byPriority = useMemo(() => countByPriority(issues), [issues]);
   const day = today ?? localToday();
 
@@ -258,24 +316,27 @@ export default function DefectCharts({ issues, loading, total, rate, today }: Pr
         <Skeleton height={100} />
       </View>
     );
-  } else if (issues.length === 0) {
-    body = <EmptyState body={t('defect.chart.empty')} />;
   } else {
     body = (
       <View style={{ gap: 16 }}>
         <View style={s.section}>
           <Txt variant="label">{t('defect.chart.status')}</Txt>
-          <StatusDonut items={byStatus} />
+          <CategoryDonut categories={categories} />
         </View>
         <View style={s.divider} />
         <View style={s.section}>
           <Txt variant="label">{t('defect.chart.priority')}</Txt>
-          {width > 0 ? <CountBars items={byPriority} width={width} preferred={(l) => toneFill(priorityTone(l), c)} /> : null}
+          {byPriority.length === 0 ? (
+            <Txt variant="sub">{t('defect.chart.empty')}</Txt>
+          ) : width > 0 ? (
+            <PriorityBars items={byPriority} width={width} />
+          ) : null}
         </View>
         <View style={s.divider} />
         <View style={s.section}>
           <Txt variant="label">{t('defect.rate.title')}</Txt>
           <RateCard rate={rate} />
+          <RateSummary categories={categories} />
         </View>
         <View style={s.divider} />
         <View style={s.section}>
@@ -290,7 +351,7 @@ export default function DefectCharts({ issues, loading, total, rate, today }: Pr
     <Card>
       <View onLayout={onLayout} style={{ gap: 12 }}>
         <Txt variant="title">{t('defect.chart.title')}</Txt>
-        {!loading && issues.length > 0 ? <Txt variant="sub">{t('defect.chart.scopeTotal', { n: total })}</Txt> : null}
+        <Txt variant="sub">{scopeLabel}</Txt>
         {body}
         {!loading && showChartLimitNote(total) ? <Txt variant="meta">{t('defect.chart.limit')}</Txt> : null}
       </View>

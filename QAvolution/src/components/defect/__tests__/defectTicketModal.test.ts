@@ -322,7 +322,7 @@ describe('DefectTicketModal (draft flow)', () => {
   });
 
   it('modals are edge-to-edge (status and navigation bar translucent) inside a safe-area frame', () => {
-    for (const file of ['DefectTicketModal.tsx', 'DefectWizard.tsx']) {
+    for (const file of ['DefectTicketModal.tsx']) {
       const text = read(`components/defect/${file}`);
       const modal = /<Modal\b[^>]*>/.exec(text)?.[0] ?? '';
       expect(modal).toMatch(/statusBarTranslucent/);

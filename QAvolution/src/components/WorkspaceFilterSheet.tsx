@@ -9,7 +9,7 @@
 // selalu mulai dari filter yang diterapkan. Pencarian nama tetap di halaman Workspace dan bukan bagian draft.
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';

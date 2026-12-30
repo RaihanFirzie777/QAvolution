@@ -1,13 +1,17 @@
 // Phase 12 (task 53.1): cakupan Defect Tracker dari Jira_Task project (Requirement 51, 52).
-// Cakupan_Bawaan = key Jira Task unik dari Project_In_Progress (status 'Approved') Produk_Aktif. Filter
-// Project atau key Jira Task menggantikan cakupan itu. JQL memakai format yang sama dengan buildGroupScopeJql lama.
+// Phase 13 (task 96.4, Requirement 98.3-98.6): Cakupan_Bawaan = project Produk_Aktif dengan key Jira Task valid
+// yang berstatus 'Approved' (In Progress) berapa pun tanggalnya, atau 'Completed' (Done) dengan createdAt di
+// Jendela_Sprint menurut isInSprintWindow. Project 'Draft' tidak ikut. defaultScopeKeys = key unik project itu,
+// urut naik. Filter key Jira Task atau Project menggantikan cakupan itu (prioritas taskKey > projectId > bawaan),
+// dan Jendela_Sprint hanya dipakai di cabang bawaan. JQL memakai format yang sama dengan buildGroupScopeJql lama.
 // Semua fungsi murni: tanpa React, tanpa import native, dan tanpa request jaringan.
 //
 // Impor store/scenario aman: store/scenario tidak mengimpor modul ini (langsung maupun tidak langsung), dan
-// modul itu sudah diimpor oleh tes jest lain tanpa modul native.
+// modul itu sudah diimpor oleh tes jest lain tanpa modul native. utils/sprint hanya mengimpor constants/config.
 import { compareProjectsByActivity } from '../store/scenario';
 import type { Project, ProjectStatus } from '../types/scenario';
 import { parseJiraIssueKey } from './jiraIssueLink';
+import { isInSprintWindow, type SprintWindow } from './sprint';
 
 export type ProjectTaskOption = {
   projectId: string;
@@ -29,6 +33,9 @@ export type ScopeFilter = { projectId: string | null; taskKey: string | null };
 
 /** Status Project_In_Progress. */
 const IN_PROGRESS: ProjectStatus = 'Approved';
+
+/** Status project Done (ikut Cakupan_Bawaan hanya bila createdAt di Jendela_Sprint). */
+const DONE: ProjectStatus = 'Completed';
 
 /** Key valid project (lolos `parseJiraIssueKey(key) === key`) atau null. */
 export function projectTaskKey(p: Pick<Project, 'jiraTaskKey'>): string | null {
@@ -55,12 +62,33 @@ export function projectTaskOptions(projects: readonly Project[], productId: stri
   return options;
 }
 
-/** Cakupan_Bawaan: key unik Project_In_Progress Produk_Aktif, urut naik. productId null -> []. */
-export function defaultScopeKeys(projects: readonly Project[], productId: string | null): string[] {
+/**
+ * Cakupan_Bawaan: project Produk_Aktif dengan key valid yang berstatus Approved berapa pun tanggalnya, atau
+ * Completed dengan `isInSprintWindow(p.createdAt, window)`. Draft tidak ikut. Urutan `projects` dipertahankan.
+ * productId null -> [].
+ */
+export function defaultScopeProjects(
+  projects: readonly Project[],
+  productId: string | null,
+  window: SprintWindow,
+): Project[] {
   if (productId === null) return [];
+  return projects.filter(
+    (p) =>
+      p.productId === productId &&
+      projectTaskKey(p) !== null &&
+      (p.status === IN_PROGRESS || (p.status === DONE && isInSprintWindow(p.createdAt, window))),
+  );
+}
+
+/** Key unik `defaultScopeProjects`, urut naik. productId null -> []. */
+export function defaultScopeKeys(
+  projects: readonly Project[],
+  productId: string | null,
+  window: SprintWindow,
+): string[] {
   const keys = new Set<string>();
-  for (const p of projects) {
-    if (p.productId !== productId || p.status !== IN_PROGRESS) continue;
+  for (const p of defaultScopeProjects(projects, productId, window)) {
     const key = projectTaskKey(p);
     if (key !== null) keys.add(key);
   }
@@ -70,11 +98,13 @@ export function defaultScopeKeys(projects: readonly Project[], productId: string
 /**
  * Prioritas: taskKey valid > projectId > bawaan. taskKey dibaca lewat `parseJiraIssueKey` (hasil huruf besar).
  * projectId yang tidak ditemukan di Produk_Aktif atau project tanpa key valid menghasilkan keys [].
+ * `window` hanya dipakai di cabang bawaan (`defaultScopeKeys`).
  */
 export function scopeKeysFor(
   projects: readonly Project[],
   productId: string | null,
   f: ScopeFilter,
+  window: SprintWindow,
 ): ScopeResolution {
   const taskKey = typeof f.taskKey === 'string' ? parseJiraIssueKey(f.taskKey) : null;
   if (taskKey !== null) return { keys: [taskKey], source: 'key' };
@@ -84,7 +114,25 @@ export function scopeKeysFor(
     const key = project ? projectTaskKey(project) : null;
     return { keys: key === null ? [] : [key], source: 'project' };
   }
-  return { keys: defaultScopeKeys(projects, productId), source: 'default' };
+  return { keys: defaultScopeKeys(projects, productId, window), source: 'default' };
+}
+
+/**
+ * Label_Cakupan untuk subtitle Kartu_Grafik (Requirement 100.7).
+ * - `default` -> `allLabel` (teks `defect.chart.scope.all`).
+ * - `key` -> key terpilih (`scope.keys[0]`); keys kosong -> `allLabel`.
+ * - `project` -> `projectTitle` yang sudah di-trim bila tidak kosong, selain itu `scope.keys[0]`, selain itu `allLabel`.
+ * Fungsi murni.
+ */
+export function chartScopeLabel(scope: ScopeResolution, projectTitle: string | null, allLabel: string): string {
+  const firstKey = scope.keys[0];
+  if (scope.source === 'key') return firstKey ?? allLabel;
+  if (scope.source === 'project') {
+    const title = typeof projectTitle === 'string' ? projectTitle.trim() : '';
+    if (title !== '') return title;
+    return firstKey ?? allLabel;
+  }
+  return allLabel;
 }
 
 /**

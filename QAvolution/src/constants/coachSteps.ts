@@ -194,11 +194,17 @@ export const COACH_SCREEN_STEPS: Record<ScreenTourId, CoachStep[]> = {
   // Hanya untuk project yang punya SC Page (layar memberi `ready` false untuk project lain). Phase 12 (Requirement 39.1,
   // 39.2): langkah Preview SC Page di depan, penanda naik ke v2 (SCREEN_TOUR_VERSIONS). Kunci langkah lama tidak
   // dinomori ulang; langkah baru memakai kunci coach.screen.projectDetail.preview.*.
+  // Phase 13 (Requirement 80.1): tata letak baru. Langkah Preview dan Share diganti kartu ringkasan, tombol split
+  // (menjelaskan Sheet_Aksi_Proyek), dan Section_Jira; penanda naik ke v3.
+  // Phase 13 Part 2 (Requirement 89.1): ⋮ di header (pd.more), tombol Continue tunggal, chip (pd.chips), dan
+  // Recent Activity atau kartu Test Cases (pd.activity); langkah Section_Jira, Collaborators, dan Hapus dihapus;
+  // penanda naik ke v4.
   projectDetail: [
-    { id: 'screen.projectDetail.preview', targetId: 'pd.preview', titleKey: 'coach.screen.projectDetail.preview.title', bodyKey: 'coach.screen.projectDetail.preview.body' },
-    { id: 'screen.projectDetail.1', targetId: 'pd.share', titleKey: 'coach.screen.projectDetail.1.title', bodyKey: 'coach.screen.projectDetail.1.body' },
-    { id: 'screen.projectDetail.2', targetId: 'pd.collab', titleKey: 'coach.screen.projectDetail.2.title', bodyKey: 'coach.screen.projectDetail.2.body', scroll: true },
-    { id: 'screen.projectDetail.3', targetId: 'pd.delete', titleKey: 'coach.screen.projectDetail.3.title', bodyKey: 'coach.screen.projectDetail.3.body', scroll: true },
+    { id: 'screen.projectDetail.summary', targetId: 'pd.summary', titleKey: 'coach.screen.projectDetail.summary.title', bodyKey: 'coach.screen.projectDetail.summary.body' },
+    { id: 'screen.projectDetail.continue', targetId: 'pd.continue', titleKey: 'coach.screen.projectDetail.continue.title', bodyKey: 'coach.screen.projectDetail.continue.body' },
+    { id: 'screen.projectDetail.more', targetId: 'pd.more', titleKey: 'coach.screen.projectDetail.more.title', bodyKey: 'coach.screen.projectDetail.more.body' },
+    { id: 'screen.projectDetail.chips', targetId: 'pd.chips', titleKey: 'coach.screen.projectDetail.chips.title', bodyKey: 'coach.screen.projectDetail.chips.body', scroll: true },
+    { id: 'screen.projectDetail.activity', targetId: 'pd.activity', titleKey: 'coach.screen.projectDetail.activity.title', bodyKey: 'coach.screen.projectDetail.activity.body', scroll: true },
   ],
   // Form project Manual (+ New Project > Manual): link folder Confluence, Jira Xray Epic, Jira Task, lalu cara
   // menyimpan. Phase 12 Part 2 (Requirement 57.6, 57.7): langkah Jira Task disisipkan dengan id baru
@@ -216,21 +222,22 @@ export const COACH_SCREEN_STEPS: Record<ScreenTourId, CoachStep[]> = {
     { id: 'screen.projectImport.3', targetId: 'imp.link', titleKey: 'coach.screen.projectImport.3.title', bodyKey: 'coach.screen.projectImport.3.body', scroll: true },
   ],
   // Editor test case. Tombol tambah hanya ada di project Draft; langkah itu dilewati bila tidak terpasang.
+  // Phase 13 Draft Redesign (Requirement 96.1): langkah Tinjau (ed.review) diganti ⋮ di header (ed.more) dan tombol
+  // "Approve & Continue" yang menempel di bawah (ed.approve, selalu terlihat, jadi tanpa gulir). Tur Review dihapus
+  // bersama layarnya; penanda editor naik ke v2.
   editor: [
     { id: 'screen.editor.1', targetId: 'ed.list', titleKey: 'coach.screen.editor.1.title', bodyKey: 'coach.screen.editor.1.body' },
     { id: 'screen.editor.2', targetId: 'ed.add', titleKey: 'coach.screen.editor.2.title', bodyKey: 'coach.screen.editor.2.body', scroll: true },
-    { id: 'screen.editor.3', targetId: 'ed.review', titleKey: 'coach.screen.editor.3.title', bodyKey: 'coach.screen.editor.3.body', scroll: true },
+    { id: 'screen.editor.more', targetId: 'ed.more', titleKey: 'coach.screen.editor.more.title', bodyKey: 'coach.screen.editor.more.body' },
+    { id: 'screen.editor.approve', targetId: 'ed.approve', titleKey: 'coach.screen.editor.approve.title', bodyKey: 'coach.screen.editor.approve.body' },
   ],
-  // Review sebelum Setuju & Lanjutkan. Nama dan tombol kembali hanya ada di project Draft.
-  review: [
-    { id: 'screen.review.1', targetId: 'rv.name', titleKey: 'coach.screen.review.1.title', bodyKey: 'coach.screen.review.1.body' },
-    { id: 'screen.review.2', targetId: 'rv.approve', titleKey: 'coach.screen.review.2.title', bodyKey: 'coach.screen.review.2.body', scroll: true },
-    { id: 'screen.review.3', targetId: 'rv.back', titleKey: 'coach.screen.review.3.title', bodyKey: 'coach.screen.review.3.body', scroll: true },
-  ],
-  // Testing (run): progres dan aksi cepat, halaman SC dan kolaborasi, hasil per test case, lalu kirim semua.
+  // Testing (run): progres dan aksi cepat, hasil per test case, lalu kirim semua. Phase 13 (Requirement 80.4): langkah
+  // halaman SC dan kolaborasi (run.link) dihapus karena card-nya pindah ke Detail Project; penanda naik ke v2.
+  // Phase 13 Part 2 (Requirement 89.2): langkah pencarian dan chip filter (run.search) tepat di bawah baris progres,
+  // urut dari atas ke bawah; penanda naik ke v3.
   run: [
     { id: 'screen.run.1', targetId: 'run.progress', titleKey: 'coach.screen.run.1.title', bodyKey: 'coach.screen.run.1.body' },
-    { id: 'screen.run.2', targetId: 'run.link', titleKey: 'coach.screen.run.2.title', bodyKey: 'coach.screen.run.2.body' },
+    { id: 'screen.run.search', targetId: 'run.search', titleKey: 'coach.screen.run.search.title', bodyKey: 'coach.screen.run.search.body' },
     { id: 'screen.run.3', targetId: 'run.tc', titleKey: 'coach.screen.run.3.title', bodyKey: 'coach.screen.run.3.body', scroll: true },
     { id: 'screen.run.4', targetId: 'run.sendAll', titleKey: 'coach.screen.run.4.title', bodyKey: 'coach.screen.run.4.body', scroll: true },
   ],

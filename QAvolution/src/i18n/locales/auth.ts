@@ -2,7 +2,7 @@
 export default {
   id: {
     'auth.title': 'Masuk',
-    'auth.subtitle': 'Masuk dengan akun BRIAM Anda.',
+    'auth.subtitle': 'Masuk dengan BRIlian ID Anda.',
     'auth.pn': 'Personal Number',
     'auth.pnPlaceholder': 'Personal Number',
     'auth.password': 'Password',
@@ -21,7 +21,7 @@ export default {
     'auth.err.invalidCredentials': 'Personal Number atau Password salah',
     'auth.err.pnLength': 'Personal Number minimal 8 digit.',
     'auth.err.otp': 'Masukkan 6 digit kode OTP dari authenticator.',
-    'auth.demo.title': 'Mode demo (tanpa BRIAM)',
+    'auth.demo.title': 'Mode demo (tanpa BRIlian ID)',
     'auth.demo.fill': 'Isi otomatis',
     'auth.logout.success': 'Berhasil logout',
     'auth.session.expired': 'Sesi habis, silakan login kembali',
@@ -31,7 +31,7 @@ export default {
   },
   en: {
     'auth.title': 'Sign in',
-    'auth.subtitle': 'Sign in with your BRIAM account.',
+    'auth.subtitle': 'Sign in with your BRIlian ID.',
     'auth.pn': 'Personal Number',
     'auth.pnPlaceholder': 'Personal Number',
     'auth.password': 'Password',
@@ -50,7 +50,7 @@ export default {
     'auth.err.invalidCredentials': 'Personal Number or Password is incorrect',
     'auth.err.pnLength': 'Personal Number must be at least 8 digits.',
     'auth.err.otp': 'Enter the 6-digit OTP code from your authenticator.',
-    'auth.demo.title': 'Demo mode (no BRIAM)',
+    'auth.demo.title': 'Demo mode (no BRIlian ID)',
     'auth.demo.fill': 'Autofill',
     'auth.logout.success': 'Logged out successfully',
     'auth.session.expired': 'Session expired, please log in again',

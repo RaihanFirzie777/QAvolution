@@ -51,7 +51,7 @@ describe('DefectCharts helpers', () => {
     expect(map.get('Done')).toBe('green');
   });
 
-  it('uses react-native-svg, onLayout width, skeleton, empty state, and the 100 ticket note', () => {
+  it('uses react-native-svg, onLayout width, skeleton while loading, per-section empty text, and the 100 ticket note', () => {
     const src = read('components/defect/DefectCharts.tsx');
     expect(src).toMatch(/from 'react-native-svg'/);
     expect(src).toMatch(/strokeDasharray/);
@@ -63,6 +63,125 @@ describe('DefectCharts helpers', () => {
     for (const k of ['defect.chart.loading', 'defect.chart.empty', 'defect.chart.limit', 'defect.chart.status', 'defect.chart.priority', 'defect.chart.perDay']) {
       expect(src).toContain(`'${k}'`);
     }
+    // Saat Pencarian_Grafik dimuat seluruh isi kartu berupa Skeleton; tidak ada lagi EmptyState seluruh kartu.
+    expect(src).toMatch(/if \(loading\) \{\s*body = \(\s*<View style=\{\{ gap: 10 \}\} accessibilityLabel=\{t\('defect\.chart\.loading'\)\}>\s*<Skeleton/);
+    expect(src).not.toMatch(/EmptyState/);
+  });
+
+  // Phase 13 Defect Rate (task 99.4): asersi struktur kartu sesuai mockup menggantikan asersi donat per nama
+  // status dan label Priority di kiri. **Validates: Requirements 101.1, 101.2, 101.3, 101.5, 101.9, 101.10, 101.11, 102.4**
+  describe('Kartu_Grafik Phase 13', () => {
+    const src = read('components/defect/DefectCharts.tsx');
+    const between = (from: string, to: string) => {
+      const a = src.indexOf(from);
+      const b = src.indexOf(to, a + 1);
+      expect([from, a > -1, b > a]).toEqual([from, true, true]);
+      return src.slice(a, b);
+    };
+
+    it('mengimpor hitungan kategori dan Priority saja; StatusDonut, countByStatus, dan statusTone dihapus', () => {
+      expect(src).toContain("import { countByPriority, countPerDay, type CountItem } from '../../utils/defectCharts';");
+      expect(src).toContain("import { priorityTone } from './defectTone';");
+      expect(src).toMatch(/import \{[^}]*\btype CategoryView\b[^}]*\} from '\.\.\/\.\.\/utils\/defectRate'/);
+      expect(src).toMatch(/categories: CategoryView;/);
+      expect(src).toMatch(/export default function DefectCharts\(\{[^}]*\bcategories\b[^}]*\}: Props\)/);
+      for (const gone of ['StatusDonut', 'countByStatus', 'statusTone', 'byStatus', 'defect.chart.scopeTotal']) {
+        expect([gone, src.includes(gone)]).toEqual([gone, false]);
+      }
+    });
+
+    it('urutan: judul, Label_Cakupan, status, priority, rate, ringkasan, per hari, catatan batas', () => {
+      const main = src.slice(src.indexOf('export default function DefectCharts'));
+      const inOrder = (text: string, order: string[]) => {
+        const pos = order.map((k) => text.indexOf(k));
+        for (let i = 0; i < order.length; i++) expect([order[i], pos[i] > -1]).toEqual([order[i], true]);
+        expect(pos).toEqual([...pos].sort((a, b) => a - b));
+      };
+      // Isi `body` (bukan loading): empat bagian berurutan.
+      inOrder(main.slice(main.indexOf('} else {')), [
+        "{t('defect.chart.status')}</Txt>",
+        '<CategoryDonut categories={categories} />',
+        "{t('defect.chart.priority')}</Txt>",
+        '<PriorityBars items={byPriority} width={width} />',
+        "{t('defect.rate.title')}</Txt>",
+        '<RateCard rate={rate} />',
+        '<RateSummary categories={categories} />',
+        "{t('defect.chart.perDay')}</Txt>",
+        '<PerDayLine ',
+      ]);
+      // Kartu: judul, Label_Cakupan, isi, lalu catatan batas 100 tiket.
+      inOrder(main.slice(main.indexOf('<Card>')), [
+        "{t('defect.chart.title')}",
+        '{scopeLabel}',
+        '{body}',
+        "{t('defect.chart.limit')}",
+      ]);
+      // Label_Cakupan tepat di bawah judul sebagai subtitle.
+      expect(main).toMatch(/<Txt variant="title">\{t\('defect\.chart\.title'\)\}<\/Txt>\s*<Txt variant="sub">\{scopeLabel\}<\/Txt>/);
+    });
+
+    it('CategoryDonut: Skeleton, statusFailed, lalu empty bila total 0, tiga warna tema dan track c.neutralTile', () => {
+      const donut = between('function CategoryDonut(', 'function PriorityBars(');
+      const loading = donut.indexOf("if (categories.kind === 'loading') return <Skeleton");
+      const failed = donut.indexOf("if (categories.kind === 'error') return <Txt variant=\"sub\">{t('defect.chart.statusFailed')}</Txt>;");
+      const empty = donut.indexOf("if (counts.total === 0) return <Txt variant=\"sub\">{t('defect.chart.empty')}</Txt>;");
+      const svg = donut.indexOf('<Svg');
+      for (const p of [loading, failed, empty, svg]) expect(p).toBeGreaterThan(-1);
+      expect([loading, failed, empty, svg]).toEqual([loading, failed, empty, svg].sort((a, b) => a - b));
+      // Tiga Kategori_Status dengan warna tema tetap, bukan warna per nama status Jira.
+      expect(donut).toContain("{ key: 'open', label: t('defect.chart.cat.open'), count: counts.open, color: c.warn }");
+      expect(donut).toContain("{ key: 'inProgress', label: t('defect.chart.cat.inProgress'), count: counts.inProgress, color: c.brand }");
+      expect(donut).toContain("{ key: 'done', label: t('defect.chart.cat.done'), count: counts.done, color: c.ok }");
+      expect(donut).toMatch(/<Circle cx=\{size \/ 2\} cy=\{size \/ 2\} r=\{r\} stroke=\{c\.neutralTile\}/);
+      expect(donut).toMatch(/stroke=\{i\.color\}[\s\S]*strokeDasharray=\{`\$\{segs\[idx\]\.length\} \$\{circ\}`\}/);
+      // Total_Defect besar dan "Total" di tengah, legenda titik warna + label + angka tebal.
+      expect(donut).toMatch(/<View style=\{s\.donutCenter\}>\s*<Txt variant="h2"[^>]*>\{counts\.total\}<\/Txt>\s*<Txt variant="small">\{t\('defect\.chart\.donutTotal'\)\}<\/Txt>/);
+      expect(donut).toContain('<View style={[s.dot, { backgroundColor: i.color }]} />');
+      expect(donut).toMatch(/\{i\.label\}[\s\S]*<Txt variant="body" style=\{\[s\.num, \{ textAlign: 'right' \}\]\}>\s*\{i\.count\}/);
+      expect(src).toMatch(/num: \{ fontFamily: font\.bold, color: c\.ink/);
+    });
+
+    it('PriorityBars: label dan angka di atas batang selebar kartu, track c.neutralTile, warna priorityTone; kosong → empty', () => {
+      const bars = between('function PriorityBars(', 'function PerDayLine(');
+      expect(bars).toContain('distinctColors(items.map((i) => i.label), (l) => toneFill(priorityTone(l), c), colorPool(c))');
+      const head = bars.indexOf('<View style={s.barHead}>');
+      const label = bars.indexOf('{i.label}', head);
+      const count = bars.indexOf('{i.count}', head);
+      const svg = bars.indexOf('<Svg width={width} height={barH}>', head);
+      for (const p of [head, label, count, svg]) expect(p).toBeGreaterThan(-1);
+      expect([head, label, count, svg]).toEqual([head, label, count, svg].sort((a, b) => a - b));
+      expect(bars).toContain('<Rect x={0} y={0} width={width} height={barH} rx={barH / 2} fill={c.neutralTile} />');
+      expect(bars).toContain('width={Math.max(2, (i.count / max) * width)} height={barH} rx={barH / 2} fill={fill}');
+      expect(bars).toMatch(/s\.num/);
+      // Bagian BY PRIORITY menampilkan defect.chart.empty bila tidak ada tiket.
+      expect(src).toMatch(/byPriority\.length === 0 \? \(\s*<Txt variant="sub">\{t\('defect\.chart\.empty'\)\}<\/Txt>/);
+    });
+
+    it('RateSummary: Skeleton, Tanda_Kosong dengan defect.rate.failed, kotak c.surface2/c.line, c.danger dan c.ok tebal', () => {
+      const sum = between('function RateSummary(', 'export default function DefectCharts');
+      const loading = sum.indexOf("if (categories.kind === 'loading') return <Skeleton");
+      const failed = sum.indexOf("if (categories.kind === 'error')");
+      expect(loading).toBeGreaterThan(-1);
+      expect(failed).toBeGreaterThan(loading);
+      expect(sum).toMatch(/<View style=\{s\.summary\} accessible accessibilityLabel=\{t\('defect\.rate\.failed'\)\}>\s*<Txt variant="body">\{RATE_EMPTY\}<\/Txt>/);
+      expect(src).toContain('summary: { backgroundColor: c.surface2, borderColor: c.line, borderWidth: 1');
+      expect(sum).toContain("t('defect.rate.unresolved', { n: counts.unresolved })");
+      expect(sum).toContain("t('defect.rate.breakdown', { open: counts.open, inProgress: counts.inProgress })");
+      expect(sum).toContain("t('defect.rate.done', { n: counts.done })");
+      expect(sum).toMatch(/color=\{c\.danger\} style=\{\{ fontFamily: font\.bold \}\}>\s*\{unresolved\}/);
+      expect(sum).toContain('{` ${breakdown} • `}');
+      expect(sum).toMatch(/color=\{c\.ok\} style=\{\{ fontFamily: font\.bold \}\}>\s*\{done\}/);
+      // Urutan anak teks: unresolved, rincian + pemisah, Done (lastIndexOf melewati accessibilityLabel).
+      expect(sum.lastIndexOf('{unresolved}')).toBeLessThan(sum.indexOf('{` ${breakdown} • `}'));
+      expect(sum.indexOf('{` ${breakdown} • `}')).toBeLessThan(sum.lastIndexOf('{done}'));
+    });
+
+    it('semua warna dari tema: tanpa hex, rgb/rgba, warna bernama, atau Alert', () => {
+      expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src).not.toMatch(/\brgba?\(/);
+      expect(src).not.toMatch(/\b(fill|stroke|color|backgroundColor|borderColor)[=:]\s*\{?\s*['"](?!none['"])/);
+      expect(src).not.toMatch(/\bAlert\b/);
+    });
   });
 
   // Phase 12 Enhancement 2 (task 68.4): Kartu_Defect_Rate menggantikan grafik "Dibuat oleh".
@@ -86,21 +205,25 @@ describe('DefectCharts helpers', () => {
     const card = src.slice(src.indexOf('function RateCard('), src.indexOf('export default function DefectCharts'));
     expect(card).toContain("if (rate.kind === 'loading') return <Skeleton");
     expect(card).toContain("rate.kind === 'ok' ? formatRate(rate.value, lang) : RATE_EMPTY");
-    expect(card).toContain("t('defect.rate.caption', { open: rate.open, n: rate.scenarios })");
+    expect(card).toContain("t('defect.rate.caption', { total: rate.total, n: rate.scenarios })");
     expect(card).toContain('t(RATE_NOTE_KEY[rate.kind])');
     expect(card.indexOf('<Skeleton')).toBeLessThan(card.indexOf('formatRate(rate.value, lang)'));
     // Grafik "Dibuat oleh" dihapus.
     for (const gone of ['countByReporter', 'byReporter', 'defect.chart.reporter']) {
       expect([gone, src.includes(gone)]).toEqual([gone, false]);
     }
-    expect(src).toContain("t('defect.chart.scopeTotal', { n: total })");
-    expect(src.indexOf("t('defect.chart.title')")).toBeLessThan(src.indexOf("t('defect.chart.scopeTotal'"));
+    // Task 98.2: Label_Cakupan (prop scopeLabel) tepat di bawah judul menggantikan baris scopeTotal.
+    expect(src).toMatch(/scopeLabel: string;/);
+    expect(src).toMatch(/export default function DefectCharts\(\{[^}]*\bscopeLabel\b[^}]*\}: Props\)/);
+    expect(src).toMatch(/<Txt variant="title">\{t\('defect\.chart\.title'\)\}<\/Txt>\s*<Txt variant="sub">\{scopeLabel\}<\/Txt>/);
+    expect(src).not.toContain('defect.chart.scopeTotal');
     // Catatan batas 100 tiket tetap ada.
     expect(src).toContain("t('defect.chart.limit')");
     expect(DICT.id['defect.rate.title']).toBe('Defect Rate');
     expect(DICT.en['defect.rate.title']).toBe('Defect Rate');
-    expect(DICT.id['defect.rate.caption']).toBe('{open} defect terbuka dari {n} scenario');
-    expect(DICT.en['defect.rate.caption']).toBe('{open} open defects out of {n} scenarios');
+    // Task 99.1 (Requirement 101.12): keterangan rate memakai Total_Defect.
+    expect(DICT.id['defect.rate.caption']).toBe('{total} total defect / {n} scenario');
+    expect(DICT.en['defect.rate.caption']).toBe('{total} total defects / {n} scenarios');
     expect(DICT.id['defect.rate.unlinked']).toBe('Key Jira Task tidak terhubung ke project di Workspace');
     expect(DICT.en['defect.rate.unlinked']).toBe('The Jira Task key is not linked to a project in Workspace');
     expect(DICT.id['defect.rate.noScenario']).toBe('Project dalam cakupan belum punya scenario');
@@ -109,7 +232,8 @@ describe('DefectCharts helpers', () => {
     expect(DICT.en['defect.rate.failed']).toBe('Could not load the Defect Rate');
     for (const lang of ['id', 'en'] as const) {
       expect(DICT[lang]['defect.chart.reporter']).toBeUndefined();
-      expect(DICT[lang]['defect.chart.scopeTotal']).toContain('{n}');
+      // Task 99.1: baris scopeTotal digantikan Label_Cakupan; kuncinya dihapus.
+      expect(DICT[lang]['defect.chart.scopeTotal']).toBeUndefined();
     }
   });
 

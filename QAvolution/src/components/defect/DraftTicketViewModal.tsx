@@ -41,7 +41,7 @@ export default function DraftTicketViewModal({ visible, item, onClose }: DraftTi
     <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       {shown !== null ? <BackGuard onBack={onClose} /> : null}
       <ModalFrame>
-        <AppBar title={t('defect.draft.view.title')} onBack={onClose} backLabel={t('defect.wiz.shell.back')} />
+        <AppBar title={t('defect.draft.view.title')} onBack={onClose} backLabel={t('common.back')} />
         {shown !== null ? (
           <Content>
             <Card style={{ gap: 16 }}>

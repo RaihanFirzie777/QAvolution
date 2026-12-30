@@ -3,20 +3,38 @@
 // tester mengisi status (Pass/Fail/Blocked) dan evidence per device (Android, iOS, Huawei).
 // Draft hasil dimiliki ScenarioFlow; layar ini tidak menulis ke store.
 // Task 6.5: field "Link folder Confluence". Task 7.x: tombol "Selesai & Upload", hasil publish, dan tombol "Tutup".
+// Phase 13 task 76.1 (Requirement 79): card link SC Page, Share, Collaborators, dan Jira Test Set dihapus (ada di
+// Detail Project). Yang tersisa: header (counter, Open App, Done, progress), field folder Confluence selama project
+// belum punya SC Page, sync bar, daftar TC, dan Kirim Semua.
+// Phase 13 Part 2 (Requirement 85.9, 86, 87): `focusTcId` membuka dan menggulir ke TC dari Detail Project; project
+// Completed dibuka sebagai Mode_Baca (hanya lihat, cari, dan saring); pencarian (🔍 di AppBar), chip filter status
+// dengan jumlah, dan titik status per TC; perubahan status dan evidence menstempel waktu dan pengubah.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import CoachTarget from '../../components/coach/CoachTarget';
 import { useCoachScroller } from '../../components/coach/useCoachScroller';
-import CollaboratorList from '../../components/CollaboratorList';
-import CopyLinkButton from '../../components/CopyLinkButton';
 import EvidenceViewer from '../../components/EvidenceViewer';
 import RunTestCaseDropdown, { type EvidenceSource } from '../../components/RunTestCaseDropdown';
-import ShareProjectButton from '../../components/ShareProjectButton';
 import SharedSyncBar from '../../components/SharedSyncBar';
 import { useSnackbar } from '../../components/SnackbarProvider';
-import { AppBar, Button, Card, Content, Field, Input, Notice, ProgressBar, Screen, Txt } from '../../components/ui';
+import {
+  AppBar,
+  Button,
+  Card,
+  Chip,
+  Content,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  Notice,
+  ProgressBar,
+  Screen,
+  Tag,
+  Txt,
+} from '../../components/ui';
 import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
 import { PRODUCT_APPS } from '../../constants/config';
 import { useScreenTour } from '../../hooks/useScreenTour';
@@ -29,13 +47,7 @@ import { pickMediaAll } from '../../services/mediaPicker';
 import { openProductApp } from '../../services/openApp';
 import { allRecordedPassOrFail, projectProgress } from '../../store/projectProgress';
 import { folderUrlPrefill, scenarioTestCasesForProject } from '../../store/scenario';
-import {
-  canShowCopyIcon,
-  canShowRunDoneButton,
-  jiraTestLabel,
-  jiraTestSetRowState,
-  showJiraTestSetRow,
-} from '../../store/scenarioJira';
+import { canShowRunDoneButton, jiraTestLabel } from '../../store/scenarioJira';
 import { buildRunResults, prepareUpload } from '../../store/scenarioUpload';
 import { useStore } from '../../store/StoreProvider';
 import { makeStyles } from '../../theme/ThemeProvider';
@@ -46,7 +58,6 @@ import { screenScope } from '../../utils/coachmark';
 import { tcNumber } from '../../utils/confluenceBody';
 import { confluenceCredentials } from '../../utils/confluenceCredentials';
 import { parseConfluenceFolderUrl } from '../../utils/confluenceFolderUrl';
-import { copyText } from '../../utils/clipboard';
 import { appendEvidence, evidenceRowsOf } from '../../utils/evidenceDevices';
 import { toggleOpenId } from '../../utils/accordion';
 import { haptic } from '../../utils/haptics';
@@ -62,6 +73,8 @@ import {
 } from '../../utils/sharedSyncView';
 import { hasUnsentStatusChanges, leaveDecision, revertStatuses, snapshotStatuses } from '../../utils/runLeaveGuard';
 import { setOperationBusy } from '../../utils/operationBusy';
+import { stampEntry, type ActivityBy } from '../../utils/recentActivity';
+import { TC_STATUS_FILTERS, filterTestCaseIds, tcStatusCounts, type TcFilterItem, type TcStatusFilter } from '../../utils/tcFilter';
 import { type SendAllMessage, sendAllMessages } from '../../utils/sendAllSummary';
 import SendAllConfirmDialog from '../../components/SendAllConfirmDialog';
 import { useConfirmDialog } from '../../components/useConfirmDialog';
@@ -89,6 +102,8 @@ type Props = {
    * bila back sudah ditangani di sini (pop-up tampil atau back ditahan), false bila boleh keluar.
    */
   onRegisterBackGuard?: (guard: (() => boolean) | null) => void;
+  /** Opsional. Phase 13 Part 2 (Requirement 86.1): TC yang dibuka dan digulir saat layar pertama dirender. */
+  focusTcId?: string;
 };
 
 function failureKindKey(f: AttachmentFailureDetail): string {
@@ -105,12 +120,14 @@ export default function ScenarioRunScreen({
   onClose,
   onBack,
   onRegisterBackGuard,
+  focusTcId,
 }: Props) {
-  const { state, confirmRun, sendTcEvidence, deleteScEvidence, syncJiraTestsForProjectNow, markProjectCompleted } =
-    useStore();
+  const { state, confirmRun, sendTcEvidence, deleteScEvidence, markProjectCompleted } = useStore();
   const { t, tm } = useI18n();
   const snackbar = useSnackbar();
   const { confirm: confirmDialog, dialog: confirmDialogView } = useConfirmDialog();
+  // Phase 13 (Requirement 75.10): konfirmasi Done lewat dialog aplikasi.
+  const { confirm: confirmComplete, dialog: completeDialog } = useConfirmDialog();
   const s = useStyles();
   const testCases = scenarioTestCasesForProject(state, projectId);
   const project = state.projects.find((p) => p.id === projectId);
@@ -154,7 +171,17 @@ export default function ScenarioRunScreen({
 
   // Paling banyak satu dropdown terbuka (Requirement 53). Hasil, catatan, dan evidence disimpan
   // di draft induk per TC, jadi tidak hilang saat dropdown ditutup oleh pembukaan TC lain.
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Phase 13 Part 2 (Requirement 86.1): TC dari Detail Project terbuka sejak render pertama.
+  const [openId, setOpenId] = useState<string | null>(focusTcId ?? null);
+  const focusScrolledRef = useRef(false);
+  // Phase 13 Part 2 (Requirement 86.2): project Completed hanya bisa dilihat, dicari, dan disaring.
+  const readOnly = project?.status === 'Completed';
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
+  // Phase 13 Part 2 (Requirement 87.1, 87.2): pencarian dan filter status. Filter selalu mulai dari Semua.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TcStatusFilter>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<EvidenceItem | null>(null);
@@ -197,46 +224,11 @@ export default function ScenarioRunScreen({
 
   const productApp = PRODUCT_APPS.find((a) => a.id === project?.productId);
 
-  // Field "Target Confluence link" berisi tautan SC Page bila project sudah punya halaman SC (Req 44.2).
-  // Nilainya read-only (Req 44.3). Tanpa SC Page, field tetap berisi link folder yang bisa diedit.
+  // Tujuan kirim: tautan SC Page bila project sudah punya halaman SC (Req 44.2), selain itu link folder Confluence
+  // yang diisi di field folder. Field folder hanya tampil selama belum ada SC Page (Phase 13, Requirement 79.2, 79.3).
   const scPageUrl = project?.scPage?.pageUrl?.trim() ?? '';
   const hasScPage = scPageUrl !== '';
   const linkUrl = hasScPage ? scPageUrl : folderUrl;
-
-  function openScPage() {
-    Linking.openURL(scPageUrl).catch(() => {
-      haptic.error();
-      snackbar.show(t('hist.openLinkFailed'));
-    });
-  }
-
-  // Baris "Jira Test Set" (Requirement 97.2, 99.2, 99.3, 99.6). Selalu tampil di bawah field link SC Page.
-  const jiraRow = jiraTestSetRowState(project, testCases);
-  // Phase 11 (Requirement 11): project tertaut tidak merender baris ini sama sekali.
-  const showJiraRow = showJiraTestSetRow(project);
-  const [jiraSyncing, setJiraSyncing] = useState(false);
-  const jiraSyncingRef = useRef(false);
-
-  function openTestSet() {
-    if (jiraRow.url === null) return;
-    Linking.openURL(jiraRow.url).catch(() => {
-      haptic.error();
-      snackbar.show(t('hist.openLinkFailed'));
-    });
-  }
-
-  // Salin link lengkap ke clipboard, lalu snackbar hasil (Requirement 102).
-  async function copyLink(link: string) {
-    const ok = await copyText(link);
-    if (!mountedRef.current) return;
-    if (ok) {
-      haptic.success();
-      snackbar.show(t('sc.run.linkCopied'));
-    } else {
-      haptic.error();
-      snackbar.show(t('sc.run.copyFailed'));
-    }
-  }
 
   // "Open app again" di header: galat lewat snackbar.
   async function reopenApp() {
@@ -279,43 +271,16 @@ export default function ScenarioRunScreen({
       doComplete();
       return;
     }
-    Alert.alert(
-      t('ws.complete.title'),
-      t('ws.complete.partial', { n: progress.total - progress.pass - progress.fail }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('ws.complete.button'), onPress: doComplete },
-      ],
-    );
+    // Phase 13 (Requirement 75.10): konfirmasi lewat dialog aplikasi, bukan dialog sistem.
+    confirmComplete({
+      title: t('ws.complete.title'),
+      message: t('ws.complete.partial', { n: progress.total - progress.pass - progress.fail }),
+      confirmLabel: t('ws.complete.button'),
+      cancelLabel: t('common.cancel'),
+      onConfirm: doComplete,
+    });
   }
 
-  // Tombol "Buat Test Set dan Test": sinkronisasi yang sama dengan saat SC Page dibuat (Requirement 99.3, 99.4).
-  async function createJiraTests() {
-    if (jiraSyncingRef.current) return;
-    jiraSyncingRef.current = true;
-    setJiraSyncing(true);
-    try {
-      const out = await syncJiraTestsForProjectNow(projectId, session);
-      if (!mountedRef.current) return;
-      if (out.status === 'failed') {
-        haptic.error();
-        snackbar.show(t('sc.jira.syncFailed', { msg: out.message }));
-      } else if (out.scPageWarning !== undefined) {
-        // Gagal memperbarui SC Page tidak menggagalkan sinkronisasi Jira (Requirement 100.4).
-        haptic.error();
-        snackbar.show(t('sc.jira.scPageWarning', { msg: out.scPageWarning }));
-      } else if (out.scPageUpdated === true) {
-        haptic.success();
-        snackbar.show(t('sc.jira.scPageUpdated'));
-      } else {
-        haptic.success();
-        snackbar.show(t(out.status === 'done' ? 'sc.jira.syncDone' : 'sc.jira.syncSkipped'));
-      }
-    } finally {
-      jiraSyncingRef.current = false;
-      if (mountedRef.current) setJiraSyncing(false);
-    }
-  }
   function entryFor(tcId: string): RunTestCaseResult {
     return resultsRef.current[tcId] ?? { scenarioTestCaseId: tcId, result: null, evidence: [] };
   }
@@ -324,6 +289,18 @@ export default function ScenarioRunScreen({
     const next = { ...resultsRef.current, [tcId]: entry };
     resultsRef.current = next;
     onResultsChange(next);
+  }
+
+  // Phase 13 Part 2 (Requirement 85.9): perubahan status dan evidence oleh tester menyimpan waktu dan pengubah untuk
+  // Recent Activity di Detail Project. Hasil yang diadopsi dari halaman SC tidak lewat sini.
+  function stamp(entry: RunTestCaseResult): RunTestCaseResult {
+    const by: ActivityBy = { pn: session.personalNumber, name: testerDisplayName };
+    return stampEntry(entry, by, new Date());
+  }
+
+  function setResult(tcId: string, value: RunResult | null) {
+    if (readOnlyRef.current) return;
+    commitEntry(tcId, stamp({ ...entryFor(tcId), result: value }));
   }
 
   function setMessage(tcId: string, message: string | null) {
@@ -338,6 +315,24 @@ export default function ScenarioRunScreen({
 
   function toggle(tcId: string) {
     setOpenId((prev) => toggleOpenId(prev, tcId));
+  }
+
+  // Requirement 86.1: gulir sekali ke TC fokus setelah posisinya diketahui (y relatif terhadap isi ScrollView).
+  function scrollToFocus(y: number) {
+    if (focusScrolledRef.current) return;
+    focusScrolledRef.current = true;
+    requestAnimationFrame(() => coachScroll.scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true }));
+  }
+
+  // Requirement 87.1: tombol tutup menutup kolom pencarian dan mengosongkannya.
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery('');
+  }
+
+  function resetFilter() {
+    setStatusFilter('all');
+    setQuery('');
   }
 
   function newEvidenceId(): string {
@@ -355,6 +350,7 @@ export default function ScenarioRunScreen({
   }
 
   async function addEvidence(tcId: string, source: EvidenceSource, device: string) {
+    if (readOnlyRef.current) return;
     if (!device) {
       setMessage(tcId, t('sc.run.needDevice'));
       return;
@@ -399,7 +395,7 @@ export default function ScenarioRunScreen({
           (acc, item) => appendEvidence(acc, device, item),
           evidenceRowsOf(entry.evidence),
         );
-        commitEntry(tcId, { ...entry, evidence: rows.flatMap((row) => row.items) });
+        commitEntry(tcId, stamp({ ...entry, evidence: rows.flatMap((row) => row.items) }));
         snackbar.show(t('sc.snack.evidenceAdded'));
       }
     } finally {
@@ -411,7 +407,7 @@ export default function ScenarioRunScreen({
   async function removeLocalEvidence(tcId: string, evidenceId: string) {
     const entry = entryFor(tcId);
     const item = entry.evidence.find((e) => e.id === evidenceId);
-    commitEntry(tcId, { ...entry, evidence: entry.evidence.filter((e) => e.id !== evidenceId) });
+    commitEntry(tcId, stamp({ ...entry, evidence: entry.evidence.filter((e) => e.id !== evidenceId) }));
     if (!item) return;
     await removeEvidenceFile(item.uri);
     snackbar.show(t('sc.snack.evidenceDeleted'));
@@ -420,6 +416,7 @@ export default function ScenarioRunScreen({
   // Evidence belum terkirim dihapus lokal tanpa jaringan. Evidence terkirim yang boleh dihapus (project punya
   // halaman SC dan belum Completed) meminta konfirmasi dahulu, lalu dihapus juga dari Confluence.
   async function removeEvidence(tcId: string, evidenceId: string) {
+    if (readOnlyRef.current) return;
     if (!isDeletableSentEvidence(project, evidenceId)) {
       await removeLocalEvidence(tcId, evidenceId);
       return;
@@ -719,6 +716,11 @@ export default function ScenarioRunScreen({
   // menunggu pilihan user, false bila layar sudah ditutup lewat onBack/onClose.
   function requestLeave(): boolean {
     if (leavingRef.current) return false;
+    // Requirement 86.3: Mode_Baca tidak punya perubahan, jadi back langsung keluar tanpa pop-up.
+    if (readOnlyRef.current) {
+      leaveNow();
+      return false;
+    }
     const decision = leaveDecision({ sending: sendingRef.current || deletingRef.current, hasChanges: hasUnsentNow() });
     if (decision === 'hold') return true;
     if (decision === 'leave') {
@@ -769,7 +771,7 @@ export default function ScenarioRunScreen({
   useEffect(() => {
     if (!onRegisterBackGuard) return;
     onRegisterBackGuard(() => {
-      if (leavingRef.current) return false;
+      if (leavingRef.current || readOnlyRef.current) return false;
       const decision = leaveDecision({
         sending: sendingRef.current || deletingRef.current,
         hasChanges: guardNeededRef.current(),
@@ -802,16 +804,17 @@ export default function ScenarioRunScreen({
   // Kirim tidak boleh berjalan saat pengiriman lain berjalan.
   // Penghapusan evidence dari Confluence yang sedang berjalan juga memblokir kirim (dan sebaliknya).
   const sendBlocked = sendingNos.length > 0 || deleting !== null;
-  // Nilai field Jira Test Set: link penuh, atau teks status bila belum ada.
-  const jiraFieldValue =
-    jiraRow.kind === 'link' && jiraRow.url !== null
-      ? jiraRow.url
-      : t(jiraRow.kind === 'notCreated' ? 'sc.run.jiraNotCreated' : 'sc.run.jiraNoEpic');
   // Evidence yang sudah terkirim ke halaman SC (Requirement 37). Disimpan di project, bukan di draft.
   const sentIds: ReadonlySet<string> = new Set(project.sentEvidenceIds ?? []);
   // Tombol hapus terkunci hanya untuk evidence terkirim yang tidak boleh dihapus dari halaman SC (tanpa scPage
   // atau Completed). Evidence terkirim lain boleh dihapus setelah konfirmasi (Phase 11 Requirement 10.1).
   const lockedIds = lockedSentEvidenceIds(project);
+  // Phase 13 Part 2 (Requirement 87.2 sampai 87.4): jumlah chip dari status layar; daftar terfilter memakai nomor
+  // TC asli (posisi di project).
+  const filterItems: TcFilterItem[] = testCases.map((tc, i) => ({ id: tc.id, no: i + 1, tc, result: entryFor(tc.id).result }));
+  const counts = tcStatusCounts(filterItems.map((it) => it.result));
+  const visibleIds = new Set(filterTestCaseIds(filterItems, statusFilter, query));
+  const visible = testCases.map((tc, index) => ({ tc, index })).filter(({ tc }) => visibleIds.has(tc.id));
 
   return (
     <Screen>
@@ -822,34 +825,73 @@ export default function ScenarioRunScreen({
           requestLeave();
         }}
         backLabel={t('common.back')}
+        right={
+          searchOpen ? null : <IconButton icon="search" label={t('sc.run.search.open')} onPress={() => setSearchOpen(true)} />
+        }
       />
-      <CoachTarget id="run.progress">
       <View style={s.header}>
-        <View style={s.headerRow}>
-          <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
-            {t('sc.run.progress', { done, total })}
-          </Txt>
-          <View style={s.headerActions}>
-            <Button
-              label={t('sc.run.reopen')}
-              variant="secondary"
-              size="sm"
-              disabled={completing}
-              onPress={() => void reopenApp()}
-            />
-            {canShowRunDoneButton(project.status) ? (
-              <Button
-                label={t('common.done')}
-                size="sm"
-                disabled={completing || sendBlocked}
-                onPress={finishRun}
+        {searchOpen ? (
+          <View style={s.searchRow}>
+            <View style={s.searchInput}>
+              <Input
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t('sc.run.search.ph')}
+                autoFocus
+                maxLength={100}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+                accessibilityLabel={t('sc.run.search.open')}
               />
-            ) : null}
+            </View>
+            <IconButton icon="close" label={t('sc.run.search.close')} onPress={closeSearch} />
           </View>
-        </View>
-        <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
+        ) : null}
+        <CoachTarget id="run.progress">
+          <View style={s.headerRow}>
+            <View style={s.progressBar}>
+              <ProgressBar value={total > 0 ? (done / total) * 100 : 0} />
+            </View>
+            <Txt variant="meta" accessible accessibilityLabel={t('sc.run.progressA11y', { done, total })}>
+              {t('sc.run.progress', { done, total })}
+            </Txt>
+            {readOnly ? (
+              <Tag label={t('sc.run.readOnly')} tone="neutral" />
+            ) : (
+              <View style={s.headerActions}>
+                <Button
+                  label={t('sc.run.reopen')}
+                  variant="secondary"
+                  size="sm"
+                  disabled={completing}
+                  onPress={() => void reopenApp()}
+                />
+                {canShowRunDoneButton(project.status) ? (
+                  <Button
+                    label={t('common.done')}
+                    size="sm"
+                    disabled={completing || sendBlocked}
+                    onPress={finishRun}
+                  />
+                ) : null}
+              </View>
+            )}
+          </View>
+        </CoachTarget>
+        <CoachTarget id="run.search">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.chips}>
+            {TC_STATUS_FILTERS.map((f) => (
+              <Chip
+                key={f}
+                label={t(`sc.run.filter.${f}`, { n: counts[f] })}
+                selected={statusFilter === f}
+                onPress={() => setStatusFilter(f)}
+              />
+            ))}
+          </ScrollView>
+        </CoachTarget>
       </View>
-      </CoachTarget>
 
       <Content {...coachScroll}>
         {syncLinked ? (
@@ -860,77 +902,27 @@ export default function ScenarioRunScreen({
             localResultOf={(tcId) => entryFor(tcId).result}
           />
         ) : null}
-        <CoachTarget id="run.link">
-        <Card>
-          <Field label={t('sc.confluence.linkLabel')}>
-            <View style={s.fieldRow}>
-              <View style={s.fieldInput}>
-                <Input
-                  value={linkUrl}
-                  onChangeText={setFolderUrl}
-                  editable={!sendBlocked && !hasScPage}
-                  placeholder={t('sc.run.folderPh')}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                  accessibilityLabel={t('sc.confluence.linkLabel')}
-                />
-              </View>
-              {hasScPage && canShowCopyIcon(scPageUrl) ? (
-                <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(scPageUrl)} />
-              ) : null}
-            </View>
-          </Field>
-          {folderError ? <Notice text={tm(folderError)} tone="danger" icon="alert-circle-outline" /> : null}
-          {hasScPage ? (
-            <Button label={t('sc.run.openScPage')} variant="secondary" icon="open-outline" onPress={openScPage} />
-          ) : null}
-          <ShareProjectButton
-            projectId={project.id}
-            title={project.title}
-            scPageUrl={scPageUrl}
-            session={session}
-            displayName={testerDisplayName ?? undefined}
-          />
-          <CollaboratorList projectId={project.id} />
+        {/* Phase 13 (Requirement 79.2): field folder Confluence hanya selama project belum punya SC Page. Link SC Page,
+            Share, Collaborators, dan Jira Test Set ada di Detail Project. */}
+        {!hasScPage && !readOnly ? (
+          <Card>
+            <Field label={t('sc.confluence.linkLabel')}>
+              <Input
+                value={linkUrl}
+                onChangeText={setFolderUrl}
+                editable={!sendBlocked}
+                placeholder={t('sc.run.folderPh')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                accessibilityLabel={t('sc.confluence.linkLabel')}
+              />
+            </Field>
+            {folderError ? <Notice text={tm(folderError)} tone="danger" icon="alert-circle-outline" /> : null}
+          </Card>
+        ) : null}
 
-          {showJiraRow ? (
-            <>
-              <Field label={t('sc.run.jiraRow')}>
-                <View style={s.fieldRow}>
-                  <View style={s.fieldInput}>
-                    <Input
-                      value={jiraFieldValue}
-                      editable={false}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      accessibilityLabel={t('sc.run.jiraRow')}
-                    />
-                  </View>
-                  {jiraRow.url !== null && canShowCopyIcon(jiraRow.url) ? (
-                    <CopyLinkButton label={t('sc.run.copyLink')} onPress={() => void copyLink(jiraRow.url ?? '')} />
-                  ) : null}
-                </View>
-              </Field>
-              {jiraRow.kind === 'link' ? (
-                <Button label={t('sc.run.openTestSet')} variant="secondary" icon="open-outline" onPress={openTestSet} />
-              ) : null}
-              {jiraRow.showCreateButton ? (
-                <Button
-                  label={t('sc.run.jiraCreate')}
-                  variant="secondary"
-                  icon="cloud-upload-outline"
-                  loading={jiraSyncing}
-                  disabled={jiraSyncing}
-                  onPress={() => void createJiraTests()}
-                />
-              ) : null}
-            </>
-          ) : null}
-        </Card>
-        </CoachTarget>
-
-        {testCases.map((tc, index) => {
+        {visible.map(({ tc, index }, pos) => {
           const entry = entryFor(tc.id);
           // Kirim TC ini bila ada evidence belum terkirim ATAU status berbeda dari status terakhir yang
           // tersinkron/terkirim (Requirement 9.2). Tidak ada penguncian status atau evidence untuk TC terkirim.
@@ -950,7 +942,7 @@ export default function ScenarioRunScreen({
               evidence={entry.evidence}
               expanded={openId === tc.id}
               onToggle={() => toggle(tc.id)}
-              onSetResult={(value: RunResult | null) => commitEntry(tc.id, { ...entry, result: value })}
+              onSetResult={(value: RunResult | null) => setResult(tc.id, value)}
               onAddEvidence={(source, device) => void addEvidence(tc.id, source, device)}
               onRemoveEvidence={(evidenceId) => void removeEvidence(tc.id, evidenceId)}
               onOpenEvidence={setViewing}
@@ -966,24 +958,42 @@ export default function ScenarioRunScreen({
               removing={deleting?.tcId === tc.id}
               jiraTestKey={jiraTestLabel(project, tc.id)}
               syncMarkers={tcSyncMarkers(tc.id, sync)}
+              readOnly={readOnly}
             />
           );
-          // Hanya test case pertama yang menjadi sasaran tur (run.tc).
-          return index === 0 ? (
-            <CoachTarget key={tc.id} id="run.tc">
-              {row}
-            </CoachTarget>
+          // Hanya test case pertama yang tampil menjadi sasaran tur (run.tc), Requirement 87.4.
+          const target =
+            pos === 0 ? (
+              <CoachTarget key={tc.id} id="run.tc">
+                {row}
+              </CoachTarget>
+            ) : (
+              row
+            );
+          // TC fokus dibungkus View agar posisinya diketahui untuk digulir (Requirement 86.1).
+          return tc.id === focusTcId ? (
+            <View key={tc.id} onLayout={(e) => scrollToFocus(e.nativeEvent.layout.y)}>
+              {target}
+            </View>
           ) : (
-            row
+            target
           );
         })}
 
-        {excludedCount > 0 ? (
+        {testCases.length > 0 && visible.length === 0 ? (
+          <EmptyState
+            body={t('sc.run.filter.empty')}
+            action={<Button label={t('sc.run.filter.reset')} variant="secondary" size="sm" onPress={resetFilter} />}
+          />
+        ) : null}
+
+        {excludedCount > 0 && !readOnly ? (
           <Notice text={t('sc.sync.excluded', { n: excludedCount })} tone="warn" icon="information-circle-outline" />
         ) : null}
-        {sendError !== null && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
+        {sendError !== null && !readOnly && <Notice text={sendError} tone="danger" icon="alert-circle-outline" />}
 
-        {testCases.length > 0 ? (
+        {/* Kirim Semua tetap memakai semua TC, bukan hanya yang tampil (Requirement 87.6). */}
+        {testCases.length > 0 && !readOnly ? (
           <CoachTarget id="run.sendAll">
             <Button
               label={t('sc.send.all')}
@@ -1006,6 +1016,7 @@ export default function ScenarioRunScreen({
       ) : null}
 
       {confirmDialogView}
+      {completeDialog}
 
       <EvidenceViewer item={viewing} onClose={() => setViewing(null)} />
     </Screen>
@@ -1015,8 +1026,10 @@ export default function ScenarioRunScreen({
 const useStyles = makeStyles((c) => ({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headerActions: { flexDirection: 'row', gap: 8 },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  fieldInput: { flex: 1 },
+  progressBar: { flex: 1, minWidth: 40 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  searchInput: { flex: 1 },
+  chips: { flexDirection: 'row', gap: 8 },
   header: {
     backgroundColor: c.surface,
     borderBottomWidth: 1,

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Modal, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Button, Txt } from './ui';
 import { useI18n } from '../i18n/I18nProvider';

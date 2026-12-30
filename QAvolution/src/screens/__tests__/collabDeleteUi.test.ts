@@ -66,9 +66,13 @@ describe('ProjectDetailScreen: pilihan hapus (Requirement 15.1)', () => {
     for (const file of [banner, card, dialogs, runnerHook, inboxHook]) expect(codeOf(file)).not.toMatch(/Alert\.alert/);
   });
 
+  // Phase 13 Draft Redesign: editor kini memakai ChoiceDialog untuk selisih TC saat approve (sc.review.diff.*), bukan
+  // untuk hapus. Hapus Draft tetap HapusDialog tanpa pilihan hapus bersama.
   it('alur Draft di ScenarioEditorScreen tidak berubah (tanpa pilihan hapus bersama)', () => {
     expect(editor).toMatch(/import HapusDialog from/);
-    expect(editor).not.toMatch(/ChoiceDialog|cdel\./);
+    expect(editor).not.toMatch(/cdel\./);
+    expect(editor.match(/<ChoiceDialog/g)).toHaveLength(1);
+    expect(editor).toMatch(/<ChoiceDialog\s+visible=\{approve\.review !== null\}\s+title=\{t\('sc\.review\.diff\.title'\)\}/);
   });
 });
 

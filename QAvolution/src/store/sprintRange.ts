@@ -6,6 +6,7 @@
 // the input state itself when nothing changes.
 
 import type { AppState } from '../types/workspace';
+import { computeSprintWindow, windowFromRange, type SprintWindow } from '../utils/sprint';
 
 export type SprintRangeValue = { start: string; end: string };
 
@@ -52,6 +53,24 @@ export function sprintRangeFor(state: AppState, productId: string): SprintRangeV
   if (!ranges || !Object.prototype.hasOwnProperty.call(ranges, productId)) return null;
   const value = ranges[productId];
   return isValidSprintRangeValue(value) ? { start: value.start, end: value.end } : null;
+}
+
+/** ISO YYYY-MM-DD to a local-midnight Date; null when unreadable. */
+export function isoToLocalDate(iso: string): Date | null {
+  const m = ISO_DATE.exec(iso);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/**
+ * Phase 13 (Requirement 98.1): the sprint window of a product. The valid custom range when
+ * stored, otherwise the automatic window from `now`. A null product uses the automatic window.
+ */
+export function sprintWindowFor(state: AppState, productId: string | null, now: Date): SprintWindow {
+  const range = productId === null ? null : sprintRangeFor(state, productId);
+  const start = range ? isoToLocalDate(range.start) : null;
+  const end = range ? isoToLocalDate(range.end) : null;
+  return start && end ? windowFromRange(start, end) : computeSprintWindow(now);
 }
 
 /**

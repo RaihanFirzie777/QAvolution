@@ -1,11 +1,10 @@
-// Teks untuk Preview SC Page (screens/ScPreviewScreen.tsx, components/ScDocumentView.tsx, tombol di Detail Project).
+// Teks untuk Preview SC Page (screens/ScPreviewScreen.tsx, components/ScDocumentView.tsx, aksi di Sheet_Aksi_Proyek).
 // Prefix key: "scp."
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
     'scp.title': 'Preview SC Page',
     'scp.open': 'Preview SC Page',
-    'scp.open.a11y': 'Buka pratinjau SC Page project ini',
     'scp.back': 'Kembali',
     'scp.back.a11y': 'Tutup pratinjau SC Page',
 
@@ -68,7 +67,6 @@ export default {
   en: {
     'scp.title': 'Preview SC Page',
     'scp.open': 'Preview SC Page',
-    'scp.open.a11y': 'Open the SC Page preview of this project',
     'scp.back': 'Back',
     'scp.back.a11y': 'Close the SC Page preview',
 

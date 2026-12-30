@@ -3,7 +3,6 @@
 export default {
   id: {
     'ws.title': 'Workspace',
-    'ws.crumb.reviewPage': 'Halaman Review',
     'ws.pickFirst': 'Pilih produk di Dashboard terlebih dahulu',
     'ws.openDashboard': 'Buka Dashboard',
     'ws.projects': 'Scenario Project',
@@ -67,7 +66,6 @@ export default {
   },
   en: {
     'ws.title': 'Workspace',
-    'ws.crumb.reviewPage': 'Review page',
     'ws.pickFirst': 'Select a product in the Dashboard first',
     'ws.openDashboard': 'Open Dashboard',
     'ws.projects': 'Scenario projects',

@@ -9,31 +9,26 @@ const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 const run = read('screens/scenario/ScenarioRunScreen.tsx');
 const detail = read('screens/ProjectDetailScreen.tsx');
 
-describe('ScenarioRunScreen: baris Jira Test Set untuk project tertaut', () => {
-  it('memakai fungsi murni showJiraTestSetRow', () => {
-    expect(run).toMatch(/showJiraTestSetRow,?\s*\n?\s*\}?\s*from '\.\.\/\.\.\/store\/scenarioJira'/);
-    expect(run).toMatch(/const showJiraRow = showJiraTestSetRow\(project\)/);
-  });
-
-  it('Field jiraRow, tombol buka Test Set, dan tombol buat berada di dalam kondisi showJiraRow', () => {
-    const start = run.indexOf('{showJiraRow ? (');
-    expect(start).toBeGreaterThan(-1);
-    const end = run.indexOf('</Card>', start);
-    const block = run.slice(start, end);
-    expect(block).toMatch(/<Field label=\{t\('sc\.run\.jiraRow'\)\}>/);
-    expect(block).toMatch(/sc\.run\.openTestSet/);
-    expect(block).toMatch(/sc\.run\.jiraCreate/);
-    // Tidak ada render label jiraRow di luar blok kondisi.
-    const outside = run.slice(0, start) + run.slice(end);
-    expect(outside).not.toMatch(/<Field label=\{t\('sc\.run\.jiraRow'\)\}>/);
-    expect(outside).not.toMatch(/label=\{t\('sc\.run\.jiraCreate'\)\}/);
+// Phase 13 (Requirement 79.1): baris Jira Test Set tidak lagi ada di halaman testing.
+describe('ScenarioRunScreen: tanpa baris Jira Test Set', () => {
+  it('tidak memuat field, tombol buka, maupun tombol buat Test Set', () => {
+    expect(run).not.toMatch(/showJiraTestSetRow|jiraTestSetRowState|showJiraRow/);
+    expect(run).not.toMatch(/sc\.run\.jiraRow|sc\.run\.openTestSet|sc\.run\.jiraCreate/);
   });
 });
 
-describe('ProjectDetailScreen: tanpa baris Jira Test Set', () => {
-  it('hanya menampilkan key Jira Test per TC, tidak ada field Test Set', () => {
-    expect(detail).toMatch(/jiraTestKeyOf=\{\(id\) => jiraTestLabel\(project, id\)\}/);
+// Phase 13 task 74.2 (Requirement 76.5): Baris_Test_Set pindah ke Detail Project dan tetap disembunyikan untuk
+// project tertaut lewat showJiraTestSetRow. Phase 13 Part 2 (Requirement 83.1, 83.3): chip Set dan sheet Test Set.
+describe('ProjectDetailScreen: chip dan sheet Test Set, tersembunyi untuk project tertaut', () => {
+  it('memakai jiraTestSetRowState dan showJiraTestSetRow; testSet null untuk project tertaut', () => {
+    // Key Jira Test per TC tampil di layar run (daftar TC Detail sudah diganti Recent Activity).
+    expect(run).toContain('jiraTestKey={jiraTestLabel(project, tc.id)}');
+    expect(detail).not.toMatch(/jiraTestKeyOf|jiraTestLabel/);
+    expect(detail).toContain('const jiraRow = jiraTestSetRowState(project, testCases);');
+    expect(detail).toMatch(/const testSet = showJiraTestSetRow\(project\)\s*\?\s*\{ row: jiraRow,[\s\S]*?\}\s*:\s*null;/);
+    expect(detail).toContain('testSet={testSet ? { key: testSet.key } : null}');
+    expect(detail).toMatch(/\{testSet \? \(\s*<JiraTestSetSheet/);
+    // Field Test Set lama tidak dipakai di Detail.
     expect(detail).not.toMatch(/sc\.run\.jiraRow/);
-    expect(detail).not.toMatch(/jiraTestSetRowState/);
   });
 });

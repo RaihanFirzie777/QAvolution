@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { parseCsv } from '../csvParser';
-import { writeCsv } from '../csvWriter';
+import { writeCsv } from './csvTestWriter';
 
 // Feature: phase8-scenario-generator, Property 1: Round-trip CSV
 // Untuk setiap tabel valid t, parseCsv(writeCsv(t)) menghasilkan { ok: true, rows: t }.

@@ -86,7 +86,9 @@ describe('MainTabNavigator: titik buka project', () => {
   it('changeFlow mencatat pembukaan editor, review, dan run', () => {
     const start = nav.indexOf('const changeFlow = ');
     const body = nav.slice(start, nav.indexOf('const openWorkspaceProject', start));
-    expect(body).toMatch(/next\.step === 'editor' \|\| next\.step === 'review' \|\| next\.step === 'run'/);
+    // Phase 13 Draft Redesign: step review dihapus.
+    expect(body).toMatch(/next\.step === 'editor' \|\| next\.step === 'run'/);
+    expect(body).not.toMatch(/'review'/);
     expect(body).toMatch(/openProject\(next\.projectId\)/);
   });
 

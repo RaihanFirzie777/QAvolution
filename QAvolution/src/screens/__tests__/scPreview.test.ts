@@ -25,23 +25,19 @@ const NEW_FILES = ['components/ScDocumentView.tsx', 'screens/ScPreviewScreen.tsx
 describe('ProjectDetailScreen: tombol dan sub-layar Preview SC Page', () => {
   const src = read('screens/ProjectDetailScreen.tsx');
 
-  it('pd.preview tepat sebelum pd.share, satu kali (Requirement 32.1)', () => {
-    const preview = src.indexOf('<CoachTarget id="pd.preview">');
-    const share = src.indexOf('<CoachTarget id="pd.share">');
-    expect(preview).toBeGreaterThan(0);
-    expect(share).toBeGreaterThan(preview);
-    expect(src.match(/<CoachTarget id="pd\.preview">/g)).toHaveLength(1);
-    // Tidak ada sasaran coach lain di antara tombol Preview dan Share Project.
-    const between = src.slice(preview + 1, share);
-    expect(between).not.toContain('<CoachTarget');
-    expect(between).toContain("label={t('scp.open')}");
-    expect(between).toContain("accessibilityLabel={t('scp.open.a11y')}");
-    expect(between).toContain('onPress={() => setPreviewOpen(true)}');
-    expect(between).toContain(') : null}');
+  // Phase 13 (Requirement 75.2, 75.5, 75.8): Preview SC Page pindah ke Sheet_Aksi_Proyek; tombol terpisah di Detail
+  // dan sasaran pd.preview dihapus.
+  it('Preview SC Page dibuka dari Sheet_Aksi_Proyek lewat setPreviewOpen(true), tanpa tombol terpisah', () => {
+    expect(src).not.toContain('<CoachTarget id="pd.preview">');
+    expect(src).not.toContain("label={t('scp.open')}");
+    const sheet = src.slice(src.indexOf('<ProjectActionsSheet'), src.indexOf('/>', src.indexOf('<ProjectActionsSheet')));
+    expect(sheet).toContain('onPreview={() => setPreviewOpen(true)}');
+    // Phase 13 Part 2 (Requirement 84.1): baris sheet memakai SheetActionRow.
+    expect(read('components/project/ProjectActionsSheet.tsx')).toContain("label={t('scp.open')}");
   });
 
-  it('tombol hanya tampil bila project punya minimal satu test case (Requirement 32.1, 32.2)', () => {
-    expect(src).toMatch(/\{testCases\.length > 0 \? \(\s*<CoachTarget id="pd\.preview">/);
+  it('aksi Preview aktif hanya bila project punya minimal satu test case (Requirement 32.1, 32.2)', () => {
+    expect(src).toContain('testCaseCount: testCases.length,');
     expect(src).toContain('const testCases = useMemo(() => scenarioTestCasesForProject(state, projectId), [state, projectId]);');
   });
 
@@ -211,7 +207,7 @@ describe('kunci i18n scp.*', () => {
   });
 
   it('setiap kunci scp.* yang dipakai di sumber tersedia di id dan en', () => {
-    const files = [...NEW_FILES, 'screens/ProjectDetailScreen.tsx'];
+    const files = [...NEW_FILES, 'screens/ProjectDetailScreen.tsx', 'components/project/ProjectActionsSheet.tsx'];
     const used = new Set<string>();
     for (const rel of files) for (const m of read(rel).matchAll(/'(scp\.[^']+)'/g)) used.add(m[1]);
     expect(used.size).toBeGreaterThan(0);

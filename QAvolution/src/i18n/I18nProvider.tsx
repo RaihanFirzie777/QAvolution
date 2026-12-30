@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { getLocales } from 'expo-localization';
 import { loadPrefs, savePrefs, type Lang } from '../utils/prefsStorage';
 import { DICT } from './locales';
-import { translateMessage } from './messages';
+import { localizeId, translateMessage } from './messages';
 
 export type { Lang };
 export type Vars = Record<string, string | number>;
@@ -15,6 +15,7 @@ type I18nValue = {
   /**
    * Terjemahkan teks yang berasal dari service/store/data (pesan validasi, error Confluence,
    * status seperti "Aktif"). Teks aslinya tetap Bahasa Indonesia agar test service tidak berubah.
+   * Bahasa id memakai localizeId (pesan BRIAM dari services/briam.ts tampil sebagai BRIlian ID).
    */
   tm: (message: string | null | undefined) => string;
   /** Locale untuk toLocaleString / toLocaleDateString. */
@@ -27,7 +28,7 @@ const FALLBACK: I18nValue = {
   lang: 'id',
   setLang: () => {},
   t: (key, vars) => translate('id', key, vars),
-  tm: (m) => m ?? '',
+  tm: (m) => (m ? localizeId(m) : ''),
   locale: 'id-ID',
 };
 
@@ -75,7 +76,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       lang,
       setLang,
       t: (key, vars) => translate(lang, key, vars),
-      tm: (m) => (m ? (lang === 'en' ? translateMessage(m) : m) : ''),
+      tm: (m) => (m ? (lang === 'en' ? translateMessage(m) : localizeId(m)) : ''),
       locale: lang === 'en' ? 'en-GB' : 'id-ID',
     }),
     [lang, setLang],

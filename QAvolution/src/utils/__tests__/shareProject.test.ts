@@ -156,17 +156,16 @@ describe('shareFailureKey', () => {
 });
 
 describe('kunci locale Bagikan project', () => {
+  // Phase 13 (Requirement 78.4): tombol Bagikan dihapus; label tombol, teks menyiapkan, kode saat ini, dan label
+  // "Buat kode baru" tidak dipakai lagi (aksi ada di Sheet_Aksi_Proyek dan header Collaborators).
+  const REMOVED = ['sc.share.button', 'sc.share.preparing', 'sc.share.currentCode', 'sc.share.newCode'];
   const KEYS = [
-    'sc.share.button',
     'sc.share.disabledHint',
     'sc.share.failed',
     'sc.share.message',
     'sc.share.codeLine',
     'sc.share.creatorOnly',
-    'sc.share.preparing',
-    'sc.share.currentCode',
     'sc.share.linkCopied',
-    'sc.share.newCode',
     'sc.share.newCode.title',
     'sc.share.newCode.message',
     'sc.share.newCode.confirm',
@@ -185,13 +184,15 @@ describe('kunci locale Bagikan project', () => {
       expect(DICT.id[k]?.trim()).toBeTruthy();
       expect(DICT.en[k]?.trim()).toBeTruthy();
     }
-    expect(DICT.id['sc.share.button']).toBe('Bagikan project');
-    expect(DICT.en['sc.share.button']).toBe('Share project');
+    for (const k of REMOVED) {
+      expect(DICT.id[k]).toBeUndefined();
+      expect(DICT.en[k]).toBeUndefined();
+    }
     expect(DICT.id['sc.share.disabledHint']).toBe('Setujui project dulu agar bisa dibagikan');
     expect(DICT.en['sc.share.disabledHint']).toBe('Approve the project first to share it');
     expect(DICT.id['sc.share.creatorOnly']).toBe('Hanya pembuat project yang dapat membagikan');
     expect(DICT.en['sc.share.creatorOnly']).toBe('Only the project creator can share');
-    expect(DICT.id['sc.share.newCode']).toBe('Buat kode baru');
+    expect(DICT.id['sc.share.newCode.confirm']).toBe('Buat kode baru');
     expect(DICT.id['sc.share.codeLine']).toBe('Kode: {code}');
     expect(Object.keys(DICT.id).sort()).toEqual(Object.keys(DICT.en).sort());
   });
@@ -212,63 +213,79 @@ describe('kunci locale Bagikan project', () => {
   });
 });
 
-describe('wiring tombol Bagikan project', () => {
-  const button = read('components/ShareProjectButton.tsx');
+describe('wiring Bagikan project', () => {
+  // Phase 13 (Requirement 78): logika share, salin, dan buat kode baru ada di hook useShareProject; tombol
+  // ShareProjectButton dihapus. Detail Project memakai hook untuk Sheet_Aksi_Proyek dan header Collaborators.
+  const hook = read('hooks/useShareProject.ts');
+  // Phase 13 Part 2 (Requirement 83.4): tombol Copy dan New pindah ke kartu kode di sheet Collaborators.
+  const collab = read('components/project/CollaboratorsSheet.tsx');
+
+  it('ShareProjectButton dihapus dan tidak dirujuk lagi', () => {
+    expect(fs.existsSync(path.join(SRC, 'components/ShareProjectButton.tsx'))).toBe(false);
+  });
 
   it('Pembuat: prepareShareLink lalu Share.share dengan pesan dari buildShareMessage, galat ditangani, tanpa paket baru', () => {
-    expect(button).toMatch(/import \{ Share, View \} from 'react-native'/);
-    expect(button).toMatch(/prepareShareLink\(projectId, session as Session, displayName\)/);
-    expect(button).toMatch(/buildShareMessage\(\{ title, link: out\.link, code: out\.code, locale: lang \}\)/);
-    expect(button).toMatch(/Share\.share\(\{ message \}\)/);
-    expect(button).toMatch(/catch \{/);
-    expect(button).toMatch(/icon="share-social-outline"/);
-    expect(button).toMatch(/t\('sc\.share\.button'\)/);
-    expect(button).toMatch(/loading=\{busy === 'share'\}/);
+    expect(hook).toMatch(/import \{ Share \} from 'react-native'/);
+    expect(hook).toMatch(/prepareShareLink\(projectId, session as Session, displayName\)/);
+    expect(hook).toMatch(/buildShareMessage\(\{ title, link: out\.link, code: out\.code, locale: lang \}\)/);
+    expect(hook).toMatch(/Share\.share\(\{ message \}\)/);
+    expect(hook).toMatch(/catch \{/);
+    expect(hook).toMatch(/if \(busyRef\.current \|\| !session\) return null;/);
+    expect(hook).toMatch(/setBusy\(kind\)/);
   });
 
   it('hasil gagal menjadi snackbar lewat shareFailureKey, tanpa crash', () => {
-    expect(button).toMatch(/snackbar\.show\(t\(shareFailureKey\(reason\)\)\)/);
-    expect(button).toMatch(/if \(!out\.ok\) \{\s*showFailure\(out\.reason\)/);
+    expect(hook).toMatch(/snackbar\.show\(t\(shareFailureKey\(reason\)\)\)/);
+    expect(hook).toMatch(/if \(!out\.ok\) \{\s*showFailure\(out\.reason\)/);
   });
 
-  it('salin link menyalin link berkode hasil prepareShareLink, bukan link SC polos', () => {
-    expect(button).toMatch(/import CopyLinkButton from '\.\/CopyLinkButton'/);
-    expect(button).toMatch(/showCopy && canShare \? <CopyLinkButton/);
-    expect(button).toMatch(/copyText\(out\.link\)/);
-    expect(button).not.toMatch(/copyText\(url\)/);
+  it('salin link menyalin link berkode hasil prepareShareLink, bukan link SC polos (tombol salin di Collaborators)', () => {
+    expect(hook).toMatch(/copyText\(out\.link\)/);
+    expect(hook).not.toMatch(/copyText\(url\)/);
+    expect(collab).toContain('onPress={shareTools.onCopy}');
   });
 
-  it('"Buat kode baru": konfirmasi bernada bahaya sebelum rotateShareLink', () => {
-    expect(button).toMatch(/useConfirmDialog\(\)/);
-    expect(button).toMatch(/tone: 'danger'/);
-    expect(button).toMatch(/onConfirm: \(\) => void rotate\(\)/);
-    expect(button).toMatch(/rotateShareLink\(projectId, session as Session, displayName\)/);
-    expect(button).toMatch(/t\('sc\.share\.newCode'\)/);
-    expect(button).toMatch(/\{dialog\}/);
+  it('"Buat kode baru": konfirmasi bernada bahaya sebelum rotateShareLink (tombol di Collaborators)', () => {
+    expect(hook).toMatch(/useConfirmDialog\(\)/);
+    expect(hook).toMatch(/tone: 'danger'/);
+    expect(hook).toMatch(/onConfirm: \(\) => void rotate\(\)/);
+    expect(hook).toMatch(/rotateShareLink\(projectId, session as Session, displayName\)/);
+    expect(hook).toMatch(/if \(busyRef\.current\) return;\s*confirm\(\{/);
+    expect(collab).toContain('onPress={shareTools.onRotate}');
   });
 
-  it('project tertaut diganti petunjuk, Draft nonaktif dengan petunjuk', () => {
-    expect(button).toMatch(/shareRoleOf\(\{ scPage: \{ pageUrl: url \}, scShared: project\?\.scShared \}\)/);
-    expect(button).toMatch(/if \(role === 'linked'\) \{\s*return <Txt variant="small">\{t\('sc\.share\.creatorOnly'\)\}<\/Txt>;/);
-    expect(button).toMatch(/const canShare = role === 'creator'/);
-    expect(button).toMatch(/!canShare \? <Txt variant="small">\{t\('sc\.share\.disabledHint'\)\}<\/Txt> : null/);
-    expect(button).toMatch(/disabled=\{!enabled \|\|/);
+  it('project tertaut dan Draft: aksi Share nonaktif dengan petunjuk di Sheet_Aksi_Proyek', () => {
+    expect(hook).toMatch(/shareRoleOf\(\{ scPage: \{ pageUrl: url \}, scShared: project\?\.scShared \}\)/);
+    expect(hook).toMatch(/const canShare = role === 'creator'/);
+    expect(hook).toMatch(/const enabled = canShare && session !== null/);
+    const actions = read('utils/projectActions.ts');
+    // Phase 13 Part 2 (Requirement 84.3): alasan singkat lewat reasonKey.
+    expect(actions).toContain("share = off('sc.share.creatorOnly')");
+    expect(actions).toContain("share = off('sc.share.disabledHint')");
   });
 
-  it('Detail project memakai tombol dengan projectId, sesi, salin link, dan scPage project', () => {
+  it('hook tanpa Alert', () => {
+    expect(hook).not.toMatch(/\bAlert\b/);
+  });
+
+  it('Detail project memakai useShareProject dengan projectId, sesi, dan scPage project; Share lewat Sheet_Aksi_Proyek', () => {
     const detail = read('screens/ProjectDetailScreen.tsx');
-    expect(detail).toMatch(/import ShareProjectButton from '\.\.\/components\/ShareProjectButton'/);
+    // Phase 13 (Requirement 75.8, 78.3): tombol Share terpisah diganti aksi di sheet; dialog hook dirender.
+    expect(detail).not.toMatch(/ShareProjectButton/);
+    expect(detail).toMatch(/import \{ useShareProject \} from '\.\.\/hooks\/useShareProject'/);
     expect(detail).toMatch(
-      /<ShareProjectButton\s+projectId=\{projectId\}\s+title=\{project\.title\}\s+scPageUrl=\{project\.scPage\?\.pageUrl\}\s+session=\{session\}\s+showCopy\s*\/>/,
+      /useShareProject\(\{\s*projectId,\s*title: project\?\.title \?\? '',\s*scPageUrl: project\?\.scPage\?\.pageUrl,\s*session,\s*\}\)/,
     );
+    expect(detail).toContain('onShare={() => void share.share()}');
+    expect(detail).toContain('{share.dialog}');
+    expect(detail).toContain('shareRole: share.role,');
+    // Phase 13 Part 2 (Requirement 83.1, 83.4): kode saat ini tampil di chip dan sheet Collaborators, bukan di sheet aksi.
+    expect(detail).toContain('code: share.canShare ? share.currentCode : null');
+    expect(detail).toContain('code: share.currentCode,');
   });
 
-  it('halaman testing memakai tombol dengan projectId, sesi, dan link SC (salin link SC polos tetap ada)', () => {
+  it('halaman testing tidak lagi memuat tombol Bagikan dan salin link (Phase 13, Requirement 79.1)', () => {
     const run = read('screens/scenario/ScenarioRunScreen.tsx');
-    expect(run).toMatch(/import ShareProjectButton from '\.\.\/\.\.\/components\/ShareProjectButton'/);
-    expect(run).toMatch(
-      /<ShareProjectButton\s+projectId=\{project\.id\}\s+title=\{project\.title\}\s+scPageUrl=\{scPageUrl\}\s+session=\{session\}/,
-    );
-    expect(run).toMatch(/<CopyLinkButton label=\{t\('sc\.run\.copyLink'\)\}/);
+    expect(run).not.toMatch(/ShareProjectButton|useShareProject|CopyLinkButton/);
   });
 });

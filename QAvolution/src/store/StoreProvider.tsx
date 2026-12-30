@@ -60,6 +60,8 @@ import {
   markProjectCompleted as markProjectCompletedCommand,
   recordProjectActivity,
   renameProject as renameProjectCommand,
+  updateDraftInfo as updateDraftInfoCommand,
+  type DraftInfoInput,
   recordTcSendDraft,
   applyRemoteContent as applyRemoteContentCommand,
   applyRemoteResults as applyRemoteResultsCommand,
@@ -243,6 +245,8 @@ export type StoreContextValue = {
   markProjectCompleted: (projectId: string, tester: RunTester) => Validated<Project>;
   /** Mengganti nama project Draft (Req 69). Tidak mengubah status dan tidak menambah Recent History. */
   renameProject: (projectId: string, title: string) => Validated<Project>;
+  /** Phase 13 Draft Redesign: nama, folder Confluence, Epic, dan Jira Task project Draft (Requirement 90). */
+  updateDraftInfo: (projectId: string, input: DraftInfoInput) => Validated<Project>;
   /** Mencatat bahwa user membuka project (lastActivityAt), supaya naik di tabel project terbaru Dashboard. */
   openProject: (projectId: string) => void;
   // Phase 8 (Revisi R1): membuat project Draft beserta test case hasil impor dalam satu commit
@@ -1012,6 +1016,17 @@ export function StoreProvider({
     [commit],
   );
 
+  // Phase 13 Draft Redesign (Requirement 90): nama dan info project Draft dalam satu commit, tanpa Activity baru.
+  const updateDraftInfo = useCallback(
+    (projectId: string, input: DraftInfoInput): Validated<Project> => {
+      if (loadingRef.current) return LOADING_RESULT;
+      const out = updateDraftInfoCommand(stateRef.current, projectId, input);
+      if (out.result.ok && out.state !== stateRef.current) commit(touched(out.state, projectId));
+      return out.result;
+    },
+    [commit],
+  );
+
   // User membuka project (editor, run, review, atau detail). Satu commit kecil; di bawah ambang waktu tidak menyimpan.
   const openProject = useCallback(
     (projectId: string) => dispatch((s) => touchProject(s, projectId, new Date())),
@@ -1602,6 +1617,7 @@ export function StoreProvider({
       saveRunDraft,
       markProjectCompleted,
       renameProject,
+      updateDraftInfo,
       openProject,
       publishRun,
       retryPublish,
@@ -1661,6 +1677,7 @@ export function StoreProvider({
       saveRunDraft,
       markProjectCompleted,
       renameProject,
+      updateDraftInfo,
       openProject,
       publishRun,
       retryPublish,

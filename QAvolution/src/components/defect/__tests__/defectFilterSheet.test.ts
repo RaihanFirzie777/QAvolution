@@ -114,7 +114,8 @@ describe('DefectFilterSheet', () => {
   });
 
   it('draft dibuang saat ditutup: isi hanya dipasang saat terlihat dan draft mulai dari applied', () => {
-    expect(frame).toContain('{visible ? (');
+    // Phase 13 Part 2: isi dipasang selama mounted (terlihat atau animasi tutup), lalu dilepas.
+    expect(frame).toContain('{mounted ? (');
     expect(src).toContain('useState<DefectFilters>(applied)');
   });
 

@@ -1,5 +1,5 @@
 // Teks bersama prefix "hist.": judul Defect Tracker (screens/DefectTrackerScreen.tsx), status dan hapus
-// project (ProjectDetail, Scenario Editor/Review), serta pesan tautan Confluence (RunCard, Scenario Run).
+// project (ProjectDetail, Scenario Editor/Review), serta pesan tautan Confluence (RunSummaryCard, Scenario Run).
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
@@ -14,7 +14,6 @@ export default {
     'hist.openLinkFailed': 'Tidak dapat membuka tautan Confluence',
     'hist.noSession': 'Sesi login tidak tersedia',
     'hist.open': 'Buka di Confluence',
-    'hist.scPage.open': 'Lihat page SC di Confluence',
     'hist.send': 'Kirim ke Confluence',
     'hist.resend': 'Kirim ulang',
     'hist.details.show': 'Lihat detail',
@@ -35,16 +34,10 @@ export default {
     'hist.project.delete': 'Hapus',
     'ws.tc.status': 'Status Test Case',
     'ws.tc.none': 'Belum ada test case',
-    'hist.project.delete.a11y': 'Hapus {title}',
     'hist.project.status.Draft': 'Draft',
     'hist.project.status.Approved': 'Disetujui',
     'hist.project.status.Completed': 'Selesai',
     // Phase 12 task 52.3 (Requirement 50): baris dan dialog Jira Task di Detail Project.
-    'hist.project.jiraTask.label': 'Jira Task',
-    'hist.project.jiraTask.empty': 'Belum ada Jira Task',
-    'hist.project.jiraTask.add': 'Tambah',
-    'hist.project.jiraTask.edit': 'Ubah',
-    'hist.project.jiraTask.open': 'Buka di Jira',
     'hist.project.jiraTask.saved': 'Jira Task disimpan',
     'hist.project.jiraTask.openFailed': 'Tautan Jira tidak dapat dibuka',
     'hist.project.jiraTask.dialog.title': 'Jira Task',
@@ -66,7 +59,6 @@ export default {
     'hist.openLinkFailed': 'Could not open the Confluence link',
     'hist.noSession': 'Login session not available',
     'hist.open': 'Open in Confluence',
-    'hist.scPage.open': 'View SC page in Confluence',
     'hist.send': 'Send to Confluence',
     'hist.resend': 'Resend',
     'hist.details.show': 'Show details',
@@ -87,15 +79,9 @@ export default {
     'hist.project.delete': 'Delete',
     'ws.tc.status': 'Test Case status',
     'ws.tc.none': 'No test cases yet',
-    'hist.project.delete.a11y': 'Delete {title}',
     'hist.project.status.Draft': 'Draft',
     'hist.project.status.Approved': 'Approved',
     'hist.project.status.Completed': 'Completed',
-    'hist.project.jiraTask.label': 'Jira Task',
-    'hist.project.jiraTask.empty': 'No Jira Task yet',
-    'hist.project.jiraTask.add': 'Add',
-    'hist.project.jiraTask.edit': 'Edit',
-    'hist.project.jiraTask.open': 'Open in Jira',
     'hist.project.jiraTask.saved': 'Jira Task saved',
     'hist.project.jiraTask.openFailed': 'Could not open the Jira link',
     'hist.project.jiraTask.dialog.title': 'Jira Task',

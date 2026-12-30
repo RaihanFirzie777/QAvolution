@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { parseCsv } from '../csvParser';
-import { writeCsv } from '../csvWriter';
+import { writeCsv } from './csvTestWriter';
 import { findHeaderRow, mapDefectRows, markDuplicates, parseDefectDate } from '../defectImport';
 
 // Phase 10 Part 3, task 1.2. **Validates: Requirements 4.2, 4.3, 4.4, 4.5, 4.7, 5.2**

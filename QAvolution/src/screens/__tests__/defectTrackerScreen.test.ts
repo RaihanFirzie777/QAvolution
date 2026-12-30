@@ -15,6 +15,8 @@
 // **Validates: Requirements 67.21**
 // Phase 12 Enhancement 2 (task 68.4): Defect_Rate dari pencarian kedua di efek grafik dan TC Project_Cakupan.
 // **Validates: Requirements 68.9, 68.10, 68.11, 68.12, 68.13**
+// Phase 13 (task 98.4): Defect_Rate dari Total_Defect grafik dan dua Pencarian_Kategori, props categories dan scopeLabel.
+// **Validates: Requirements 100.1, 100.2, 100.3, 100.4, 100.5, 100.6, 102.4**
 import * as fs from 'fs';
 import * as path from 'path';
 import { DICT } from '../../i18n/locales';
@@ -44,8 +46,12 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
       expect(typeof DICT[lang]['defect.page.noTask']).toBe('string');
       expect(typeof DICT[lang]['defect.page.noScope']).toBe('string');
     }
+    // Phase 13 (task 100.1, Requirement 102.1): noTask menyebut Cakupan_Bawaan baru (In Progress atau Done di sprint ini).
     expect(DICT.id['defect.page.noTask']).toBe(
-      'Belum ada project In Progress dengan Jira Task. Tambahkan Jira Task di Detail Project.',
+      'Belum ada project In Progress atau project Done yang dibuat di sprint ini dengan Jira Task. Tambahkan Jira Task di Detail Project.',
+    );
+    expect(DICT.en['defect.page.noTask']).toBe(
+      'No In Progress project or Done project created this sprint has a Jira Task yet. Add a Jira Task in Project Detail.',
     );
     expect(DICT.id['defect.page.noScope']).toBe('Project yang dipilih belum punya Jira Task. Ubah filter.');
     // Phase 12 Part 2 (task 55.3): tombol Buat Tiket Temuan diganti item Manual di FAB Defect.
@@ -60,7 +66,14 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
       expect(src).toContain(`<${name}`);
     }
     expect(src).not.toContain('DefectGroupFilter');
-    expect(src).toContain('scopeKeysFor(state.projects, state.activeProductId, applied)');
+    // Phase 13 (task 96.6, Requirement 98.7): Cakupan_Bawaan memakai jendela sprint bersama Dashboard.
+    expect(src).toContain("import { sprintWindowFor } from '../store/sprintRange';");
+    expect(src).toContain('const sprintWindow = sprintWindowFor(state, state.activeProductId, new Date());');
+    expect(src).toContain(
+      'const windowKey = `${sprintWindow.startDate.getTime()}-${sprintWindow.endDate.getTime()}`;',
+    );
+    expect(src).toContain('scopeKeysFor(state.projects, state.activeProductId, applied, sprintWindow)');
+    expect(src).toContain('[state.projects, state.activeProductId, applied, windowKey]');
     expect(src).toContain('buildDefectScopeJql(scope.keys, combineExtraJql(DEFECT_LIST_JQL, filterJql))');
     expect(src).toContain('projectTaskOptions(state.projects, state.activeProductId)');
     expect(src).toContain(
@@ -259,39 +272,76 @@ describe('DefectTrackerScreen (Defect Tracker)', () => {
   });
 
   // Phase 12 Enhancement 2 (task 68.4). **Validates: Requirements 68.9, 68.10, 68.11, 68.12, 68.13**
-  it('Defect_Rate: pencarian kedua di efek grafik dengan token yang sama, Jumlah_Scenario dari TC project, rate ke grafik', () => {
-    expect(src).toContain(
-      "import { defectRateView, OPEN_DEFECT_JQL, scopeScenarioCount, type OpenCount } from '../utils/defectRate';",
+  // Phase 13 (task 98.4): pencarian terbuka diganti dua Pencarian_Kategori (Done, In Progress); Total_Defect dari
+  // Pencarian_Grafik; categories dan scopeLabel ke grafik.
+  // **Validates: Requirements 100.1, 100.2, 100.3, 100.4, 100.5, 100.6, 102.4**
+  it('Defect_Rate: dua Pencarian_Kategori di efek grafik dengan token yang sama, Jumlah_Scenario dari TC project, categories dan rate ke grafik', () => {
+    expect(src).toMatch(
+      /import \{\s*categoryView,\s*defectRateView,\s*DONE_DEFECT_JQL,\s*IN_PROGRESS_DEFECT_JQL,\s*scopeScenarioCount,\s*type CountResult,\s*\} from '\.\.\/utils\/defectRate';/,
     );
-    expect(src).toContain("const [openCount, setOpenCount] = useState<OpenCount>({ kind: 'loading' });");
+    expect(src).toContain(
+      "import { buildDefectScopeJql, chartScopeLabel, projectTaskOptions, scopeKeysFor } from '../utils/defectScope';",
+    );
+    expect(src).toContain("const [doneCount, setDoneCount] = useState<CountResult>({ kind: 'loading' });");
+    expect(src).toContain("const [inProgressCount, setInProgressCount] = useState<CountResult>({ kind: 'loading' });");
     // Jumlah_Scenario (Requirement 68.12) dengan project terpilih di filter.
     const memoAt = src.indexOf('const scenarioScope = useMemo(');
     expect(memoAt).toBeGreaterThan(0);
-    const memo = src.slice(memoAt, src.indexOf('const rate =', memoAt));
+    const memo = src.slice(memoAt, src.indexOf('const chartTotal', memoAt));
     expect(memo).toContain('scopeScenarioCount({');
     expect(memo).toContain('projectId: applied.projectId,');
+    expect(memo).toContain('window: sprintWindow,');
     expect(memo).toContain('tcCountOf: (id) => scenarioTestCasesForProject(state, id).length,');
-    expect(memo).toContain('[state, scope, applied.projectId]');
-    expect(src).toContain('const rate = defectRateView(scenarioScope, openCount);');
-    // Pencarian Jumlah_Defect_Terbuka di efek grafik, sesudah token diambil dan sebelum pencarian grafik (Requirement 68.9).
+    expect(memo).toContain('[state, scope, applied.projectId, windowKey]');
+    // Total_Defect dari Pencarian_Grafik (Requirement 100.1); categoryView memberi hitungan ke rate (Requirement 100.4).
+    expect(src).toMatch(
+      /const chartTotal: CountResult = chart\.loading\s*\? \{ kind: 'loading' \}\s*: chart\.error !== null\s*\? \{ kind: 'error' \}\s*: \{ kind: 'ok', count: chart\.total \};/,
+    );
+    expect(src).toContain('const categories = categoryView(chartTotal, doneCount, inProgressCount);');
+    expect(src).toContain('const rate = defectRateView(scenarioScope, categories);');
+    expect(src).toContain("const scopeLabel = chartScopeLabel(scope, projectTitle, t('defect.chart.scope.all'));");
+    // Dua Pencarian_Kategori di efek grafik, sesudah token diambil dan sebelum pencarian grafik (Requirement 100.2).
     const effectAt = src.indexOf('const mine = tokens.next();');
-    const openAt = src.indexOf('client.searchIssues({ jql: combineExtraJql(jql, OPEN_DEFECT_JQL), startAt: 0, maxResults: 1 })');
+    const doneAt = src.indexOf(
+      'client.searchIssues({ jql: combineExtraJql(jql, DONE_DEFECT_JQL), startAt: 0, maxResults: 1 })',
+    );
+    const inProgressAt = src.indexOf(
+      'client.searchIssues({ jql: combineExtraJql(jql, IN_PROGRESS_DEFECT_JQL), startAt: 0, maxResults: 1 })',
+    );
     const chartAt = src.indexOf('client.searchIssues(chartSearchInput(jql))');
     expect(effectAt).toBeGreaterThan(0);
-    expect(openAt).toBeGreaterThan(effectAt);
-    expect(chartAt).toBeGreaterThan(openAt);
-    expect(src.indexOf("setOpenCount({ kind: 'loading' });")).toBeGreaterThan(effectAt);
-    expect(src.indexOf("setOpenCount({ kind: 'loading' });")).toBeLessThan(openAt);
-    // Respons berhasil dan gagal hanya dipakai bila token masih terbaru (Requirement 68.10, 68.11).
-    const openBlock = src.slice(openAt, chartAt);
-    expect(openBlock.match(/tokens\.isCurrent\(mine\)/g)).toHaveLength(2);
-    expect(openBlock).toMatch(
-      /if \(!tokens\.isCurrent\(mine\)\) return;[^\n]*\n\s*setOpenCount\(r\.ok \? \{ kind: 'ok', count: r\.value\.total \} : \{ kind: 'error' \}\);/,
+    expect(doneAt).toBeGreaterThan(effectAt);
+    expect(inProgressAt).toBeGreaterThan(doneAt);
+    expect(chartAt).toBeGreaterThan(inProgressAt);
+    expect(src.slice(effectAt, chartAt).match(/maxResults: 1\b/g)).toHaveLength(2);
+    for (const loading of ["setDoneCount({ kind: 'loading' });", "setInProgressCount({ kind: 'loading' });"]) {
+      expect([loading, src.indexOf(loading) > effectAt, src.indexOf(loading) < doneAt]).toEqual([loading, true, true]);
+    }
+    // Respons berhasil dan gagal hanya dipakai bila token masih terbaru; galat menjadi { kind: 'error' } (Requirement 100.3).
+    const blocks: [string, string][] = [
+      ['setDoneCount', src.slice(doneAt, inProgressAt)],
+      ['setInProgressCount', src.slice(inProgressAt, chartAt)],
+    ];
+    for (const [setter, block] of blocks) {
+      expect([setter, block.match(/tokens\.isCurrent\(mine\)/g)?.length]).toEqual([setter, 2]);
+      expect(block).toMatch(
+        new RegExp(
+          `if \\(!tokens\\.isCurrent\\(mine\\)\\) return;[^\\n]*\\n\\s*${setter}\\(r\\.ok \\? \\{ kind: 'ok', count: r\\.value\\.total \\} : \\{ kind: 'error' \\}\\);`,
+        ),
+      );
+      expect(block).toContain(`if (tokens.isCurrent(mine)) ${setter}({ kind: 'error' });`);
+      // loadedKey tetap mengikuti respons grafik saja.
+      expect(block).not.toContain('loadedKey');
+    }
+    // Pencarian terbuka lama hilang dari kode (komentar riwayat diabaikan).
+    const code = src.replace(/\/\/[^\n]*/g, '');
+    for (const gone of ['OPEN_DEFECT_JQL', 'statusCategory != Done', 'openCount', 'setOpenCount', 'OpenCount']) {
+      expect([gone, code.includes(gone)]).toEqual([gone, false]);
+    }
+    // Props categories dan scopeLabel ke grafik (Requirement 100.5, 100.6, 102.4).
+    expect(src).toContain(
+      '<DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} categories={categories} scopeLabel={scopeLabel} />',
     );
-    expect(openBlock).toContain("if (tokens.isCurrent(mine)) setOpenCount({ kind: 'error' });");
-    // loadedKey tetap mengikuti respons grafik saja.
-    expect(openBlock).not.toContain('loadedKey');
-    expect(src).toContain('<DefectCharts issues={chart.issues} loading={chart.loading} total={chart.total} rate={rate} />');
   });
 
   it('placeholder lama dan kunci cmp.defect.* sudah dihapus (Requirement 1.3)', () => {

@@ -1,11 +1,12 @@
 // Phase 10 Part 3: agregasi murni untuk grafik defect (Requirement 7.1, 7.3).
+// Phase 13: agregasi per Status dihapus karena grafik tidak lagi memakainya; tersisa per Priority dan per hari.
 // Tanpa React, tanpa import native, dan tanpa request jaringan.
 import type { IssueRow } from './defectIssueRow';
 
 export type CountItem = { label: string; count: number };
 export type DayCount = { /** YYYY-MM-DD */ date: string; count: number };
 
-/** Label untuk Status atau Priority yang kosong. */
+/** Label untuk Priority yang kosong. */
 export const UNKNOWN_LABEL = '-';
 
 function countBy(issues: readonly IssueRow[], pick: (i: IssueRow) => string): CountItem[] {
@@ -17,11 +18,6 @@ function countBy(issues: readonly IssueRow[], pick: (i: IssueRow) => string): Co
   return [...map.entries()]
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-}
-
-/** Jumlah per Status Jira, terbanyak dahulu. Jumlah seluruh bagian = jumlah masukan. */
-export function countByStatus(issues: readonly IssueRow[]): CountItem[] {
-  return countBy(issues, (i) => i.status);
 }
 
 /** Jumlah per Priority, terbanyak dahulu. Jumlah seluruh bagian = jumlah masukan. */

@@ -7,14 +7,23 @@
 // - Form urutan: Function, Nama test case (Scenario), Data test, daftar Test step dinamis,
 //   Expected result. Tidak ada field link Jira; nilai `jiraKey` lama dibawa dari TC saat Ubah
 //   dan diteruskan saat simpan supaya tidak hilang (Requirement 51.3, 51.4).
-// - "Tinjau" menuju layar review.
+// - Phase 13 Draft Redesign (Requirement 91 sampai 94): header berisi tag status, "<mode> • N Test Case", dan ⋮ yang
+//   membuka Sheet_Opsi_Draft (Edit Nama & Info Draft, Delete Draft). Tombol "+ Add test case" bergaris putus-putus.
+//   Tombol "Approve & Continue" menempel di bawah, membuka pop-up konfirmasi, lalu overlay loading selama approve
+//   (logika di useApproveDraft). Layar Review dihapus.
 
 import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import BlockingOverlay from '../../components/BlockingOverlay';
+import ChoiceDialog from '../../components/ChoiceDialog';
 import CoachTarget from '../../components/coach/CoachTarget';
 import { useCoachScroller } from '../../components/coach/useCoachScroller';
 import HapusDialog from '../../components/HapusDialog';
+import ApproveDraftDialog from '../../components/scenario/ApproveDraftDialog';
+import DraftInfoDialog from '../../components/scenario/DraftInfoDialog';
+import DraftOptionsSheet from '../../components/scenario/DraftOptionsSheet';
 import ScenarioTcDropdown, { ScenarioTcFields } from '../../components/ScenarioTcDropdown';
 import { useSnackbar } from '../../components/SnackbarProvider';
 import {
@@ -33,28 +42,61 @@ import {
   Txt,
 } from '../../components/ui';
 import { COACH_SCREEN_STEPS } from '../../constants/coachSteps';
-import { AI_GENERATION_ENABLED } from '../../constants/config';
+import { AI_GENERATION_ENABLED, PRODUCT_APPS } from '../../constants/config';
+import { useApproveDraft } from '../../hooks/useApproveDraft';
 import { useScreenTour } from '../../hooks/useScreenTour';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useStore } from '../../store/StoreProvider';
 import { canDeleteTestCase, runsOfProject } from '../../store/deletion';
-import { scenarioTestCasesForProject } from '../../store/scenario';
+import { scenarioTestCasesForProject, validateReadyForApproval } from '../../store/scenario';
 import { jiraTestLabel } from '../../store/scenarioJira';
+import { radius } from '../../theme/palette';
+import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import type { ScenarioTestCase } from '../../types/scenario';
+import type { Session } from '../../types/session';
 import { toggleOpenId } from '../../utils/accordion';
 import { screenScope } from '../../utils/coachmark';
 import { haptic } from '../../utils/haptics';
-import { formatProjectHeaderLines, projectModeKey } from '../../utils/projectHeader';
+import { formatDraftSubtitle, projectModeKey } from '../../utils/projectHeader';
 
 export type ScenarioEditorScreenProps = {
   projectId: string;
-  /** Menuju layar review ("Tinjau"). */
-  onReview: () => void;
+  /** Sesi BRIAM tester: membuat halaman SC saat approve dan membaca PAT Jira di Form_Info_Draft. */
+  session: Session;
+  /**
+   * Dipanggil setelah approve berhasil (Requirement 94.6). scCreated true bila halaman SC baru dibuat; scLinked true
+   * bila memakai halaman SC yang sudah ada; openMessage berisi pesan bila aplikasi produk gagal dibuka.
+   */
+  onApproved: (openMessage: string | null, scCreated: boolean, scLinked?: boolean) => void;
   /** Kembali (opsional), mis. ke Dashboard. */
   onBack?: () => void;
+  /** Opsional. true selama approve berjalan; ScenarioFlow mengabaikan back sistem. */
+  onBusyChange?: (busy: boolean) => void;
   /** True bila ScenarioFlow sedang berjalan pada project ini (Req 15.1, 15.2). */
   deleteLocked: boolean;
 };
+
+const useStyles = makeStyles((c) => ({
+  addBtn: {
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: c.lineStrong,
+    borderRadius: radius.lg,
+    paddingHorizontal: 16,
+  },
+  addPressed: { backgroundColor: c.surface2 },
+  footer: {
+    backgroundColor: c.surface,
+    borderTopWidth: 1,
+    borderTopColor: c.line,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 10,
+  },
+}));
 
 type StepField = { key: string; text: string };
 
@@ -76,14 +118,25 @@ function toFieldErrors(errors: Record<string, string>): FieldErrors {
 
 export function ScenarioEditorScreen({
   projectId,
-  onReview,
+  session,
+  onApproved,
   onBack,
+  onBusyChange,
   deleteLocked,
 }: ScenarioEditorScreenProps) {
   const { state, addScenarioTestCase, updateScenarioTestCase, deleteScenarioTestCase, deleteScenarioProject } =
     useStore();
   const { t, tm } = useI18n();
+  const { c } = useTheme();
+  const s = useStyles();
+  const insets = useSafeAreaInsets();
   const snackbar = useSnackbar();
+  // Phase 13 Draft Redesign: sheet ⋮, Form_Info_Draft, pop-up approve, dan proses approve. Dideklarasikan sebelum
+  // return bersyarat (aturan hook).
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const approve = useApproveDraft({ projectId, session, onApproved, onBusyChange });
 
   const project = state.projects.find((p) => p.id === projectId) ?? null;
   const testCases = useMemo<ScenarioTestCase[]>(
@@ -346,21 +399,33 @@ export function ScenarioEditorScreen({
     </View>
   );
 
-  const [headerTitle, headerSubtitle] = formatProjectHeaderLines(
-    project.title,
-    t(projectModeKey(project)),
-    t(`hist.project.status.${project.status}`),
-    testCases.length,
-  );
+  // Requirement 94.1: Approve hanya untuk Draft yang siap (semua TC lengkap).
+  const ready = validateReadyForApproval(state, projectId);
+  const productName = PRODUCT_APPS.find((a) => a.id === project.productId)?.name ?? project.productId;
+  const showFooter = isDraft && !formOpen;
+
+  // Requirement 94.3: pop-up ditutup dulu, lalu overlay tampil selama approve berjalan.
+  const startApprove = () => {
+    setApproveOpen(false);
+    void approve.run();
+  };
 
   return (
     <Screen>
       <AppBar
-        title={headerTitle}
-        subtitle={headerSubtitle}
+        title={project.title.trim()}
+        subtitle={formatDraftSubtitle(t(projectModeKey(project)), testCases.length)}
+        badge={<Tag label={t(`hist.project.status.${project.status}`)} tone={isDraft ? 'warn' : 'neutral'} />}
         wrapTitle
         onBack={onBack}
         backLabel={t('common.back')}
+        right={
+          isDraft ? (
+            <CoachTarget id="ed.more">
+              <IconButton icon="ellipsis-vertical" label={t('sc.draft.more')} onPress={() => setOptionsOpen(true)} />
+            </CoachTarget>
+          ) : null
+        }
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -448,31 +513,88 @@ export function ScenarioEditorScreen({
           )}
           </CoachTarget>
 
+          {/* Requirement 93.2: tombol tambah bergaris putus-putus; form tambah menggantikannya selama terbuka. */}
           {isDraft && !formOpen ? (
             <CoachTarget id="ed.add">
-              <Button label={t('sc.editor.add')} onPress={openNew} />
+              <Pressable
+                onPress={openNew}
+                accessibilityRole="button"
+                accessibilityLabel={t('sc.editor.add')}
+                style={({ pressed }) => [s.addBtn, pressed ? s.addPressed : null]}
+              >
+                <Txt variant="rowTitle" color={c.brand}>
+                  {t('sc.editor.add')}
+                </Txt>
+              </Pressable>
             </CoachTarget>
           ) : null}
 
           {isDraft && formOpen && !editingId ? <Card>{renderForm()}</Card> : null}
-
-          <CoachTarget id="ed.review">
-            <Button label={t('sc.editor.review')} onPress={onReview} />
-          </CoachTarget>
-          {isDraft ? (
-            <>
-              {deleteLocked ? <Txt variant="small">{t('hist.project.locked')}</Txt> : null}
-              <Button
-                variant="danger"
-                label={t('hist.project.delete')}
-                accessibilityLabel={t('hist.project.delete.a11y', { title: project.title })}
-                disabled={deleteLocked}
-                onPress={() => setProjectDeleteOpen(true)}
-              />
-            </>
-          ) : null}
         </Content>
+
+        {/* Requirement 94.1: tombol Approve menempel di bawah, tersembunyi selama form TC terbuka. */}
+        {showFooter ? (
+          <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>
+            {!ready.ok ? <Notice text={tm(ready.message)} tone="warn" icon="alert-circle-outline" /> : null}
+            {approve.error !== null ? <Notice text={approve.error} tone="danger" icon="alert-circle-outline" /> : null}
+            <CoachTarget id="ed.approve">
+              <Button
+                block
+                label={t('sc.editor.approve')}
+                disabled={!ready.ok || approve.busy}
+                onPress={() => {
+                  approve.clearError();
+                  setApproveOpen(true);
+                }}
+                style={{ minHeight: 52 }}
+              />
+            </CoachTarget>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
+
+      <DraftOptionsSheet
+        visible={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        onEdit={() => setInfoOpen(true)}
+        onDelete={() => setProjectDeleteOpen(true)}
+        deleteLocked={deleteLocked}
+      />
+
+      <DraftInfoDialog
+        visible={infoOpen}
+        project={project}
+        personalNumber={session.personalNumber}
+        onClose={() => setInfoOpen(false)}
+      />
+
+      <ApproveDraftDialog
+        visible={approveOpen}
+        projectTitle={project.title}
+        productName={productName}
+        testCaseCount={testCases.length}
+        onCancel={() => setApproveOpen(false)}
+        onConfirm={startApprove}
+      />
+
+      {/* Requirement 94.4: selisih TC dengan halaman SC; pilihan menjalankan approve ulang dengan overlay. */}
+      <ChoiceDialog
+        visible={approve.review !== null}
+        title={t('sc.review.diff.title')}
+        message={t('sc.review.diff.message', {
+          nameDiffers: approve.review?.nameDiffers.length ?? 0,
+          localOnly: approve.review?.localOnly.length ?? 0,
+          remoteOnly: approve.review?.remoteOnly.length ?? 0,
+        })}
+        options={[
+          { label: t('sc.review.diff.followRemote'), onPress: () => approve.decide('followRemote') },
+          { label: t('sc.review.diff.keepLocal'), onPress: () => approve.decide('keepLocal'), variant: 'secondary' },
+        ]}
+        cancelLabel={t('sc.review.diff.cancel')}
+        onCancel={approve.dismissReview}
+      />
+
+      <BlockingOverlay visible={approve.busy} label={t('sc.approve.loadingA11y')} />
 
       <HapusDialog
         visible={deleteTarget !== null}

@@ -17,7 +17,7 @@
 // Logika saran murni ada di utils/taskKeySuggest.ts.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import type { ClientResult } from '../../services/confluence';

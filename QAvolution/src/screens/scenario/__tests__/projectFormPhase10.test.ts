@@ -35,9 +35,9 @@ describe('label Jira Xray Epic (Requirement 51.1)', () => {
     }
   });
 
-  it('teks Profile prof.disc.* tidak berubah', () => {
-    expect(DICT.id['prof.disc.epicLabel']).toBe('Link epic Jira');
-    expect(DICT.en['prof.disc.epicLabel']).toBe('Jira epic link');
+  it('kunci Profile prof.disc.* sudah dihapus bersama JiraDiscoveryCard (Phase 13 Cleanup)', () => {
+    expect(Object.keys(DICT.id).filter((k) => k.startsWith('prof.disc.'))).toEqual([]);
+    expect(Object.keys(DICT.en).filter((k) => k.startsWith('prof.disc.'))).toEqual([]);
   });
 });
 

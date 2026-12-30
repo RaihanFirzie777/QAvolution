@@ -244,15 +244,23 @@ export function shouldRefreshCollaboratorsOnOpen(
   return project.collaborators !== undefined || project.shareCode !== undefined;
 }
 
-/** Kunci i18n jumlah perubahan: bentuk tunggal untuk 1, jamak selain itu. */
-export function editCountKey(count: number): 'collab.edits.one' | 'collab.edits.many' {
-  return count === 1 ? 'collab.edits.one' : 'collab.edits.many';
-}
-
 /** "DD MMM YYYY HH:mm" lokal perangkat (sama dengan judul halaman SC). Kosong atau tidak valid: ''. */
 export function formatCollabTime(iso: string | null | undefined): string {
   if (typeof iso !== 'string' || iso.trim() === '') return '';
   return Number.isNaN(new Date(iso).getTime()) ? '' : formatPageDate(iso);
+}
+
+/**
+ * Phase 13 (Requirement 77.8): inisial avatar baris collaborator. Huruf pertama kata pertama dan kata terakhir dalam
+ * huruf besar (satu huruf bila satu kata). Nama kosong atau hanya spasi: '?'.
+ */
+export function collabInitials(name: string | null | undefined): string {
+  const words = typeof name === 'string' ? name.trim().split(/\s+/).filter((w) => w !== '') : [];
+  if (words.length === 0) return '?';
+  const first = Array.from(words[0])[0] ?? '';
+  const last = words.length > 1 ? (Array.from(words[words.length - 1])[0] ?? '') : '';
+  const out = `${first}${last}`.toLocaleUpperCase();
+  return out === '' ? '?' : out;
 }
 
 export type CollabEditState = 'unknown' | 'none' | 'edited';

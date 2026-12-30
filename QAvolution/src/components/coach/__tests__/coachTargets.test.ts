@@ -37,7 +37,6 @@ const FILE_OF_SCREEN: Record<ScreenTourId, string> = {
   newProject: 'screens/scenario/NewProjectScreen.tsx',
   projectImport: 'screens/scenario/ScenarioImportScreen.tsx',
   editor: 'screens/scenario/ScenarioEditorScreen.tsx',
-  review: 'screens/scenario/ScenarioReviewScreen.tsx',
   run: 'screens/scenario/ScenarioRunScreen.tsx',
   sqaGenerate: 'screens/SqaGenerateScreen.tsx',
   helpMore: 'screens/HelpCenterScreen.tsx',
@@ -367,26 +366,43 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
     expect(src).toMatch(/<CoachTarget id="si\.read">\s*<Button/);
   });
 
-  it('Detail project: Preview SC Page, Bagikan project, dropdown Collaborator (hanya dengan SC Page), dan tombol Hapus', () => {
+  it('Detail project: ⋮ di header, tombol Continue, chip, aktivitas; Collaborators hanya dengan SC Page', () => {
     const src = read('screens/ProjectDetailScreen.tsx');
-    // Phase 12 (Requirement 39.1): tombol Preview SC Page (hanya bila ada test case) tepat sebelum pd.share.
-    expect(src).toMatch(/testCases\.length > 0 \? \(\s*<CoachTarget id="pd\.preview">\s*<Button/);
-    expect(src.indexOf('<CoachTarget id="pd.preview">')).toBeGreaterThan(-1);
-    expect(src.indexOf('<CoachTarget id="pd.preview">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.share">'));
-    expect(src).toMatch(/<CoachTarget id="pd\.share">\s*<ShareProjectButton/);
+    // Phase 13 (Requirement 75.12, 80.2): tombol Preview dan Share pindah ke Sheet_Aksi_Proyek; pd.continue tepat
+    // setelah pd.summary. Phase 13 Part 2 (Requirement 82.2, 82.5, 83.1, 85.1, 88): ⋮ (pd.more) di header membuka
+    // sheet; tombol Continue tunggal; chip Jira, Set, Collaborators (pd.chips); aktivitas atau Test Cases (pd.activity).
+    expect(src).not.toContain('<CoachTarget id="pd.preview">');
+    expect(src).not.toContain('<CoachTarget id="pd.share">');
+    expect(src).toMatch(/<CoachTarget id="pd\.more">\s*<IconButton icon="ellipsis-vertical"/);
+    expect(src).toMatch(/<CoachTarget id="pd\.continue">\s*<Button\s+variant="primary"/);
+    expect(src).toMatch(/<CoachTarget id="pd\.chips">\s*<ProjectChips/);
+    expect(src.match(/<CoachTarget id="pd\.activity">/g)).toHaveLength(2);
+    expect(src).toMatch(/<CoachTarget id="pd\.activity">\s*<RecentActivityList/);
+    expect(src).toMatch(/<CoachTarget id="pd\.activity">\s*<TestCasesCard/);
+    expect(src.indexOf('<CoachTarget id="pd.more">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.summary">'));
+    expect(src.indexOf('<CoachTarget id="pd.summary">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.continue">'));
+    expect(src.indexOf('<CoachTarget id="pd.continue">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.chips">'));
+    expect(src.indexOf('<CoachTarget id="pd.chips">')).toBeLessThan(src.indexOf('<CoachTarget id="pd.activity">'));
+    // Phase 13 (Requirement 77.6): Collaborators menerima Alat_Kode dari hook share (hanya Pembuat); sheet dan chip
+    // hanya untuk project dengan SC Page (collaboratorSummary memakai showCollaborators).
     expect(src).toMatch(
-      /showCollaborators\(project\) \? \(\s*<CoachTarget id="pd\.collab">\s*<CollaboratorList projectId=\{projectId\} \/>\s*<\/CoachTarget>/,
+      /\{collabSummary\.visible \? \(\s*<CollaboratorsSheet[\s\S]*?projectId=\{projectId\}[\s\S]*?shareTools=\{\s*share\.canShare[\s\S]*?\/>\s*\) : null\}/,
     );
-    expect(src).toMatch(/<CoachTarget id="pd\.delete">\s*<Button\s+variant="danger"/);
+    expect(src).toContain('collab={collabSummary.visible ? {');
+    expect(src).not.toMatch(/<CoachTarget id="pd\.(jira|collab|delete)">/);
+    expect(src).toContain('onDelete={requestDelete}');
+    // Phase 13 (Requirement 80.2): Kartu_Ringkasan_Run punya sasaran pd.summary.
+    expect(src).toMatch(/<CoachTarget id="pd\.summary">\s*<RunSummaryCard/);
     // Tur hanya untuk project yang punya SC Page; hook dipanggil sebelum return awal (aturan hook).
     expect(src).toContain('useScreenTour(\'projectDetail\', COACH_SCREEN_STEPS.projectDetail, showCollaborators(project))');
     expect(src.indexOf('useScreenTour(')).toBeLessThan(src.indexOf('if (!project) {'));
   });
 
-  it('alur scenario: tur Editor, Review, dan Run dimulai sebelum return awal (aturan hook) dan menunggu project ada', () => {
+  // Phase 13 Draft Redesign (Requirement 95.1): layar Review dihapus, jadi hanya Editor dan Run.
+  it('alur scenario: tur Editor dan Run dimulai sebelum return awal (aturan hook) dan menunggu project ada', () => {
+    expect(fs.existsSync(path.join(SRC, 'screens/scenario/ScenarioReviewScreen.tsx'))).toBe(false);
     for (const [file, ready] of [
       ['screens/scenario/ScenarioEditorScreen.tsx', 'project !== null'],
-      ['screens/scenario/ScenarioReviewScreen.tsx', 'project !== null'],
       ['screens/scenario/ScenarioRunScreen.tsx', 'project !== undefined'],
     ] as const) {
       const src = read(file);
@@ -398,24 +414,27 @@ describe('tur mini per layar baru (Requirement 17.2)', () => {
 
   it('Run: hanya test case pertama menjadi sasaran run.tc; tombol Update dan Kirim Semua dibungkus run.sendAll', () => {
     const src = read('screens/scenario/ScenarioRunScreen.tsx');
-    expect(src).toMatch(/return index === 0 \? \(\s*<CoachTarget key=\{tc\.id\} id="run\.tc">/);
+    // Phase 13 Part 2 (Requirement 87.4): TC pertama yang tampil setelah filter (pos 0) menjadi sasaran run.tc.
+    expect(src).toMatch(/pos === 0 \? \(\s*<CoachTarget key=\{tc\.id\} id="run\.tc">/);
+    expect(src.match(/id="run\.tc"/g)).toHaveLength(1);
     expect(src).toMatch(/<CoachTarget id="run\.sendAll">\s*<Button\s+label=\{t\('sc\.send\.all'\)\}/);
-    expect(src).toMatch(/<CoachTarget id="run\.progress">\s*<View style=\{s\.header\}>/);
-    expect(src).toMatch(/<CoachTarget id="run\.link">\s*<Card>/);
+    // Baris progres (bar, x/y, Open App, Done) dan chip filter (run.search) di header.
+    expect(src).toMatch(/<CoachTarget id="run\.progress">\s*<View style=\{s\.headerRow\}>\s*<View style=\{s\.progressBar\}>\s*<ProgressBar/);
+    expect(src).toMatch(/<CoachTarget id="run\.search">\s*<ScrollView horizontal/);
+    // Phase 13 (Requirement 80.4): card link dihapus, jadi sasaran run.link juga dihapus.
+    expect(src).not.toContain('id="run.link"');
   });
 
-  it('Editor: daftar test case, tombol tambah (hanya Draft), dan tombol Tinjau punya sasaran', () => {
+  // Phase 13 Draft Redesign (Requirement 91.1, 93.2, 94.1, 96.1): tombol Tinjau diganti ⋮ di header (ed.more, hanya
+  // Draft) dan tombol Approve & Continue di footer (ed.approve, hanya Draft dan saat form TC tertutup).
+  it('Editor: daftar test case, tombol tambah, ⋮, dan Approve & Continue (hanya Draft) punya sasaran', () => {
     const src = read('screens/scenario/ScenarioEditorScreen.tsx');
     expect(src).toMatch(/<CoachTarget id="ed\.list" style=\{\{ gap: 12 \}\}>/);
-    expect(src).toMatch(/isDraft && !formOpen \? \(\s*<CoachTarget id="ed\.add">/);
-    expect(src).toMatch(/<CoachTarget id="ed\.review">\s*<Button label=\{t\('sc\.editor\.review'\)\}/);
-  });
-
-  it('Review: nama (hanya Draft), Setuju & Lanjutkan, dan Kembali ke edit (hanya Draft) punya sasaran', () => {
-    const src = read('screens/scenario/ScenarioReviewScreen.tsx');
-    expect(src).toMatch(/isDraft \? \(\s*<CoachTarget id="rv\.name"/);
-    expect(src).toMatch(/<CoachTarget id="rv\.approve">\s*<Button\s+label=\{t\('sc\.review\.approve'\)\}/);
-    expect(src).toMatch(/isDraft \? \(\s*<CoachTarget id="rv\.back">/);
+    expect(src).toMatch(/isDraft && !formOpen \? \(\s*<CoachTarget id="ed\.add">\s*<Pressable/);
+    expect(src).toMatch(/isDraft \? \(\s*<CoachTarget id="ed\.more">\s*<IconButton icon="ellipsis-vertical"/);
+    expect(src).toMatch(/\{showFooter \? \([\s\S]*?<CoachTarget id="ed\.approve">\s*<Button\s+block\s+label=\{t\('sc\.editor\.approve'\)\}/);
+    expect(src).toContain('const showFooter = isDraft && !formOpen;');
+    expect(src).not.toMatch(/ed\.review|sc\.editor\.review/);
   });
 
   it('Form project Manual dan Generate: field dan tombol punya sasaran tanpa mengubah tombol Simpan', () => {

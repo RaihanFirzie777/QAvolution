@@ -70,9 +70,12 @@ const tours: Tour[] = [...menuTours, ...whatsNewTours, ...screenTours, menuMiniT
 
 describe('jumlah langkah dan sasaran per tur (Requirement 17.3)', () => {
   // Requirement 24.2 dan 30.3: 3 sampai 4 langkah untuk tur lain, maksimum 6 untuk tur lengkap Dashboard, maksimum 5
-  // untuk tur Pusat Bantuan `help` dan `helpMore`.
+  // untuk tur Pusat Bantuan `help` dan `helpMore`. Phase 13 (Requirement 80.1): maksimum 5 juga untuk tur Detail
+  // project (ringkasan, tombol split, Jira, Collaborator, Hapus; disetujui user).
   it.each(tours.map((t) => [t.name, t] as const))('%s: jumlah langkah dalam batas', (name, tour) => {
-    const max = name === 'menu dashboard' ? 6 : name === 'layar help' || name === 'layar helpMore' ? 5 : 4;
+    // Phase 13 Part 2 (Requirement 89.1, 89.2): projectDetail tetap 5 langkah; run 4 langkah (dalam batas 4).
+    const five = ['layar help', 'layar helpMore', 'layar projectDetail'];
+    const max = name === 'menu dashboard' ? 6 : five.includes(name) ? 5 : 4;
     expect(tour.steps.length).toBeGreaterThanOrEqual(3);
     expect(tour.steps.length).toBeLessThanOrEqual(max);
   });
@@ -303,7 +306,16 @@ describe('isi tur', () => {
       expect(typeof body).toBe('string');
       expect(body).not.toMatch(/Dibuat oleh/i);
       expect(body).not.toMatch(/Created by/i);
+      // Phase 13 (task 100.1, Requirement 102.1): Kategori_Status, rumus Defect Rate baru, dan Cakupan_Bawaan.
+      for (const word of [/Open, In Progress, Done/, /Defect Rate/, /÷/, /× 100/, /In Progress/, /Done/]) {
+        expect(body).toMatch(word);
+      }
+      expect(body).not.toMatch(/terbuka|open defect/i);
     }
+    expect(DICT.id['coach.history.3.body']).toMatch(/semua defect ÷ jumlah scenario × 100/);
+    expect(DICT.id['coach.history.3.body']).toMatch(/project Done yang dibuat di sprint ini/);
+    expect(DICT.en['coach.history.3.body']).toMatch(/all defects ÷ scenarios × 100/);
+    expect(DICT.en['coach.history.3.body']).toMatch(/Done projects created this sprint/);
     const step = COACH_STEPS_BY_MENU.history[2];
     expect(step.id).toBe('history.3');
     expect(step.targetId).toBe('hist.charts');
@@ -371,35 +383,76 @@ describe('isi tur', () => {
     }
   });
 
-  it('Detail project: Preview SC Page, Bagikan, Collaborator, Hapus; 3 sampai 4 langkah, kunci lama tidak dinomori ulang (Requirement 39.1)', () => {
+  // Phase 13 Draft Redesign (Requirement 96.1, 96.2): daftar, tambah, ⋮, lalu Approve & Continue (footer, tanpa gulir).
+  it('Editor: daftar, tambah, ⋮, Approve & Continue; kunci Tinjau dan tur Review dihapus', () => {
+    const steps = COACH_SCREEN_STEPS.editor;
+    expect(steps.map((s) => s.id)).toEqual(['screen.editor.1', 'screen.editor.2', 'screen.editor.more', 'screen.editor.approve']);
+    expect(steps.map((s) => s.scroll === true)).toEqual([false, true, false, false]);
+    for (const lang of ['id', 'en'] as const) {
+      expect(DICT[lang]['coach.screen.editor.approve.title']).toBe('Approve & Continue');
+      expect(DICT[lang]['coach.screen.editor.approve.body']).toContain('Approve & Start');
+      expect(DICT[lang]['coach.screen.editor.more.body']).toMatch(/Jira Xray Epic/);
+      expect(DICT[lang]['coach.screen.help.2.body']).toContain('Approve & Continue');
+      for (const gone of ['editor.3.title', 'editor.3.body', 'review.1.title', 'review.2.body', 'review.3.title']) {
+        expect(DICT[lang][`coach.screen.${gone}`]).toBeUndefined();
+      }
+    }
+  });
+
+  // Phase 13 (Requirement 80.1, 80.6) dan Phase 13 Part 2 (Requirement 89.1): ringkasan, tombol Continue, ⋮ di header,
+  // chip, lalu aktivitas. Langkah baru memakai kunci berdasarkan id.
+  it('Detail project: ringkasan, Continue, ⋮, chip, aktivitas; 5 langkah (Requirement 89.1)', () => {
     const steps = COACH_SCREEN_STEPS.projectDetail;
-    expect(steps.map((s) => s.targetId)).toEqual(['pd.preview', 'pd.share', 'pd.collab', 'pd.delete']);
-    expect(steps.length).toBeGreaterThanOrEqual(3);
-    expect(steps.length).toBeLessThanOrEqual(4);
+    expect(steps.map((s) => s.targetId)).toEqual(['pd.summary', 'pd.continue', 'pd.more', 'pd.chips', 'pd.activity']);
+    expect(steps).toHaveLength(5);
     expect(steps.map((s) => s.id)).toEqual([
-      'screen.projectDetail.preview',
-      'screen.projectDetail.1',
-      'screen.projectDetail.2',
-      'screen.projectDetail.3',
+      'screen.projectDetail.summary',
+      'screen.projectDetail.continue',
+      'screen.projectDetail.more',
+      'screen.projectDetail.chips',
+      'screen.projectDetail.activity',
     ]);
-    expect(steps[0].titleKey).toBe('coach.screen.projectDetail.preview.title');
-    expect(steps[0].bodyKey).toBe('coach.screen.projectDetail.preview.body');
-    expect(steps.slice(1).map((s) => s.titleKey)).toEqual([
-      'coach.screen.projectDetail.1.title',
-      'coach.screen.projectDetail.2.title',
-      'coach.screen.projectDetail.3.title',
+    expect(steps.map((s) => s.titleKey)).toEqual([
+      'coach.screen.projectDetail.summary.title',
+      'coach.screen.projectDetail.continue.title',
+      'coach.screen.projectDetail.more.title',
+      'coach.screen.projectDetail.chips.title',
+      'coach.screen.projectDetail.activity.title',
     ]);
+    expect(steps.map((s) => s.scroll === true)).toEqual([false, false, false, true, true]);
     for (const s of steps) {
       expect(s.before).toBeUndefined();
       expect(s.after).toBeUndefined();
     }
+    // Langkah ⋮ menjelaskan isi Sheet_Aksi_Proyek; langkah Continue tidak lagi menyebut panah.
     for (const lang of ['id', 'en'] as const) {
-      expect(DICT[lang]['coach.screen.projectDetail.preview.title']).toBe('Preview SC Page');
-      expect(DICT[lang]['coach.screen.projectDetail.preview.body']).toMatch(/SC Page/);
-      expect(DICT[lang]['coach.screen.projectDetail.preview.body']).toMatch(/Confluence/);
+      const body = DICT[lang]['coach.screen.projectDetail.more.body'];
+      for (const word of ['Mark as done', 'Preview SC Page', 'Share Project & Code']) expect(body).toContain(word);
+      expect(DICT[lang]['coach.screen.projectDetail.continue.body']).not.toMatch(/panah|arrow/i);
+      expect(DICT[lang]['coach.screen.projectDetail.chips.body']).toMatch(/Jira Test Set/);
     }
-    expect(DICT.id['coach.screen.projectDetail.preview.body']).toMatch(/data di HP/);
-    expect(DICT.en['coach.screen.projectDetail.preview.body']).toMatch(/data on your phone/);
+    expect(DICT.id['coach.screen.projectDetail.summary.body']).toMatch(/Lihat di Confluence/);
+    expect(DICT.en['coach.screen.projectDetail.summary.body']).toMatch(/View in Confluence/);
+    expect(DICT.id['coach.screen.projectDetail.more.body']).toMatch(/Hapus/);
+    expect(DICT.id['coach.screen.projectDetail.chips.body']).toMatch(/kode/);
+    // Kunci langkah lama (Preview, Share, card link Run, Section_Jira, Collaborators, Hapus) dihapus.
+    for (const gone of [
+      'coach.screen.projectDetail.preview.title',
+      'coach.screen.projectDetail.preview.body',
+      'coach.screen.projectDetail.1.title',
+      'coach.screen.projectDetail.1.body',
+      'coach.screen.projectDetail.jira.title',
+      'coach.screen.projectDetail.jira.body',
+      'coach.screen.projectDetail.2.title',
+      'coach.screen.projectDetail.2.body',
+      'coach.screen.projectDetail.3.title',
+      'coach.screen.projectDetail.3.body',
+      'coach.screen.run.2.title',
+      'coach.screen.run.2.body',
+    ]) {
+      expect(DICT.id[gone]).toBeUndefined();
+      expect(DICT.en[gone]).toBeUndefined();
+    }
   });
 
   it('tidak ada rujukan ke target Dashboard lama (Requirement 24.4)', () => {
@@ -464,12 +517,13 @@ describe('isi tur', () => {
     expect(targets('trasher')).toEqual(['trasher.intro', 'trasher.epic', 'trasher.search']);
     expect(targets('shareImport')).toEqual(['si.link', 'si.paste', 'si.read']);
     expect(targets('restoreImport')).toEqual(['si.link', 'si.paste', 'si.read']);
-    expect(targets('projectDetail')).toEqual(['pd.preview', 'pd.share', 'pd.collab', 'pd.delete']);
+    expect(targets('projectDetail')).toEqual(['pd.summary', 'pd.continue', 'pd.more', 'pd.chips', 'pd.activity']);
     expect(targets('newProject')).toEqual(['np.folder', 'np.epic', 'np.jiraTask', 'np.actions']);
     expect(targets('projectImport')).toEqual(['imp.form', 'imp.file', 'imp.link']);
-    expect(targets('editor')).toEqual(['ed.list', 'ed.add', 'ed.review']);
-    expect(targets('review')).toEqual(['rv.name', 'rv.approve', 'rv.back']);
-    expect(targets('run')).toEqual(['run.progress', 'run.link', 'run.tc', 'run.sendAll']);
+    // Phase 13 Draft Redesign (Requirement 96.1): Tinjau diganti ⋮ dan Approve & Continue; tur review dihapus.
+    expect(targets('editor')).toEqual(['ed.list', 'ed.add', 'ed.more', 'ed.approve']);
+    expect((COACH_SCREEN_STEPS as Record<string, unknown>).review).toBeUndefined();
+    expect(targets('run')).toEqual(['run.progress', 'run.search', 'run.tc', 'run.sendAll']);
     expect(targets('sqaGenerate')).toEqual(['sqa.link', 'sqa.key', 'sqa.generate']);
   });
 

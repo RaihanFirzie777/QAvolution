@@ -8,17 +8,31 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const FILES: Record<string, string> = {
   ScenarioEditorScreen: 'screens/scenario/ScenarioEditorScreen.tsx',
-  ScenarioReviewScreen: 'screens/scenario/ScenarioReviewScreen.tsx',
+  // Phase 13 Draft Redesign (Requirement 95.1): ScenarioReviewScreen dihapus; daftar TC Draft hanya di editor.
   ScenarioRunScreen: 'screens/scenario/ScenarioRunScreen.tsx',
-  RunCard: 'components/RunCard.tsx',
+  // Phase 13 Part 2 (Requirement 85.1, 85.7): Detail project tidak lagi punya daftar TC yang bisa dibuka (RunTcList
+  // dihapus); baris Recent Activity dan kartu Test Cases membuka layar testing.
 };
+
+describe('Detail project: tanpa daftar TC yang bisa dibuka', () => {
+  it('RunTcList dihapus; RecentActivityList dan TestCasesCard tidak menyimpan TC terbuka', () => {
+    expect(fs.existsSync(path.join(root, 'components/project/RunTcList.tsx'))).toBe(false);
+    expect(read('screens/ProjectDetailScreen.tsx')).not.toMatch(/openId|toggleOpenId|expanded=/);
+    for (const rel of ['components/project/RecentActivityList.tsx', 'components/project/TestCasesCard.tsx']) {
+      const src = read(rel);
+      expect(src).not.toMatch(/openId|toggleOpenId|expanded=\{/);
+      expect(src).toMatch(/onPress=\{\(\) => onOpen\((row|item)\.tcId\)\}/);
+    }
+  });
+});
 
 describe.each(Object.entries(FILES))('%s: satu TC terbuka', (_name, rel) => {
   const src = read(rel);
 
   it('memakai toggleOpenId dan state openId tunggal', () => {
     expect(src).toMatch(/import \{ toggleOpenId \} from '[./]+\/utils\/accordion'/);
-    expect(src).toMatch(/useState<string \| null>\(null\)/);
+    // Phase 13 Part 2 (Requirement 86.1): layar run mulai dengan TC fokus terbuka (atau semua tertutup).
+    expect(src).toMatch(/useState<string \| null>\((null|focusTcId \?\? null)\)/);
     expect(src).toMatch(/setOpenId\(\(prev\) => toggleOpenId\(prev, /);
     expect(src).toMatch(/expanded=\{openId === /);
   });
@@ -42,7 +56,9 @@ describe('ScenarioRunScreen: data TC tetap di induk saat TC ditutup', () => {
   it('hasil dan evidence per TC berasal dari draft induk lewat commitEntry', () => {
     expect(run).toMatch(/result=\{entry\.result\}/);
     expect(run).toMatch(/evidence=\{entry\.evidence\}/);
-    expect(run).toMatch(/commitEntry\(tc\.id, \{ \.\.\.entry, result: value \}\)/);
+    // Phase 13 Part 2 (Requirement 85.9): lewat setResult yang menstempel lalu commitEntry.
+    expect(run).toMatch(/onSetResult=\{\(value: RunResult \| null\) => setResult\(tc\.id, value\)\}/);
+    expect(run).toMatch(/commitEntry\(tcId, stamp\(\{ \.\.\.entryFor\(tcId\), result: value \}\)\)/);
   });
   it('dropdown tetap terpasang saat tertutup dan hanya menyimpan state tampilan lokal', () => {
     // Hanya state UI panel tambah evidence; hasil dan evidence tidak disimpan lokal.

@@ -14,6 +14,7 @@ import { dropLegacyDefects, normalizeDefectGroups } from '../store/defectGroups'
 import { isJiraLink, isLegacyJiraKey } from '../utils/jiraLink';
 import { parseJiraIssueKey } from '../utils/jiraIssueLink';
 import { sanitizeCollaborators, sanitizeLastEditor, sanitizeOtherEdits } from '../utils/collaborators';
+import { sanitizeResultActivity } from '../utils/recentActivity';
 import { isValidShareCode } from '../utils/shareCode';
 import type { ConfluenceState, ConfluenceStatus } from '../types/confluence';
 import type {
@@ -299,6 +300,35 @@ export function sanitizeProjectActivity(state: AppState): AppState {
 }
 
 /**
+ * Phase 13 Part 2 (Requirement 85.3): `updatedAt` dan `updatedBy` opsional di hasil TC (draftResults dan hasil run).
+ * Nilai rusak dibuang per entri, state tidak pernah ditolak. Mengembalikan objek yang sama bila tidak ada yang dibuang.
+ */
+export function sanitizeResultsActivity(state: AppState): AppState {
+  let changed = false;
+  const cleanList = (list: RunTestCaseResult[]): RunTestCaseResult[] => {
+    let listChanged = false;
+    const out = list.map((entry) => {
+      const next = sanitizeResultActivity(entry);
+      if (next !== entry) listChanged = true;
+      return next;
+    });
+    if (!listChanged) return list;
+    changed = true;
+    return out;
+  };
+  const projects = state.projects.map((project) => {
+    if (!project.draftResults) return project;
+    const draftResults = cleanList(project.draftResults);
+    return draftResults === project.draftResults ? project : { ...project, draftResults };
+  });
+  const projectRuns = state.projectRuns.map((run) => {
+    const results = cleanList(run.results);
+    return results === run.results ? run : { ...run, results };
+  });
+  return changed ? { ...state, projects, projectRuns } : state;
+}
+
+/**
  * Phase 12 (Requirement 48): `jiraTaskKey` dan `jiraTaskTitle` opsional. Key yang bukan string atau bukan key huruf
  * besar yang valid (`parseJiraIssueKey(key) !== key`) membuang key dan judul. Judul yang bukan string, atau judul
  * tanpa key, dibuang. State tidak pernah ditolak. Mengembalikan objek yang sama bila tidak ada yang dibuang.
@@ -500,7 +530,9 @@ export function deserialize(raw: string | null): AppState | null {
   const clean = (s: AppState) =>
     normalizeDefectGroups(
       dropLegacyDefects(
-        sanitizeSprintRanges(sanitizeProjectActivity(sanitizeProjectSharing(sanitizeProjectJiraTask(s)))),
+        sanitizeSprintRanges(
+          sanitizeProjectActivity(sanitizeProjectSharing(sanitizeProjectJiraTask(sanitizeResultsActivity(s)))),
+        ),
       ),
     );
   if (validateState(parsed)) return clean(parsed);

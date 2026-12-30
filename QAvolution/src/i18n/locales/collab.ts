@@ -1,18 +1,15 @@
-// Teks untuk components/CollaboratorList.tsx (dropdown Collaborator di Detail project dan halaman testing).
+// Teks untuk components/CollaboratorList.tsx dan sheet Collaborators (components/project/CollaboratorsSheet.tsx).
 // Prefix key: "collab."
 // Isi id dan en dengan key yang sama persis.
 export default {
   id: {
     'collab.title': 'Collaborator',
     'collab.header': 'Collaborator ({n})',
-    'collab.toggleA11y': 'Daftar collaborator, {n} orang',
     'collab.role.creator': 'Pembuat',
     'collab.role.collaborator': 'Collaborator',
     'collab.pn': 'PN {pn}',
-    'collab.joined': 'Bergabung {time}',
-    'collab.lastEdit': 'Terakhir mengubah SC Page: {time}',
-    'collab.edits.one': '{n} perubahan',
-    'collab.edits.many': '{n} perubahan',
+    // Phase 13 Part 2 (Requirement 83.4): baris kedua anggota "PN x • Edit SC waktu (nx)".
+    'collab.editedLine': 'Edit SC {time} ({n}x)',
     'collab.noEdits': 'Belum ada perubahan',
     'collab.others': 'Lainnya',
     'collab.othersHint': 'Pengubah yang tidak cocok dengan collaborator mana pun',
@@ -23,14 +20,10 @@ export default {
   en: {
     'collab.title': 'Collaborators',
     'collab.header': 'Collaborators ({n})',
-    'collab.toggleA11y': 'Collaborator list, {n} people',
     'collab.role.creator': 'Creator',
     'collab.role.collaborator': 'Collaborator',
     'collab.pn': 'PN {pn}',
-    'collab.joined': 'Joined {time}',
-    'collab.lastEdit': 'Last edited the SC Page: {time}',
-    'collab.edits.one': '{n} change',
-    'collab.edits.many': '{n} changes',
+    'collab.editedLine': 'Edited SC {time} ({n}x)',
     'collab.noEdits': 'No changes yet',
     'collab.others': 'Others',
     'collab.othersHint': 'Editors that match no collaborator',

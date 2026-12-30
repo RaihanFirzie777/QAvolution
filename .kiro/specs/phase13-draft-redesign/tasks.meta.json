@@ -1,0 +1,80 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "95.1 Tambah varian `subtitle` di `txtStyle` dan `TxtVariant` (`components/ui/index.tsx`): `font.medium`, 13, lineHeight 18, `c.ink3`. Jangan ubah varian `meta` dan `constants/theme.ts`.": [
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798587802227
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798587835784
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798588097134
+      }
+    ],
+    "95.2 Ganti `variant=\"meta\"` menjadi `variant=\"subtitle\"` di kedua cabang subtitle `AppBar` (dengan `badge` dan tanpa `badge`).": [
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798587802815
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798588126126
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798588291028
+      }
+    ],
+    "95.3 Tes sumber di `screens/scenario/__tests__/draftRedesign.test.ts`: varian `subtitle` memakai `font.medium` (bukan `font.mono`), subtitle AppBar tidak lagi memakai `variant=\"meta\"`, varian `meta` tetap `font.mono`. Sesuaikan asersi badge yang ada.": [
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798587804126
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798588314583
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798589601886
+      }
+    ],
+    "95.4 Jalankan tsc dan jest penuh; perbarui baris `AppBar`/editor di `QAvolution/README.md` bila menyebut gaya subtitle.": [
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798587804434
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798589622475
+      },
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798589847612
+      }
+    ],
+    "95. Font sans-serif untuk metadata header": [
+      {
+        "executionId": "f322840c-d13b-4abe-bf75-9d5047f662a0",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798589847786
+      }
+    ]
+  }
+}

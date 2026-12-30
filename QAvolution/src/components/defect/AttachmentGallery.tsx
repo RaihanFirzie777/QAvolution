@@ -3,7 +3,7 @@
 // Komponen ini tidak mengenal PAT: downloader dari induk yang memuat PAT dan memanggil port unduhan.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Skeleton, Txt } from '../ui';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useTheme } from '../../theme/ThemeProvider';

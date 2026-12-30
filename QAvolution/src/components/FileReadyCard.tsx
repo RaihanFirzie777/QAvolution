@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Txt, toneColors } from './ui';
 import { useI18n } from '../i18n/I18nProvider';

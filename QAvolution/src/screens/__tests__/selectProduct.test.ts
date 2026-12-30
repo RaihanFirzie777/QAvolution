@@ -36,6 +36,20 @@ describe('Dashboard Product_Picker satu baris', () => {
     expect(dash.lastIndexOf('{activeProduct ? (', openAt)).toBeGreaterThan(dash.indexOf('<CoachTarget id="dash.product">'));
     expect(dash.indexOf("title={t('dash.selectProduct')}")).toBeGreaterThan(openAt);
   });
+  it('tombol Buka tanpa ikon tambahan; accessibilityLabel dash.openA11y tetap (Requirement 105.2)', () => {
+    const openAt = dash.indexOf("label={t('dash.open')}");
+    const start = dash.lastIndexOf('<Button', openAt);
+    const end = dash.indexOf('/>', openAt);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(openAt);
+    const block = dash.slice(start, end);
+    expect(block).not.toContain('icon=');
+    expect(block).toContain("accessibilityLabel={t('dash.openA11y', { name: activeProduct.name })}");
+  });
+  it('SelectProductScreen memakai dash.selectedProduct untuk penanda terpilih (Requirement 105.3)', () => {
+    expect(select).toContain("t('dash.selectedProduct')");
+    expect(select).not.toContain("t('dash.activeProduct')");
+  });
   it('Open memakai openProductApp; pesan galat tetap ditampilkan', () => {
     expect(dash).toContain('openProductApp(app)');
     expect(dash).toContain('onPress={() => handleOpen(activeProduct)}');

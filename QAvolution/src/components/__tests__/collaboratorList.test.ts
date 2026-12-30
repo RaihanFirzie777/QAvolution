@@ -10,6 +10,7 @@ const SRC = path.resolve(__dirname, '..', '..');
 const read = (...parts: string[]): string => fs.readFileSync(path.join(SRC, ...parts), 'utf8');
 
 const list = read('components', 'CollaboratorList.tsx');
+const sheet = read('components', 'project', 'CollaboratorsSheet.tsx');
 const detail = read('screens', 'ProjectDetailScreen.tsx');
 const run = read('screens', 'scenario', 'ScenarioRunScreen.tsx');
 const importScreen = read('screens', 'scenario', 'ScenarioShareImportScreen.tsx');
@@ -43,21 +44,54 @@ describe('kamus Collaborator (id dan en)', () => {
     expect(DICT.en['collab.title']).toBe('Collaborators');
     expect(DICT.id['collab.empty']).toBe('Belum ada collaborator');
     expect(DICT.id['collab.noEdits']).toBe('Belum ada perubahan');
-    expect(DICT.id['collab.joined']).toBe('Bergabung {time}');
-    expect(DICT.id['collab.lastEdit']).toBe('Terakhir mengubah SC Page: {time}');
-    expect(DICT.id['collab.edits.many']).toBe('{n} perubahan');
+    // Phase 13 Part 2 (Requirement 83.4): baris kedua "Edited SC waktu (nx)"; kode share pindah ke sheet (pd.collab.*).
+    expect(DICT.id['collab.editedLine']).toBe('Edit SC {time} ({n}x)');
+    expect(DICT.en['collab.editedLine']).toBe('Edited SC {time} ({n}x)');
+    for (const gone of [
+      'collab.joined',
+      'collab.lastEdit',
+      'collab.edits.one',
+      'collab.edits.many',
+      'collab.toggleA11y',
+      'collab.code.copy',
+      'collab.code.rotate',
+    ]) {
+      expect(DICT.id[gone]).toBeUndefined();
+      expect(DICT.en[gone]).toBeUndefined();
+    }
     expect(DICT.id['collab.role.creator']).toBe('Pembuat');
     expect(DICT.id['collab.others']).toBe('Lainnya');
   });
 });
 
 describe('CollaboratorList', () => {
-  it('header berupa tombol dengan keadaan expanded, tertutup bawaan, dan memuat jumlah', () => {
-    expect(list).toMatch(/useState\(false\)/);
-    expect(list).toMatch(/accessibilityRole="button"/);
-    expect(list).toMatch(/accessibilityState=\{\{ expanded \}\}/);
-    expect(list).toMatch(/t\('collab\.header', \{ n: summary\.count \}\)/);
-    expect(list).toMatch(/t\('collab\.toggleA11y'/);
+  // Phase 13 Part 2 (Requirement 83.4): isi sheet Collaborators, tanpa header lipat dan tanpa state.
+  it('tanpa header lipat dan tanpa state; judul dan jumlah ada di sheet', () => {
+    expect(list).not.toMatch(/useState|accessibilityState=\{\{ expanded \}\}|chevron-down|shareTools/);
+    expect(sheet).toContain("title={t('collab.header', { n: count })}");
+    expect(sheet).toContain('<CollaboratorList projectId={projectId} />');
+  });
+
+  it('sheet: kartu kode share hanya untuk Pembuat dengan Copy dan New, nonaktif saat busy; lalu label daftar anggota', () => {
+    expect(sheet).toMatch(/\{shareTools \? \(\s*<View style=\{s\.codeCard\}>/);
+    expect(sheet).toContain("t('pd.collab.code')");
+    expect(sheet).toContain("{shareTools.code ?? '–'}");
+    expect(sheet).toContain(
+      '<CodeButton icon="copy-outline" label={t(\'pd.collab.copy\')} onPress={shareTools.onCopy} disabled={shareTools.busy} />',
+    );
+    expect(sheet).toContain(
+      '<CodeButton icon="refresh-outline" label={t(\'pd.collab.new\')} onPress={shareTools.onRotate} disabled={shareTools.busy} />',
+    );
+    expect(sheet.indexOf("t('pd.collab.members')")).toBeLessThan(sheet.indexOf('<CollaboratorList'));
+    expect(sheet).toContain('minHeight: 44');
+    expect(sheet).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\bAlert\b/);
+  });
+
+  it('baris anggota: avatar inisial di lingkaran brandTint', () => {
+    expect(list).toContain("{isOthers ? '?' : collabInitials(row.name)}");
+    expect(list).toContain('backgroundColor: c.brandTint');
+    expect(list).toContain('borderRadius: 20');
+    expect(list).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 
   it('hanya tampil untuk project yang punya halaman SC, dan memakai fungsi murni tampilan', () => {
@@ -69,10 +103,10 @@ describe('CollaboratorList', () => {
   it('isi: nama, PN, peran, bergabung, terakhir mengubah dengan jumlah, belum ada perubahan, Lainnya, kosong, pengubah terakhir', () => {
     for (const key of [
       'collab.pn',
-      'collab.joined',
-      'collab.lastEdit',
+      'collab.editedLine',
       'collab.noEdits',
       'collab.others',
+      'collab.othersHint',
       'collab.empty',
       'collab.lastEditor',
       'collab.lastEditorAt',
@@ -80,9 +114,11 @@ describe('CollaboratorList', () => {
       expect(list).toContain(`'${key}'`);
     }
     expect(list).toMatch(/collab\.role\.\$\{row\.role\}/);
-    expect(list).toMatch(/editCountKey\(row\.editCount\)/);
+    expect(list).toContain("t('collab.editedLine', { time: row.lastEditText !== '' ? row.lastEditText : '–', n: row.editCount })");
+    expect(list).toContain("detail = `${pn} • ${t('collab.noEdits')}`;");
     expect(list).toMatch(/row\.editState === 'edited'/);
     expect(list).toMatch(/row\.editState === 'none'/);
+    expect(list).not.toMatch(/editCountKey|collab\.joined|collab\.lastEdit'/);
   });
 
   it('satu elemen akar dan tidak membungkus CoachTarget sendiri (pembungkus dipasang pemanggil, task 25.1)', () => {
@@ -99,20 +135,23 @@ describe('CollaboratorList', () => {
 });
 
 describe('penyambungan layar', () => {
-  it('Detail project: dropdown setelah tombol Bagikan, penyegaran satu kali saat dibuka, dibungkus CoachTarget pd.collab', () => {
-    expect(detail).toMatch(/import CollaboratorList from '\.\.\/components\/CollaboratorList'/);
+  it('Detail project: sheet Collaborators dari chip, penyegaran satu kali saat dibuka, alat kode hanya untuk Pembuat', () => {
+    expect(detail).toMatch(/import CollaboratorsSheet from '\.\.\/components\/project\/CollaboratorsSheet'/);
     expect(detail).toMatch(/import \{ useCollaboratorRefresh \} from '\.\.\/hooks\/useCollaboratorRefresh'/);
     expect(detail).toMatch(/useCollaboratorRefresh\(projectId, session\)/);
-    expect(detail).toMatch(/<CollaboratorList projectId=\{projectId\} \/>/);
-    expect(detail.indexOf('<CollaboratorList')).toBeGreaterThan(detail.indexOf('<ShareProjectButton'));
-    expect(detail).toMatch(/<CoachTarget id="pd\.collab">\s*<CollaboratorList projectId=\{projectId\} \/>\s*<\/CoachTarget>/);
+    // Phase 13 Part 2 (Requirement 83.4): daftar ada di sheet yang dibuka chip Collaborators.
+    expect(detail).not.toMatch(/<CollaboratorList/);
+    expect(detail).toMatch(/<CollaboratorsSheet\s+visible=\{collabOpen\}/);
+    expect(detail).toMatch(
+      /shareTools=\{\s*share\.canShare\s*\?\s*\{\s*code: share\.currentCode,\s*onCopy: \(\) => void share\.copyLink\(\),\s*onRotate: \(\) => \{\s*setCollabOpen\(false\);\s*share\.askRotate\(\);\s*\},\s*busy: share\.busy !== null,\s*\}\s*:\s*null\s*\}/,
+    );
     // Hook dipanggil sebelum return awal (aturan hook).
     expect(detail.indexOf('useCollaboratorRefresh(projectId, session)')).toBeLessThan(detail.indexOf('if (!project) {'));
   });
 
-  it('halaman testing: dropdown tepat setelah tombol Bagikan di kartu yang sama', () => {
-    expect(run).toMatch(/import CollaboratorList from '\.\.\/\.\.\/components\/CollaboratorList'/);
-    expect(run).toMatch(/displayName=\{testerDisplayName \?\? undefined\}\s*\/>\s*<CollaboratorList projectId=\{project\.id\} \/>/);
+  // Phase 13 (Requirement 79.1): Collaborators hanya di Detail Project.
+  it('halaman testing tidak lagi memuat dropdown Collaborator', () => {
+    expect(run).not.toMatch(/CollaboratorList/);
   });
 
   it('hook penyegaran: hanya Pembuat (shouldRefreshCollaboratorsOnOpen), satu pembacaan, tanpa timer', () => {

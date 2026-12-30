@@ -1,21 +1,14 @@
 // src/utils/projectHeader.ts
-// Phase 9 Requirement 16: teks header detail project (dua baris).
+// Phase 9 Requirement 16: teks header project. Phase 13 Draft Redesign: subtitle editor Draft.
 // Fungsi murni. Label mode dan status diterima sudah diterjemahkan oleh pemanggil.
 import type { Project } from '../types/scenario';
 
 /**
- * Baris 1: nama project. Baris 2: "<modeLabel> - <statusLabel> - <N> Test Case".
- * Label tidak di-hardcode ke bahasa tertentu. `tcCount` ditulis apa adanya sebagai angka.
+ * Phase 13 Draft Redesign (Requirement 91.1): subtitle header editor Draft, "<modeLabel> • <N> Test Case". Status
+ * tampil sebagai Tag di depannya. Label tidak di-hardcode ke bahasa tertentu; `tcCount` ditulis apa adanya.
  */
-export function formatProjectHeaderLines(
-  projectTitle: string,
-  modeLabel: string,
-  statusLabel: string,
-  tcCount: number,
-): readonly [string, string] {
-  const line1 = projectTitle.trim();
-  const line2 = `${modeLabel.trim()} - ${statusLabel.trim()} - ${tcCount} Test Case`;
-  return [line1, line2];
+export function formatDraftSubtitle(modeLabel: string, tcCount: number): string {
+  return `${modeLabel.trim()} • ${tcCount} Test Case`;
 }
 
 /** Kunci i18n untuk label mode di baris 2 header. */

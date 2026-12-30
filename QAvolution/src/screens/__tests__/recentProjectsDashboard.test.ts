@@ -51,10 +51,24 @@ describe('RecentProjectsTable (berbasis sumber)', () => {
     expect(table).toMatch(/\{emptyText\}/);
   });
 
-  it('tiga kolom Judul, Status, Terakhir diakses tanpa scroll horizontal', () => {
-    for (const key of ['dash.recent.colTitle', 'dash.recent.colStatus', 'dash.recent.colLast']) {
-      expect(table).toContain(`t('${key}')`);
-    }
+  it('baris tanpa judul kolom: judul 2 baris, baris terakhir diakses, Tag status di kanan, tanpa scroll horizontal', () => {
+    // Tidak ada lagi baris judul kolom maupun lebar kolom tetap.
+    expect(table).not.toMatch(/\bheadRow\b|\bCOL_STATUS\b|\bCOL_DATE\b/);
+    expect(table).not.toContain("t('dash.recent.col");
+    // Judul paling banyak dua baris; baris "Terakhir diakses" bercabang pada ada atau tidaknya jam.
+    expect(table).toMatch(/<Txt variant="rowTitle" numberOfLines=\{2\}>\s*\{project\.title\}/);
+    expect(table).toMatch(
+      /last\.time !== ''\s*\?\s*t\('dash\.recent\.lastLine', \{ date: last\.date, time: last\.time \}\)\s*:\s*t\('dash\.recent\.lastLineDate', \{ date: last\.date \}\)/,
+    );
+    expect(table).toMatch(/\{lastLine\}/);
+    // Tag status sejajar baris pertama judul dan berada sesudah blok judul.
+    expect(table).toMatch(/\brow: \{[^}]*alignItems: 'flex-start'/);
+    const title = table.indexOf('numberOfLines={2}');
+    const tag = table.indexOf('<Tag');
+    expect(title).toBeGreaterThan(-1);
+    expect(tag).toBeGreaterThan(table.indexOf('{lastLine}'));
+    expect(tag).toBeGreaterThan(title);
+    expect(table).not.toMatch(/\bheight:/);
     expect(table).not.toMatch(/<ScrollView|import \{[^}]*ScrollView/);
     expect(table).not.toMatch(/\shorizontal(\s|=|>)/); // prop JSX; komentar "scroll horizontal." tidak ikut cocok
   });
@@ -128,9 +142,8 @@ describe('MainTabNavigator: handler tabel Dashboard (berbasis sumber)', () => {
 
 describe('teks tabel (id dan en)', () => {
   const keys = [
-    'dash.recent.colTitle',
-    'dash.recent.colStatus',
-    'dash.recent.colLast',
+    'dash.recent.lastLine',
+    'dash.recent.lastLineDate',
     'dash.recent.rowLabel',
     'dash.recent.empty',
     'dash.recent.noProduct',
@@ -139,6 +152,17 @@ describe('teks tabel (id dan en)', () => {
   it('kunci ada di kedua bahasa dan tidak kosong', () => {
     for (const lang of ['id', 'en'] as const) {
       for (const key of keys) expect((DICT[lang][key] ?? '').trim()).not.toBe('');
+    }
+  });
+  it('kunci kolom lama dash.recent.col* tidak ada lagi di id dan en', () => {
+    for (const lang of ['id', 'en'] as const) {
+      expect(Object.keys(DICT[lang]).filter((k) => k.startsWith('dash.recent.col'))).toEqual([]);
+    }
+  });
+  it('lastLine memuat {date} dan {time}, lastLineDate memuat {date} di kedua bahasa', () => {
+    for (const lang of ['id', 'en'] as const) {
+      for (const v of ['{date}', '{time}']) expect(DICT[lang]['dash.recent.lastLine']).toContain(v);
+      expect(DICT[lang]['dash.recent.lastLineDate']).toContain('{date}');
     }
   });
   it('kunci dash.* id dan en identik', () => {

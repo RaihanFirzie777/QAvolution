@@ -4,7 +4,7 @@
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import CalendarPicker from '../components/CalendarPicker';
 import { BrandIcon } from '../components/brand/Brand';
@@ -34,18 +34,23 @@ import { setActiveProduct } from '../store/mutations';
 import { quickHistory } from '../store/selectors';
 import { sprintScenarioSummary } from '../store/sprintScenarioSummary';
 import { recentProjects } from '../store/projectActivity';
-import { sprintRangeFor } from '../store/sprintRange';
+import { isoToLocalDate, sprintRangeFor, sprintWindowFor } from '../store/sprintRange';
 import { useSnackbar } from '../components/SnackbarProvider';
 import {
-  computeSprintWindow,
   countWorkingDays,
   formatSprintDate,
   formatSprintInput,
   validateSprintRange,
-  windowFromRange,
   type SprintRangeError,
 } from '../utils/sprint';
 import { useStore } from '../store/StoreProvider';
+import {
+  formatHistoryTime,
+  formatPercent1,
+  historyDescriptionParts,
+  sprintExecution,
+  type SprintExecution,
+} from '../utils/dashboardView';
 import {
   NEW_PROJECT_MENU_ITEMS,
   runNewProjectMenuItem,
@@ -67,12 +72,13 @@ import type { Session } from '../utils/tokenStorage';
 import type { ScenarioStep } from './scenario/ScenarioFlow';
 
 /**
- * Tinggi maksimum daftar Recent History (Requirement 112.2): kira-kira lima entri terlihat, sisanya
- * (hingga 10 entri, Requirement 112.1) di-scroll. Satu entri satu baris deskripsi = padding 14x2 +
- * Tag ~20 + gap 6 + sub 19 + gap 6 + meta 17 = ~96, plus garis pemisah 1. Lima entri + border
- * kartu 2 = ~486, dibulatkan ke 490 agar entri keenam tidak ikut terlihat.
+ * Tinggi maksimum daftar Riwayat_Terakhir (Requirement 112.2): kira-kira lima entri terlihat, sisanya
+ * (hingga 10 entri, Requirement 112.1) di-scroll. Satu entri (Tag dan waktu sebaris, deskripsi satu baris)
+ * = padding 14x2 (28) + baris 1 max(Tag ~20, meta 17) (20) + gap 6 + sub 19 = 73. Lima entri + 4 garis
+ * pemisah (1) + border ListGroup 2 = 5 x 73 + 4 + 2 = 371, dibulatkan ke 376 agar garis pemisah dan
+ * sedikit isi entri keenam terlihat sebagai tanda masih bisa di-scroll.
  */
-const HISTORY_MAX_HEIGHT = 490;
+const HISTORY_MAX_HEIGHT = 376;
 
 /** Jeda (ms) setelah menu terbuka sebelum tur mini item dimulai, agar item sudah terpasang dan terukur. */
 const MENU_TOUR_DELAY_MS = 400;
@@ -93,26 +99,6 @@ type Props = {
   /** Logged-in session; its personal number is shown in the app bar. */
   session?: Session;
 };
-
-/** Localized date-time, e.g. "5 Jan 2025 14.30". Falls back to the raw value. */
-function formatTimestamp(iso: string, locale: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-/** ISO YYYY-MM-DD to a local-midnight Date; null when unreadable. */
-function isoToDate(iso: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-}
 
 /** Local Date to ISO YYYY-MM-DD. */
 function dateToIso(d: Date): string {
@@ -312,7 +298,6 @@ export default function DashboardScreen({
                       accessibilityLabel={t('dash.openA11y', { name: activeProduct.name })}
                       variant="secondary"
                       size="sm"
-                      icon="open-outline"
                       disabled={openingId !== null}
                       onPress={() => handleOpen(activeProduct)}
                     />
@@ -475,12 +460,44 @@ function DateField({
   );
 }
 
+/** Progres_Sprint: label + "<done> / <total> (<pct>)" dan bar bertumpuk Pass/Fail/Blocked (Requirement 103). */
+function SprintProgress({ execution }: { execution: SprintExecution }) {
+  const { c } = useTheme();
+  const { t, lang } = useI18n();
+  const vars = { done: execution.executed, total: execution.total, pct: formatPercent1(execution.percent, lang) };
+  const seg = execution.segments;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Txt variant="sub" style={{ flexShrink: 1 }}>{t('dash.sprintProgress')}</Txt>
+        <Txt variant="sub" style={{ fontFamily: font.semibold, color: c.ink }}>
+          {t('dash.sprintProgressValue', vars)}
+        </Txt>
+      </View>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('dash.sprintProgressA11y', vars)}
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(execution.percent) }}
+        style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.neutralTile }}
+      >
+        <View style={{ width: `${seg.pass}%`, backgroundColor: c.ok }} />
+        <View style={{ width: `${seg.fail}%`, backgroundColor: c.danger }} />
+        <View style={{ width: `${seg.blocked}%`, backgroundColor: c.warn }} />
+      </View>
+    </View>
+  );
+}
+
 type SectionsProps = { productId: string; productName: string };
 
 function ActiveProductSections({ productId, productName }: SectionsProps) {
   const { state, setSprintRange, clearSprintRange } = useStore();
-  const { t, tm, locale } = useI18n();
+  const { t, tm, lang } = useI18n();
+  const { c } = useTheme();
   const snackbar = useSnackbar();
+  // Waktu ringkas Riwayat_Terakhir dibandingkan dengan saat render (tahun hanya bila berbeda).
+  const now = new Date();
 
   const [editing, setEditing] = useState(false);
   const [startDate, setStartDate] = useState<Date | null>(null);
@@ -491,10 +508,9 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
   // Custom range (Req 7.6) when stored, otherwise the automatic window (Req 7.7).
   // Recomputed on every render so the window and counts always reflect today (Req 4.5).
   const customRange = sprintRangeFor(state, productId);
-  const customStart = customRange ? isoToDate(customRange.start) : null;
-  const customEnd = customRange ? isoToDate(customRange.end) : null;
-  const sprintWindow =
-    customStart && customEnd ? windowFromRange(customStart, customEnd) : computeSprintWindow(new Date());
+  const customStart = customRange ? isoToLocalDate(customRange.start) : null;
+  const customEnd = customRange ? isoToLocalDate(customRange.end) : null;
+  const sprintWindow = sprintWindowFor(state, productId, new Date());
   const workingDayCount =
     customStart && customEnd ? countWorkingDays(customStart, customEnd) : SPRINT_WORKING_DAYS;
 
@@ -553,6 +569,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
 
   const counts = sprintScenarioSummary(state, productId, sprintWindow);
   const history: Activity[] = quickHistory(state, productId);
+  const execution = sprintExecution({ pass: counts.pass, fail: counts.fail, blocked: counts.blocked, total: counts.testCases });
 
   return (
     <>
@@ -560,14 +577,20 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
       <CoachTarget id="dash.sprint">
         <SectionLabel text={t('dash.sprintTitle')} />
         <Card>
-          <Txt variant="title">{productName}</Txt>
-          <View style={{ gap: 2 }}>
-            <Txt variant="rowTitle">
-              {formatSprintDate(sprintWindow.startDate)} – {formatSprintDate(sprintWindow.endDate)}
-            </Txt>
-            <Txt variant="small">{t('dash.sprintDays', { n: workingDayCount })}</Txt>
+          {/* Header Kartu_Sprint: teks di kiri, tombol kecil "Atur tanggal" di kanan atas (disembunyikan saat form terbuka). */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Txt variant="title">{productName}</Txt>
+              <Txt variant="rowTitle">
+                {formatSprintDate(sprintWindow.startDate)} – {formatSprintDate(sprintWindow.endDate)}
+              </Txt>
+              <Txt variant="small">{t('dash.sprintDays', { n: workingDayCount })}</Txt>
+            </View>
+            {!editing && (
+              <Button label={t('dash.sprintSet')} variant="secondary" size="sm" onPress={openForm} />
+            )}
           </View>
-          {editing ? (
+          {editing && (
             <View style={{ gap: 12 }}>
               <Field label={t('dash.sprintStart')} error={errorText(errors.start)}>
                 <DateField
@@ -609,14 +632,6 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
               <Button label={t('dash.sprintReset')} variant="secondary" onPress={handleReset} />
               <Button label={t('dash.sprintCancel')} variant="ghost" onPress={() => setEditing(false)} />
             </View>
-          ) : (
-            <Button
-              label={t('dash.sprintSet')}
-              icon="calendar-outline"
-              variant="secondary"
-              size="sm"
-              onPress={openForm}
-            />
           )}
         </Card>
         <View style={{ gap: 12, marginTop: 12 }}>
@@ -631,6 +646,7 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
             />
           </Card>
           <Card>
+            <SprintProgress execution={execution} />
             <Stats
               items={[
                 { label: t('dash.statTestCase'), value: counts.testCases, wrap: true },
@@ -658,9 +674,27 @@ function ActiveProductSections({ productId, productName }: SectionsProps) {
             <ListGroup>
               {history.map((a) => (
                 <View key={a.id} style={{ padding: 14, gap: 6 }}>
-                  <Tag label={tm(a.type)} tone="brand" />
-                  <Txt variant="sub">{tm(a.description)}</Txt>
-                  <Txt variant="meta">{formatTimestamp(a.createdAt, locale)}</Txt>
+                  {/* Baris 1: Tag jenis di kiri, waktu ringkas di kanan. */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Tag label={tm(a.type)} tone="brand" />
+                    <Txt variant="meta" numberOfLines={1}>{formatHistoryTime(a.createdAt, lang, now)}</Txt>
+                  </View>
+                  {/* Baris 2: deskripsi; judul scenario tebal, key Jira monospace. */}
+                  <Txt variant="sub">
+                    {historyDescriptionParts(tm(a.description)).map((p, i) =>
+                      p.kind === 'bold' ? (
+                        <Txt key={`${a.id}-${i}`} variant="sub" style={{ fontFamily: font.semibold, color: c.ink }}>
+                          {p.text}
+                        </Txt>
+                      ) : p.kind === 'mono' ? (
+                        <Txt key={`${a.id}-${i}`} variant="sub" style={{ fontFamily: font.mono }}>
+                          {p.text}
+                        </Txt>
+                      ) : (
+                        <React.Fragment key={`${a.id}-${i}`}>{p.text}</React.Fragment>
+                      ),
+                    )}
+                  </Txt>
                 </View>
               ))}
             </ListGroup>

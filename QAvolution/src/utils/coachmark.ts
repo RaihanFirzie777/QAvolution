@@ -73,11 +73,11 @@ export const SCREEN_TOUR_IDS = [
   'shareImport',
   'restoreImport',
   'projectDetail',
-  // Alur scenario (Phase 11 Part 3 findings): form project Manual, Generate, editor, review, dan testing (run).
+  // Alur scenario (Phase 11 Part 3 findings): form project Manual, Generate, editor, dan testing (run). Phase 13 Draft
+  // Redesign (Requirement 96.1): tur review dihapus bersama layarnya.
   'newProject',
   'projectImport',
   'editor',
-  'review',
   'run',
   // Phase 11 Part 4 (Requirement 29.4): layar SQA Generate dari FAB Workspace.
   'sqaGenerate',
@@ -96,9 +96,16 @@ export function screenScope(id: string): string {
  * versi 1. Menaikkan versi membuat pengguna lama melihat tur layar itu sekali lagi; penanda versi lama dibiarkan.
  */
 export const SCREEN_TOUR_VERSIONS: Partial<Record<ScreenTourId, number>> = {
-  projectDetail: 2,
+  // Phase 13 (Requirement 80.5): tata letak baru Detail Project (ringkasan, tombol split, Jira, Collaborators, Hapus).
+  // Phase 13 Part 2 (Requirement 89.3): ⋮ di header, chip, dan Recent Activity.
+  projectDetail: 4,
   // Phase 12 Part 2 (Requirement 57.7): langkah Jira Task (np.jiraTask) ditambahkan di form New Project.
   newProject: 2,
+  // Phase 13 (Requirement 80.5): langkah card link (run.link) dihapus dari tur Continue Testing.
+  // Phase 13 Part 2 (Requirement 89.3): langkah pencarian dan filter (run.search).
+  run: 3,
+  // Phase 13 Draft Redesign (Requirement 96.1): ⋮ di header dan tombol Approve & Continue di bawah.
+  editor: 2,
 };
 
 /** Penanda per layar: `qavolution.coach.screen.<id>.v<versi>` (Requirement 17.2, 39.2), versi bawaan 1. */

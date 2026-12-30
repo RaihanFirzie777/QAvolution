@@ -1,12 +1,12 @@
 // Phase 10 (task 36.1, Requirement 38.2, 38.3, 38.5, 38.7): halaman "Generate Defect Ticket".
 // Field Jira Task Link, sumber (File CSV atau Link Spreadsheet Google), dan tombol Import. Import memvalidasi
-// Jira Task (getIssue + decideSitLookup), membaca sumber (services/defectSourceReader, dipakai bersama
-// DefectInfoStep), memetakan baris menjadi draft (utils/ticketDraftImport), lalu memanggil onImported hanya bila
+// Jira Task (getIssue + decideSitLookup), membaca sumber (services/defectSourceReader), memetakan baris
+// menjadi draft (utils/ticketDraftImport), lalu memanggil onImported hanya bila
 // ada minimal satu draft. Galat tampil di halaman ini dan tidak berpindah halaman. Tanpa store.
 // Phase 12 (task 55.5, Requirement 55): Pilihan_Jira_Task di atas field Jira Task Link hanya mengisi field.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Card, Field, Input, Notice, Txt, type IconName } from '../ui';
 import JiraTaskPicker from './JiraTaskPicker';
 import { useI18n } from '../../i18n/I18nProvider';

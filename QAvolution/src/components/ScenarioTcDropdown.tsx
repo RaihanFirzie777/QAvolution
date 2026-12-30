@@ -1,9 +1,10 @@
 // src/components/ScenarioTcDropdown.tsx
 // Phase 8 task 22.1: dropdown test case (tertutup bawaan) untuk editor dan review.
-// Header: "TC 01 - judul" + chevron berputar. Detail (children) hanya tampil saat terbuka.
+// Header: "TC 01 - judul" + caret kecil berputar. Detail (children) hanya tampil saat terbuka. Setelah layar Review
+// dihapus (Phase 13 Draft Redesign) hanya dipakai editor Draft.
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useI18n } from '../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
@@ -29,8 +30,9 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.lg,
     overflow: 'hidden',
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
-  detail: { borderTopColor: c.line, borderTopWidth: 1, padding: 12, gap: 12 },
+  // Phase 13 Draft Redesign (Requirement 93.1): kartu lebih lega dengan caret kecil.
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 16, minHeight: 56 },
+  detail: { borderTopColor: c.line, borderTopWidth: 1, padding: 16, gap: 12 },
 }));
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -87,8 +89,8 @@ export default function ScenarioTcDropdown({ order, name, expanded, onToggle, ch
           {title}
         </Txt>
         <Ionicons
-          name="chevron-down"
-          size={20}
+          name="caret-down"
+          size={14}
           color={c.ink3}
           style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
         />

@@ -70,30 +70,34 @@ describe('dropdown detail TC (Requirement 103.1, 103.3)', () => {
 });
 
 describe('semua tempat detail TC menampilkan atau meneruskan key (Requirement 103.1)', () => {
+  // Phase 13 Part 2: TcDropdown (hanya dipakai daftar TC Detail lama) dihapus; detail TC tampil di layar run dan
+  // ScenarioTcFields.
   it.each([
-    'components/TcDropdown.tsx',
+    'components/RunTestCaseDropdown.tsx',
     'components/ScenarioTcDropdown.tsx',
   ])('%s memuat JiraTestRow', (rel) => {
     expect(read(rel)).toMatch(/<JiraTestRow jiraTestKey=/);
   });
 
-  it('JiraTestRow berada sebelum baris Function pada TcDropdown, ScenarioTcFields, dan layar run', () => {
-    const tc = read('components/TcDropdown.tsx');
+  it('JiraTestRow berada sebelum baris Function pada ScenarioTcFields dan layar run', () => {
+    expect(fs.existsSync(path.join(SRC, 'components/TcDropdown.tsx'))).toBe(false);
+    const tc = read('components/RunTestCaseDropdown.tsx');
     expect(tc.indexOf('<JiraTestRow')).toBeLessThan(tc.indexOf('rows.map('));
     const fields = read('components/ScenarioTcDropdown.tsx');
     expect(fields.indexOf('<JiraTestRow')).toBeLessThan(fields.indexOf("t('sc.lbl.function')"));
   });
 
-  it.each(['screens/scenario/ScenarioEditorScreen.tsx', 'screens/scenario/ScenarioReviewScreen.tsx'])(
+  // Phase 13 Draft Redesign: layar Review dihapus, jadi hanya editor yang merender ScenarioTcFields.
+  it.each(['screens/scenario/ScenarioEditorScreen.tsx'])(
     '%s meneruskan key ke ScenarioTcFields',
     (rel) => {
       expect(read(rel)).toMatch(/<ScenarioTcFields tc=\{tc\} jiraTestKey=\{jiraTestLabel\(project, tc\.id\)\}/);
     },
   );
 
-  it('RunCard meneruskan key per TC ke TcDropdown dan Detail project mengisinya', () => {
-    expect(read('components/RunCard.tsx')).toMatch(/jiraTestKey=\{jiraTestKeyOf \? jiraTestKeyOf\(/);
-    expect(read('screens/ProjectDetailScreen.tsx')).toMatch(/jiraTestKeyOf=\{\(id\) => jiraTestLabel\(project, id\)\}/);
+  it('layar run meneruskan key per TC ke RunTestCaseDropdown; Detail project tanpa daftar TC', () => {
+    expect(read('screens/scenario/ScenarioRunScreen.tsx')).toMatch(/jiraTestKey=\{jiraTestLabel\(project, tc\.id\)\}/);
+    expect(read('screens/ProjectDetailScreen.tsx')).not.toMatch(/jiraTestKeyOf|RunTcList/);
   });
 });
 
@@ -107,7 +111,7 @@ describe('pemanggil tidak lagi membuka tautan Test per TC (Requirement 103.4)', 
     },
   );
 
-  it('ProjectDetailScreen memakai RunCard (jiraTestKeyOf) tanpa openJiraTest atau testLinkFor', () => {
+  it('ProjectDetailScreen tanpa openJiraTest atau testLinkFor', () => {
     expect(read('screens/ProjectDetailScreen.tsx')).not.toMatch(/openJiraTest|onOpenJiraTest|testLinkFor|jiraTestLink/);
   });
 });

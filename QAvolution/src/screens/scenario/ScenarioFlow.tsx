@@ -2,7 +2,7 @@
 // Phase 4: pengendali alur scenario, dipasang sebagai layar penuh di atas tab oleh
 // MainTabNavigator (Req 1.2, 5.3, 6.1, 7.2, 7.5, 7.6).
 //
-// - Memilih layar berdasarkan flow.step: new, import, shareImport (Collab - Join Project), restoreImport (Restore From SC Page, Creator), editor, review, run.
+// - Memilih layar berdasarkan flow.step: new, import, shareImport (Collab - Join Project), restoreImport (Restore From SC Page, Creator), editor, run.
 // - Draft hasil run dibaca dari store saat project dibuka dan disimpan ke store setiap status
 //   atau evidence berubah (saveRunDraft, Phase 9 Req 10.1). Keluar dari run tidak menghapus draft.
 //   Status Completed tidak diubah di sini; hanya tombol "Tandai selesai" yang melakukannya.
@@ -31,14 +31,13 @@ import { runBackTarget } from '../../navigation/scenarioBack';
 import NewProjectScreen from './NewProjectScreen';
 import ScenarioEditorScreen from './ScenarioEditorScreen';
 import ScenarioImportScreen from './ScenarioImportScreen';
-import ScenarioReviewScreen from './ScenarioReviewScreen';
 import ScenarioShareImportScreen from './ScenarioShareImportScreen';
 import ScenarioRunScreen, { type RunDraft } from './ScenarioRunScreen';
 
-export type ScenarioStep = 'new' | 'import' | 'shareImport' | 'restoreImport' | 'editor' | 'review' | 'run';
+export type ScenarioStep = 'new' | 'import' | 'shareImport' | 'restoreImport' | 'editor' | 'run';
 
 /**
- * fromGenerate: run dibuka tepat setelah generate (persetujuan review) berhasil. Back dari run
+ * fromGenerate: run dibuka tepat setelah approve di editor berhasil. Back dari run
  * kembali ke Dashboard (Req 67.1). scChoice: dialog pilihan setelah halaman SC dibuat masih
  * perlu ditampilkan. Disimpan di state flow agar tidak hilang saat layar di-remount.
  */
@@ -48,10 +47,15 @@ export type ScenarioFlowState = {
   fromGenerate?: boolean;
   scChoice?: boolean;
   /**
-   * Asal alur. 'workspace': menutup editor atau review kembali ke tab Workspace.
+   * Asal alur. 'workspace': menutup editor kembali ke tab Workspace.
    * 'dashboard': run dibuka dari My scenarios; back dari run menutup alur ke Dashboard (Req 116).
    */
   from?: 'workspace' | 'dashboard';
+  /**
+   * Phase 13 Part 2 (Requirement 86.1): TC yang langsung dibuka saat run dibuka dari Detail Project (Recent Activity
+   * atau kartu Test Cases). Kosong: semua TC tertutup.
+   */
+  focusTcId?: string;
 };
 
 export type ScenarioFlowProps = {
@@ -81,7 +85,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
   const { step, projectId } = flow;
 
   // Pilihan setelah halaman SC dibuat (Requirement 24). Muncul sekali per pembuatan SC, di layar run.
-  // Disimpan di state flow, bukan state lokal: layar ini di-remount saat step berganti review -> run.
+  // Disimpan di state flow, bukan state lokal: layar ini di-remount saat step berganti editor -> run.
   const scChoiceOpen = flow.scChoice === true;
   const closeScChoice = () => onChange({ ...flow, scChoice: false });
 
@@ -164,11 +168,6 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
       case 'run':
         closeRun();
         return;
-      case 'review':
-        // Review hanya kembali ke edit selama project masih Draft.
-        if (project?.status === 'Draft') onChange({ step: 'editor', projectId });
-        else onClose();
-        return;
       case 'editor':
       case 'import':
       case 'shareImport':
@@ -218,7 +217,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
       <View style={FILL}>
         <ScenarioImportScreen
           session={session}
-          onImported={(importedId) => onChange({ step: 'review', projectId: importedId })}
+          onImported={(importedId) => onChange({ step: 'editor', projectId: importedId })}
           onSavedDraft={onClose}
           onCancel={onClose}
         />
@@ -249,29 +248,21 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
   if (step === 'editor') {
     return (
       <View style={FILL}>
+        {/* Phase 13 Draft Redesign (Requirement 94): approve langsung dari editor; layar Review dihapus. Selama approve
+            back sistem diabaikan lewat uploadBusyRef. */}
         <ScenarioEditorScreen
           projectId={projectId}
-          onReview={() => onChange({ step: 'review', projectId })}
-          onBack={onClose}
-          deleteLocked={isDeleteLocked(flow, projectId)}
-        />
-      </View>
-    );
-  }
-
-  if (step === 'review') {
-    return (
-      <View style={FILL}>
-        <ScenarioReviewScreen
-          projectId={projectId}
           session={session}
-          onBackToEdit={() => onChange({ step: 'editor', projectId })}
           onApproved={(_openMessage, scCreated, scLinked) => {
             onChange({ step: 'run', projectId, fromGenerate: true, scChoice: scCreated });
             if (scCreated) snackbar.show(t('sc.snack.scPageCreated'));
             else if (scLinked) snackbar.show(t('sc.snack.scLinkedExisting'));
           }}
-          onClose={onClose}
+          onBack={onClose}
+          onBusyChange={(busy) => {
+            uploadBusyRef.current = busy;
+          }}
+          deleteLocked={isDeleteLocked(flow, projectId)}
         />
       </View>
     );
@@ -307,6 +298,7 @@ export default function ScenarioFlow({ flow, session, onChange, onClose, onOpenP
           onClose={closeRun}
           onBack={stepBack}
           onRegisterBackGuard={registerRunBackGuard}
+          focusTcId={flow.focusTcId}
         />
       </View>
     );

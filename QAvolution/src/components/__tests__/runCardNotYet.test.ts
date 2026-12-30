@@ -1,8 +1,9 @@
-// Phase 9 task 115.1: Requirement 89 (Not yet di ringkasan Run_Card Detail project) dan
-// Requirement 3.11 (Run_Card tidak berubah selain tempat pemakaiannya).
+// Phase 9 task 115.1: Requirement 89 (Not yet di ringkasan Detail project).
+// Phase 13 (Requirement 73): ringkasan pindah ke Kartu_Ringkasan_Run (components/project/RunSummaryCard.tsx);
+// RunCard lama dihapus. Status Confluence dan header run tidak tampil di Detail project (Requirement 89.4, 89.5).
 // Batas: tidak ada react-native-testing-library di proyek ini, jadi tes memeriksa teks sumber
 // (wiring) layar dan komponen, dengan pola yang sama seperti preservation.expogo.test.ts.
-// Validates: Requirements 89.1, 89.2, 89.3, 89.4, 3.11
+// Validates: Requirements 89.1, 89.2, 89.3, 89.4, 89.5, 73.3, 73.12
 import * as fs from 'fs';
 import * as path from 'path';
 import { DICT } from '../../i18n/locales';
@@ -10,42 +11,44 @@ import { DICT } from '../../i18n/locales';
 const SRC = path.resolve(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 
-const runCard = read('components/RunCard.tsx');
+const card = read('components/project/RunSummaryCard.tsx');
 const detail = read('screens/ProjectDetailScreen.tsx');
 
-describe('Requirement 89.1: Detail project tanpa baris ringkasan atas', () => {
-  it('ProjectDetailScreen tidak lagi menampilkan Stats atas (Total TC, Pass, Fail, Blocked, Not yet)', () => {
+describe('Requirement 89.1: Detail project tanpa baris ringkasan atas lama', () => {
+  it('ProjectDetailScreen tidak menampilkan Stats sendiri (Total TC, Pass, Fail, Blocked, Not yet)', () => {
     expect(detail).not.toMatch(/ws\.detail\.statTotal/);
     expect(detail).not.toMatch(/<Stats\b/);
     expect(detail).not.toMatch(/resultTone\(/);
     expect(detail).not.toMatch(/\bStats\b|\bresultTone\b/);
   });
 
-  it('ProjectDetailScreen tetap menampilkan Run_Card dan tidak lagi merender daftar TC dropdown', () => {
-    expect(detail).toMatch(/<RunCard\b/);
+  // Phase 13 Part 2 (Requirement 85.1, 85.7): daftar TC Run_Terbaru diganti Recent Activity atau kartu Test Cases.
+  it('ProjectDetailScreen menampilkan RunSummaryCard dan RecentActivityList/TestCasesCard, tanpa RunCard dan ProjectTestCaseDropdown', () => {
+    expect(detail).toMatch(/<RunSummaryCard\b/);
+    expect(detail).toMatch(/<RecentActivityList\b/);
+    expect(detail).toMatch(/<TestCasesCard\b/);
+    expect(detail).not.toMatch(/RunTcList/);
+    expect(fs.existsSync(path.join(SRC, 'components/project/RunTcList.tsx'))).toBe(false);
+    expect(detail).not.toMatch(/\bRunCard\b/);
     expect(detail).not.toMatch(/ProjectTestCaseDropdown/);
+    expect(fs.existsSync(path.join(SRC, 'components/RunCard.tsx'))).toBe(false);
   });
 });
 
-describe('Requirement 89.2: Run_Card di Detail project menampilkan Not yet', () => {
-  it('ProjectDetailScreen mengaktifkan showNotYet dan mengirim progress', () => {
-    const call = detail.match(/<RunCard\b[\s\S]*?\/>/);
+describe('Requirement 89.2: ringkasan Detail project menampilkan Not yet', () => {
+  it('ProjectDetailScreen mengirim progress ke RunSummaryCard', () => {
+    const call = detail.match(/<RunSummaryCard\b[\s\S]*?\/>/);
     expect(call).not.toBeNull();
-    expect(call![0]).toMatch(/\bshowNotYet\b/);
     expect(call![0]).toMatch(/progress=\{progress\}/);
   });
 
-  it('RunCard menambah stat Not yet hanya saat showNotYet aktif, memakai progress.notRecorded', () => {
-    expect(runCard).toMatch(/showNotYet\s*=\s*false/);
-    expect(runCard).toMatch(
-      /\.\.\.\(showNotYet && progress \? \[\{ label: t\('dash\.statNotYet'\), value: progress\.notRecorded \}\] : \[\]\)/,
-    );
+  it('RunSummaryCard menampilkan Not yet dari progress.notRecorded', () => {
+    expect(card).toContain("{ key: 'dash.statNotYet', value: progress.notRecorded, color: c.ink3 }");
   });
 
-  it('Not yet berada di ringkasan bawah sebelum Total, setelah Pass, Fail, dan Blocked', () => {
-    const stats = runCard.slice(runCard.indexOf('<Stats'), runCard.indexOf('/>', runCard.indexOf('<Stats')));
+  it('Not yet berada sebelum Total, setelah Pass, Fail, dan Blocked', () => {
     const order = ['result.Pass', 'result.Fail', 'result.Blocked', 'dash.statNotYet', 'hist.total'].map((k) =>
-      stats.indexOf(k),
+      card.indexOf(k),
     );
     order.forEach((i) => expect(i).toBeGreaterThan(-1));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -53,16 +56,9 @@ describe('Requirement 89.2: Run_Card di Detail project menampilkan Not yet', () 
 });
 
 describe('Requirement 89.4: status Confluence tidak tampil di Detail project', () => {
-  it('ProjectDetailScreen mengirim showConfluenceStatus={false} ke RunCard', () => {
-    const call = detail.match(/<RunCard\b[\s\S]*?\/>/);
-    expect(call).not.toBeNull();
-    expect(call![0]).toMatch(/showConfluenceStatus=\{false\}/);
-  });
-
-  it('RunCard punya prop showConfluenceStatus default true dan menjaga ConfluenceBadge dengannya', () => {
-    expect(runCard).toMatch(/showConfluenceStatus\?\s*:\s*boolean/);
-    expect(runCard).toMatch(/showConfluenceStatus\s*=\s*true/);
-    expect(runCard).toMatch(/showConfluenceStatus && !\(hideNotSentBadge && status === 'not_sent'\)\s*\?\s*\(\s*<ConfluenceBadge/);
+  it('RunSummaryCard tidak merender badge status Confluence', () => {
+    expect(card).not.toMatch(/ConfluenceBadge|cmp\.conf\./);
+    expect(fs.existsSync(path.join(SRC, 'components/ConfluenceBadge.tsx'))).toBe(false);
   });
 });
 
@@ -72,21 +68,13 @@ describe('Requirement 89.3: teks Not yet memakai kunci dash.statNotYet', () => {
     expect(DICT.en['dash.statNotYet']).toBe('Not yet');
   });
 
-  it('RunCard tidak menulis teks Not yet secara literal', () => {
-    expect(runCard).not.toMatch(/['"]Not yet['"]/);
+  it('RunSummaryCard tidak menulis teks Not yet secara literal', () => {
+    expect(card).not.toMatch(/['"]Not yet['"]/);
   });
 });
 
-describe('Requirement 89.5: header Run_Card tidak tampil di Detail project', () => {
-  it('ProjectDetailScreen mengirim showHeader={false} ke RunCard', () => {
-    const call = detail.match(/<RunCard\b[\s\S]*?\/>/);
-    expect(call).not.toBeNull();
-    expect(call![0]).toMatch(/showHeader=\{false\}/);
-  });
-
-  it('RunCard punya prop showHeader default true dan menjaga header dengannya', () => {
-    expect(runCard).toMatch(/showHeader\?\s*:\s*boolean/);
-    expect(runCard).toMatch(/showHeader\s*=\s*true/);
-    expect(runCard).toMatch(/\{showHeader \? \(\s*<>\s*<View[\s\S]*?<Tag label=\{productName[\s\S]*?run\.title/);
+describe('Requirement 89.5: header run tidak tampil di Detail project', () => {
+  it('RunSummaryCard tidak menampilkan tag produk, tanggal, dan judul run', () => {
+    expect(card).not.toMatch(/productName|finishedAt|run\.title/);
   });
 });

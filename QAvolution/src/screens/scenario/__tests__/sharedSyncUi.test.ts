@@ -53,13 +53,16 @@ describe('Detail project (ProjectDetailScreen)', () => {
     expect(detailScreen).toMatch(/\{showSyncBar\(project\) \? \(\s*<SharedSyncBar/);
   });
 
-  it('meneruskan penanda per TC ke RunCard', () => {
-    expect(detailScreen.match(/syncMarkersOf=\{syncMarkersOf\}/g)).toHaveLength(2);
+  it('penanda per TC tampil di layar testing (Phase 13 Part 2: daftar TC Detail diganti Recent Activity)', () => {
+    expect(detailScreen).not.toMatch(/syncMarkersOf|tcSyncMarkers|RunTcList/);
+    expect(runScreen.match(/syncMarkers=\{tcSyncMarkers\(tc\.id, sync\)\}/g)).toHaveLength(1);
+    expect(read('components', 'RunTestCaseDropdown.tsx')).toMatch(/<TcSyncTags\b/);
   });
 
-  it('tetap memuat tombol Bagikan dari task 10.1', () => {
-    expect(detailScreen).toMatch(/<ShareProjectButton\s/);
-    expect(runScreen).toMatch(/<ShareProjectButton\s/);
+  it('aksi Bagikan dari task 10.1 ada di Detail (Phase 13: useShareProject dan Sheet_Aksi_Proyek), tidak di testing', () => {
+    expect(detailScreen).toMatch(/useShareProject\(\{/);
+    expect(detailScreen).toMatch(/<ProjectActionsSheet\s/);
+    expect(runScreen).not.toMatch(/ShareProjectButton/);
   });
 });
 

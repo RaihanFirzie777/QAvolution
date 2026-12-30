@@ -1,0 +1,400 @@
+{
+  "pbtResults": {
+    "101.3 Tes properti di `utils/__tests__/dashboardView.test.ts` (fast-check, `numRuns` ≥ 100, tag `// Feature: phase13-dashboard-redesign, Property 1: sprintExecution konsisten`): generator pass/fail/blocked/total bulat 0..500 ditambah negatif, pecahan, `NaN`, `Infinity`; cek `0 ≤ executed ≤ total`, `0 ≤ percent ≤ 100`, `segments` sama dengan `runSegments`, jumlah segmen ≤ 100 + 1e-9, total tidak valid → semua 0, dan untuk data konsisten `executed = pass + fail + blocked`, `percent = executed / total × 100`, jumlah segmen ≈ `percent`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798602773420
+    },
+    "101.4 Tes properti di `utils/__tests__/dashboardView.test.ts` (tag `// Feature: phase13-dashboard-redesign, Property 2: historyDescriptionParts mempertahankan isi teks`): tiga cabang generator (Pola_Status dengan judul acak termasuk tanda kutip dan `\": `, Pola_Tiket dengan `n` acak, kata `tiket`/`ticket`/`tickets`, KEY tidak kosong, dan string acak yang tidak diawali `Scenario \"` maupun digit); cek bagian persis sesuai design dan gabungan teks bagian sama dengan teks tampil yang diharapkan.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798602905681
+    },
+    "101.5 Tes properti di `utils/__tests__/dashboardView.test.ts` (tag `// Feature: phase13-dashboard-redesign, Property 3: formatHistoryTime menampilkan tahun hanya bila berbeda`): `d` dan `now` dibangun dari komponen lokal (tahun 1971..2099, sebagian `now` dipaksa tahun yang sama), locale `id`/`en`; urai hasil dengan pola `^(\\d{1,2}) (\\S+)(?: (\\d{4}))? • (\\d{2})([.:])(\\d{2})$` dan cek hari, bulan dari tabel locale, jam, menit, pemisah, serta grup tahun ada jika dan hanya jika tahun berbeda.": {
+      "status": "passed",
+      "lastRunTimestamp": 1798603035458
+    }
+  },
+  "executionHistory": {
+    "101.1 Buat `utils/dashboardView.ts` (tanpa React, tanpa impor native) dengan tipe `DashLocale`, `SprintExecution`, `DescriptionPart` dan fungsi `sprintExecution(counts: SummaryCounts)` (memakai `runSegments` dari `utils/projectSummary.ts`, `safe` sama aturannya, `executed` dijepit ke total, `percent` 0..100 tanpa pembulatan), `formatPercent1(value, locale)` (satu desimal, koma untuk `id`, titik untuk `en`, tidak hingga → 0), `formatHistoryTime(iso, locale, now)` (tabel bulan manual id/en, jam dan menit lokal dua digit, pemisah `.`/`:`, tahun hanya bila berbeda dari `now`, ISO rusak → teks mentah), dan `historyDescriptionParts(text)` (Pola_Status `/^Scenario \"(.+)\"(: [^\"]*)$/s`, Pola_Tiket `/^(\\d+ (?:tiket|tickets?)) · (.+)$/s` dengan pemisah tampil ` • `, selain itu satu bagian `plain` persis). Komentar kepala berkas menjelaskan aturan tiap fungsi.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328325
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602375217
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602485132
+      }
+    ],
+    "101.2 Buat `utils/__tests__/dashboardView.test.ts` berisi tes unit: modul tidak mengimpor `react`/`react-native` (baca sumber); `sprintExecution` 3/1/0 dari 58 → executed 4, total 0 → semua 0, data tidak konsisten dijepit; `formatPercent1` `4/58×100` → `6,9%`/`6.9%`, 0 → `0,0%`/`0.0%`, 100 → `100,0%`/`100.0%`, `NaN` → `0,0%`; `formatHistoryTime` 30 Desember 06:53 tahun sama → `30 Des • 06.53`/`30 Dec • 06:53`, tahun berbeda → `30 Des 2024 • 06.53`, `'bukan tanggal'` dan `''` → apa adanya (tanggal dibangun dari komponen lokal); `historyDescriptionParts` untuk deskripsi `Update status`, `3 tiket · BRIMO-1`, `translateMessage('2 tiket · BRIMO25-41530')`, `1 ticket · X`, dan teks lain (`BRIMO-12 · Tombol tidak berfungsi`, `3 tiket`, `Scenario \"\": x`, `''`).": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328475
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602504896
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602664784
+      }
+    ],
+    "101.3 Tes properti di `utils/__tests__/dashboardView.test.ts` (fast-check, `numRuns` ≥ 100, tag `// Feature: phase13-dashboard-redesign, Property 1: sprintExecution konsisten`): generator pass/fail/blocked/total bulat 0..500 ditambah negatif, pecahan, `NaN`, `Infinity`; cek `0 ≤ executed ≤ total`, `0 ≤ percent ≤ 100`, `segments` sama dengan `runSegments`, jumlah segmen ≤ 100 + 1e-9, total tidak valid → semua 0, dan untuk data konsisten `executed = pass + fail + blocked`, `percent = executed / total × 100`, jumlah segmen ≈ `percent`.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328650
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602685318
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602795296
+      }
+    ],
+    "101.4 Tes properti di `utils/__tests__/dashboardView.test.ts` (tag `// Feature: phase13-dashboard-redesign, Property 2: historyDescriptionParts mempertahankan isi teks`): tiga cabang generator (Pola_Status dengan judul acak termasuk tanda kutip dan `\": `, Pola_Tiket dengan `n` acak, kata `tiket`/`ticket`/`tickets`, KEY tidak kosong, dan string acak yang tidak diawali `Scenario \"` maupun digit); cek bagian persis sesuai design dan gabungan teks bagian sama dengan teks tampil yang diharapkan.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328724
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602813198
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602929353
+      }
+    ],
+    "101.5 Tes properti di `utils/__tests__/dashboardView.test.ts` (tag `// Feature: phase13-dashboard-redesign, Property 3: formatHistoryTime menampilkan tahun hanya bila berbeda`): `d` dan `now` dibangun dari komponen lokal (tahun 1971..2099, sebagian `now` dipaksa tahun yang sama), locale `id`/`en`; urai hasil dengan pola `^(\\d{1,2}) (\\S+)(?: (\\d{4}))? • (\\d{2})([.:])(\\d{2})$` dan cek hari, bulan dari tabel locale, jam, menit, pemisah, serta grup tahun ada jika dan hanya jika tahun berbeda.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328800
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602948741
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603060703
+      }
+    ],
+    "102.1 `i18n/locales/dashboard.ts` id dan en: tambah `dash.recent.lastLine` (\"Terakhir diakses: {date} • {time}\" / \"Last accessed: {date} • {time}\") dan `dash.recent.lastLineDate` (\"Terakhir diakses: {date}\" / \"Last accessed: {date}\"); hapus `dash.recent.colTitle`, `dash.recent.colStatus`, `dash.recent.colLast` setelah grep memastikan tidak ada pemakai lain di luar `components/RecentProjectsTable.tsx` dan tes.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328864
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603091199
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603268764
+      }
+    ],
+    "102.2 `components/RecentProjectsTable.tsx`: hapus `headRow`, `colName`, `colStatus`, `colDate`, `COL_STATUS`, `COL_DATE`; baris = `row` (`flexDirection: 'row'`, `alignItems: 'flex-start'`, `gap: 12`, `paddingHorizontal: 14`, `paddingVertical: RECENT_ROW_PADDING`) berisi `View` `main` (`flex: 1`, `minWidth: 0`, `gap: 4`) dengan `Txt variant=\"rowTitle\" numberOfLines={2}` judul dan `Txt variant=\"small\" numberOfLines={1}` `lastLine` (cabang `last.time !== ''` → `dash.recent.lastLine`, selain itu `dash.recent.lastLineDate`), lalu `Tag` status di kanan. Pertahankan `testID`, `RECENT_PROJECTS_LIMIT`, `RECENT_ROW_PADDING`, `STATUS_TONE`, pesan kosong, `onOpen`, `accessibilityLabel` `dash.recent.rowLabel`, `accessibilityHint`, tanpa `height:` dan tanpa ScrollView. Perbarui komentar kepala berkas dan dokumentasi prop `emptyText`.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328930
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603101708
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603272688
+      }
+    ],
+    "102.3 `screens/__tests__/recentProjectsDashboard.test.ts`: ganti asersi \"tiga kolom Judul, Status, Terakhir diakses\" dengan asersi setara (tidak ada `headRow`, `COL_STATUS`, `COL_DATE`, `t('dash.recent.col`; ada `numberOfLines={2}` pada judul, `t('dash.recent.lastLine'` dan `t('dash.recent.lastLineDate'` dengan cabang `last.time !== ''`, `alignItems: 'flex-start'` di `row`, `<Tag` sesudah blok judul; tetap tanpa ScrollView horizontal dan tanpa `height:`). Ganti daftar kunci \"teks tabel\" dengan `dash.recent.lastLine`, `dash.recent.lastLineDate`, `dash.recent.rowLabel`, `dash.recent.empty`, `dash.recent.noProduct`, `dash.viewAll`; tambah asersi `dash.recent.col*` tidak ada di id dan en serta `lastLine` memuat `{date}` dan `{time}` di kedua bahasa.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602328989
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603312038
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603680713
+      }
+    ],
+    "103.1 `i18n/locales/dashboard.ts` id dan en: `dash.activeProduct` → \"Produk aktif • Ketuk untuk ganti\" / \"Active product • Tap to switch\"; `dash.open` → \"Buka App ↗\" / \"Open App ↗\"; `dash.sprintDays` → \"{n} hari kerja (Sen–Jum, di luar libur)\" / \"{n} working days (Mon–Fri, excl. holidays)\"; tambah `dash.selectedProduct` (\"Produk aktif\" / \"Active product\"). `dash.openA11y` dan `dash.sprintSet` tetap.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329063
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603321698
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603682041
+      }
+    ],
+    "103.2 `screens/DashboardScreen.tsx`: di Kartu_Produk hapus `icon=\"open-outline\"` dari Button `dash.open` (prop lain tetap). Di Kartu_Sprint ganti isi atas dengan header baris (`flexDirection: 'row'`, `alignItems: 'flex-start'`, `gap: 12`): kiri `View` (`flex: 1`, `minWidth: 0`, `gap: 2`) berisi `Txt variant=\"title\"` nama produk, `Txt variant=\"rowTitle\"` rentang tanggal, `Txt variant=\"small\"` `dash.sprintDays`; kanan `{!editing && (<Button label={t('dash.sprintSet')} variant=\"secondary\" size=\"sm\" onPress={openForm} />)}`. Ganti cabang `editing ? form : Button` dengan `{editing && form}`; form tidak berubah. `<CoachTarget id=\"dash.sprint\">` tetap membungkus SectionLabel, Kartu_Sprint, dan dua kartu statistik.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329169
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603112162
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603275174
+      }
+    ],
+    "103.3 `screens/SelectProductScreen.tsx`: ganti `t('dash.activeProduct')` dengan `t('dash.selectedProduct')` (satu baris, tanpa perubahan lain).": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329303
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603698594
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603768076
+      }
+    ],
+    "103.4 Tes: `screens/__tests__/selectProduct.test.ts` tambah asersi blok Button `dash.open` tanpa `icon=` dan `select` memakai `t('dash.selectedProduct')` (asersi lama tetap). Buat `screens/__tests__/dashboardRedesign.test.ts` (Tes_Sumber) dengan bagian header Kartu_Sprint: urutan title → tanggal → `dash.sprintDays` → `{!editing && (` → Button `dash.sprintSet` `variant=\"secondary\"` `size=\"sm\"`, tepat satu `t('dash.sprintSet')`, tidak ada `calendar-outline` di Button itu, form (`dash.sprintSave`, `dash.sprintReset`, `dash.sprintCancel`) di dalam `{editing && (`. `i18n/__tests__/dashboard.labels.test.ts`: nilai id/en `dash.activeProduct`, `dash.selectedProduct`, `dash.open`, `dash.sprintDays`; set kunci `dash.*` identik tetap.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329370
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603782014
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603907458
+      }
+    ],
+    "104.1 `i18n/locales/dashboard.ts` id dan en: tambah `dash.sprintProgress` (\"Progres Eksekusi Sprint\" / \"Sprint Execution Progress\"), `dash.sprintProgressValue` (\"{done} / {total} ({pct})\" di kedua bahasa), dan `dash.sprintProgressA11y` (\"Progres eksekusi sprint: {done} dari {total} test case dieksekusi ({pct})\" / \"Sprint execution progress: {done} of {total} test cases executed ({pct})\").": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329436
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603920285
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604346490
+      }
+    ],
+    "104.2 `screens/DashboardScreen.tsx`: impor `sprintExecution`, `formatPercent1`, `type SprintExecution` dari `../utils/dashboardView`; di `ActiveProductSections` hitung `execution = sprintExecution({ pass: counts.pass, fail: counts.fail, blocked: counts.blocked, total: counts.testCases })`; tambah fungsi komponen lokal `SprintProgress({ execution })` sesuai design (label `dash.sprintProgress` kiri, `dash.sprintProgressValue` kanan dengan `pct = formatPercent1(execution.percent, lang)`, bar View `flexDirection: 'row'`, `height: 8`, `borderRadius: 4`, `overflow: 'hidden'`, track `c.neutralTile`, segmen `c.ok`/`c.danger`/`c.warn` selebar `execution.segments`, `accessibilityRole=\"progressbar\"`, `accessibilityLabel` `dash.sprintProgressA11y`, `accessibilityValue` `{ min: 0, max: 100, now: Math.round(execution.percent) }`); render `<SprintProgress execution={execution} />` sebelum `<Stats` di Card kedua. Kartu `Stats` pertama dan item `Stats` kedua tidak berubah. Warna hanya dari `useTheme`.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329511
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603933362
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604349771
+      }
+    ],
+    "104.3 Tes: `screens/__tests__/dashboardRedesign.test.ts` tambah bagian Progres_Sprint (tepat dua `<Stats`, `<SprintProgress` sebelum `<Stats` kedua, `sprintExecution({` dengan `total: counts.testCases`, `formatPercent1(execution.percent, lang)`, urutan label → nilai → bar → segmen Pass/Fail/Blocked, `c.ok`, `c.danger`, `c.warn`, `c.neutralTile`, `borderRadius`, `accessibilityRole=\"progressbar\"`, `dash.sprintProgressA11y`) dan contoh teks lewat `DICT` + helper: 3/1/0 dari 58 → \"4 / 58 (6,9%)\" (id) dan \"4 / 58 (6.9%)\" (en), total 0 → \"0 / 0 (0,0%)\" dan \"0 / 0 (0.0%)\". `i18n/__tests__/dashboard.labels.test.ts`: nilai id/en tiga kunci baru dan placeholder `{done}`, `{total}`, `{pct}` ada di kedua bahasa.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329650
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604365079
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604676348
+      }
+    ],
+    "105.1 `screens/DashboardScreen.tsx`: impor `formatHistoryTime` dan `historyDescriptionParts`; di `ActiveProductSections` ambil `lang` dari `useI18n()` dan `c` dari `useTheme()`, `const now = new Date()`; tiap entri: baris pertama `View` (`flexDirection: 'row'`, `alignItems: 'center'`, `justifyContent: 'space-between'`, `gap: 8`) berisi `<Tag label={tm(a.type)} tone=\"brand\" />` dan `<Txt variant=\"meta\" numberOfLines={1}>{formatHistoryTime(a.createdAt, lang, now)}</Txt>`; baris kedua `<Txt variant=\"sub\">` berisi bagian `historyDescriptionParts(tm(a.description))` (bold → `Txt variant=\"sub\"` `fontFamily: font.semibold`, `color: c.ink`; mono → `Txt variant=\"sub\"` `fontFamily: font.mono`; plain → teks). Ganti `HISTORY_MAX_HEIGHT` menjadi 376 dengan komentar perhitungan dari design (entri 73 = 28 + 20 + 6 + 19; 5 × 73 + 4 + 2 = 371 → 376). Hapus `formatTimestamp` dan `locale` dari destrukturisasi bila tidak dipakai lagi. `EmptyState` `dash.historyEmpty`, `nestedScrollEnabled`, dan `quickHistory` tetap. Perbarui komentar kepala berkas bila perlu.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329763
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604694148
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604980831
+      }
+    ],
+    "105.2 Tes: `screens/__tests__/dashboardRedesign.test.ts` tambah bagian Riwayat_Terakhir (`formatHistoryTime(a.createdAt, lang, now)`, Tag `tone=\"brand\"` sebelum waktu di satu baris, `historyDescriptionParts(tm(a.description))`, `font.semibold`, `font.mono`, `HISTORY_MAX_HEIGHT = 376`, tidak ada `formatTimestamp`, `nestedScrollEnabled`, `dash.historyEmpty`) dan bagian umum: tanpa literal hex (`#[0-9a-fA-F]{3,8}\\b`) dan `rgba(` di `screens/DashboardScreen.tsx` dan `components/RecentProjectsTable.tsx`, tanpa `Alert.alert`, lima `CoachTarget` Dashboard (`dash.product`, `dash.newProject`, `dash.recent`, `dash.viewAll`, `dash.sprint`) masih ada.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329835
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604994306
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605117982
+      }
+    ],
+    "105.3 Checkpoint: jalankan `npx tsc --noEmit` dan `npx jest --watchAll=false` di `QAvolution`; pastikan lulus, tanyakan user bila ada pertanyaan.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329903
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605130028
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605458617
+      }
+    ],
+    "106.1 README root (`c:\\Project_Hackathon_Kiro\\README.md`): tambah baris tabel \"13 (Dashboard Redesign)\" sesudah \"13 (Defect Rate)\" (Pilih Produk dengan \"Buka App ↗\", baris Project Scenario tanpa kolom, header Sprint dengan tombol kecil, Progres Eksekusi Sprint = Pass + Fail + Blocked ÷ Total TC satu desimal, Riwayat Terakhir dengan waktu ringkas dan deskripsi tebal/monospace; hanya tampilan). `QAvolution/README.md`: perbarui baris `src/screens/DashboardScreen.tsx`, tambah atau perbarui baris `src/components/RecentProjectsTable.tsx`, dan tambah baris `src/utils/dashboardView.ts`.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602329978
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605470652
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605564984
+      }
+    ],
+    "106.2 Verifikasi akhir di `QAvolution`: `npx tsc --noEmit`; `npx jest --watchAll=false`; `git diff --stat` kosong untuk `src/constants/theme.ts`, `src/services/briam.ts`, `src/utils/tokenStorage.ts`, `src/screens/LoginScreen.tsx`, dan `package*.json`; `app.json` hanya berbeda di `versionCode`; `STATE_VERSION` tetap 2; grep hex/rgba dan `Alert.alert` baru di berkas yang diubah; grep salah ketik `wieth|eashboare|voie|targetIe` di berkas yang diubah; grep kunci `dash.*` yatim (setiap kunci di `i18n/locales/dashboard.ts` dipakai di `src` selain tes, kecuali yang dipakai lewat kunci dinamis); berkas coach tidak berubah; hapus berkas TEMP.": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798602330048
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605584150
+      },
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605886781
+      }
+    ],
+    "101. Helper tampilan murni `utils/dashboardView.ts`": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603060765
+      }
+    ],
+    "102. Baris_Project di Tabel_Terbaru": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603681065
+      }
+    ],
+    "103. Kartu_Produk dan header Kartu_Sprint": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798603907554
+      }
+    ],
+    "104. Progres_Sprint di Kartu_Statistik_TC": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798604676831
+      }
+    ],
+    "105. Riwayat_Terakhir": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605458998
+      }
+    ],
+    "106. README dan verifikasi akhir": [
+      {
+        "executionId": "06387078-3580-429e-8227-1ae1f33b3484",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798605887139
+      }
+    ]
+  }
+}

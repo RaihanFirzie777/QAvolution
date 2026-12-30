@@ -16,10 +16,10 @@ describe('CopyLinkButton bersama', () => {
     expect(button).toMatch(/accessibilityLabel=\{label\}/);
   });
 
-  it('layar Continue testing mengimpor komponen bersama, tanpa definisi privat', () => {
+  // Phase 13 (Requirement 79.1): Continue testing tidak lagi punya tombol salin link (link ada di Detail Project).
+  it('layar Continue testing tidak memakai tombol salin maupun definisi privat', () => {
     const run = read('screens/scenario/ScenarioRunScreen.tsx');
-    expect(run).toMatch(/import CopyLinkButton from '\.\.\/\.\.\/components\/CopyLinkButton'/);
-    expect(run).not.toMatch(/function CopyLinkButton/);
+    expect(run).not.toMatch(/CopyLinkButton/);
     expect(run).not.toMatch(/Pressable|Ionicons|useTheme/);
   });
 

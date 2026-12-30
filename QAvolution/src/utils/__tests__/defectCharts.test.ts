@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { countByPriority, countByStatus, countPerDay, UNKNOWN_LABEL } from '../defectCharts';
+import { countByPriority, countPerDay, UNKNOWN_LABEL } from '../defectCharts';
 import type { IssueRow } from '../defectIssueRow';
 
 // Phase 10 Part 3, task 1.3. **Validates: Requirements 7.1, 7.3**
@@ -25,13 +25,13 @@ const rowArb = fc.record({
   created: fc.constantFrom('2026-10-20T01:00:00.000+0700', '2026-10-15T01:00:00.000+0700', '2020-01-01T00:00:00.000+0000', ''),
 });
 
-describe('countByStatus dan countByPriority', () => {
+describe('countByPriority', () => {
   it('contoh: terbanyak dahulu, kosong menjadi label "-"', () => {
-    const issues = [row({ status: 'Done' }), row({ status: 'Open' }), row({ status: 'Open' }), row({ status: '' })];
-    expect(countByStatus(issues)).toEqual([
-      { label: 'Open', count: 2 },
+    const issues = [row({ priority: 'Low' }), row({ priority: 'High' }), row({ priority: 'High' }), row({ priority: '' })];
+    expect(countByPriority(issues)).toEqual([
+      { label: 'High', count: 2 },
       { label: '-', count: 1 },
-      { label: 'Done', count: 1 },
+      { label: 'Low', count: 1 },
     ]);
     expect(UNKNOWN_LABEL).toBe('-');
     expect(countByPriority([row({ priority: 'Low' })])).toEqual([{ label: 'Low', count: 1 }]);
@@ -41,7 +41,6 @@ describe('countByStatus dan countByPriority', () => {
       fc.property(fc.array(rowArb, { maxLength: 60 }), (items) => {
         const issues = items.map((i) => row(i));
         const sum = (xs: { count: number }[]) => xs.reduce((a, b) => a + b.count, 0);
-        expect(sum(countByStatus(issues))).toBe(issues.length);
         expect(sum(countByPriority(issues))).toBe(issues.length);
       }),
     );
@@ -54,6 +53,11 @@ describe('countPerDay', () => {
     expect(out).toHaveLength(14);
     expect(out[0].date).toBe('2026-10-07');
     expect(out[13].date).toBe('2026-10-20');
+  });
+  it('0 tiket menghasilkan 14 hari berurutan yang semuanya bernilai 0', () => {
+    const out = countPerDay([], 14, '2026-10-20');
+    const expected = Array.from({ length: 14 }, (_, i) => ({ date: `2026-10-${String(7 + i).padStart(2, '0')}`, count: 0 }));
+    expect(out).toEqual(expected);
   });
   it('menghitung per tanggal dan mengabaikan yang di luar jendela', () => {
     const issues = [row(), row(), row({ created: '2026-10-15T01:00:00.000+0700' }), row({ created: '2020-01-01T00:00:00.000+0000' }), row({ created: '' })];

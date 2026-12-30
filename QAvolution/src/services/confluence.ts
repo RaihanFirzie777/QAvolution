@@ -184,7 +184,7 @@ export type PageVersion = {
 };
 
 export const CONFLUENCE_MESSAGES = {
-  ssoRejected: 'SSO BRIAM tidak diterima Confluence',
+  ssoRejected: 'SSO BRIlian ID tidak diterima Confluence',
   tokenInvalid: 'Token Confluence tidak valid atau kedaluwarsa',
   forbidden: 'Tidak punya izin menulis di space Confluence ini',
   notFound: 'Space atau parent page tidak ditemukan',

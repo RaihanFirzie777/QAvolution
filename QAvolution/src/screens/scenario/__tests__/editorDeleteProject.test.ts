@@ -11,21 +11,28 @@ describe('ScenarioEditorScreen hapus project', () => {
     expect(src).toMatch(/import HapusDialog from/);
     expect(src).toMatch(/deleteScenarioProject\(projectId\)/);
   });
-  it('tombol hapus project hanya tampil untuk Draft dan mengikuti deleteLocked', () => {
-    expect(src).toMatch(/\{isDraft \? \(\s*<>[\s\S]*?hist\.project\.delete'[\s\S]*?disabled=\{deleteLocked\}/);
+  // Phase 13 Draft Redesign (Requirement 91.2 sampai 91.5): hapus project pindah dari tombol di bawah daftar ke baris
+  // Delete Draft di Sheet_Opsi_Draft (⋮ hanya untuk Draft), nonaktif dengan alasan saat deleteLocked.
+  it('Delete Draft hanya lewat ⋮ (Draft) dan mengikuti deleteLocked', () => {
+    expect(src).toMatch(/isDraft \? \(\s*<CoachTarget id="ed\.more">/);
+    expect(src).toMatch(/<DraftOptionsSheet[\s\S]*?onDelete=\{\(\) => setProjectDeleteOpen\(true\)\}[\s\S]*?deleteLocked=\{deleteLocked\}/);
+    expect(src).not.toMatch(/label=\{t\('hist\.project\.delete'\)\}/);
+    const sheet = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'components', 'scenario', 'DraftOptionsSheet.tsx'), 'utf8');
+    expect(sheet).toMatch(/disabled=\{deleteLocked\}\s*reason=\{deleteLocked \? t\('hist\.project\.locked'\) : null\}/);
   });
   it('menutup alur setelah hapus berhasil', () => {
     expect(src).toMatch(/projectDeleted[\s\S]*?onBack\?\.\(\)/);
   });
 });
 
-describe('ScenarioEditorScreen tanpa tombol Back di bawah Review (Requirement 110.10)', () => {
-  it('tidak ada tombol Back ghost sesudah tombol Review', () => {
+// Requirement 110.10 dan Phase 13 Draft Redesign (Requirement 94.1): tombol Review diganti Approve & Continue di footer.
+describe('ScenarioEditorScreen tanpa tombol Back di bawah tombol utama (Requirement 110.10)', () => {
+  it('tidak ada tombol Back ghost, dan tombol Review lama tidak ada', () => {
     expect(src).not.toMatch(/variant="ghost"/);
-    expect(src).not.toMatch(/sc\.editor\.review'\)\} onPress=\{onReview\} \/>\s*\{onBack \?/);
+    expect(src).not.toMatch(/onReview|sc\.editor\.review/);
   });
-  it('tombol Review tetap ada dan memanggil onReview', () => {
-    expect(src).toMatch(/label=\{t\('sc\.editor\.review'\)\} onPress=\{onReview\}/);
+  it('tombol Approve & Continue membuka pop-up konfirmasi', () => {
+    expect(src).toMatch(/label=\{t\('sc\.editor\.approve'\)\}[\s\S]*?setApproveOpen\(true\);/);
   });
   it('AppBar tetap memakai onBack untuk navigasi back di kiri atas', () => {
     expect(src).toMatch(/onBack=\{onBack\}/);
@@ -34,7 +41,7 @@ describe('ScenarioEditorScreen tanpa tombol Back di bawah Review (Requirement 11
 
 describe('i18n kunci hapus project', () => {
   it('kunci yang dipakai ada di id dan en, jumlah kunci id sama dengan en', () => {
-    for (const key of ['ws.delete.title', 'ws.delete.message', 'hist.project.delete', 'hist.project.locked']) {
+    for (const key of ['ws.delete.title', 'ws.delete.message', 'sc.draft.options.delete', 'hist.project.locked']) {
       expect(DICT.id[key]).toBeTruthy();
       expect(DICT.en[key]).toBeTruthy();
     }

@@ -82,17 +82,17 @@ function MainTabContent({ session, onLogout }: Props) {
   viewingRef.current = viewingProjectId;
   const changeFlow = (next: ScenarioFlowState | null) => {
     setViewingProjectId(null);
-    // Membuka project di editor, review, atau run dihitung sebagai interaksi (tabel project terbaru di Dashboard).
-    if (next !== null && next.projectId && (next.step === 'editor' || next.step === 'review' || next.step === 'run')) {
+    // Membuka project di editor atau run dihitung sebagai interaksi (tabel project terbaru di Dashboard).
+    if (next !== null && next.projectId && (next.step === 'editor' || next.step === 'run')) {
       openProject(next.projectId);
     }
-    // Asal Workspace dibawa antara editor dan review project yang sama, tidak ke run atau project lain.
+    // Asal Workspace dibawa saat editor project yang sama dibuka ulang, tidak ke run atau project lain.
     const keepFrom =
       next !== null &&
       next.from === undefined &&
       flow?.from === 'workspace' &&
       flow.projectId === next.projectId &&
-      (next.step === 'editor' || next.step === 'review');
+      next.step === 'editor';
     setFlow(keepFrom ? { ...next, from: 'workspace' } : next);
   };
   // Pilih project di daftar Workspace: Draft langsung ke editor, lainnya ke Detail project (Req 110.1, 110.6).
@@ -236,7 +236,8 @@ function MainTabContent({ session, onLogout }: Props) {
               projectId={viewingProjectId}
               session={session}
               onBack={() => setViewingProjectId(null)}
-              onContinue={(id, step) => changeFlow({ step, projectId: id })}
+              onContinue={(id, step, tcId) =>
+                changeFlow(step === 'run' && tcId ? { step, projectId: id, focusTcId: tcId } : { step, projectId: id })}
               isLocked={(id) => flow !== null && isDeleteLocked(flow, id)}
             />
           );

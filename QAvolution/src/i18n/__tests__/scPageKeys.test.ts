@@ -3,7 +3,10 @@ import { DICT } from '../locales';
 import { prepareUpload } from '../../store/scenarioUpload';
 
 // Requirement 44.2, 44.3, 49.1, 49.2: teks SC Page di id dan en.
-const KEYS = ['sc.snack.scPageCreated', 'sc.run.openScPage', 'sc.run.openTestSet'] as const;
+// Phase 13 (Requirement 79.1): tombol Open SC Page, Open Test Set, field Jira Test Set, dan salin link dihapus dari
+// Continue Testing; kuncinya tidak dipakai lagi.
+const KEYS = ['sc.snack.scPageCreated'] as const;
+const REMOVED = ['sc.run.openScPage', 'sc.run.openTestSet', 'sc.run.jiraRow', 'sc.run.copyLink'] as const;
 
 describe('SC Page keys (Requirement 44 and 49)', () => {
   it.each(KEYS)('%s ada, tidak kosong, dan berbeda untuk id dan en', (key) => {
@@ -14,8 +17,11 @@ describe('SC Page keys (Requirement 44 and 49)', () => {
 
   it('teks Bahasa Indonesia sesuai spesifikasi', () => {
     expect(DICT.id['sc.snack.scPageCreated']).toBe('SC Page berhasil dibuat');
-    expect(DICT.id['sc.run.openScPage']).toBe('Buka SC Page');
-    expect(DICT.id['sc.run.openTestSet']).toBe('Buka Test Set');
+  });
+
+  it.each(REMOVED)('%s dihapus dari id dan en (Phase 13)', (key) => {
+    expect(DICT.id[key]).toBeUndefined();
+    expect(DICT.en[key]).toBeUndefined();
   });
 
   it('label field link dan teks salin link (Requirement 102)', () => {
@@ -25,10 +31,6 @@ describe('SC Page keys (Requirement 44 and 49)', () => {
     expect(DICT.en['sc.run.linkCopied']).toBe('Link copied');
     expect(DICT.id['sc.run.copyFailed']).toBe('Gagal menyalin');
     expect(DICT.en['sc.run.copyFailed']).toBe('Could not copy');
-    for (const key of ['sc.run.copyLink', 'sc.run.linkCopied', 'sc.run.copyFailed']) {
-      expect(DICT.id[key as keyof typeof DICT.id]).toBeTruthy();
-      expect(DICT.en[key as keyof typeof DICT.en]).toBeTruthy();
-    }
     expect(Object.keys(DICT.id).length).toBe(Object.keys(DICT.en).length);
   });
 });

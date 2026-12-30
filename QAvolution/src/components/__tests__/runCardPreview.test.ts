@@ -1,14 +1,17 @@
-// Requirement 111.1 sampai 111.7: Detail project tanpa run menampilkan Run_Card pratinjau di memori.
-// Tes sumber (tanpa react-native-testing-library) ditambah tes fungsi murni previewRunFor.
-// Validates: Requirements 111.1, 111.2, 111.3, 111.4, 111.5, 111.6, 111.7
+// Requirement 111.1 sampai 111.7: Detail project tanpa run menampilkan run pratinjau di memori.
+// Phase 13 (Requirement 73): run pratinjau dipakai Kartu_Ringkasan_Run (RunSummaryCard) sebagai Run_Terbaru;
+// RunCard lama dihapus. Phase 13 Part 2: daftar TC Detail diganti Recent Activity atau kartu Test Cases.
+// Tes sumber (tanpa react-native-testing-library) ditambah tes fungsi murni previewRunFor dan runFooterAction.
+// Validates: Requirements 111.1, 111.2, 111.3, 111.4, 111.5, 111.6, 111.7, 73.7
 import * as fs from 'fs';
 import * as path from 'path';
 import { PREVIEW_RUN_PREFIX, previewRunFor } from '../../store/scenario';
 import type { Project, RunTestCaseResult, ScenarioTestCase } from '../../types/scenario';
+import { runFooterAction } from '../../utils/projectSummary';
 
 const SRC = path.resolve(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
-const runCard = read('components/RunCard.tsx');
+const card = read('components/project/RunSummaryCard.tsx');
 const detail = read('screens/ProjectDetailScreen.tsx');
 
 const project = { id: 'P1', title: 'Judul', productId: 'x', status: 'Approved' } as unknown as Project;
@@ -35,16 +38,16 @@ describe('previewRunFor', () => {
 });
 
 describe('ProjectDetailScreen (Requirement 111.1 sampai 111.7)', () => {
-  it('membuat run pratinjau lewat previewRunFor di useMemo dan mengirim isPreview', () => {
+  it('membuat run pratinjau lewat previewRunFor di useMemo dan memakainya sebagai Run_Terbaru bila belum ada run', () => {
     expect(detail).toMatch(/previewRunFor\(/);
     expect(detail).toMatch(/useMemo\(\(\) => \{\s*if \(!project \|\| runs\.length > 0 \|\| testCases\.length === 0\)/);
-    expect(detail).toMatch(/<RunCard\b[^>]*?run=\{previewRun\}[\s\S]*?\bisPreview\b[\s\S]*?\/>/);
+    expect(detail).toContain('const latestRun: ProjectRun | null = runs[0] ?? previewRun;');
   });
 
-  it('run biasa tidak diberi isPreview', () => {
-    const first = detail.match(/<RunCard\b[\s\S]*?\/>/)![0];
-    expect(first).toMatch(/run=\{run\}/);
-    expect(first).not.toMatch(/isPreview/);
+  it('kartu ringkasan diberi isPreview hanya bila belum ada run', () => {
+    const call = detail.match(/<RunSummaryCard\b[\s\S]*?\/>/)![0];
+    expect(call).toMatch(/run=\{latestRun\}/);
+    expect(call).toMatch(/isPreview=\{runs\.length === 0\}/);
   });
 
   it('tidak memanggil mutasi store untuk membuat pratinjau', () => {
@@ -58,19 +61,17 @@ describe('ProjectDetailScreen (Requirement 111.1 sampai 111.7)', () => {
   });
 });
 
-describe('RunCard isPreview', () => {
+describe('RunSummaryCard isPreview', () => {
   it('prop opsional default false', () => {
-    expect(runCard).toMatch(/isPreview\?\s*:\s*boolean/);
-    expect(runCard).toMatch(/isPreview\s*=\s*false/);
+    expect(card).toMatch(/isPreview\?\s*:\s*boolean/);
+    expect(card).toMatch(/isPreview = false/);
   });
 
-  it('cabang pratinjau berada paling awal dan tanpa tombol kirim; send diblokir', () => {
-    const start = runCard.indexOf('if (isPreview) {');
-    const end = runCard.indexOf('} else if (status ===', start);
-    expect(start).toBeGreaterThan(-1);
-    const branch = runCard.slice(start, end);
-    expect(branch).not.toMatch(/send\(|hist\.send|hist\.resend/);
-    expect(branch).toMatch(/hist\.scPage\.open/);
-    expect(runCard).toMatch(/if \(!session \|\| isPreview\) return;/);
+  it('run pratinjau hanya membuka SC Page (tanpa kirim); send diblokir', () => {
+    expect(runFooterAction({ isPreview: true, status: 'not_sent', scPageUrl: null, hasSession: true })).toBeNull();
+    expect(runFooterAction({ isPreview: true, status: 'failed', scPageUrl: 'https://c/p', hasSession: true })).toBe(
+      'openScPage',
+    );
+    expect(card).toMatch(/if \(!session \|\| isPreview\) return;/);
   });
 });

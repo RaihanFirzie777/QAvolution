@@ -23,7 +23,8 @@ describe('ScenarioRunScreen: hapus evidence terkirim', () => {
     expect(run).not.toMatch(/sentEvidenceIds=\{sentIds\}/);
     // needsSend tetap memakai semua id terkirim.
     expect(run).toMatch(/sentIds,\s*\n\s*lastSentResult/);
-    expect(dropdown).toMatch(/sentEvidenceIds\.has\(item\.id\) \|\| removeDisabled \? undefined/);
+    // Phase 13 Part 2 (Requirement 86.2): Mode_Baca juga tanpa tombol hapus.
+    expect(dropdown).toMatch(/readOnly \|\| sentEvidenceIds\.has\(item\.id\) \|\| removeDisabled\s*\?\s*undefined/);
   });
 
   it('evidence belum terkirim dihapus lokal tanpa jaringan dan tanpa dialog', () => {
@@ -78,7 +79,8 @@ describe('ScenarioRunScreen: hapus evidence terkirim', () => {
 
   it('penghapusan tidak mengubah Result TC dan tidak memanggil sendTcEvidence', () => {
     const local = block.slice(block.indexOf('async function removeLocalEvidence'), block.indexOf('async function removeEvidence'));
-    expect(local).toMatch(/commitEntry\(tcId, \{ \.\.\.entry, evidence: entry\.evidence\.filter/);
+    // Phase 13 Part 2 (Requirement 85.9): entri distempel (waktu dan pengubah), Result tetap.
+    expect(local).toMatch(/commitEntry\(tcId, stamp\(\{ \.\.\.entry, evidence: entry\.evidence\.filter/);
     expect(local).not.toMatch(/result:/);
     expect(block).not.toMatch(/sendTcEvidence|handleSend/);
   });

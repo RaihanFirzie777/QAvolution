@@ -89,7 +89,7 @@ export type AuthResult =
     };
 
 export const PUBLISH_MESSAGES = {
-  ssoRejectedHint: 'SSO BRIAM tidak diterima Confluence. Atur token cadangan di menu Profil.',
+  ssoRejectedHint: 'SSO BRIlian ID tidak diterima Confluence. Atur token cadangan di menu Profil.',
   patMissing: 'PAT Confluence belum ada. Tambahkan di halaman Profil.',
   patRejected: 'PAT Confluence ditolak atau kedaluwarsa. Ganti di halaman Profil.',
   folderMissing: 'Link folder Confluence belum diisi',
@@ -167,7 +167,7 @@ export function describeAttachmentFailure(
       return { code, message: `${prefix}: ${PUBLISH_MESSAGES.uploadTimeout}.` };
     case 'permission': {
       const status = failure.status !== undefined ? `HTTP ${failure.status}` : '401/403';
-      const detail = failure.serverMessage ?? 'Periksa sesi BRIAM, token cadangan, dan izin halaman.';
+      const detail = failure.serverMessage ?? 'Periksa sesi BRIlian ID, token cadangan, dan izin halaman.';
       return { code, message: `${prefix}: Confluence menolak akses (${status}). ${detail}` };
     }
     case 'file_missing':

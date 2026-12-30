@@ -45,8 +45,18 @@ describe('penyambungan', () => {
     expect(provider).toMatch(/syncSharedProjectCore\(projectId,/);
   });
 
-  it('ScenarioRunScreen tetap memakai syncJiraTestsForProjectNow (dijaga di store)', () => {
-    expect(run).toMatch(/syncJiraTestsForProjectNow\(projectId, session\)/);
+  // Phase 13 (Requirement 79.1): tombol Buat Test Set pindah ke Detail Project.
+  it('ScenarioRunScreen tidak lagi memanggil syncJiraTestsForProjectNow', () => {
+    expect(run).not.toMatch(/syncJiraTestsForProjectNow/);
+  });
+
+  it('Phase 13: Detail Project memanggil syncJiraTestsForProjectNow dari tombol Buat Test Set (Requirement 76.8)', () => {
+    const detail = read('screens/ProjectDetailScreen.tsx');
+    expect(detail).toMatch(/const out = await syncJiraTestsForProjectNow\(projectId, session\);/);
+    expect(detail).toMatch(/if \(jiraSyncingRef\.current \|\| !session\) return;/);
+    // Phase 13 Part 2 (Requirement 83.3): tombol pindah ke sheet Test Set (JiraTestSetSheet).
+    expect(detail).toMatch(/<JiraTestSetSheet[\s\S]*?onCreate=\{\(\) => void createJiraTests\(\)\}[\s\S]*?\/>/);
+    expect(detail).toContain('createDisabled={session === null}');
   });
 
   it('hook: penjadwal, AppState aktif, tanpa setInterval, dibersihkan saat unmount', () => {

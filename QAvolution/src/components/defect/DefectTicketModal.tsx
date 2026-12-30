@@ -3,7 +3,7 @@
 // Create membuat tiket satu per satu (createDefectIssue + lampiran per tiket), berhenti di galat pertama, dan
 // mengeluarkan draft yang berhasil. Selesai semua: halaman hasil (DefectResultPage). Aturan murni ada di
 // utils/ticketDraft, defectDraftFlow, defectTicket, defectTicketFlow, defectTicketSession, defectTicketGroup.
-// Modal layar penuh terdaftar di tumpukan overlay lewat BackGuard + useBackClosable (pola DefectWizard).
+// Modal layar penuh terdaftar di tumpukan overlay lewat BackGuard + useBackClosable.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform } from 'react-native';
 import { AppBar, Content } from '../ui';
@@ -753,7 +753,7 @@ export default function DefectTicketModal({
     <Modal visible={visible} animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={handleBack}>
       {visible ? <BackGuard key={guardKey} onBack={handleBack} /> : null}
       <ModalFrame>
-        <AppBar title={appBarTitle} onBack={busy ? undefined : handleBack} backLabel={t('defect.wiz.shell.back')} />
+        <AppBar title={appBarTitle} onBack={busy ? undefined : handleBack} backLabel={t('common.back')} />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           {visible ? (
             <Content keyboardShouldPersistTaps="handled">

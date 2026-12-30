@@ -17,7 +17,9 @@ const sharedImportStore = read('store/scenarioSharedImport.ts');
 const storeProvider = read('store/StoreProvider.tsx');
 const detail = read('screens/ProjectDetailScreen.tsx');
 const dialog = read('components/JiraTaskDialog.tsx');
-const row = read('components/ProjectJiraTaskRow.tsx');
+// Phase 13 Part 2: baris Jira Task lama diganti chip Jira (ProjectChips) dan sheet Jira Task (JiraTaskSheet).
+const row = read('components/project/ProjectChips.tsx');
+const jiraSheet = read('components/project/JiraTaskSheet.tsx');
 const field = read('components/JiraTaskField.tsx');
 
 /** Potongan sumber dari `start` sampai kemunculan pertama `end` sesudahnya. */
@@ -168,24 +170,47 @@ describe('alur createProjectFromSharedPage tanpa Jira Task (Requirement 49.8)', 
 });
 
 describe('Detail Project (Requirement 50.1 sampai 50.9)', () => {
-  it('baris Jira Task tepat sesudah baris Tag tanpa syarat scShared', () => {
-    const tagsAt = detail.indexOf('<Tag label={t(STATUS_KEY[project.status])} />');
-    const rowAt = detail.indexOf('<ProjectJiraTaskRow');
-    expect(tagsAt).toBeGreaterThanOrEqual(0);
-    expect(rowAt).toBeGreaterThan(tagsAt);
-    // Di antara baris Tag dan ProjectJiraTaskRow hanya penutup View dan komentar, tanpa render bersyarat.
-    const between = detail.slice(tagsAt, rowAt);
-    expect(between).not.toMatch(/\?|&&|scShared/);
-    const rowJsx = slice(detail, '<ProjectJiraTaskRow', '/>');
-    expect(rowJsx).toMatch(/taskKey=\{project\.jiraTaskKey \?\? null\}/);
-    expect(rowJsx).toMatch(/onEdit=\{\(\) => setJiraTaskOpen\(true\)\}/);
-    expect(detail.match(/<ProjectJiraTaskRow/g)).toHaveLength(1);
+  // Phase 13 Part 2 (Requirement 83.1, 83.2): chip Jira selalu tampil di baris chip tepat sesudah tombol Continue,
+  // tanpa syarat scShared, dan membuka sheet Jira Task.
+  it('chip Jira (baris chip) tepat sesudah tombol Continue tanpa syarat scShared', () => {
+    const continueAt = detail.indexOf('<CoachTarget id="pd.continue">');
+    const chipsAt = detail.indexOf('<CoachTarget id="pd.chips">');
+    expect(continueAt).toBeGreaterThanOrEqual(0);
+    expect(chipsAt).toBeGreaterThan(continueAt);
+    // Di antara tombol Continue dan baris chip hanya penutup render bersyarat tombol dan komentar.
+    const between = detail.slice(detail.indexOf('</CoachTarget>', continueAt), chipsAt);
+    expect(between).not.toMatch(/scShared|&&/);
+    const chipsJsx = slice(detail, '<ProjectChips', '/>');
+    expect(chipsJsx).toMatch(/taskKey=\{project\.jiraTaskKey \?\? null\}/);
+    expect(chipsJsx).toMatch(/onJira=\{\(\) => setJiraSheetOpen\(true\)\}/);
+    expect(detail.match(/<ProjectChips/g)).toHaveLength(1);
+    expect(detail).not.toMatch(/ProjectJiraTaskRow|ProjectJiraSection/);
+    // Chip Jira tidak bersyarat di ProjectChips: dirender sebelum chip Set yang bersyarat.
+    expect(row).toMatch(/<View style=\{s\.wrap\}>\s*<Chip a11y=\{t\('pd\.chip\.jira\.a11y'/);
+    expect(row.indexOf("t('pd.chip.jira')")).toBeLessThan(row.indexOf('{testSet ? ('));
   });
 
-  it('baris menampilkan kosong atau key, tombol Tambah/Ubah, dan buka hanya bila ada key', () => {
-    expect(row).toMatch(/t\('hist\.project\.jiraTask\.empty'\)/);
-    expect(row).toMatch(/key !== null \? 'hist\.project\.jiraTask\.edit' : 'hist\.project\.jiraTask\.add'/);
-    expect(row).toMatch(/\{key !== null \? \(\s*<Button[\s\S]*?t\('hist\.project\.jiraTask\.open'\)[\s\S]*?onPress=\{\(\) => onOpen\(key\)\}/);
+  it('sheet Jira Task meneruskan key, judul, buka, ubah (dialog), dan salin', () => {
+    const sheetJsx = slice(detail, '<JiraTaskSheet', '/>');
+    expect(sheetJsx).toMatch(/visible=\{jiraSheetOpen\}/);
+    expect(sheetJsx).toMatch(/taskKey=\{project\.jiraTaskKey \?\? null\}/);
+    expect(sheetJsx).toMatch(/taskTitle=\{project\.jiraTaskTitle \?\? null\}/);
+    expect(sheetJsx).toMatch(/onEdit=\{\(\) => setJiraTaskOpen\(true\)\}/);
+    expect(sheetJsx).toMatch(/onOpen=\{\(key\) => void openJiraTask\(key\)\}/);
+    expect(sheetJsx).toMatch(/onCopy=\{\(key\) => void copyKey\(key\)\}/);
+    expect(detail.match(/<JiraTaskSheet/g)).toHaveLength(1);
+  });
+
+  // Phase 13 Part 2 (Requirement 83.2, 83.5): sheet menggantikan baris chip dan tombol ikon persegi.
+  it('sheet menampilkan chip key, judul, Open/Edit/Copy bila ada key; teks kosong dan Tambah bila belum', () => {
+    expect(jiraSheet).toMatch(/headerRight=\{key !== null \? <SheetKeyChip text=\{key\} \/> : null\}/);
+    expect(jiraSheet).toMatch(/\{title !== '' \? <Txt variant="sub">\{title\}<\/Txt> : null\}/);
+    expectInOrder(jiraSheet, ["t('pd.jira.openTask')", "t('pd.jira.editTask')", "t('pd.jira.copyKey')", "t('pd.jira.taskEmpty')", "t('pd.jira.addTask')"]);
+    expect(jiraSheet).toMatch(/icon="open-outline" tone="primary" label=\{t\('pd\.jira\.openTask'\)\} onPress=\{pick\(\(\) => onOpen\(key\)\)\}/);
+    expect(jiraSheet).toMatch(/icon="pencil" label=\{t\('pd\.jira\.editTask'\)\} onPress=\{pick\(onEdit\)\}/);
+    expect(jiraSheet).toMatch(/icon="add" tone="primary" label=\{t\('pd\.jira\.addTask'\)\} onPress=\{pick\(onEdit\)\}/);
+    expect(jiraSheet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(row).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 
   it('dialog Jira Task dirender dengan key saat ini dan onSaved menyimpan lewat setProjectJiraTask', () => {
@@ -234,7 +259,8 @@ describe('JiraTaskDialog (Requirement 50.4 sampai 50.7)', () => {
 
   it.each([
     ['JiraTaskDialog', dialog],
-    ['ProjectJiraTaskRow', row],
+    ['ProjectChips', row],
+    ['JiraTaskSheet', jiraSheet],
     ['JiraTaskField', field],
   ])('%s tanpa Alert.alert', (_name, src) => {
     expect(src).not.toMatch(/Alert\.alert|\bAlert\b/);
@@ -257,9 +283,13 @@ describe('parity kunci i18n', () => {
   it('hist.project.jiraTask.* id dan en identik dan memuat semua kunci yang dipakai', () => {
     const id = pick(historyLocale.id, 'hist.project.jiraTask.');
     expect(pick(historyLocale.en, 'hist.project.jiraTask.')).toEqual(id);
-    expect(historyLocale.id['hist.project.jiraTask.empty']).toBe('Belum ada Jira Task');
-    expect(historyLocale.id['hist.project.jiraTask.add']).toBe('Tambah');
-    expect(historyLocale.id['hist.project.jiraTask.edit']).toBe('Ubah');
+    expect(historyLocale.id['hist.project.jiraTask.saved']).toBe('Jira Task disimpan');
+    // Phase 13 task 74.1: label, teks kosong, Ubah, dan Buka diganti label pd.jira.* dan tombol ikon.
+    // Phase 13 Part 2 (Requirement 83.5): Tambah diganti pd.jira.addTask di sheet Jira Task.
+    for (const gone of ['label', 'empty', 'edit', 'open', 'add']) {
+      expect((historyLocale.id as Record<string, string>)[`hist.project.jiraTask.${gone}`]).toBeUndefined();
+      expect((historyLocale.en as Record<string, string>)[`hist.project.jiraTask.${gone}`]).toBeUndefined();
+    }
     const used = new Set<string>();
     for (const src of [detail, dialog, row]) {
       for (const m of src.matchAll(/'(hist\.project\.jiraTask\.[A-Za-z.]+)'/g)) used.add(m[1]);

@@ -56,7 +56,8 @@ const PHASE1_FILE_HASHES: Record<string, string> = {
   // Intentional change requested by the user (Requirement 86.5, task 113.2): tombol biometrik dipindah ke baris yang
   // sama dengan tombol Continue sebagai ikon saja (sidik jari atau wajah dari Ionicons, accessibilityLabel dari
   // auth.bio.login, ukuran 48x48). Alur biometrik, handleBiometric, dan pesan bioMsg tidak berubah. Hash dihitung dari byte LF.
-  'screens/LoginScreen.tsx': 'c5c017acf01bfcb786082c3258bb6be9d7779289cd6598d53f6de8fbe7432173',
+  // Intentional change requested by the user: impor Ionicons per keluarga untuk memperkecil APK; logika login tidak berubah.
+  'screens/LoginScreen.tsx': '53e24c12de0c5807f1c8ed3fc7cb4b9b3bbcff33509410b8b34f7a06acb0754e',
   // Intentional change requested by the user: BRIAM logout fix (end SSO session, reject stale session).
   // Folder restructure: import path updated (../constants/config).
   'services/briam.ts': '511fcf21b43c88037d5f234f11eb2593f622df6f6733cb17bc93efcdda9ac595',

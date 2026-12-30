@@ -3,9 +3,10 @@
 // dengan dua aksi "Pakai Confluence" (hasil halaman diterapkan) dan "Kirim punya saya" (hasil lokal dipertahankan dan
 // dikirim pada pengiriman berikutnya). Pola sheet sama dengan DefectFilterSheet. Sheet menutup sendiri saat tidak ada
 // bentrok tersisa. Komponen tidak memanggil store: pilihan lewat onResolve.
+// Phase 13 Part 2 (Requirement 88.5): animasi sama dengan FilterSheetFrame (backdrop fade, sheet naik).
 import React, { useEffect } from 'react';
-import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Animated, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '../i18n/I18nProvider';
@@ -14,6 +15,7 @@ import { makeStyles, useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/palette';
 import type { ConflictRow } from '../utils/sharedSyncView';
 import { Button, Notice, Txt } from './ui';
+import { useSheetAnimation } from './useSheetAnimation';
 
 export type SyncConflictChoice = 'remote' | 'local';
 
@@ -29,6 +31,7 @@ const SHEET_MAX_RATIO = 0.85;
 const useStyles = makeStyles((c) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' },
+  fill: { flex: 1 },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: radius.lg,
@@ -51,36 +54,46 @@ const useStyles = makeStyles((c) => ({
   flex: { flex: 1 },
 }));
 
-function BackGuard({ onBack }: { onBack: () => void }) {
-  useBackClosable(true, onBack);
+function BackGuard({ active, onBack }: { active: boolean; onBack: () => void }) {
+  useBackClosable(active, onBack);
   return null;
 }
 
-function SheetContent({ onClose, rows, onResolve }: Omit<SyncConflictSheetProps, 'visible'>) {
+type ContentProps = Omit<SyncConflictSheetProps, 'visible'> & { visible: boolean; progress: Animated.Value };
+
+function SheetContent({ visible, progress, onClose, rows, onResolve }: ContentProps) {
   const { t } = useI18n();
   const { c } = useTheme();
   const s = useStyles();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [windowHeight, 0] });
 
   // Semua bentrok selesai: sheet tidak punya isi lagi.
   useEffect(() => {
-    if (rows.length === 0) onClose();
-  }, [rows.length, onClose]);
+    if (visible && rows.length === 0) onClose();
+  }, [visible, rows.length, onClose]);
 
   const resultLabel = (value: string | null | undefined) =>
     value === undefined ? '...' : value === null ? t('result.none') : t(`result.${value}`);
 
   return (
     <View style={s.root}>
-      <BackGuard onBack={onClose} />
-      <Pressable
-        style={s.backdrop}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t('sc.sync.sheet.close')}
-      />
-      <View style={[s.sheet, { maxHeight: windowHeight * SHEET_MAX_RATIO, paddingBottom: insets.bottom }]}>
+      <BackGuard active={visible} onBack={onClose} />
+      <Animated.View style={[s.backdrop, { opacity: progress }]}>
+        <Pressable
+          style={s.fill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('sc.sync.sheet.close')}
+        />
+      </Animated.View>
+      <Animated.View
+        style={[
+          s.sheet,
+          { maxHeight: windowHeight * SHEET_MAX_RATIO, paddingBottom: insets.bottom, transform: [{ translateY }] },
+        ]}
+      >
         <View style={s.handle} />
         <View style={s.header}>
           <Txt variant="title">{t('sc.sync.sheet.title')}</Txt>
@@ -122,24 +135,25 @@ function SheetContent({ onClose, rows, onResolve }: Omit<SyncConflictSheetProps,
             </View>
           ))}
         </ScrollView>
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
 export default function SyncConflictSheet({ visible, ...rest }: SyncConflictSheetProps) {
+  const { mounted, progress } = useSheetAnimation(visible);
   return (
     <Modal
-      visible={visible}
+      visible={mounted}
       transparent
-      animationType="slide"
+      animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={rest.onClose}
     >
-      {visible ? (
+      {mounted ? (
         <SafeAreaProvider>
-          <SheetContent {...rest} />
+          <SheetContent visible={visible} progress={progress} {...rest} />
         </SafeAreaProvider>
       ) : null}
     </Modal>

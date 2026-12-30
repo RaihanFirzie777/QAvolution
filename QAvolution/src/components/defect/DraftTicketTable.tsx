@@ -3,7 +3,7 @@
 // Pembuatan dialog Hapus draft menjadi tugas pemanggil (utils/draftDeleteDialog); tabel hanya melaporkan aksi.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { ACTION_COLUMN_WIDTH, HEADER_HEIGHT, ROW_HEIGHT, type TicketAction } from '../../utils/defectTableActions';

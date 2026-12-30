@@ -3,7 +3,7 @@
 // `TicketRowMenuButton` menggabungkan tombol ⋮ dan menu itu untuk satu baris. Subset aksi lewat `actions`.
 import React, { useCallback, useRef, useState } from 'react';
 import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useBackClosable } from '../../navigation/OverlayStack';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';

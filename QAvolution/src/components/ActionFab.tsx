@@ -8,7 +8,7 @@
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useCoachmark } from './coach/CoachmarkProvider';
 import CoachTarget from './coach/CoachTarget';

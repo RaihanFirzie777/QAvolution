@@ -45,25 +45,32 @@ describe('kunci penanda', () => {
       'newProject',
       'projectImport',
       'editor',
-      'review',
       'run',
       'sqaGenerate',
       'helpMore',
     ]);
-    // Phase 12 (Requirement 39.2, 57.7): tur projectDetail dan newProject naik ke v2; layar lain tetap v1.
-    expect(SCREEN_TOUR_VERSIONS).toEqual({ projectDetail: 2, newProject: 2 });
-    expect(screenCoachKey('projectDetail')).toBe('qavolution.coach.screen.projectDetail.v2');
+    // Phase 12 (Requirement 39.2, 57.7): newProject naik ke v2. Phase 13 (Requirement 80.5): projectDetail naik ke v3
+    // dan run ke v2. Phase 13 Part 2 (Requirement 89.3): projectDetail ke v4 dan run ke v3. Phase 13 Draft Redesign
+    // (Requirement 96.1): tur review dihapus dan editor ke v2. Layar lain tetap v1.
+    expect(SCREEN_TOUR_VERSIONS).toEqual({ projectDetail: 4, newProject: 2, run: 3, editor: 2 });
+    expect(screenCoachKey('projectDetail')).toBe('qavolution.coach.screen.projectDetail.v4');
     expect(screenCoachKey('newProject')).toBe('qavolution.coach.screen.newProject.v2');
+    expect(screenCoachKey('run')).toBe('qavolution.coach.screen.run.v3');
+    expect(screenCoachKey('editor')).toBe('qavolution.coach.screen.editor.v2');
     for (const id of SCREEN_TOUR_IDS) {
-      if (id === 'projectDetail' || id === 'newProject') continue;
+      if (id === 'projectDetail' || id === 'newProject' || id === 'run' || id === 'editor') continue;
       expect(screenCoachKey(id)).toBe(`qavolution.coach.screen.${id}.v1`);
     }
     expect(screenScope('help')).toBe('screen.help');
   });
 
-  it('tur projectDetail: penanda v2 disimpan untuk lingkup screen.projectDetail, bukan v1 (Requirement 39.2)', () => {
-    expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).toEqual(['qavolution.coach.screen.projectDetail.v2']);
-    expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).not.toContain('qavolution.coach.screen.projectDetail.v1');
+  it('tur projectDetail: penanda v4 disimpan untuk lingkup screen.projectDetail, bukan v1 sampai v3 (Requirement 39.2, 89.3)', () => {
+    expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).toEqual(['qavolution.coach.screen.projectDetail.v4']);
+    for (const old of ['v1', 'v2', 'v3']) {
+      expect(tourSaveKeys(screenScope('projectDetail'), 'screen')).not.toContain(`qavolution.coach.screen.projectDetail.${old}`);
+    }
+    expect(tourSaveKeys(screenScope('run'), 'screen')).toEqual(['qavolution.coach.screen.run.v3']);
+    expect(tourSaveKeys(screenScope('run'), 'screen')).not.toContain('qavolution.coach.screen.run.v2');
     // Setiap tur layar menyimpan penanda yang sama dengan yang dibaca loadScreenSeen.
     for (const id of SCREEN_TOUR_IDS) expect(tourSaveKeys(screenScope(id), 'screen')).toEqual([screenCoachKey(id)]);
   });
@@ -331,10 +338,14 @@ describe('membaca penanda', () => {
     await loadCoachSeenV2('profil');
     await loadCoachSeenV3('dashboard');
     await loadScreenSeen('projectDetail');
+    await loadScreenSeen('run');
+    await loadScreenSeen('editor');
     expect(get.mock.calls.map((c) => c[0])).toEqual([
       'qavolution.coach.profil.v2',
       'qavolution.coach.dashboard.v3',
-      'qavolution.coach.screen.projectDetail.v2',
+      'qavolution.coach.screen.projectDetail.v4',
+      'qavolution.coach.screen.run.v3',
+      'qavolution.coach.screen.editor.v2',
     ]);
   });
 });

@@ -1,7 +1,7 @@
 // Tombol ikon salin dengan area sentuh minimal 44x44. Dipakai layar Continue testing dan halaman hasil tiket.
 import React from 'react';
 import { Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useTheme } from '../theme/ThemeProvider';
 

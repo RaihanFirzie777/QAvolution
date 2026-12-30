@@ -4,7 +4,7 @@
 // berbeda dari `value`. Dirender di Baris_Aksi_Defect (lebar flex 1) di kiri Tombol Filter.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useI18n } from '../../i18n/I18nProvider';
 import { makeStyles, useTheme } from '../../theme/ThemeProvider';
 import { normalizeSearchTerm, SEARCH_MAX_LENGTH } from '../../utils/defectSearch';

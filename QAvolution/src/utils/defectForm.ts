@@ -1,5 +1,5 @@
-// Phase 10 Part 3: aturan murni bersama untuk pembuatan tiket defect (dipakai utils/defectSend dan
-// components/defect/DefectSendStep). Pemetaan galat Jira ke kunci i18n dan nama/MIME lampiran.
+// Phase 10 Part 3: aturan murni bersama untuk pembuatan tiket defect (dipakai utils/defectTicket dan
+// modal tiket di components/defect). Pemetaan galat Jira ke kunci i18n dan nama/MIME lampiran.
 // Requirement 3.6, 3.7, 6.5. Tanpa React, tanpa import native, tanpa jaringan.
 import type { ConfluenceError } from '../services/confluence';
 import { JIRA_CLIENT_MESSAGES } from '../services/jiraClient';

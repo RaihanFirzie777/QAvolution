@@ -9,9 +9,10 @@ import {
 } from '../deletion';
 import type { ProjectStatus } from '../../types/scenario';
 
-const STEPS: DeleteLockStep[] = ['new', 'editor', 'review', 'run'];
+// Phase 13 Draft Redesign (Requirement 95.1): step review dihapus.
+const STEPS: DeleteLockStep[] = ['new', 'editor', 'run'];
 const LOCKED_STEPS: DeleteLockStep[] = ['run'];
-const OPEN_STEPS: DeleteLockStep[] = ['new', 'editor', 'review'];
+const OPEN_STEPS: DeleteLockStep[] = ['new', 'editor'];
 
 const PROJECT_ID = 'proj-1';
 const OTHER_PROJECT_ID = 'proj-2';

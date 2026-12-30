@@ -1,11 +1,12 @@
 import fc from 'fast-check';
 import { DICT } from '../../i18n/locales';
 import type { ProjectStatus } from '../../types/scenario';
-import { projectBreadcrumbSteps, projectStatusKey, reviewBreadcrumbSteps } from '../breadcrumbSteps';
+import * as fs from 'fs';
+import * as path from 'path';
+import { projectStatusKey } from '../breadcrumbSteps';
 
 const STATUSES: ProjectStatus[] = ['Draft', 'Approved', 'Completed'];
 const statusArb = fc.constantFrom<ProjectStatus>(...STATUSES);
-const textArb = fc.string({ minLength: 1, maxLength: 30 });
 
 describe('projectStatusKey', () => {
   it('memetakan status project ke kelompok Workspace', () => {
@@ -31,55 +32,25 @@ describe('projectStatusKey', () => {
   });
 });
 
-describe('projectBreadcrumbSteps', () => {
-  it('menyusun Workspace > status > nama project dengan dua langkah yang bisa ditekan', () => {
-    const onBack = () => {};
-    const steps = projectBreadcrumbSteps({
-      workspaceLabel: 'Workspace',
-      statusLabel: 'Dalam proses',
-      title: 'Transfer BRImo',
-      onBack,
-    });
-    expect(steps.map((s) => s.label)).toEqual(['Workspace', 'Dalam proses', 'Transfer BRImo']);
-    expect(steps[0].onPress).toBe(onBack);
-    expect(steps[1].onPress).toBe(onBack);
-    expect(steps[2].onPress).toBeUndefined();
-  });
-
-  it('tanpa onBack tidak ada langkah yang bisa ditekan', () => {
-    const steps = projectBreadcrumbSteps({ workspaceLabel: 'Workspace', statusLabel: 'Draft', title: 'P' });
-    expect(steps.every((s) => s.onPress === undefined)).toBe(true);
-  });
-
-  it('property: selalu tiga langkah, judul di akhir tanpa aksi, dua langkah pertama memakai onBack', () => {
-    // Feature: phase9-workspace-defect-tracker, Requirement 65
-    // **Validates: Requirements 65.1, 65.2**
-    fc.assert(
-      fc.property(textArb, textArb, textArb, fc.boolean(), (ws, st, title, hasBack) => {
-        const onBack = hasBack ? () => {} : undefined;
-        const steps = projectBreadcrumbSteps({ workspaceLabel: ws, statusLabel: st, title, onBack });
-        expect(steps).toHaveLength(3);
-        expect(steps.map((s) => s.label)).toEqual([ws, st, title]);
-        expect(steps[0].onPress).toBe(onBack);
-        expect(steps[1].onPress).toBe(onBack);
-        expect(steps[2].onPress).toBeUndefined();
-      }),
-      { numRuns: 100 },
-    );
+// Phase 13 Part 2 (Requirement 82.1): breadcrumb Detail project dihapus beserta penyusun langkahnya.
+describe('breadcrumb Detail project dihapus', () => {
+  it('projectBreadcrumbSteps tidak diekspor lagi dan Detail project tanpa Breadcrumb', () => {
+    const mod = jest.requireActual('../breadcrumbSteps') as Record<string, unknown>;
+    expect(mod.projectBreadcrumbSteps).toBeUndefined();
+    const detail = fs.readFileSync(path.join(__dirname, '..', '..', 'screens', 'ProjectDetailScreen.tsx'), 'utf8');
+    expect(detail).not.toMatch(/Breadcrumb/);
   });
 });
 
-describe('reviewBreadcrumbSteps', () => {
-  it('Halaman Review > Draft, Draft memanggil onBack', () => {
-    const onBack = () => {};
-    const steps = reviewBreadcrumbSteps({ reviewLabel: 'Halaman Review', draftLabel: 'Draft', onBack });
-    expect(steps.map((s) => s.label)).toEqual(['Halaman Review', 'Draft']);
-    expect(steps[0].onPress).toBeUndefined();
-    expect(steps[1].onPress).toBe(onBack);
-  });
-
-  it('tanpa onBack langkah Draft hanya teks', () => {
-    const steps = reviewBreadcrumbSteps({ reviewLabel: 'Review page', draftLabel: 'Draft' });
-    expect(steps[1].onPress).toBeUndefined();
+// Phase 13 Draft Redesign (Requirement 95.1): layar Review dihapus, jadi breadcrumb terakhir ikut dihapus.
+describe('breadcrumb Review dihapus', () => {
+  it('reviewBreadcrumbSteps tidak diekspor, komponen Breadcrumb dan layar Review tidak ada', () => {
+    const mod = jest.requireActual('../breadcrumbSteps') as Record<string, unknown>;
+    expect(mod.reviewBreadcrumbSteps).toBeUndefined();
+    const src = path.join(__dirname, '..', '..');
+    expect(fs.existsSync(path.join(src, 'components', 'Breadcrumb.tsx'))).toBe(false);
+    expect(fs.existsSync(path.join(src, 'screens', 'scenario', 'ScenarioReviewScreen.tsx'))).toBe(false);
+    const editor = fs.readFileSync(path.join(src, 'screens', 'scenario', 'ScenarioEditorScreen.tsx'), 'utf8');
+    expect(editor).not.toMatch(/Breadcrumb/);
   });
 });

@@ -1,12 +1,18 @@
 // Phase 12 Enhancement 2 (task 68.1): Defect Rate (Requirement 68).
-// Defect_Rate = Jumlah_Defect_Terbuka / Jumlah_Scenario * 100. Jumlah_Scenario = total TC Project_Cakupan,
-// dengan Project_Cakupan ditentukan dari Cakupan_Aktif (`scope.source`).
+// Phase 13 (task 97.1, Requirement 99): Defect_Rate = Total_Defect (semua status) / Jumlah_Scenario * 100,
+// contoh 5 defect / 100 scenario -> 5,0%. Jumlah_Scenario = total TC Project_Cakupan, dengan Project_Cakupan
+// ditentukan dari Cakupan_Aktif (`scope.source`).
+// Kategori_Status: Done dan In Progress dihitung lewat JQL `statusCategory`; Open = total - done - inProgress,
+// unresolved = open + inProgress.
 // Semua fungsi murni: tanpa React, tanpa import native, dan tanpa request jaringan.
 import type { Project } from '../types/scenario';
-import { projectTaskKey, type ScopeResolution } from './defectScope';
+import { defaultScopeProjects, projectTaskKey, type ScopeResolution } from './defectScope';
+import type { SprintWindow } from './sprint';
 
-/** Klausa JQL tiket yang belum selesai. */
-export const OPEN_DEFECT_JQL = 'statusCategory != Done';
+/** Klausa JQL Kategori_Status Done. */
+export const DONE_DEFECT_JQL = 'statusCategory = Done';
+/** Klausa JQL Kategori_Status In Progress. */
+export const IN_PROGRESS_DEFECT_JQL = 'statusCategory = "In Progress"';
 /** Tanda_Kosong (en dash). */
 export const RATE_EMPTY = '–';
 
@@ -15,11 +21,23 @@ export type ScenarioScope =
   | { kind: 'unlinked' }
   | { kind: 'noScenario' };
 
-export type OpenCount = { kind: 'loading' } | { kind: 'ok'; count: number } | { kind: 'error' };
+export type StatusCategoryCounts = { open: number; inProgress: number; done: number; total: number; unresolved: number };
+/** Hasil satu pencarian jumlah (Pencarian_Grafik atau Pencarian_Kategori). */
+export type CountResult = { kind: 'loading' } | { kind: 'ok'; count: number } | { kind: 'error' };
+export type CategoryView = { kind: 'loading' } | { kind: 'ok'; counts: StatusCategoryCounts } | { kind: 'error' };
 
 export type DefectRateView =
   | { kind: 'loading' }
-  | { kind: 'ok'; open: number; scenarios: number; value: number }
+  | {
+      kind: 'ok';
+      total: number;
+      open: number;
+      inProgress: number;
+      done: number;
+      unresolved: number;
+      scenarios: number;
+      value: number;
+    }
   | { kind: 'unlinked' }
   | { kind: 'noScenario' }
   | { kind: 'error' };
@@ -37,26 +55,28 @@ export type ScopeScenarioInput = {
   scope: ScopeResolution;
   /** Project terpilih di filter (DefectFilters.projectId). Hanya dibaca untuk scope.source 'project'. */
   projectId: string | null;
+  /** Jendela sprint berjalan. Hanya dibaca untuk scope.source 'default' (Completed di jendela ikut). */
+  window: SprintWindow;
   /** Jumlah TC satu project (pemanggil: scenarioTestCasesForProject(state, id).length). */
   tcCountOf: (projectId: string) => number;
 };
 
-/** Status Project_In_Progress. */
-const IN_PROGRESS: Project['status'] = 'Approved';
-
 /**
  * Project_Cakupan sesuai `scope.source`, urutan mengikuti `projects`. productId null -> [].
- * - `default`: project Produk_Aktif berstatus 'Approved' dengan Jira_Task_Valid.
+ * - `default`: Cakupan_Bawaan `defaultScopeProjects(projects, productId, window)`, yaitu project Produk_Aktif
+ *   dengan Jira_Task_Valid yang berstatus 'Approved' berapa pun tanggalnya, atau 'Completed' dengan `createdAt`
+ *   di jendela sprint. Sama dengan sumber `defaultScopeKeys`, sehingga Jumlah_Scenario dan JQL membaca project
+ *   yang sama.
  * - `key`: project Produk_Aktif dengan Jira_Task_Valid sama dengan `scope.keys[0]` (sudah huruf besar).
  * - `project`: project Produk_Aktif dengan id `projectId` dan Jira_Task_Valid (paling banyak satu).
  */
 export function scopeProjects(input: Omit<ScopeScenarioInput, 'tcCountOf'>): Project[] {
-  const { projects, productId, scope, projectId } = input;
+  const { projects, productId, scope, projectId, window } = input;
   if (productId === null) return [];
   const candidates = projects.filter((p) => p.productId === productId);
   switch (scope.source) {
     case 'default':
-      return candidates.filter((p) => p.status === IN_PROGRESS && projectTaskKey(p) !== null);
+      return defaultScopeProjects(projects, productId, window);
     case 'key': {
       const key = scope.keys[0];
       if (typeof key !== 'string') return [];
@@ -90,10 +110,34 @@ export function scopeScenarioCount(input: ScopeScenarioInput): ScenarioScope {
   return { kind: 'ok', count, projects: list.map((p) => p.id) };
 }
 
-/** `open / scenarios * 100`, atau null bila `scenarios` bukan bulat > 0 atau `open` bukan bulat >= 0. */
-export function defectRate(open: number, scenarios: number): number | null {
-  if (!Number.isInteger(scenarios) || scenarios <= 0 || !Number.isInteger(open) || open < 0) return null;
-  return (open / scenarios) * 100;
+/** Bilangan bulat >= 0 (NaN, tidak hingga, pecahan, dan negatif ditolak). */
+function isCount(n: number): boolean {
+  return Number.isInteger(n) && n >= 0;
+}
+
+/**
+ * Pembagian Kategori_Status dari Total_Defect dan dua hitungan Pencarian_Kategori.
+ * null bila salah satu nilai bukan bulat >= 0 atau `done + inProgress > total`.
+ */
+export function statusCategoryCounts(total: number, done: number, inProgress: number): StatusCategoryCounts | null {
+  if (!isCount(total) || !isCount(done) || !isCount(inProgress)) return null;
+  if (done + inProgress > total) return null;
+  const open = total - done - inProgress;
+  return { open, inProgress, done, total, unresolved: open + inProgress };
+}
+
+/** Gabungan tiga hasil pencarian: `error` menang atas `loading`; semua `ok` -> hitungan, tidak konsisten -> `error`. */
+export function categoryView(total: CountResult, done: CountResult, inProgress: CountResult): CategoryView {
+  if (total.kind === 'error' || done.kind === 'error' || inProgress.kind === 'error') return { kind: 'error' };
+  if (total.kind === 'loading' || done.kind === 'loading' || inProgress.kind === 'loading') return { kind: 'loading' };
+  const counts = statusCategoryCounts(total.count, done.count, inProgress.count);
+  return counts === null ? { kind: 'error' } : { kind: 'ok', counts };
+}
+
+/** `total / scenarios * 100` (total semua status), atau null bila `scenarios` bukan bulat > 0 atau `total` bukan bulat >= 0. */
+export function defectRate(total: number, scenarios: number): number | null {
+  if (!Number.isInteger(scenarios) || scenarios <= 0 || !isCount(total)) return null;
+  return (total / scenarios) * 100;
 }
 
 /** Satu angka desimal diikuti `%`; koma desimal untuk `id`, titik untuk `en`. Nilai tidak hingga -> Tanda_Kosong. */
@@ -103,13 +147,23 @@ export function formatRate(value: number, locale: 'id' | 'en'): string {
   return `${locale === 'id' ? fixed.replace('.', ',') : fixed}%`;
 }
 
-/** Gabungan Jumlah_Scenario dan status Jumlah_Defect_Terbuka menjadi tampilan Kartu_Defect_Rate. */
-export function defectRateView(scenario: ScenarioScope, open: OpenCount): DefectRateView {
+/** Gabungan Jumlah_Scenario dan hitungan Kategori_Status menjadi tampilan Kartu_Defect_Rate. */
+export function defectRateView(scenario: ScenarioScope, categories: CategoryView): DefectRateView {
   if (scenario.kind === 'unlinked') return { kind: 'unlinked' };
   if (scenario.kind === 'noScenario') return { kind: 'noScenario' };
-  if (open.kind === 'loading') return { kind: 'loading' };
-  if (open.kind === 'error') return { kind: 'error' };
-  const value = defectRate(open.count, scenario.count);
+  if (categories.kind === 'loading') return { kind: 'loading' };
+  if (categories.kind === 'error') return { kind: 'error' };
+  const { counts } = categories;
+  const value = defectRate(counts.total, scenario.count);
   if (value === null) return { kind: 'error' };
-  return { kind: 'ok', open: open.count, scenarios: scenario.count, value };
+  return {
+    kind: 'ok',
+    total: counts.total,
+    open: counts.open,
+    inProgress: counts.inProgress,
+    done: counts.done,
+    unresolved: counts.unresolved,
+    scenarios: scenario.count,
+    value,
+  };
 }

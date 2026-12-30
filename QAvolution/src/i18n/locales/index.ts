@@ -13,16 +13,12 @@ import defectTicket from './defectTicket';
 import defectTicketDetail from './defectTicketDetail';
 import defectTicketEdit from './defectTicketEdit';
 import defectTrackerPage from './defectTrackerPage';
-import defectWizardInfo from './defectWizardInfo';
-import defectWizardList from './defectWizardList';
-import defectWizardReview from './defectWizardReview';
-import defectWizardSend from './defectWizardSend';
-import defectWizardShell from './defectWizardShell';
 import docTrasher from './docTrasher';
 import help from './help';
 import history from './history';
 import onboarding from './onboarding';
 import profile from './profile';
+import projectDetail from './projectDetail';
 import scenario from './scenario';
 import scExport from './scExport';
 import scPreview from './scPreview';
@@ -48,16 +44,12 @@ export const MODULES: Record<string, Table> = {
   defectTicketDetail,
   defectTicketEdit,
   defectTrackerPage,
-  defectWizardInfo,
-  defectWizardList,
-  defectWizardReview,
-  defectWizardSend,
-  defectWizardShell,
   docTrasher,
   help,
   history,
   onboarding,
   profile,
+  projectDetail,
   scenario,
   scExport,
   scPreview,

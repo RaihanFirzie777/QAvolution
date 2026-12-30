@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, TextButton, Txt, type IconName } from '../components/ui';
 import { Lockup } from '../components/brand/Brand';
 import { makeStyles, useTheme } from '../theme/ThemeProvider';
