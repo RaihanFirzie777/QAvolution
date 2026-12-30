@@ -329,9 +329,15 @@ describe('tampilan: collaboratorRows dan collaboratorSummary', () => {
 
 describe('shouldRefreshCollaboratorsOnOpen', () => {
   const page = { pageId: '5', pageUrl: 'u' };
-  it('Pembuat yang sudah membagikan: ya; belum membagikan atau tanpa halaman: tidak', () => {
-    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Approved', shareCode: '123456' })).toBe(true);
-    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Approved', collaborators: [] })).toBe(true);
+  it('Pembuat Completed yang sudah membagikan: ya; belum membagikan atau tanpa halaman: tidak', () => {
+    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Completed', shareCode: '123456' })).toBe(true);
+    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Completed', collaborators: [] })).toBe(true);
+    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Completed' })).toBe(false);
+    expect(shouldRefreshCollaboratorsOnOpen({ status: 'Completed', shareCode: '123456' })).toBe(false);
+  });
+  it('Pembuat belum Completed: tidak (dijangkau sinkronisasi berkala)', () => {
+    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Approved', shareCode: '123456' })).toBe(false);
+    expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Approved', collaborators: [] })).toBe(false);
     expect(shouldRefreshCollaboratorsOnOpen({ scPage: page, status: 'Approved' })).toBe(false);
     expect(shouldRefreshCollaboratorsOnOpen({ status: 'Approved', shareCode: '123456' })).toBe(false);
     expect(shouldRefreshCollaboratorsOnOpen(null)).toBe(false);

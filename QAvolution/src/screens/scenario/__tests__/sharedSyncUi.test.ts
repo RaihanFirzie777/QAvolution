@@ -67,10 +67,14 @@ describe('Detail project (ProjectDetailScreen)', () => {
 });
 
 describe('SharedSyncBar dan SyncConflictSheet', () => {
-  it('tombol cek memanggil checkNow dan nonaktif lewat keputusan murni', () => {
-    expect(bar).toMatch(/disabled=\{view\.checkDisabled\}/);
-    expect(bar).toMatch(/sync\.checkNow\(\)/);
+  it('bar tanpa tombol Cek sinkronisasi: tanpa sc.sync.check, checkNow, checkDisabled; status dan aksi bentrok tetap', () => {
+    expect(bar).not.toMatch(/sc\.sync\.check'/);
+    expect(bar).not.toMatch(/checkNow/);
+    expect(bar).not.toMatch(/checkDisabled/);
     expect(bar).toMatch(/syncBarView\(/);
+    expect(bar).toMatch(/accessibilityLiveRegion="polite"/);
+    expect(bar).toMatch(/sc\.sync\.conflictBanner/);
+    expect(bar).toMatch(/sc\.sync\.conflictAction/);
   });
 
   it('snackbar pembaruan otomatis sekali per hasil pembacaan', () => {
@@ -117,7 +121,8 @@ describe('kunci locale sinkronisasi', () => {
     expect(DICT.id['sc.sync.checking']).toBe('Memeriksa...');
     expect(DICT.id['sc.sync.changed']).toBe('Ada perubahan');
     expect(DICT.id['sc.sync.failed']).toBe('Gagal');
-    expect(DICT.id['sc.sync.check']).toBe('Cek sinkronisasi');
+    expect(DICT.id['sc.sync.check']).toBeUndefined();
+    expect(DICT.en['sc.sync.check']).toBeUndefined();
     expect(DICT.id['sc.sync.tag.conflict']).toBe('Bentrok');
     expect(DICT.id['sc.sync.tag.missing']).toBe('Tidak ada di halaman');
     expect(DICT.id['sc.sync.tag.mismatched']).toBe('Berbeda dari halaman');

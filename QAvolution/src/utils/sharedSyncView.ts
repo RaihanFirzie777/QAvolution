@@ -22,9 +22,34 @@ export type SyncViewProject = {
   };
 };
 
-/** SharedSyncBar hanya untuk Project_Tertaut yang belum Completed (Requirement 3.4, 5.1). */
-export function showSyncBar(project: Pick<SyncViewProject, 'status' | 'scShared'> | null | undefined): boolean {
-  return !!project && project.scShared === true && project.status !== 'Completed';
+/** Bentuk minimum project untuk menentukan peran sinkronisasi. */
+export type SyncRoleProject = {
+  status: string;
+  scShared?: boolean;
+  scPage?: { pageId?: string } | null;
+  shareCode?: string;
+  collaborators?: readonly unknown[];
+};
+
+export type SyncRole = 'linked' | 'creator';
+
+/**
+ * Phase 13 (Requirement 116): peran project dalam sinkronisasi hasil dari halaman SC.
+ * null: tidak ada project, Completed, atau tanpa pageId. 'linked': scShared true. 'creator': bukan tertaut dan
+ * pernah dibagikan (ada shareCode atau collaborators). Selain itu null.
+ */
+export function syncRole(project: SyncRoleProject | null | undefined): SyncRole | null {
+  if (!project || project.status === 'Completed') return null;
+  const pageId = project.scPage?.pageId;
+  if (typeof pageId !== 'string' || pageId.trim() === '') return null;
+  if (project.scShared === true) return 'linked';
+  if (project.shareCode !== undefined || project.collaborators !== undefined) return 'creator';
+  return null;
+}
+
+/** SharedSyncBar untuk project tertaut maupun Pembuat yang sudah membagikan, selama belum Completed. */
+export function showSyncBar(project: SyncRoleProject | null | undefined): boolean {
+  return syncRole(project) !== null;
 }
 
 /** Jam lokal "HH:mm" dari ISO 8601. Tanggal tidak valid atau kosong menghasilkan string kosong. */
@@ -43,8 +68,6 @@ export type SyncBarView = {
   tone: SyncViewTone;
   /** Kunci i18n keterangan galat singkat; hanya saat status error. */
   detailKey?: string;
-  /** Tombol "Cek sinkronisasi" nonaktif selama pembacaan berjalan. */
-  checkDisabled: boolean;
 };
 
 /** Kunci i18n keterangan galat singkat menurut alasan (Requirement 5.5). Alasan tak dikenal: generik. */
@@ -84,25 +107,24 @@ export function syncBarView(input: {
   const time = formatSyncTime(input.lastSyncedAt);
   switch (input.status) {
     case 'checking':
-      return { textKey: 'sc.sync.checking', tone: 'neutral', checkDisabled: true };
+      return { textKey: 'sc.sync.checking', tone: 'neutral' };
     case 'changed':
-      return { textKey: 'sc.sync.changed', tone: 'brand', checkDisabled: false };
+      return { textKey: 'sc.sync.changed', tone: 'brand' };
     case 'error':
       // Halaman SC sudah dihapus (Requirement 15.6): info netral, bukan galat merah; pembacaan berkala sudah berhenti
-      // (useSharedSync), jadi tombol cek dinonaktifkan.
-      if (isPageGone(input.reason)) return { textKey: PAGE_DELETED_KEY, tone: 'neutral', checkDisabled: true };
+      // (useSharedSync).
+      if (isPageGone(input.reason)) return { textKey: PAGE_DELETED_KEY, tone: 'neutral' };
       return {
         textKey: 'sc.sync.failed',
         tone: 'danger',
         detailKey: syncErrorDetailKey(input.reason),
-        checkDisabled: false,
       };
     case 'synced':
     case 'idle':
     default:
       return time === ''
-        ? { textKey: 'sc.sync.idle', tone: 'neutral', checkDisabled: false }
-        : { textKey: 'sc.sync.synced', textParams: { time }, tone: 'ok', checkDisabled: false };
+        ? { textKey: 'sc.sync.idle', tone: 'neutral' }
+        : { textKey: 'sc.sync.synced', textParams: { time }, tone: 'ok' };
   }
 }
 

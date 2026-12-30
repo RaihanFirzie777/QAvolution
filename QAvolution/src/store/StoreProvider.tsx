@@ -67,7 +67,7 @@ import {
   applyRemoteResults as applyRemoteResultsCommand,
   linkProjectToExistingSc as linkProjectToExistingScCommand,
   markSent as markSentCommand,
-  recordSentResults as recordSentResultsCommand,
+  recordSentToPage as recordSentToPageCommand,
   resolveConflict as resolveConflictCommand,
   setSyncMarkers as setSyncMarkersCommand,
   type CollaboratorCacheExtra,
@@ -1293,12 +1293,8 @@ export function StoreProvider({
         }
         // Phase 11: hasil yang benar-benar ditulis ke halaman menjadi Base_Hasil project tertaut.
         const written = writtenResultsOf(args.results, sentTestCases, out);
-        if (written.length > 0 && stateRef.current.projects.find((p) => p.id === args.projectId)?.scShared === true) {
-          commit(markSentCommand(stateRef.current, args.projectId, written));
-        } else if (written.length > 0) {
-          // Project non-tertaut tidak punya Base_Hasil: status terkirim terakhir dicatat di sentResults (Requirement 9.2).
-          commit(recordSentResultsCommand(stateRef.current, args.projectId, written));
-        }
+        // Tertaut: Base_Hasil. Pembuat: sentResults dan Base_Hasil (Phase 13). Lainnya: sentResults (Requirement 9.2).
+        if (written.length > 0) commit(recordSentToPageCommand(stateRef.current, args.projectId, written));
       }
       return out;
     });

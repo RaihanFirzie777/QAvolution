@@ -41,7 +41,8 @@ describe('penyambungan', () => {
   it('StoreProvider: Continue testing lewat penjaga, pengiriman memperbarui Base_Hasil, aksi syncSharedProject', () => {
     expect(provider).toMatch(/runJiraSyncUnlessShared\(/);
     expect(provider).toMatch(/writtenResultsOf\(args\.results, sentTestCases, out\)/);
-    expect(provider).toMatch(/markSentCommand\(stateRef\.current, args\.projectId, written\)/);
+    // Phase 13 task 115.3: tertaut dan Pembuat memperbarui Base_Hasil lewat recordSentToPage (scenario.ts).
+    expect(provider).toMatch(/recordSentToPageCommand\(stateRef\.current, args\.projectId, written\)/);
     expect(provider).toMatch(/syncSharedProjectCore\(projectId,/);
   });
 
@@ -66,6 +67,6 @@ describe('penyambungan', () => {
     expect(hook).toMatch(/subscription\.remove\(\)/);
     expect(hook).toMatch(/scheduler\.stop\(\)/);
     expect(hook).not.toMatch(/setInterval/);
-    expect(hook).toMatch(/project\.status !== 'Completed'/);
+    expect(hook).toMatch(/syncRole\(project\) !== null/);
   });
 });

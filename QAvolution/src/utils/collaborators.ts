@@ -233,15 +233,17 @@ export function showCollaborators(project: Pick<Project, 'scPage'> | null | unde
 }
 
 /**
- * Penyegaran satu kali saat Detail project dibuka (tanpa polling penuh). Project tertaut yang belum selesai sudah
- * dijangkau pembacaan berkala. Pembuat (bukan tertaut) disegarkan bila project pernah dibagikan (ada kode atau cache).
+ * Penyegaran satu kali saat Detail project dibuka (tanpa polling penuh). Project yang belum Completed (tertaut maupun
+ * Pembuat yang sudah membagikan) sudah dijangkau sinkronisasi berkala, yang menyegarkan collaborator tiap putaran.
+ * Karena sinkronisasi berhenti saat Completed, penyegaran saat dibuka hanya untuk project Completed: project tertaut,
+ * atau Pembuat yang pernah dibagikan (ada kode atau cache).
  */
 export function shouldRefreshCollaboratorsOnOpen(
   project: Pick<Project, 'scPage' | 'scShared' | 'status' | 'collaborators' | 'shareCode'> | null | undefined,
 ): boolean {
   if (!project || !showCollaborators(project)) return false;
   if (project.scShared === true) return project.status === 'Completed';
-  return project.collaborators !== undefined || project.shareCode !== undefined;
+  return project.status === 'Completed' && (project.collaborators !== undefined || project.shareCode !== undefined);
 }
 
 /** "DD MMM YYYY HH:mm" lokal perangkat (sama dengan judul halaman SC). Kosong atau tidak valid: ''. */

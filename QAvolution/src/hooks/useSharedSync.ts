@@ -13,7 +13,7 @@ import { useStore } from '../store/StoreProvider';
 import type { SyncOutcome } from '../store/sharedSyncEngine';
 import type { RunResult } from '../types/scenario';
 import type { Session } from '../types/session';
-import { isPageGone } from '../utils/sharedSyncView';
+import { isPageGone, syncRole } from '../utils/sharedSyncView';
 import { createSyncScheduler, type SyncScheduler } from '../utils/syncScheduler';
 
 export type SharedSyncStatus = 'idle' | 'checking' | 'synced' | 'changed' | 'error';
@@ -43,6 +43,11 @@ export type SharedSyncInfo = {
   lastOutcome: SyncOutcome | null;
   /** Membaca sekarang. Saat pembacaan berjalan, mengembalikan promise yang sama. Tidak pernah menolak. */
   checkNow: () => Promise<void>;
+  /**
+   * Phase 13 (Requirement 119): pembacaan manual untuk tarik-untuk-segarkan. null bila tidak berlaku; selain itu
+   * menunggu pembacaan selesai lalu mengembalikan hasilnya. Tidak pernah menolak.
+   */
+  refreshNow: () => Promise<SyncOutcome | null>;
 };
 
 const NONE: string[] = [];
@@ -51,13 +56,7 @@ const NO_REMOTE: Record<string, RunResult | null> = {};
 export function useSharedSync(projectId: string | null | undefined, session: Session | null | undefined): SharedSyncInfo {
   const { state, loading, syncSharedProject } = useStore();
   const project = projectId ? state.projects.find((p) => p.id === projectId) : undefined;
-  const eligible =
-    !loading &&
-    !!session &&
-    !!project &&
-    project.scShared === true &&
-    (project.scPage?.pageId ?? '') !== '' &&
-    project.status !== 'Completed';
+  const eligible = !loading && !!session && !!project && syncRole(project) !== null;
 
   const [status, setStatus] = useState<SharedSyncStatus>('idle');
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
@@ -69,6 +68,9 @@ export function useSharedSync(projectId: string | null | undefined, session: Ses
   const latest = useRef({ syncSharedProject, session });
   latest.current = { syncSharedProject, session };
   const schedulerRef = useRef<SyncScheduler | null>(null);
+  const lastOutcomeRef = useRef<SyncOutcome | null>(null);
+  const eligibleRef = useRef(eligible);
+  eligibleRef.current = eligible;
 
   useEffect(() => {
     if (!eligible || !projectId) {
@@ -82,6 +84,7 @@ export function useSharedSync(projectId: string | null | undefined, session: Ses
         if (!current) return true;
         if (live) setStatus('checking');
         const out = await sync(projectId, current);
+        lastOutcomeRef.current = out;
         if (!live) return out.ok;
         setLastOutcome(out);
         if (out.ok) {
@@ -120,6 +123,13 @@ export function useSharedSync(projectId: string | null | undefined, session: Ses
 
   const checkNow = useCallback((): Promise<void> => schedulerRef.current?.checkNow() ?? Promise.resolve(), []);
 
+  const refreshNow = useCallback(async (): Promise<SyncOutcome | null> => {
+    if (!eligibleRef.current) return null;
+    lastOutcomeRef.current = null;
+    await checkNow();
+    return lastOutcomeRef.current;
+  }, [checkNow]);
+
   return {
     status: eligible ? status : 'idle',
     lastSyncedAt: syncedAt ?? project?.scSync?.lastSyncedAt ?? null,
@@ -130,5 +140,6 @@ export function useSharedSync(projectId: string | null | undefined, session: Ses
     conflictRemote: eligible ? conflictRemote : NO_REMOTE,
     lastOutcome,
     checkNow,
+    refreshNow,
   };
 }

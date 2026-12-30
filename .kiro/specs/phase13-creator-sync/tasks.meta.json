@@ -1,0 +1,250 @@
+{
+  "pbtResults": {
+    "115.1 Tes dulu di `store/__tests__/` mengikuti pola tes `sharedSyncEngine*.test.ts` yang ada dengan klien Confluence palsu: hasil dari halaman sesudah ada basis diterapkan ke Pembuat; sinkronisasi pertama dengan hasil berbeda menjadi konflik dan hasil lokal tidak berubah; hasil sama dicatat sebagai basis; isi TC Pembuat tidak berubah dan `contentDiffs` kosong; hasil yang hanya ada di run terbaca benar lewat `savedResultsOf`; `applyRemoteResults` dengan `draftResults` belum terdefinisi membangun daftar lengkap dan idempoten; perilaku linked tidak berubah; Kolaborator disegarkan tiap putaran sukses. Tes properti fast-check (`numRuns` ≥ 100, tag `// Feature: phase13-creator-sync, Property 2: sinkronisasi pertama Pembuat tidak menimpa`) atas hasil lokal dan hasil halaman acak dengan basis kosong.": {
+      "status": "failed",
+      "failingExample": "Counterexample: [[{\"local\":\"Pass\",\"page\":\"Pass\"}]] (seed 1869611294). Creator project is skipped (\"Project tidak tertaut ke halaman SC\") because the engine requires scShared === true. Expected until 115.2.",
+      "lastRunTimestamp": 1798621671192
+    }
+  },
+  "executionHistory": {
+    "114.1 Tes dulu: buat atau perluas `utils/__tests__/sharedSyncView.test.ts` dengan tes contoh `syncRole` untuk semua kombinasi (linked, creator lewat `shareCode`, creator lewat `collaborators`, Completed, tanpa `scPage.pageId`, tanpa `scShared`/`shareCode`/`collaborators`) dan tes properti fast-check (`numRuns` ≥ 100, generator project acak, tag `// Feature: phase13-creator-sync, Property 1: syncRole eksklusif`): `null` untuk Completed atau tanpa `scPage.pageId`; `'linked'` hanya bila `scShared === true`; `'creator'` hanya bila `scShared` bukan `true` dan `shareCode` atau `collaborators` terdefinisi.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641392
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619659436
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619793424
+      }
+    ],
+    "114.2 Implementasikan `syncRole(project): 'linked' | 'creator' | null` (fungsi murni) di `utils/sharedSyncView.ts`; ubah `showSyncBar` menjadi `syncRole(project) !== null`; ubah `eligible` di `hooks/useSharedSync.ts` agar memakai `syncRole`; ubah `shouldRefreshCollaboratorsOnOpen` di `utils/collaborators.ts` (Pembuat true hanya bila Completed dengan `shareCode`/`collaborators`; linked hanya bila Completed). Ganti asersi usang dengan asersi setara di `utils/__tests__/collaborators.test.ts` (kasus Pembuat untuk `shouldRefreshCollaboratorsOnOpen`), `utils/__tests__/sharedSyncView.test.ts` (kasus `showSyncBar`), dan `components/__tests__/collaboratorList.test.ts` (hook tetap tanpa timer). Jalankan tes yang disentuh dan `npx tsc --noEmit`.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641477
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619810660
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798620287628
+      }
+    ],
+    "115.1 Tes dulu di `store/__tests__/` mengikuti pola tes `sharedSyncEngine*.test.ts` yang ada dengan klien Confluence palsu: hasil dari halaman sesudah ada basis diterapkan ke Pembuat; sinkronisasi pertama dengan hasil berbeda menjadi konflik dan hasil lokal tidak berubah; hasil sama dicatat sebagai basis; isi TC Pembuat tidak berubah dan `contentDiffs` kosong; hasil yang hanya ada di run terbaca benar lewat `savedResultsOf`; `applyRemoteResults` dengan `draftResults` belum terdefinisi membangun daftar lengkap dan idempoten; perilaku linked tidak berubah; Kolaborator disegarkan tiap putaran sukses. Tes properti fast-check (`numRuns` ≥ 100, tag `// Feature: phase13-creator-sync, Property 2: sinkronisasi pertama Pembuat tidak menimpa`) atas hasil lokal dan hasil halaman acak dengan basis kosong.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641544
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798620303485
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798621695113
+      }
+    ],
+    "115.2 Implementasikan di `store/sharedSyncEngine.ts` peran-sadar lewat `syncRole`: Pembuat membaca hasil lokal lewat `savedResultsOf`, TC tanpa basis dengan hasil berbeda menjadi konflik, `applyRemoteContent` dilewati dan `contentDiffs` kosong, pemeriksaan Completed sebelum dan sesudah pembacaan memakai `syncRole`, Kolaborator disegarkan tiap putaran sukses; linked tidak berubah. Di `store/scenario.ts` ubah `applyRemoteResults` agar membangun daftar lengkap dari `savedResultsOf` bila `draftResults` belum terdefinisi (verifikasi kode dulu), tetap idempoten. Jalankan tes 115.1 hingga lulus.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641741
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798621715732
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798622203007
+      }
+    ],
+    "115.3 Verifikasi `resolveSyncConflict` dengan pilihan `'local'` dan `'remote'` untuk Pembuat, termasuk `sendLocalTcIds`; tambah tes dan perbaiki kode hanya bila tes menunjukkan kekurangan.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641857
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798622221710
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798622909176
+      }
+    ],
+    "116.1 Hapus tombol di `components/SharedSyncBar.tsx` (tanpa `checkNow`), hapus `checkDisabled` dari `syncBarView` di `utils/sharedSyncView.ts`, hapus kunci `sc.sync.check` dari id dan en, dan pastikan tidak ada kunci yatim. Ganti asersi di `screens/scenario/__tests__/sharedSyncUi.test.ts` (sekitar baris 70-75 dan 116-120) dan `utils/__tests__/sharedSyncView.test.ts` (termasuk tes propertinya) dengan asersi setara: tidak ada tombol atau `checkNow` di Bilah_Sinkronisasi, `textKey`, `tone`, `detailKey` tetap diuji. Pastikan Detail Project dan Layar_Pengujian menampilkan bilah lewat `showSyncBar(project)` sehingga Pembuat ikut mendapat bilah; `checkNow` tetap ada di hook.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619641976
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798622924628
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623115009
+      }
+    ],
+    "117.1 Tes dulu: buat `utils/__tests__/detailRefresh.test.ts` dengan tes contoh `pullRefreshResult` (daftar kosong, hanya `null`, hanya `'skipped'`, satu kegagalan, dua kegagalan memakai pesan pertama) dan tes properti fast-check (`numRuns` ≥ 100, tag `// Feature: phase13-creator-sync, Property 3: pullRefreshResult`): `ok === false` jika dan hanya jika ada outcome gagal bukan `'skipped'`, dan `message` sama dengan pesan kegagalan pertama.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642048
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623128533
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623294007
+      }
+    ],
+    "117.2 Implementasikan `refreshNow(): Promise<SyncOutcome | null>` di `hooks/useSharedSync.ts` (await `checkNow()`, kembalikan outcome terakhir dari ref, `null` bila tidak eligible) dan `refreshNow(): Promise<CollabRefreshOutcome | null>` di `hooks/useCollaboratorRefresh.ts` (tanpa timer), `utils/detailRefresh.ts` dengan `pullRefreshResult`, dua kunci `ws.detail.refreshDone` (\"Diperbarui\"/\"Updated\") dan `ws.detail.refreshFailed` (\"Gagal memperbarui: {message}\"/\"Could not refresh: {message}\") di `i18n/locales/projectDetail.ts` (id dan en identik), serta `RefreshControl` pada `<Content>` di `screens/ProjectDetailScreen.tsx` (`colors={[c.brand]}`, `tintColor={c.brand}`, `progressBackgroundColor` dari tema, ref guard, `Promise.all` atas `sync.refreshNow()`, `collab.refreshNow()`, `inbox.refresh()`, snackbar sukses/gagal dengan `tm()` hanya bila `mountedRef.current`). Semua hook dipanggil sebelum `if (previewOpen)` dan `if (!project)`. Tanpa hex/rgba dan tanpa `Alert.alert`.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642127
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623317966
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623669482
+      }
+    ],
+    "117.3 Tes sumber Detail Project (`screens/__tests__/`): `refreshControl` pada `Content`, warna dari tema, `Promise.all` dengan tiga refresh, ref guard, snackbar lewat dua kunci, guard `mountedRef`, tidak ada hex/rgba dan `Alert.alert`, hook sebelum return kondisional, tidak ada `RefreshControl` di Layar_Pengujian; tes kunci i18n id/en identik tanpa yatim.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642365
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623685686
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623859178
+      }
+    ],
+    "117.4 Checkpoint: jalankan `npx tsc --noEmit` dan `npx jest --watchAll=false` di `QAvolution`; pastikan lulus.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642469
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623873974
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798624288421
+      }
+    ],
+    "118.1 README root (`c:\\Project_Hackathon_Kiro\\README.md`): tambah baris \"13 (Creator Sync)\" sesudah \"13 (Cleanup)\". `QAvolution/README.md`: periksa baris yang ada lalu perbarui baris `ProjectDetailScreen` (tarik-turun), `SharedSyncBar` (tanpa tombol), `sharedSyncEngine` (peran Pembuat), `useSharedSync` dan `useCollaboratorRefresh` (`refreshNow`).": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642566
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798624302166
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798624478802
+      }
+    ],
+    "118.2 Verifikasi akhir di `QAvolution`: `npx tsc --noEmit`; `npx jest --watchAll=false`; `git diff --stat` kosong untuk `src/services/briam.ts`, `src/constants/theme.ts`, `src/utils/tokenStorage.ts`, `package*.json`, dan `src/screens/LoginScreen.tsx` (tidak berubah dari keadaan sebelum spec ini); `app.json` hanya berbeda di `versionCode` yang sudah ada; `STATE_VERSION` tetap 2; tidak ada kunci i18n yatim dan id/en identik; tidak ada hex/rgba atau `Alert.alert` baru; berkas coach tidak berubah; grep salah ketik `wieth|eashboare|voie|targetIe` di berkas yang diubah kosong; hapus berkas TEMP yang dibuat run ini.": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798619642663
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798624499106
+      },
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798625108127
+      }
+    ],
+    "114. Peran sinkronisasi": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798620287761
+      }
+    ],
+    "115. Mesin sinkronisasi untuk Pembuat": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798622909266
+      }
+    ],
+    "116. Hapus tombol Cek sinkronisasi": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798623115104
+      }
+    ],
+    "117. Swipe down di Detail Project": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798624288726
+      }
+    ],
+    "118. README dan verifikasi akhir": [
+      {
+        "executionId": "67ee53b9-c25e-4dda-bc48-adb81ca1668b",
+        "chatSessionId": "sess_3707c12a-f38a-420b-8599-95ea1dbd6106",
+        "timestamp": 1798625108562
+      }
+    ]
+  }
+}

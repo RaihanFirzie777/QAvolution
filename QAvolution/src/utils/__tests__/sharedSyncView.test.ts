@@ -18,6 +18,7 @@ import {
   showSyncBar,
   splitSendableNos,
   syncBarView,
+  syncRole,
   syncErrorDetailKey,
   tcSyncMarkers,
   type SyncViewReason,
@@ -28,11 +29,20 @@ const localIso = (h: number, m: number) => new Date(2025, 2, 4, h, m, 0).toISOSt
 
 describe('showSyncBar', () => {
   it('hanya untuk project tertaut yang belum Completed', () => {
-    expect(showSyncBar({ status: 'Approved', scShared: true })).toBe(true);
-    expect(showSyncBar({ status: 'Draft', scShared: true })).toBe(true);
-    expect(showSyncBar({ status: 'Completed', scShared: true })).toBe(false);
-    expect(showSyncBar({ status: 'Approved' })).toBe(false);
-    expect(showSyncBar({ status: 'Approved', scShared: false })).toBe(false);
+    const scPage = { pageId: '123' };
+    expect(showSyncBar({ status: 'Approved', scShared: true, scPage })).toBe(true);
+    expect(showSyncBar({ status: 'Draft', scShared: true, scPage })).toBe(true);
+    expect(showSyncBar({ status: 'Completed', scShared: true, scPage })).toBe(false);
+    expect(showSyncBar({ status: 'Approved', scShared: true })).toBe(false);
+    expect(showSyncBar({ status: 'Approved', scPage })).toBe(false);
+    expect(showSyncBar({ status: 'Approved', scShared: false, scPage })).toBe(false);
+  });
+  it('Pembuat yang sudah membagikan (shareCode atau collaborators) belum Completed: tampil', () => {
+    const scPage = { pageId: '123' };
+    expect(showSyncBar({ status: 'Approved', scPage, shareCode: 'ABC' })).toBe(true);
+    expect(showSyncBar({ status: 'Draft', scPage, collaborators: [] })).toBe(true);
+    expect(showSyncBar({ status: 'Completed', scPage, shareCode: 'ABC' })).toBe(false);
+    expect(showSyncBar({ status: 'Approved', scPage })).toBe(false);
     expect(showSyncBar(undefined)).toBe(false);
     expect(showSyncBar(null)).toBe(false);
   });
@@ -51,23 +61,22 @@ describe('formatSyncTime', () => {
 });
 
 describe('syncBarView', () => {
-  it('tersinkron: teks dengan jam, tone ok, tombol aktif', () => {
+  it('tersinkron: teks dengan jam, tone ok', () => {
     const v = syncBarView({ status: 'synced', lastSyncedAt: localIso(14, 7) });
     expect(v).toEqual({
       textKey: 'sc.sync.synced',
       textParams: { time: '14:07' },
       tone: 'ok',
-      checkDisabled: false,
     });
   });
-  it('memeriksa: tombol nonaktif', () => {
+  it('memeriksa: teks memeriksa, tanpa properti checkDisabled', () => {
     const v = syncBarView({ status: 'checking', lastSyncedAt: localIso(14, 7) });
     expect(v.textKey).toBe('sc.sync.checking');
-    expect(v.checkDisabled).toBe(true);
+    expect(v).not.toHaveProperty('checkDisabled');
   });
-  it('ada perubahan: tone brand, tombol aktif', () => {
+  it('ada perubahan: tone brand', () => {
     const v = syncBarView({ status: 'changed', lastSyncedAt: null });
-    expect(v).toMatchObject({ textKey: 'sc.sync.changed', tone: 'brand', checkDisabled: false });
+    expect(v).toMatchObject({ textKey: 'sc.sync.changed', tone: 'brand' });
   });
   it('gagal: tone danger dengan keterangan menurut alasan', () => {
     const cases: Array<[SyncViewReason, string]> = [
@@ -79,15 +88,15 @@ describe('syncBarView', () => {
     ];
     for (const [reason, key] of cases) {
       const v = syncBarView({ status: 'error', lastSyncedAt: null, reason });
-      expect(v).toMatchObject({ textKey: 'sc.sync.failed', tone: 'danger', detailKey: key, checkDisabled: false });
+      expect(v).toMatchObject({ textKey: 'sc.sync.failed', tone: 'danger', detailKey: key });
     }
     expect(syncBarView({ status: 'error', lastSyncedAt: null }).detailKey).toBe('sc.sync.err.generic');
     expect(syncErrorDetailKey(null)).toBe('sc.sync.err.generic');
   });
-  // Requirement 15.6: halaman SC terhapus tampil sebagai info netral, bukan galat merah, dan tombol cek nonaktif.
+  // Requirement 15.6: halaman SC terhapus tampil sebagai info netral, bukan galat merah, tanpa tombol cek.
   it('notFound: info netral "Halaman SC sudah dihapus" tanpa keterangan galat', () => {
     const v = syncBarView({ status: 'error', lastSyncedAt: localIso(14, 7), reason: 'notFound' });
-    expect(v).toEqual({ textKey: 'sc.sync.pageDeleted', tone: 'neutral', checkDisabled: true });
+    expect(v).toEqual({ textKey: 'sc.sync.pageDeleted', tone: 'neutral' });
     expect(v.detailKey).toBeUndefined();
     expect(PAGE_DELETED_KEY).toBe('sc.sync.pageDeleted');
     expect(DICT.id[PAGE_DELETED_KEY]).toBe('Halaman SC sudah dihapus');
@@ -109,7 +118,7 @@ describe('syncBarView', () => {
     expect(syncBarView({ status: 'idle', lastSyncedAt: localIso(8, 0) }).textKey).toBe('sc.sync.synced');
     expect(syncBarView({ status: 'idle', lastSyncedAt: null }).textKey).toBe('sc.sync.idle');
   });
-  it('hanya status checking yang menonaktifkan tombol (properti)', () => {
+  it('keterangan galat hanya saat error (bukan notFound) dan tidak ada checkDisabled (properti)', () => {
     fc.assert(
       fc.property(
         fc.constantFrom<SyncViewStatus>('idle', 'checking', 'synced', 'changed', 'error'),
@@ -117,7 +126,7 @@ describe('syncBarView', () => {
         (status, reason) => {
           const v = syncBarView({ status, lastSyncedAt: null, reason });
           const gone = status === 'error' && reason === 'notFound';
-          expect(v.checkDisabled).toBe(status === 'checking' || gone);
+          expect(v).not.toHaveProperty('checkDisabled');
           expect(v.detailKey !== undefined).toBe(status === 'error' && !gone);
         },
       ),
@@ -252,5 +261,78 @@ describe('adoptStoredStatuses', () => {
     const twice = adoptStoredStatuses(once.next, stored, ['a']);
     expect(twice.adopted).toEqual([]);
     expect(twice.next).toEqual(once.next);
+  });
+});
+
+// Phase 13 task 114.1: peran sinkronisasi (linked / creator / null).
+// Validates: Requirements 116.1, 116.2, 116.3
+
+describe('syncRole', () => {
+  const page = { pageId: '123' };
+  it('linked: scShared true, ada pageId, belum Completed', () => {
+    expect(syncRole({ status: 'Approved', scShared: true, scPage: page })).toBe('linked');
+    expect(syncRole({ status: 'Draft', scShared: true, scPage: page, shareCode: 'ABC' })).toBe('linked');
+  });
+  it('creator lewat shareCode', () => {
+    expect(syncRole({ status: 'Approved', scPage: page, shareCode: 'ABC' })).toBe('creator');
+    expect(syncRole({ status: 'Approved', scShared: false, scPage: page, shareCode: 'ABC' })).toBe('creator');
+  });
+  it('creator lewat collaborators, termasuk array kosong', () => {
+    expect(syncRole({ status: 'Approved', scPage: page, collaborators: [{}] })).toBe('creator');
+    expect(syncRole({ status: 'Approved', scPage: page, collaborators: [] })).toBe('creator');
+  });
+  it('Completed menghasilkan null untuk linked dan creator', () => {
+    expect(syncRole({ status: 'Completed', scShared: true, scPage: page })).toBeNull();
+    expect(syncRole({ status: 'Completed', scPage: page, shareCode: 'ABC' })).toBeNull();
+    expect(syncRole({ status: 'Completed', scPage: page, collaborators: [] })).toBeNull();
+  });
+  it('tanpa scPage atau pageId kosong/spasi menghasilkan null', () => {
+    expect(syncRole({ status: 'Approved', scShared: true })).toBeNull();
+    expect(syncRole({ status: 'Approved', shareCode: 'ABC' })).toBeNull();
+    expect(syncRole({ status: 'Approved', scShared: true, scPage: {} })).toBeNull();
+    expect(syncRole({ status: 'Approved', scShared: true, scPage: { pageId: '' } })).toBeNull();
+    expect(syncRole({ status: 'Approved', scShared: true, scPage: { pageId: '   ' } })).toBeNull();
+    expect(syncRole({ status: 'Approved', shareCode: 'ABC', scPage: { pageId: ' ' } })).toBeNull();
+  });
+  it('tanpa scShared, shareCode, dan collaborators menghasilkan null', () => {
+    expect(syncRole({ status: 'Approved', scPage: page })).toBeNull();
+    expect(syncRole({ status: 'Approved', scShared: false, scPage: page })).toBeNull();
+  });
+  it('project null atau undefined menghasilkan null', () => {
+    expect(syncRole(null)).toBeNull();
+    expect(syncRole(undefined)).toBeNull();
+  });
+
+  // Feature: phase13-creator-sync, Property 1: syncRole eksklusif
+  it('Property 1: syncRole eksklusif (properti)', () => {
+    const projectArb = fc.record(
+      {
+        status: fc.constantFrom('Draft', 'Approved', 'Completed'),
+        scShared: fc.boolean(),
+        scPage: fc.record({ pageId: fc.option(fc.constantFrom('', ' ', '  ', '123', 'abc'), { nil: undefined }) }),
+        shareCode: fc.string({ maxLength: 6 }),
+        collaborators: fc.array(fc.record({ id: fc.string() }), { maxLength: 3 }),
+      },
+      { requiredKeys: ['status'] },
+    );
+    fc.assert(
+      fc.property(projectArb, (p) => {
+        const role = syncRole(p);
+        const hasPage = (p.scPage?.pageId ?? '').trim() !== '';
+        if (p.status === 'Completed' || !hasPage) {
+          expect(role).toBeNull();
+          return;
+        }
+        const hasCreatorData = p.shareCode !== undefined || p.collaborators !== undefined;
+        if (role === 'linked') expect(p.scShared).toBe(true);
+        if (p.scShared === true) expect(role).toBe('linked');
+        if (role === 'creator') {
+          expect(p.scShared).not.toBe(true);
+          expect(hasCreatorData).toBe(true);
+        }
+        if (p.scShared !== true) expect(role).toBe(hasCreatorData ? 'creator' : null);
+      }),
+      { numRuns: 200 },
+    );
   });
 });

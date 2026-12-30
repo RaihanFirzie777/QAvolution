@@ -1,7 +1,8 @@
 // src/components/SharedSyncBar.tsx
 // Phase 11 task 8.1 (Requirement 3.2, 5.3): kartu status sinkronisasi project bersama.
-// Menampilkan "Tersinkron <jam>", "Memeriksa...", "Ada perubahan", atau "Gagal" (+ keterangan singkat) dan tombol
-// "Cek sinkronisasi". Saat ada TC bentrok tampil banner "Ada N TC bentrok" yang membuka SyncConflictSheet.
+// Menampilkan "Tersinkron <jam>", "Memeriksa...", "Ada perubahan", atau "Gagal" (+ keterangan singkat).
+// Tidak ada tombol "Cek sinkronisasi": pembaruan lewat pembacaan berkala dan, di Detail project, tarik untuk menyegarkan.
+// Saat ada TC bentrok tampil banner "Ada N TC bentrok" yang membuka SyncConflictSheet.
 // Juga menampilkan snackbar "{n} TC diperbarui dari Confluence" sekali per hasil pembacaan yang menerapkan perubahan.
 // Layar memanggil useSharedSync lalu memasang komponen ini hanya untuk Project_Tertaut (showSyncBar).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -74,19 +75,9 @@ export default function SharedSyncBar({ projectId, sync, testCases, localResultO
 
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flex: 1, gap: 2 }} accessible accessibilityLiveRegion="polite">
-          <StatusDot label={t(view.textKey, view.textParams)} tone={view.tone} />
-          {view.detailKey ? <Txt variant="small">{t(view.detailKey)}</Txt> : null}
-        </View>
-        <Button
-          label={t('sc.sync.check')}
-          variant="secondary"
-          size="sm"
-          icon="sync-outline"
-          disabled={view.checkDisabled}
-          onPress={() => void sync.checkNow()}
-        />
+      <View style={{ gap: 2 }} accessible accessibilityLiveRegion="polite">
+        <StatusDot label={t(view.textKey, view.textParams)} tone={view.tone} />
+        {view.detailKey ? <Txt variant="small">{t(view.detailKey)}</Txt> : null}
       </View>
       {rows.length > 0 ? (
         <View style={{ gap: 8 }}>

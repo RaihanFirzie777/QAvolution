@@ -5,7 +5,12 @@
 // ke store lewat aksi yang disuntikkan. Tanpa React dan tanpa jaringan langsung (jaringan lewat readScPage),
 // sehingga dapat diuji dengan klien Confluence palsu. Tidak pernah throw.
 //
-// Aturan Base_Hasil awal: TC yang belum punya entri di scSync.baseResults dianggap berbase hasil lokal saat ini.
+// Phase 13 (Requirement 117): berlaku untuk dua peran (syncRole): 'linked' (project tertaut) dan 'creator'
+// (Pembuat yang sudah membagikan project). Pembuat hanya menyinkronkan hasil: isi TC tidak disentuh, hasil lokal
+// dibaca lewat savedResultsOf (draft atau run terbaru), dan TC tanpa base yang hasilnya berbeda dari halaman menjadi
+// bentrok (tidak ditimpa). TC dengan base memakai penggabungan tiga arah yang sama dengan project tertaut.
+//
+// Aturan Base_Hasil awal (project tertaut): TC yang belum punya entri di scSync.baseResults dianggap berbase hasil lokal saat ini.
 // Akibatnya hasil halaman yang berbeda langsung diterapkan pada sinkronisasi pertama, dan hasil yang sama
 // dicatat sebagai base. Hasil lokal tidak pernah ditulis ke halaman di sini (hanya saat user mengirim).
 import { PUBLISH_MESSAGES } from '../services/confluencePublish';
@@ -15,6 +20,8 @@ import type { ReadScFailReason } from '../services/confluenceSync';
 import type { RunResult, RunTestCaseResult, ScenarioTestCase } from '../types/scenario';
 import type { AppState } from '../types/workspace';
 import { matchTestCases, planSync } from '../utils/sharedSync';
+import { syncRole } from '../utils/sharedSyncView';
+import { savedResultsOf } from './projectProgress';
 import { refreshProjectCollaborators } from './collabSync';
 import type { CollabRefreshDeps, CollabRefreshOutcome, CollabSelf, CollabSink } from './collabSync';
 import { scenarioTestCasesForProject } from './scenario';
@@ -110,6 +117,8 @@ export function writtenResultsOf(
 
 const skipped = (message: string): SyncOutcome => ({ ok: false, reason: 'skipped', message });
 
+const roleIgnoringStatus = (p: Parameters<typeof syncRole>[0]) => (p ? syncRole({ ...p, status: 'Approved' }) : null);
+
 const hasOwn = (rec: object, key: string): boolean => Object.prototype.hasOwnProperty.call(rec, key);
 
 /** Sama sebagai himpunan (urutan dan duplikat diabaikan). undefined dianggap kosong. */
@@ -130,7 +139,8 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
 
     const start = deps.getState().projects.find((p) => p.id === projectId);
     const pageId = start?.scPage?.pageId?.trim() ?? '';
-    if (!start || start.scShared !== true || pageId === '') return skipped(SYNC_MESSAGES.notLinked);
+    // Peran dinilai tanpa status Completed agar pesan "tidak tertaut" tetap didahulukan atas "selesai".
+    if (!start || pageId === '' || roleIgnoringStatus(start) === null) return skipped(SYNC_MESSAGES.notLinked);
     if (start.status === 'Completed') return skipped(SYNC_MESSAGES.completed);
 
     const page = await read({ pageId, folderUrl: start.confluenceFolderUrl }, deps.publishDeps);
@@ -140,18 +150,24 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
     // Project dapat berubah selama pembacaan: pakai state terbaru, dan periksa lagi syaratnya.
     const state = deps.getState();
     const project = state.projects.find((p) => p.id === projectId);
-    if (!project || project.scShared !== true || project.scPage?.pageId !== start.scPage?.pageId) {
+    if (!project || roleIgnoringStatus(project) === null || project.scPage?.pageId !== start.scPage?.pageId) {
       return skipped(SYNC_MESSAGES.notLinked);
     }
     if (project.status === 'Completed') return skipped(SYNC_MESSAGES.completed);
+    const role = syncRole(project);
+    if (role === null) return skipped(SYNC_MESSAGES.notLinked);
+    const creator = role === 'creator';
 
     const localTcs = scenarioTestCasesForProject(state, projectId);
     const entries = new Map<string, RunResult | null>();
-    for (const entry of project.draftResults ?? []) entries.set(entry.scenarioTestCaseId, entry.result ?? null);
+    // Pembuat tidak punya draft bila belum pernah menyimpan: hasil lokal diambil dari run terbaru.
+    const localEntries = creator ? savedResultsOf(state, projectId) : (project.draftResults ?? []);
+    for (const entry of localEntries) entries.set(entry.scenarioTestCaseId, entry.result ?? null);
     const localResults: Record<string, RunResult | null> = {};
     for (const tc of localTcs) localResults[tc.id] = entries.get(tc.id) ?? null;
 
-    // Base awal: TC tanpa entri di baseResults dianggap berbase hasil lokal saat ini.
+    // Base awal: TC tanpa entri di baseResults dianggap berbase hasil lokal saat ini (kedua peran). Untuk Pembuat,
+    // aksi 'apply' pada TC tanpa base diubah menjadi bentrok di bawah, jadi hasil lokalnya tidak tertimpa.
     const stored = project.scSync?.baseResults ?? {};
     const baseResults: Record<string, RunResult | null> = {};
     for (const tc of localTcs) baseResults[tc.id] = hasOwn(stored, tc.id) ? stored[tc.id] : localResults[tc.id];
@@ -174,7 +190,10 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
     const conflicts: string[] = [];
     const dropSendLocal = new Set<string>();
     for (const action of plan.resultActions) {
-      if (action.action === 'apply') {
+      // Pembuat, sinkronisasi pertama untuk TC ini (tanpa base): hasil halaman yang berbeda dari hasil lokal adalah
+      // bentrok, bukan 'apply'. Base = lokal membuat planSync memberi 'apply'; dialihkan ke jalur bentrok.
+      const creatorNoBase = creator && action.action === 'apply' && !hasOwn(stored, action.tcId);
+      if (action.action === 'apply' && !creatorNoBase) {
         toApply.push({ tcId: action.tcId, value: action.value });
         dropSendLocal.add(action.tcId);
       } else if (action.action === 'none') {
@@ -183,7 +202,7 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
           toSyncBase.push({ tcId: action.tcId, value: action.value });
         }
         dropSendLocal.add(action.tcId);
-      } else if (action.action === 'conflict') {
+      } else if (action.action === 'conflict' || creatorNoBase) {
         const heldByUser =
           sendLocal.has(action.tcId) &&
           hasOwn(sentRemote, action.tcId) &&
@@ -202,7 +221,8 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
 
     // --- Isi (hanya project Approved; Draft hanya contentDiffs) ---
     let contentApplied = 0;
-    if (plan.contentPatches.length > 0) {
+    // Pembuat: isi TC tidak pernah disinkronkan (Requirement 117).
+    if (!creator && plan.contentPatches.length > 0) {
       const before = new Map(scenarioTestCasesForProject(deps.getState(), projectId).map((t) => [t.id, t]));
       deps.applyRemoteContent(projectId, plan.contentPatches);
       const after = new Map(scenarioTestCasesForProject(deps.getState(), projectId).map((t) => [t.id, t]));
@@ -242,7 +262,7 @@ export async function syncSharedProject(projectId: string, deps: SharedSyncDeps)
       });
     }
 
-    const contentDiffs = plan.contentDiffs.map((d) => d.tcId);
+    const contentDiffs = creator ? [] : plan.contentDiffs.map((d) => d.tcId);
     return {
       ok: true,
       ...(collab !== undefined && { collab }),

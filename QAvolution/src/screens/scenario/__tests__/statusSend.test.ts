@@ -32,8 +32,8 @@ describe('tombol kirim per TC', () => {
 describe('pengiriman hanya-status', () => {
   it('StoreProvider meneruskan sentEvidenceIds ke layanan dan mencatat status terkirim', () => {
     expect(provider).toMatch(/sentEvidenceIds: project\.sentEvidenceIds \?\? \[\]/);
-    expect(provider).toMatch(/markSentCommand\(stateRef\.current, args\.projectId, written\)/);
-    expect(provider).toMatch(/recordSentResultsCommand\(stateRef\.current, args\.projectId, written\)/);
+    // Phase 13 task 115.3: satu pintu recordSentToPage (tertaut: Base_Hasil; Pembuat: keduanya; lainnya: sentResults).
+    expect(provider).toMatch(/recordSentToPageCommand\(stateRef\.current, args\.projectId, written\)/);
   });
 
   it('layanan membuang evidence yang sudah terkirim dari rencana unggah', () => {

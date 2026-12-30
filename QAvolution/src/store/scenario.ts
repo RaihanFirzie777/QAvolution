@@ -35,6 +35,7 @@ import type { ExistingFilenames } from '../utils/confluenceBody';
 import { FOLDER_URL_MESSAGES, parseConfluenceFolderUrl } from '../utils/confluenceFolderUrl';
 import { nextId, type IdSeed } from '../utils/ids';
 import { isValidShareCode } from '../utils/shareCode';
+import { syncRole } from '../utils/sharedSyncView';
 import type { Validated } from './mutations';
 
 export const SCENARIO_MESSAGES = {
@@ -518,7 +519,8 @@ function withoutConflicts(project: Project, tcIds: readonly string[]): Project {
 /**
  * Menulis hasil dari halaman ke draftResults (tanpa menghapus evidence) dan ke Base_Hasil, hanya untuk
  * TC milik project dan nilai yang valid. Entri baru dibuat bila belum ada dan nilainya bukan NOT RUN.
- * draftResults tetap berurutan sesuai order TC. Tidak ada yang valid: project yang sama.
+ * draftResults tetap berurutan sesuai order TC. Tidak ada yang valid: project yang sama. Bila project belum punya
+ * draftResults, daftar dibangun dari run terbaru project (hasil lama tidak hilang).
  */
 function withRemoteResults(state: AppState, project: Project, items: readonly RemoteResultItem[]): Project {
   const testCases = scenarioTestCasesForProject(state, project.id);
@@ -533,7 +535,13 @@ function withRemoteResults(state: AppState, project: Project, items: readonly Re
 
   const seen = new Set<string>();
   const entries: RunTestCaseResult[] = [];
-  for (const entry of project.draftResults ?? []) {
+  // Phase 13 (Requirement 117): tanpa draftResults, mulai dari hasil run terbaru (sama dengan savedResultsOf di
+  // projectProgress; tidak diimpor karena projectProgress mengimpor modul ini) agar hasil TC lain tidak hilang.
+  let source: readonly RunTestCaseResult[] = project.draftResults ?? [];
+  if (project.draftResults === undefined) {
+    for (const run of state.projectRuns) if (run.projectId === project.id) source = run.results;
+  }
+  for (const entry of source) {
     const value = incoming.get(entry.scenarioTestCaseId);
     if (value === undefined && !incoming.has(entry.scenarioTestCaseId)) {
       entries.push(entry);
@@ -748,6 +756,20 @@ export function recordSentResults(state: AppState, projectId: string, items: Rem
     if (sent.size === 0) return project;
     return { ...project, sentResults: { ...(project.sentResults ?? {}), ...Object.fromEntries(sent) } };
   });
+}
+
+/**
+ * Mencatat hasil yang berhasil ditulis ke halaman SC (dipanggil setelah sendTcEvidence berhasil).
+ * Project tertaut: Base_Hasil (markSent). Pembuat (syncRole 'creator', Phase 13 Requirement 117): sentResults
+ * (dasar needsSend) dan Base_Hasil, supaya sinkronisasi berikutnya tidak melihat bentrok palsu pada hasil yang
+ * baru dikirim. Project lain: hanya sentResults (Phase 11 Requirement 9.2).
+ */
+export function recordSentToPage(state: AppState, projectId: string, items: RemoteResultItem[]): AppState {
+  const project = state.projects.find((p) => p.id === projectId);
+  if (!project) return state;
+  if (project.scShared === true) return markSent(state, projectId, items);
+  const recorded = recordSentResults(state, projectId, items);
+  return syncRole(project) === 'creator' ? markSent(recorded, projectId, items) : recorded;
 }
 
 /** Salinan record tanpa kunci `keys`. */

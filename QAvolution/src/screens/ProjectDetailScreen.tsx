@@ -8,7 +8,7 @@
 // (Completed) yang membuka Continue Testing dengan TC tertentu.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, RefreshControl, View } from 'react-native';
 
 import ChoiceDialog from '../components/ChoiceDialog';
 import CoachTarget from '../components/coach/CoachTarget';
@@ -39,6 +39,8 @@ import { useSharedDeletion } from '../hooks/useSharedDeletion';
 import { useShareProject } from '../hooks/useShareProject';
 import { useSharedSync } from '../hooks/useSharedSync';
 import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
+import { pullRefreshResult } from '../utils/detailRefresh';
 import { useBackClosable } from '../navigation/OverlayStack';
 import { runsOfProject } from '../store/deletion';
 import { draftContinueStep } from '../store/draftSave';
@@ -102,7 +104,8 @@ function newestFirst(runs: ProjectRun[]): ProjectRun[] {
 
 export default function ProjectDetailScreen({ projectId, session, onBack, isLocked, onContinue }: ProjectDetailScreenProps) {
   const { state, deleteScenarioProject, markProjectCompleted, setProjectJiraTask, syncJiraTestsForProjectNow } = useStore();
-  const { t } = useI18n();
+  const { t, tm } = useI18n();
+  const { c } = useTheme();
   const snackbar = useSnackbar();
   const [pendingDelete, setPendingDelete] = useState<{ projectId: string; title: string; runCount: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -173,7 +176,10 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
   // Phase 11 task 8.1: sinkronisasi hanya aktif untuk Project_Tertaut (hook tidak membaca halaman untuk project lain).
   const sync = useSharedSync(projectId, session);
   // Phase 11 Part 2 task 21.1: Pembuat menyegarkan daftar collaborator satu kali saat layar dibuka.
-  useCollaboratorRefresh(projectId, session);
+  const collab = useCollaboratorRefresh(projectId, session);
+  // Phase 13 task 117.2 (Requirement 119): tarik-untuk-segarkan. Satu proses sekaligus (ref), tanpa snackbar setelah unmount.
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
   // Phase 13 task 73.2 (Requirement 78): share, salin link berkode, dan buat kode baru untuk Sheet_Aksi_Proyek dan
   // sheet Collaborators. Dipanggil sebelum return bersyarat (aturan hook); dialog konfirmasinya dirender di bawah.
   const share = useShareProject({
@@ -188,6 +194,25 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
 
   const deleteRequest = inbox.requests[projectId] ?? null;
   const deleteRequestActive = deleteRequest !== null && ['pending', 'approved'].includes(requestStatus(deleteRequest, Date.now()));
+
+  const onPullRefresh = async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      const outcomes = await Promise.all([sync.refreshNow(), collab.refreshNow(), inbox.refresh().then(() => null)]);
+      if (!mountedRef.current) return;
+      const result = pullRefreshResult(outcomes);
+      snackbar.show(
+        result.ok ? t('ws.detail.refreshDone') : t('ws.detail.refreshFailed', { message: tm(result.message) }),
+      );
+    } catch {
+      // Pengaman: semua sumber tidak menolak; spinner tetap dilepas di finally.
+    } finally {
+      refreshingRef.current = false;
+      if (mountedRef.current) setRefreshing(false);
+    }
+  };
 
   const cancelDeleteRequestNow = async () => {
     if (cancelBusy) return;
@@ -390,7 +415,18 @@ export default function ProjectDetailScreen({ projectId, session, onBack, isLock
           </CoachTarget>
         }
       />
-      <Content {...coachScroll}>
+      <Content
+        {...coachScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onPullRefresh()}
+            colors={[c.brand]}
+            tintColor={c.brand}
+            progressBackgroundColor={c.surface}
+          />
+        }
+      >
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Tag label={productName(project.productId)} tone="brand" />
           <Tag label={statusLabel} tone={STATUS_TONE[project.status]} />
